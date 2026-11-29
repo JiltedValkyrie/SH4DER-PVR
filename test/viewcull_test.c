@@ -10,7 +10,9 @@
    - a grid's block it leaves out has no cell with a corner in view, and every cell with a corner on the screen is in a
      block it keeps (a ground window of rings and spokes, as the shadow demo's);
    - the block count and index sizing; a missing or not finite matrix keeps everything; no draw distance has 5 planes;
-   - not finite box values are kept.
+   - not finite box values are kept;
+   - the sphere form (v0.2): a sphere round a box never leaves out what the box test keeps, a grid's block likewise, and
+     both still leave some out; a view not made keeps everything; a NaN sphere is kept.
 */
 
 #include <math.h>
@@ -66,7 +68,7 @@ static int cam(float m[16], float yaw, float pitch, const float eye[3]) {
 }
 
 static void boxes(void) {
-    unsigned k, b, culled = 0, kept_out = 0, total = 0;
+    unsigned k, b, culled = 0, kept_out = 0, total = 0, sph_culled = 0;
 
     for (k = 0; k < 200u; k++) {
         const float eye[3] = { rnd(-20.0f, 20.0f), rnd(0.5f, 4.0f), rnd(-20.0f, 20.0f) };
@@ -93,21 +95,35 @@ static void boxes(void) {
             total++;
             if (!keep) { culled++; CHECK(out); }                  /* never leaves out a box the corners keep */
             if (keep && out) kept_out++;
+            {                                                     /* the sphere round it: never leaves out what the box keeps */
+                sh4der_viewcull_sph_t sp;
+                float ball[1][4];
+                uint8_t s1;
+
+                CHECK(sh4der_viewcull_sph_prepare(&sp, &vc) == 1);
+                sh4der_viewcull_sph_ball(&sp, lo, hi, ball[0]);
+                CHECK(sh4der_viewcull_sph_test(&sp, (const float (*)[4])ball, 1u, &s1) == s1);
+                if (keep) CHECK(s1 == 1u);
+                if (!s1) { sph_culled++; CHECK(!keep && out); }
+            }
         }
     }
-    printf("boxes: %u tested, %u left out, %u kept that the corners would leave out (the margin)\n", total, culled, kept_out);
+    printf("boxes: %u tested, %u left out, %u kept that the corners would leave out (the margin); spheres round them %u left out\n", total, culled, kept_out,
+           sph_culled);
     CHECK(culled > total / 10u);                                   /* it does leave boxes out */
     CHECK(kept_out * 200u < total);                               /* the margin keeps few */
+    CHECK(sph_culled > 0u && sph_culled <= culled);
 }
 
 /* a ground window of rings and spokes round the eye, as the shadow demo builds it */
 #define ROWS 40u
 #define COLS 33u
 static float pts[ROWS * COLS][3];
-static uint8_t seen[((ROWS + 3u) / 4u) * ((COLS + 3u) / 4u)];
+static uint8_t seen[((ROWS + 3u) / 4u) * ((COLS + 3u) / 4u)], seen_s[((ROWS + 3u) / 4u) * ((COLS + 3u) / 4u)];
+static float sph[((ROWS + 3u) / 4u) * ((COLS + 3u) / 4u)][4];
 
 static void grid(void) {
-    unsigned k, r, c, nbr, nbc, culled = 0, blocks = 0, cells_on = 0;
+    unsigned k, r, c, nbr, nbc, culled = 0, blocks = 0, cells_on = 0, culled_s = 0, i;
 
     CHECK(sh4der_viewcull_grid_blocks(ROWS, COLS, 4u, &nbr, &nbc) == nbr * nbc && nbr == 10u && nbc == 8u);
     CHECK(sh4der_viewcull_grid_blocks(5u, 5u, 4u, &nbr, &nbc) == 1u);
@@ -129,6 +145,13 @@ static void grid(void) {
         sh4der_viewcull_prepare(&vc, m, 0.1f, zf);
         blocks += sh4der_viewcull_grid_blocks(ROWS, COLS, 4u, &nbr, &nbc);
         culled += nbr * nbc - sh4der_viewcull_grid(&vc, (const float (*)[3])pts, ROWS, COLS, 4u, seen);
+        {
+            sh4der_viewcull_sph_t sp;
+
+            sh4der_viewcull_sph_prepare(&sp, &vc);
+            culled_s += nbr * nbc - sh4der_viewcull_grid_sph(&sp, (const float (*)[3])pts, ROWS, COLS, 4u, sph, seen_s);
+            for (i = 0; i < nbr * nbc; i++) CHECK(seen_s[i] >= seen[i]);   /* the spheres keep every block the boxes keep */
+        }
         for (r = 0; r + 1u < ROWS; r++)
             for (c = 0; c + 1u < COLS; c++) {
                 const unsigned q[4] = { r * COLS + c, r * COLS + c + 1u, (r + 1u) * COLS + c, (r + 1u) * COLS + c + 1u };
@@ -146,8 +169,10 @@ static void grid(void) {
                 }
             }
     }
-    printf("grid: %u blocks over 60 views, %u left out; %u cells the corners keep, all in kept blocks\n", blocks, culled, cells_on);
+    printf("grid: %u blocks over 60 views, %u left out; %u cells the corners keep, all in kept blocks; spheres left out %u\n", blocks, culled, cells_on,
+           culled_s);
     CHECK(culled > 0u && culled < blocks);
+    CHECK(culled_s > 0u && culled_s <= culled);
 }
 
 static void edges(void) {
@@ -172,6 +197,19 @@ static void edges(void) {
     CHECK(sh4der_viewcull_box(&vc, lo, hi) == 1);
     CHECK(sh4der_viewcull_prepare(&vc, m, 0.1f, 30.0f) == 1 && vc.n == 6u && sh4der_viewcull_box(&vc, lo, hi) == 0);
     for (i = 0; i < 6u; i++) CHECK(vc.ab[i][3] == 0.0f && vc.ab[i][0] >= 0.0f && vc.ab[i][1] >= 0.0f && vc.ab[i][2] >= 0.0f);
+    {                                                            /* spheres: a view not made keeps everything; NaN is kept */
+        sh4der_viewcull_t none;
+        sh4der_viewcull_sph_t sp;
+        float b[3][4] = { { 0.0f, 0.0f, -65.0f, 1.0f }, { 0.0f, 0.0f, 6.0f, 1.0f }, { NAN, 0.0f, 6.0f, 1.0f } };
+        uint8_t s3[3];
+
+        CHECK(sh4der_viewcull_prepare(&none, NULL, 0.1f, 0.0f) == 0 && sh4der_viewcull_sph_prepare(&sp, &none) == 0);
+        CHECK(sh4der_viewcull_sph_test(&sp, (const float (*)[4])b, 3u, s3) == 3u);
+        CHECK(sh4der_viewcull_sph_prepare(&sp, &vc) == 1);       /* vc: the 30 m view above */
+        CHECK(sh4der_viewcull_sph_test(&sp, (const float (*)[4])b, 3u, s3) == 1u && s3[0] == 0u && s3[1] == 0u && s3[2] == 1u);
+        CHECK(sh4der_viewcull_prepare(&vc, m, 0.1f, 0.0f) == 1 && sh4der_viewcull_sph_prepare(&sp, &vc) == 1);   /* no draw distance: far ahead kept */
+        CHECK(sh4der_viewcull_sph_test(&sp, (const float (*)[4])b, 3u, s3) == 2u && s3[0] == 1u && s3[1] == 0u);
+    }
     {
         float p[2][3] = { { 1.0f, -2.0f, 3.0f }, { -4.0f, 5.0f, 0.5f } };
 

@@ -43,8 +43,12 @@ typedef shz_dce_sqsend_ref_t  sh4der_sqsend_ref_t;
 
 #define sh4der_sqsend_pack_ground       shz_dce_sqsend_pack_ground
 #define sh4der_sqsend_pack_model        shz_dce_sqsend_pack_model
+#define sh4der_sqsend_pack_ground_rec   shz_dce_sqsend_pack_ground_rec
+#define sh4der_sqsend_pack_model_rec    shz_dce_sqsend_pack_model_rec
 #define sh4der_sqsend_ref_init          shz_dce_sqsend_ref_init
 #define sh4der_sqsend_ref_emit          shz_dce_sqsend_ref_emit
+#define sh4der_sqsend_ground_ref        shz_dce_sqsend_ground_ref
+#define sh4der_sqsend_model_ref         shz_dce_sqsend_model_ref
 #define sh4der_sqsend_ground_aos_ref    shz_dce_sqsend_ground_aos_ref
 #define sh4der_sqsend_model_aos_ref     shz_dce_sqsend_model_aos_ref
 
@@ -53,6 +57,8 @@ typedef shz_dce_sqsend_ref_t  sh4der_sqsend_ref_t;
 #define sh4der_sqsend_end               shz_dce_sqsend_end
 #define sh4der_sqsend_vtx               shz_dce_sqsend_vtx
 #define sh4der_sqsend_vtx_col           shz_dce_sqsend_vtx_col
+#define sh4der_sqsend_ground            shz_dce_sqsend_ground
+#define sh4der_sqsend_model             shz_dce_sqsend_model
 #define sh4der_sqsend_ground_aos        shz_dce_sqsend_ground_aos
 #define sh4der_sqsend_model_aos         shz_dce_sqsend_model_aos
 #endif

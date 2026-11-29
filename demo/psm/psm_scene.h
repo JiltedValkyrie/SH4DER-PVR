@@ -46,6 +46,7 @@
 #include "sh4der_guard.h"
 #include "sh4der_viewcull.h"
 #include "sh4der_sqsend.h"
+#include "sh4der_colour.h"
 
 #ifdef PSM_HAVE_COW
 #include "psm_cow.h"
@@ -98,6 +99,22 @@
 #endif
 #ifndef PSM_PAD_LUT
 #define PSM_PAD_LUT      0u
+#endif
+/* t14, from Tanaka-san's read of the t12 ELF (start addresses mod 16 KB): more pads of the same kind, all 0 by default (the
+   layout as it was). PSM_PAD_MV: bytes before psm_scene_t's mv, which moves mv and mn off psm_frame_t's mclip and mscr (the
+   placement streams all four at 12 bytes a vertex; with psm_dc.c's PSM_ALIGN_16K the two structs start on 16 KB, so the
+   sets are the offsets). PSM_PAD_MKIND: between mn and mkind. PSM_PAD_MT: between mt and mstart. PSM_PAD_MSCR and
+   PSM_PAD_MCOL (below, with PSM_PAD_MCLIP): between psm_frame_t's mscr and mcol, and mcol and mtri. The short run's values
+   (demo/psm/turncost/build.py --short): MV 2720, MN 4096, MKIND 4096, MT 2048, MSCR 4096, MCOL 2048, LUT 256. DERIVED
+   from the layout (sh-elf-nm and the SH-4 compiler's offsets), NOT RUN. */
+#ifndef PSM_PAD_MV
+#define PSM_PAD_MV       0u
+#endif
+#ifndef PSM_PAD_MKIND
+#define PSM_PAD_MKIND    0u
+#endif
+#ifndef PSM_PAD_MT
+#define PSM_PAD_MT       0u
 #endif
 #define PSM_AMBIENT      0.42f        /* the share of the light that is not the sun's */
 #define PSM_NORMAL_PUSH  0.06f        /* a model vertex is compared this far out along its normal, metres */
@@ -181,13 +198,22 @@ typedef struct psm_mover {
 typedef struct psm_scene {
     float row_r[PSM_ROWS_MAX];
     unsigned rows;                      /* rings */
+#if PSM_PAD_MV
+    uint8_t mv_lead_[PSM_PAD_MV];       /* t14: mv and mn off psm_frame_t's mclip and mscr */
+#endif
     float mv[PSM_MV_MAX][3];
 #if PSM_PAD_MN
     uint8_t mv_pad_[PSM_PAD_MN];        /* the turn plan's 2b: mv[i] and mn[i] off the same operand cache line (psm_frame_b_receivers) */
 #endif
     float mn[PSM_MV_MAX][3];
+#if PSM_PAD_MKIND
+    uint8_t mn_pad_[PSM_PAD_MKIND];     /* t14: mkind off mn's set */
+#endif
     uint8_t mkind[PSM_MV_MAX];          /* the vertex's colour, an index into pal (the field: 0 a pole, 1 and 2 the cows) */
     uint16_t mt[PSM_MT_MAX][3];         /* in strip order: a strip's triangle i is its vertices i, i + 1, i + 2 */
+#if PSM_PAD_MT
+    uint8_t mt_pad_[PSM_PAD_MT];        /* t14: mstart off mt's set */
+#endif
     uint8_t mstart[PSM_MT_MAX];         /* 1: the triangle starts a strip (the field: every one) */
     uint8_t mtmov[PSM_MT_MAX];          /* 1: the triangle is a mover's (a cow; the town's people and hens), 0: static (a pole; the town's houses) */
     unsigned mvn, mtn;
@@ -1140,7 +1166,12 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
    and PSM_COLOUR_SEEN colours) are made again for the movers alone; the static part's are last frame's, which nothing has
    changed. The turn plan's step 4; the same bytes as without it (demo/psm/test/psm_keep_test.c). PROTOTYPE, NOT RUN. */
 #define PSM_PLACE_VIS    16u
-#define PSM_GB_MAX       (((PSM_ROWS_MAX + SH4DER_VIEWCULL_BLOCK - 1u) / SH4DER_VIEWCULL_BLOCK) * ((PSM_COLS + SH4DER_VIEWCULL_BLOCK - 1u) / SH4DER_VIEWCULL_BLOCK))
+/* PSM_PLACE_SPHERE (t14): PSM_PLACE_GROUND's blocks and PSM_PLACE_BLOCKS's boxes tested as the spheres round them, all of a
+   placement's in one batch (include/sh4der_viewcull.h's sh4der_viewcull_sph_*: SH4ZAM-DCE's shz_dce_planes6_cull_batch, one
+   FTRV and two FIPR a sphere) in place of the box and eight-corner tests. Looser: it keeps every block the box keeps, and
+   some more (demo/psm/test/psm_place_cmp.c counts them); the picture is the same. PROTOTYPE, NOT RUN. */
+#define PSM_PLACE_SPHERE 32u
+#define PSM_GB_MAX      (((PSM_ROWS_MAX + SH4DER_VIEWCULL_BLOCK - 1u) / SH4DER_VIEWCULL_BLOCK) * ((PSM_COLS + SH4DER_VIEWCULL_BLOCK - 1u) / SH4DER_VIEWCULL_BLOCK))
 #define PSM_MB_TRIS      48u          /* a block closes at the first strip end at or past this many triangles */
 /* Bytes between mclip and mscr in psm_frame_t, a build flag (the turn plan's 2a, Q71). Each array is PSM_MV_MAX x 12 B =
    9 x 16 KB, so with no pad mclip[i] and mscr[i] fall on the same line of the SH-4's 16 KB direct-mapped operand cache
@@ -1150,6 +1181,12 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
    else moves but the fields after mclip. */
 #ifndef PSM_PAD_MCLIP
 #define PSM_PAD_MCLIP    8192u
+#endif
+#ifndef PSM_PAD_MSCR
+#define PSM_PAD_MSCR     0u           /* t14: bytes between mscr and mcol (see PSM_PAD_MV) */
+#endif
+#ifndef PSM_PAD_MCOL
+#define PSM_PAD_MCOL     0u           /* t14: and between mcol and mtri */
 #endif
 #define PSM_MB_MAX       320u
 
@@ -1209,7 +1246,13 @@ typedef struct psm_frame {
     uint8_t mclip_pad_[PSM_PAD_MCLIP];   /* the turn plan's 2a: mclip[i] and mscr[i] off the same operand cache line */
 #endif
     float mscr[PSM_MV_MAX][3];
+#if PSM_PAD_MSCR
+    uint8_t mscr_pad_[PSM_PAD_MSCR];     /* t14: mcol off mscr's set */
+#endif
     uint32_t mcol[PSM_MV_MAX];
+#if PSM_PAD_MCOL
+    uint8_t mcol_pad_[PSM_PAD_MCOL];     /* t14: mtri off mcol's set */
+#endif
     uint8_t mtri[PSM_MT_MAX];   /* 1: the triangle is in front and has screen area; 2: it crosses the near plane (psm_clip_near cuts it) */
     sh4der_psm_raster_t raster; /* route B's map */
     unsigned tris, drawn;       /* caster triangles given to the map and drawn into it (B: rasterised; A: sent to the target, the program counts) */
@@ -1341,6 +1384,13 @@ typedef struct psm_frame {
     int mcol_all;               /* mcol[0 .. static) are the colours of mlit call mcol_seq for mvn mcol_mvn and occlusion mcol_mao */
     unsigned mcol_seq;
     int mcol_static;            /* this frame: 0 the static colours made again, 1 kept, 2 kept but the mchg ones made again */
+    /* PSM_PLACE_SPHERE (t14): the spheres of this placement's ground blocks, the model blocks' (made with mb), and the
+       model blocks' seen bytes */
+    float gsph[PSM_GB_MAX][4];
+    float mbsph[PSM_MB_MAX][4];
+    uint8_t mbseen[PSM_MB_MAX];
+    /* PSM_COLOUR_PAL (t14): the palette as 8-byte entries (sh4der_colour.h), made with mlut */
+    sh4der_colour_pal_t mpal[PSM_PAL_MAX] __attribute__((aligned(32)));
 } psm_frame_t;
 
 static const float psm_probe_m[4] = { 4.0f, 10.0f, 25.0f, 60.0f };
@@ -2387,6 +2437,12 @@ static inline void psm_place_geo(psm_frame_t *f, const psm_scene_t *s) {
    which nothing reads. Call psm_place_geo before psm_colour, as the frame does. */
 #define PSM_COLOUR_TABLE 1u
 #define PSM_COLOUR_SEEN  2u
+/* PSM_COLOUR_PAL (t14, with PSM_COLOUR_TABLE and the baked occlusion): a model vertex's colour from a 512-byte palette of
+   pre-multiplied entries (include/sh4der_colour.h, SH4ZAM-DCE's shz_dce_colour_models: two products and an add a channel,
+   MOVCA on each whole line of mcol) in place of the two 64 KB tables mlut_a and mlut_s; the ground's through
+   sh4der_colour_ground (the same bytes as its loop). The models' bytes are within 2 of the tables' a channel
+   (demo/psm/test/psm_colour_test.c). PROTOTYPE, NOT RUN. */
+#define PSM_COLOUR_PAL   4u
 
 /* 1 when the table was made again (0: kept) */
 static inline int psm_colour_table_(psm_frame_t *f, const psm_scene_t *s) {
@@ -2406,10 +2462,22 @@ static inline int psm_colour_table_(psm_frame_t *f, const psm_scene_t *s) {
             f->mlut_s[k][r] = psm_pack_rgb(alb[0] * s->sunc[0] * d, alb[1] * s->sunc[1] * d, alb[2] * s->sunc[2] * d);
         }
     }
+    sh4der_colour_pal_build(f->mpal, (const float (*)[3])s->pal, n, s->amb, s->sunc);   /* PSM_COLOUR_PAL's 512 bytes */
     memcpy(f->mlut_key, s->amb, sizeof s->amb); memcpy(f->mlut_key + 3, s->sunc, sizeof s->sunc);
     memcpy(f->mlut_pal, s->pal, n * sizeof s->pal[0]);
     f->mlut_n = n; f->mlut_ok = 1;
     return 1;
+}
+
+/* PSM_COLOUR_PAL: model vertices i0 .. i1 - 1 coloured from the palette, the first ones one at a time up to a whole line of
+   mcol, then whole lines through sh4der_colour_models (MOVCA, the next bytes prefetched) */
+static inline void psm_colour_pal_run_(psm_frame_t *f, const psm_scene_t *s, unsigned i0, unsigned i1) {
+    const unsigned pn = f->mlut_n;
+    unsigned i = i0;
+
+    for (; i < i1 && (((uintptr_t)(f->mcol + i)) & 31u); i++)
+        f->mcol[i] = sh4der_colour_eval_one(&f->mpal[s->mkind[i] < pn ? s->mkind[i] : 0u], f->mao[i], f->mlit[i]);
+    if (i < i1) sh4der_colour_models(f->mcol + i, s->mkind + i, f->mao + i, f->mlit + i, f->mpal, pn, i1 - i);
 }
 
 /* Two packed colours added a channel, each stopping at 255. For the occlusion's table form: colour = the ambient part

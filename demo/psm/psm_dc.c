@@ -98,9 +98,20 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define HUD_EVERY 20u              /* frames between looks at the text and the inset */
 #define STICK_DEAD 12
 
-static psm_scene_t scene;
+/* t14: the scene, the frame and the occlusion bytes (ao, below) each start on 16 KB, the operand cache's size, so an array's
+   set is its offset in its struct and psm_scene.h's pads (PSM_PAD_MV and the rest) place it whatever order the linker
+   chose. 0: as it was. Up to 16 KB of RAM each. */
+#ifndef PSM_ALIGN_16K
+#define PSM_ALIGN_16K 0
+#endif
+#if PSM_ALIGN_16K
+#define PSM_AL16K_ __attribute__((aligned(16384)))
+#else
+#define PSM_AL16K_
+#endif
+static psm_scene_t scene PSM_AL16K_;
 static psm_state_t state;
-static psm_frame_t frame;
+static psm_frame_t frame PSM_AL16K_;
 static psm_cost_t cost;
 static psm_walk_limits_t walk_lim;
 
@@ -499,7 +510,7 @@ PSM_COLD_ static void look_apply(void) {
 
 /* The baked occlusion (psm_ao.h): once a scene, at load, on the SH-4; timed for the AO row. The beat keeps the fault
    catcher's watchdog quiet over the seconds it takes. */
-static psm_ao_t ao;
+static psm_ao_t ao PSM_AL16K_;
 static void ao_tick(void) { sh4der_fault_beat(&fault_crumbs); }
 PSM_COLD_ static void ao_bake(void) {
     const uint64_t t0 = timer_us_gettime64();

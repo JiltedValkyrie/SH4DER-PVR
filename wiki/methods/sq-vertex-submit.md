@@ -19,17 +19,29 @@ The routines live in `third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_sqsend.h
 
 ## Measured on a console
 
-**MEASURED** (one console, 2026-11-28, `demo/psm/sqbench/`, build `sqb1`, 11,000 vertices/frame = 6,000 textured ground + 5,000 untextured model strip vertices across 530 strips):
+**MEASURED** (one console, 2026-11-28, `demo/psm/sqbench/`, 11,000 vertices/frame = 6,000 textured ground + 5,000 untextured model strip vertices across 530 strips):
+
+### Uncontended TA bus (`sqb5`, PVR idle via `sh4der_pvrx_wait_idle`)
+
+| Stage | Method | Send ms/frame | ns/vertex | Gap to floor |
+| --- | --- | --- | --- | --- |
+| (f) | KOS `pvr_dr_target`/`commit` (SoA) | 2.56 ms | 232 ns | +64 ns |
+| (g) | KOS `pvr_dr_target`/`commit` (AoS + `SHZ_PREFETCH`) | 2.54 ms | 231 ns | +63 ns |
+| (d) | `shz_dce_sqsend_ground_aos` / `_model_aos` (register SQ, C) | 2.14 ms | 195 ns | +27 ns |
+| (h) | **`shz_dce_sqsend_ground` / `_model` (`FSCHG FMOV.D`, default)** | **2.01 ms** | **183 ns** | **+15 ns** |
+| (e) | Pre-packed 32 B `pvr_vertex_t` via `pvr_prim` (bus floor) | 1.85 ms | 168 ns | 0 ns |
+
+### Concurrent PVR render (`sqb1`, `pvr_wait_ready` only — PVR active on bus during submit)
 
 | Stage | Method | Send ms/frame | ns/vertex |
 | --- | --- | --- | --- |
 | (a) | 8 KB `ta_run` staging (`MOVCA` + out-of-line sink + `pvr_prim` + `OCBI`) | 7.21 ms | 655 ns |
 | (b) | Direct register SQ0/SQ1 ping-pong, separate SoA arrays | 2.84 ms | 258 ns |
 | (c) | Direct SQ + 32 B / 16 B AoS + `SHZ_PREFETCH` (per-strip call) | 2.72 ms | 248 ns |
-| (d) | Inline AoS + `SHZ_PREFETCH` + peeled EOL (`shz_dce_sqsend.h`) | 2.71 ms | 246 ns |
-| (e) | Pre-packed 32 B `pvr_vertex_t` via `pvr_prim` (hardware bus floor) | 2.70 ms | 245 ns |
+| (d) | Inline AoS + `SHZ_PREFETCH` + peeled EOL (`shz_dce_sqsend_*_aos`) | 2.71 ms | 246 ns |
+| (e) | Pre-packed 32 B `pvr_vertex_t` via `pvr_prim` (contended bus floor) | 2.70 ms | 245 ns |
 
-Going from `(a)` to `(d)` saves **4.50 ms/frame** (2.66× faster) on 11,000 vertices and sits within **1 ns/vertex** of the hardware bus ceiling.
+Why the floor differs (`245 ns/v` vs `168 ns/v`): `sqb1` used `pvr_wait_ready()` only, so the previous frame's PVR render contended on the Holly bus during SH-4 submission (+77 ns/v). `sqb5` used `sh4der_pvrx_wait_idle()`, measuring the uncontended TA bus floor (`168 ns/v`) where `FSCHG FMOV.D` (`183 ns/v`) beats KOS `pvr_dr` (`231 ns/v`) by **48 ns/v** and register-C (`195 ns/v`) by **12 ns/v**.
 
 ## Try this first
 
