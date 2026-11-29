@@ -52,6 +52,7 @@
 #include <malloc.h>
 #include <dc/minifont.h>
 #include "sh4der_guard.h"
+#define PSM_CLOCK_US() timer_us_gettime64()   /* the parts' own timers (psm_frame_b_keep's restore and movers) */
 #include "psm_scene.h"
 #include "psm_mapsrc.h"
 #include "psm_sky.h"
@@ -103,11 +104,19 @@ static psm_frame_t frame;
 static psm_cost_t cost;
 static psm_walk_limits_t walk_lim;
 
-static uint16_t depth_map[MAP_MAX * MAP_MAX] __attribute__((aligned(32)));    /* route B's map: 128 KB of RAM at 256 */
+/* route B's map (128 KB of RAM at 256) and route AB's second slot, which PSM_KEEP_CAST keeps the static map in: one block with
+   PSM_MAP_GAP bytes between them, so a row of one and the same row of the other are not 16 KB apart (the SH-4's operand
+   cache is direct-mapped over 16 KB: the restore's copy from one to the other would throw each line out with the other;
+   Tanaka-san's route B to-do 3) */
+#ifndef PSM_MAP_GAP
+#define PSM_MAP_GAP 8192u
+#endif
+static struct { uint16_t m[MAP_MAX * MAP_MAX]; uint8_t gap[PSM_MAP_GAP]; uint16_t m2[MAP_MAX * MAP_MAX]; } depth_maps_ __attribute__((aligned(32)));
+#define depth_map  depth_maps_.m
+#define depth_map2 depth_maps_.m2
 static uint16_t text_px[TEXT_W * TEXT_H] __attribute__((aligned(32)));
 static uint16_t inset_px[INSET * INSET] __attribute__((aligned(32)));
 static uint16_t checker_px[PSM_GROUND_N * PSM_GROUND_N] __attribute__((aligned(32)));   /* the ground: 8 KB */
-static uint16_t depth_map2[MAP_MAX * MAP_MAX] __attribute__((aligned(32)));   /* route AB's second slot: the same again (32 KB at 128, 128 KB at 256) */
 static psm_mapsrc_t mapsrc;               /* route AB (stub): the map source hook, the SH-4's raster standing in for the PVR, one frame late */
 static psm_ab_stub_t ab_stub;
 static psm_mapbuf_t mapbuf;               /* MAP SIZE 512 on routes B and AB: its buffers while it is chosen */
@@ -140,12 +149,37 @@ static uint32_t est_now;                  /* this frame's parameter bytes, estim
 #define PSM_PLACE_DEFAULT 0u              /* the walled square's build: 7, all three (f7: -3.6 ms still, -11.8 ms turning, vc-c2) */
 #endif
 #ifndef PSM_KEEP_DEFAULT
-#define PSM_KEEP_DEFAULT 0u               /* PSM_KEEP_SUN (psm_scene.h) and the sun's clock step with it: the turn plan's step 2, NOT RUN */
+#define PSM_KEEP_DEFAULT 0u               /* PSM_KEEP_SUN (psm_scene.h; STATIC LIGHT: what depends on the sun alone, made once while it stands) and the sun's clock step with it: the turn plan's step 2, NOT RUN */
+#endif
+#ifndef PSM_KEEP_RECV_CAST
+#define PSM_KEEP_RECV_CAST PSM_KEEP_RECV  /* the short run's VC_CAST also keeps route B's static model compares (PSM_KEEP_RECV, t13); 0u: VC_CAST as in t12 */
 #endif
 #ifndef PSM_WORLD_DEFAULT
 #define PSM_WORLD_DEFAULT 0u              /* PSM_WORLD_BOUND (psm_scene.h; the closed square only, SQUARE=closed) and its fog: the world step, NOT RUN */
 #endif
-static int plan_lazy = PSM_PLAN_LAZY;     /* 1: no dry count: SHED from the frame before's own send (psm_send_plan_next). 0, the default: psm_send_plan */
+#ifndef PSM_MAP_FAST_DEFAULT
+#define PSM_MAP_FAST_DEFAULT 0            /* 1: route A's map pass in its fast form (psm_send_map_fast, the turn plan's p1), NOT RUN */
+#endif
+static int map_fast = PSM_MAP_FAST_DEFAULT;
+#ifndef PSM_RS_FAST_DEFAULT
+#define PSM_RS_FAST_DEFAULT 0             /* 1: the screen's ground and model strips straight to the store queue (sink.fast, the turn plan's direct SQ step), NOT RUN */
+#endif
+static int rs_fast = PSM_RS_FAST_DEFAULT;
+#ifndef PSM_GROUND_CK_DEFAULT
+#define PSM_GROUND_CK_DEFAULT 1u          /* the ground's size (psm_frame_t.g_ck, g_rk): every ck-th spoke, the rings by rk; 1, 1 the full lattice. */
+#endif                                    /* at boot 424 triangles: 4u and 3.0f; 1,226: 2u, 2.0f; 2,386: 2u, 1.0f (4,612 full). NOT RUN */
+#ifndef PSM_GROUND_RK_DEFAULT
+#define PSM_GROUND_RK_DEFAULT 1.0f
+#endif
+#ifndef PSM_GTEX_DEFAULT
+#define PSM_GTEX_DEFAULT 0u               /* PSM_GTEX_B: route B's ground shadow as a picture (psm_frame_b_gtex, two size x size RGB565 textures), NOT RUN */
+#endif
+static unsigned gtex_want = PSM_GTEX_DEFAULT;
+static pvr_ptr_t bt_mem[2];               /* PSM_GTEX_B: the two pictures, one a frame in turn */
+static unsigned bt_size, bt_refused;      /* their side (0: none); a side video memory refused (not asked again) */
+static int filter_bt_hdr = -1;            /* the A FILTER their headers were compiled with */
+static pvr_poly_hdr_t hdr_bt[2];          /* route A's layer header over each picture */
+static int plan_lazy = PSM_PLAN_LAZY;    /* 1: no dry count: SHED from the frame before's own send (psm_send_plan_next). 0, the default: psm_send_plan */
 static uint32_t est_last;                 /* plan_lazy: the last frame's own bytes */
 
 /* ---- what is sent (psm_send.h walks it; the host test walks the same) ------- */
@@ -186,9 +220,71 @@ static void send_hdr_(int kind);
         o_->argb = (ARGB); o_->oargb = (OARGB);                    \
         if (!ta_runs) pvr_dr_commit(o_);                           \
     } while (0)
+
+/* The map pass's fast form (psm_send_map_fast): each vertex written straight into a store queue, 32 bytes, and sent with
+   one PREF, the queue's address kept in a register and turned between the two queues (Tanaka-san's rule 1: KallistiOS's
+   pvr_dr_target reads and writes its global a vertex). The queues point at the TA since pvr_list_begin (sq_lock); the
+   global is read once at the run's start and given back at its end, so pvr_dr_target goes on from there. A record still
+   in ta_run (the header) goes first. While one queue is sent the other is filled. PROTOTYPE, NOT RUN on a console. */
+/* The writer is sh4der_sqsend.h's (sh4der_sqsend_vtx and _vtx_col: one 32-byte vertex into SQ0 or SQ1 and its burst, the
+   address turned between them), the run's address from sh4der_sqsend_begin and given back with sh4der_sqsend_end. The
+   screen's ground rings and model strips (sink.fast, psm_send_ground and psm_send_models' runs) go the same way, the
+   models' strips from the packed 16-byte records (psm_frame_pack_models) through psm_sq_mstrip_ (sh4zam-dce has no form of
+   its own for a strip given as triangles mt[i][0], mt[i][1], mt[i .. end][2]; this one is its writer, sh4der_sqsend_vtx_col,
+   with the next two vertices prefetched and the end peeled out of the loop). */
+static inline __attribute__((always_inline)) uint32_t psm_sq_mstrip_(uint32_t sq, const sh4der_sqsend_mvtx_t *v, const uint16_t (*mt)[3],
+                                                                     unsigned i, unsigned end) {
+    const sh4der_sqsend_mvtx_t *va = &v[mt[i][0]], *vb = &v[mt[i][1]], *ve;
+    unsigned j;
+
+    SHZ_PREFETCH(&v[mt[i][2]]);
+    sq = sh4der_sqsend_vtx_col(sq, PVR_CMD_VERTEX, va->x, va->y, va->iw, va->argb);
+    sq = sh4der_sqsend_vtx_col(sq, PVR_CMD_VERTEX, vb->x, vb->y, vb->iw, vb->argb);
+    for (j = i; j < end; j++) {
+        ve = &v[mt[j][2]];
+        if (j + 2u <= end) SHZ_PREFETCH(&v[mt[j + 2u][2]]);
+        sq = sh4der_sqsend_vtx_col(sq, PVR_CMD_VERTEX, ve->x, ve->y, ve->iw, ve->argb);
+    }
+    ve = &v[mt[end][2]];
+    return sh4der_sqsend_vtx_col(sq, PVR_CMD_VERTEX_EOL, ve->x, ve->y, ve->iw, ve->argb);
+}
+/* A header waiting inside a run (a kind's first vertex): the run is ended first, so KallistiOS's pvr_prim (send_hdr_ and
+   ta_flush) finds pvr_dr_addr where the run left it and the queues free (sh4der_sqsend.h's call order 3), and begun again
+   after. At most once a kind a list. */
+#define PSM_SQ_HDR_(k) (sh4der_sqsend_end(sq_), psm_sink_hdr_now(k), ta_flush(), sq_ = sh4der_sqsend_begin())
+#define PSM_SINK_V(k, eol, x, y, z, u, v, argb) do {                            \
+        if (sqd_) {                                                             \
+            if ((k)->pend >= 0) PSM_SQ_HDR_(k);                                 \
+            sq_ = sh4der_sqsend_vtx(sq_, (eol) ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX, (x), (y), (z), (u), (v), (argb)); \
+            psm_sink_vcount_((k), (eol));                                       \
+        } else psm_sink_vtx((k), (eol), (x), (y), (z), (u), (v), (argb), 0u);   \
+    } while (0)
+/* sqn_: the run's PSM_SINK_TRI3 triangles, counted in a register and given to the sink at the run's end */
+#define PSM_SINK_RUN_BEGIN(k) uint32_t sq_ = (ta_flush(), sh4der_sqsend_begin()); unsigned sqn_ = 0; const int sqd_ = (k)->live && !(k)->chk
+#define PSM_SINK_RUN_END(k)   ((sqd_ ? sh4der_sqsend_end(sq_) : (void)0), psm_sink_tri3_count_n_((k), sqn_))   /* hand back only a run that wrote */
+#define PSM_SINK_MSTRIP(k, verts, mt, i, end) do {                              \
+        if (sqd_) {                                                             \
+            if ((k)->pend >= 0) PSM_SQ_HDR_(k);                                 \
+            sq_ = psm_sq_mstrip_(sq_, (verts), (mt), (i), (end));               \
+            psm_sink_vcount_n_((k), (end) - (i) + 3u);                          \
+        } else psm_mstrip_vtx_((k), (verts), (mt), (i), (end));                 \
+    } while (0)
+#define PSM_SINK_TRI3(k, x0, y0, x1, y1, x2, y2, argb) do {                     \
+        if (sqd_) {                                                             \
+            if ((k)->pend >= 0) PSM_SQ_HDR_(k);                                 \
+            sq_ = sh4der_sqsend_vtx_col(sq_, PVR_CMD_VERTEX, (x0), (y0), 1.0f, (argb));     \
+            sq_ = sh4der_sqsend_vtx_col(sq_, PVR_CMD_VERTEX, (x1), (y1), 1.0f, (argb));     \
+            sq_ = sh4der_sqsend_vtx_col(sq_, PVR_CMD_VERTEX_EOL, (x2), (y2), 1.0f, (argb)); \
+            sqn_++;                                                             \
+        } else {                                                                \
+            psm_sink_vtx((k), 0, (x0), (y0), 1.0f, 0.0f, 0.0f, (argb), 0u);     \
+            psm_sink_vtx((k), 0, (x1), (y1), 1.0f, 0.0f, 0.0f, (argb), 0u);     \
+            psm_sink_vtx((k), 1, (x2), (y2), 1.0f, 0.0f, 0.0f, (argb), 0u);     \
+        }                                                                       \
+    } while (0)
 #include "psm_send.h"
 
-static const pvr_poly_hdr_t *const hdr_tab[PSM_HK_N] = {
+static const pvr_poly_hdr_t *hdr_tab[PSM_HK_N] = {   /* the layer's entry: route A's target, or route B's picture this frame */
     &hdr_sky, &hdr_skycol, &hdr_ground, &hdr_ground_fog, &hdr_layer, &hdr_model, &hdr_model_fog, &hdr_flat,
     &hdr_text, &hdr_dim, &hdr_inset_a, &hdr_inset_b
 };
@@ -309,6 +405,44 @@ static void target_fit(unsigned size) {
     make_target_headers();
 }
 
+/* PSM_GTEX_B: route B's two ground pictures at `size` and their layer headers (route A's layer over them). Made on a size
+   change after the PVR has finished with the old ones; the headers again on an A FILTER change. 0: no pictures. */
+static int bt_fit(unsigned size) {
+    pvr_poly_cxt_t c;
+    unsigned b;
+
+    if (!(bt_mem[0] && bt_size == size)) {
+        if (bt_refused == size) return 0;
+        sh4der_pvrx_wait_idle();
+        for (b = 0; b < 2u; b++) { if (bt_mem[b]) pvr_mem_free(bt_mem[b]); bt_mem[b] = NULL; }
+        bt_size = 0; filter_bt_hdr = -1;
+        frame.bt_valid[0] = frame.bt_valid[1] = 0;
+        for (b = 0; b < 2u; b++) bt_mem[b] = pvr_mem_malloc(size * size * 2u);
+        if (!bt_mem[0] || !bt_mem[1]) {
+            for (b = 0; b < 2u; b++) { if (bt_mem[b]) pvr_mem_free(bt_mem[b]); bt_mem[b] = NULL; }
+            bt_refused = size;
+            printf("psm: no video memory for two %u x %u ground pictures (route B)\n", size, size);
+            return 0;
+        }
+        bt_size = size;
+    }
+    if (filter_bt_hdr == state.filter_a) return 1;
+    for (b = 0; b < 2u; b++) {
+        pvr_poly_cxt_txr(&c, PVR_LIST_TR_POLY, PVR_TXRFMT_RGB565 | PVR_TXRFMT_NONTWIDDLED, (int)size, (int)size, bt_mem[b],
+                         state.filter_a ? PVR_FILTER_BILINEAR : PVR_FILTER_NEAREST);
+        c.gen.culling = PVR_CULLING_NONE;
+        c.gen.shading = PVR_SHADE_GOURAUD;
+        c.txr.env = PVR_TXRENV_MODULATE;
+        c.txr.uv_clamp = PVR_UVCLAMP_UV;
+        c.blend.src = PVR_BLEND_DESTCOLOR; c.blend.dst = PVR_BLEND_ZERO;
+        c.depth.comparison = PVR_DEPTHCMP_GEQUAL;
+        c.depth.write = PVR_DEPTHWRITE_DISABLE;
+        pvr_poly_compile(&hdr_bt[b], &c);
+    }
+    filter_bt_hdr = state.filter_a;
+    return 1;
+}
+
 /* The ground's 64 x 64 texture: the field's checker (squares of 32 texels, 1 m squares, u and v are metres / 2), or the
    square's paving slabs (sh4der_ground.h; a repeat 3 m, a third of a repeat a metre). Call when the PVR is not reading it. */
 PSM_COLD_ static void ground_texture(void) {
@@ -407,10 +541,13 @@ PSM_COLD_ static int load(void) {
     psm_state_town(&state);
     ao_bake();
     frame.place_opt = PSM_PLACE_DEFAULT;                    /* the placement's options (psm_scene.h, PSM_PLACE_*): the square's build 7 */
-    frame.keep_opt = PSM_KEEP_DEFAULT;                      /* and what the frame keeps (PSM_KEEP_*), the sun stepped with it */
-    state.sun_step = (PSM_KEEP_DEFAULT & PSM_KEEP_SUN) ? PSM_SUN_STEP_H : 0.0f;
+    frame.keep_opt = PSM_KEEP_DEFAULT;                      /* and what the frame keeps (PSM_KEEP_*) */
+#if !PSM_SUN_FIXED
+    state.sun_step = (PSM_KEEP_DEFAULT & PSM_KEEP_SUN) ? PSM_SUN_STEP_H : 0.0f;   /* the sun stepped with it (PSM_SUN_FIXED: it stands) */
+#endif
     frame.world_opt = PSM_WORLD_DEFAULT;                    /* and the world's size (PSM_WORLD_*): with the bound, a little fog */
     if ((PSM_WORLD_DEFAULT & PSM_WORLD_BOUND) && scene.bound_ok) state.dist_i = PSM_BOUND_DIST_I;
+    frame.g_ck = PSM_GROUND_CK_DEFAULT; frame.g_rk = PSM_GROUND_RK_DEFAULT;   /* the ground's size */
     ground_texture();
     ab_stub.f = &frame; ab_stub.s = &scene;
     psm_mapsrc_init(&mapsrc, psm_ab_stub_fill, &ab_stub, 1u, depth_map, depth_map2);
@@ -497,7 +634,8 @@ static int map_pass(void) {
     memcpy(sink.hdr_ok, ok, sizeof ok);
     ta_runs = state.send_runs;
     pvr_list_begin(PVR_LIST_OP_POLY);
-    map_tris = psm_send_map(&sink, &frame, &scene, &state, target_size, out);
+    map_tris = map_fast ? psm_send_map_fast(&sink, &frame, &scene, &state, target_size, out)
+                        : psm_send_map(&sink, &frame, &scene, &state, target_size, out);
     ta_flush();
     pvr_list_finish();
     sh4der_pvrx_scene_finish();
@@ -706,6 +844,7 @@ static void vc_again(void) {
     memset(&frame, 0, sizeof frame);
     target_mem = text_mem = inset_mem = checker_mem = sky_mem = NULL;
     target_size = 0; hdr_target_ok = 0; filter_a_hdr = -1; rtt_refused_shown = 0;
+    bt_mem[0] = bt_mem[1] = NULL; bt_size = bt_refused = 0; filter_bt_hdr = -1;
     fog_dist = 0.0f; fog_atmos = -1; look_pending = 0;
     sky_now[0] = sky_now[1] = sky_now[2] = -1.0f;
     memset(ln_now, 0, sizeof ln_now); memset(ln_prev, 0, sizeof ln_prev);
@@ -794,12 +933,18 @@ vc_rerun:                                    /* Start on the last result page co
             state.route = v.route; state.inset = v.inset; state.pitch = v.pitch; state.yaw = vc_yaw0 + v.yaw;
             frame.place_opt = (v.opt & 7u) | ((v.opt & VC_GROUND) ? PSM_PLACE_GROUND : 0u) | ((v.opt & VC_VIS) ? PSM_PLACE_VIS : 0u);   /* the placement's options this stage (psm_scene.h): the placement is made again on a change */
             if (v.opt & VC_FORCE) frame.place_ok = 0;   /* step 0's fp stages: a still camera placed again in full, as a turn is */
-            frame.keep_opt = ((v.opt & VC_KEEP) ? PSM_KEEP_SUN : 0u) | ((v.opt & VC_CAST) ? PSM_KEEP_CAST : 0u);   /* step 2: the light's tables kept, the sun stepped a clock minute; and route B's static map */
-            state.sun_step = (v.opt & VC_KEEP) ? PSM_SUN_STEP_H : 0.0f;
+            frame.keep_opt = ((v.opt & VC_KEEP) ? PSM_KEEP_SUN : 0u) | ((v.opt & VC_CAST) ? PSM_KEEP_CAST | PSM_KEEP_RECV_CAST : 0u) | ((v.opt & VC_CKEEP) ? PSM_KEEP_COLOUR : 0u);   /* step 2: the light's tables kept; and route B's static map and its model compares */
+#if !PSM_SUN_FIXED
+            state.sun_step = (v.opt & VC_KEEP) ? PSM_SUN_STEP_H : 0.0f;   /* the sun stepped a clock minute (PSM_SUN_FIXED: the sun stands, no step) */
+#endif
             frame.world_opt = (v.opt & VC_BOUND) ? PSM_WORLD_BOUND : 0u;   /* the world step: the ground cut to the walls, the fit the square, */
             state.dist_i = (v.opt & VC_BOUND) && scene.bound_ok ? PSM_BOUND_DIST_I : PSM_DIST_INF;   /* and a little fog */
             plan_lazy = (v.opt & 8u) != 0u;  /* and the send's dry count left out */
+            map_fast = (v.opt & VC_FAST) != 0u;   /* and route A's map pass in its fast form, straight to the store queue */
+            rs_fast = (v.opt & VC_SQ) != 0u;      /* and the screen's ground and model strips the same way */
+            frame.g_rk = vc_ground_rk(v.opt); frame.g_ck = vc_ground_ck(v.opt);   /* and the ground's size (the positions are made again on a change) */
             frame.colour_opt = (v.opt >> 4) & 3u;   /* and the colours' options (PSM_COLOUR_*) */
+            gtex_want = (v.opt & VC_GTEX) ? PSM_GTEX_B : 0u;   /* and route B's ground shadow as a picture */
             state.x = vc_x0; state.z = vc_z0; state.menu = 0;
             if (state.route != route_before) psm_mapsrc_reset(&mapsrc);
             dt = VC_DT;
@@ -808,6 +953,8 @@ vc_rerun:                                    /* Start on the last result page co
             sh4der_fault_frame(&fault_crumbs, frame_no, 0u, (unsigned)state.scene, (unsigned)state.route);
             memcpy(vc_w0, win_us, sizeof vc_w0);
             vc_f.rdy1_us = 0; vc_f.rtt_waited = 0;
+            vc_f.b_hit = 0; vc_f.b_rst_us = vc_f.b_mov_us = vc_f.b_gt_us = 0; vc_f.b_gtx = 0;
+            vc_f.flags = 0u;
         }
 #else
         pad_edge = pad(dt);
@@ -837,10 +984,14 @@ vc_rerun:                                    /* Start on the last result page co
 #endif
         win_us[0] += t1 - t0;
         sh4der_fault_stage(&fault_crumbs, "map");
+        frame.gtex_opt = (gtex_want & PSM_GTEX_B) && state.route == PSM_ROUTE_B && frame.size <= MAP_MAX && bt_fit(frame.size) ? PSM_GTEX_B : 0u;
         if (state.route == PSM_ROUTE_B && (frame.keep_opt & PSM_KEEP_CAST) && frame.gbound && !state.warp && !state.movers_only) {
             /* PSM_KEEP_CAST: the static casters' map kept in route AB's second buffer (free on route B) at the static
                sizes; at 512 there is none, so everything is drawn. Its clear and its casters are one part, the casters' */
             b_ok = psm_frame_b_keep(&frame, &scene, psm_mapbuf_depth(&mapbuf, 0u, depth_map), frame.size <= MAP_MAX ? depth_map2 : NULL);
+#ifdef PSM_VIEWCOST
+            vc_f.b_hit = frame.ck_hit_now; vc_f.b_rst_us = frame.ck_us_rst; vc_f.b_mov_us = frame.ck_us_mov;
+#endif
             t2 = t1;
             t3 = timer_us_gettime64();
             sh4der_fault_stage(&fault_crumbs, "compare");
@@ -890,8 +1041,12 @@ vc_rerun:                                    /* Start on the last result page co
             win_us[1] += t3 - t2; win_us[2] += timer_us_gettime64() - t3;
         }
         VC_T(VC_M_PARTS);
+        hdr_tab[PSM_HK_LAYER] = frame.bt_ok ? &hdr_bt[frame.bt_buf & 1u] : &hdr_layer;   /* PSM_GTEX_B: the layer over this frame's picture */
+        if (frame.bt_ok) a_drawn = 1;        /* the layer is sent as route A's (psm_send_tr) */
         psm_ao_frame(&frame, state.ao ? &ao : NULL);   /* AO: the bytes for the colours, or none (the row) */
         psm_colour(&frame, &scene);          /* the colours: this frame's, after the lit and the lookup */
+        if (rs_fast) psm_frame_pack_models(&frame, &scene);   /* the models' 16-byte records for the store queue's strips */
+        else frame.maos_ok = 0;
         VC_T(VC_M_COLOUR);
         look_update();
         {                                    /* SHED: the frame counted before it is sent; far parts dropped past 90 % */
@@ -913,6 +1068,18 @@ vc_rerun:                                    /* Start on the last result page co
         sh4der_fault_stage(&fault_crumbs, "text");
         pvr_wait_ready();
         VC_T(VC_M_RDY);
+        if (frame.bt_ok) {                   /* PSM_GTEX_B: the picture two frames ago's render read is free now (that render is done) */
+            uint16_t *const pic[2] = { (uint16_t *)bt_mem[0], (uint16_t *)bt_mem[1] };
+            const uint64_t tb = timer_us_gettime64();
+
+            sh4der_fault_stage(&fault_crumbs, "ground picture");
+            psm_frame_b_gtex(&frame, &scene, &state, pic, bt_size);
+            win_us[3] += timer_us_gettime64() - tb;
+#ifdef PSM_VIEWCOST
+            vc_f.b_gt_us = timer_us_gettime64() - tb; vc_f.b_gtx = frame.bt_texels;
+#endif
+        }
+        VC_T(VC_M_BTEX);
         if (++hud_tick >= HUD_EVERY || pad_edge) {   /* the text, the inset and the fog registers: written when they changed, after the last render */
             hud_tick = 0;
             want_text = text_pending();
@@ -922,6 +1089,9 @@ vc_rerun:                                    /* Start on the last result page co
                 look_apply();
                 if (want_text) text_upload();
                 if (want_inset) inset_update();
+#ifdef PSM_VIEWCOST
+                vc_f.flags |= VC_FL_HUD;
+#endif
             }
         }
         VC_T(VC_M_HUD);
@@ -933,6 +1103,7 @@ vc_rerun:                                    /* Start on the last result page co
             memcpy(ok, sink.hdr_ok, sizeof ok);
             psm_sink_reset(&sink, 1, 0, shed, NULL);
             memcpy(sink.hdr_ok, ok, sizeof ok);
+            sink.fast = rs_fast;             /* the ground's and the models' strips straight to the store queue */
         }
         ta_runs = state.send_runs;
         pvr_scene_begin();
@@ -983,6 +1154,16 @@ vc_rerun:                                    /* Start on the last result page co
             vc_f.t_drawn = state.route == PSM_ROUTE_A ? map_tris : frame.drawn;
             vc_f.vbuf_bytes = vbuf_used;
             vc_f.gvn = frame.gvn; vc_f.mvis = 0u; vc_f.blk = frame.mb_culled;
+            {                                /* the worst frames' flags (VC_FL_*; H is set at the HUD's wait) */
+                static float sun_was[3];
+
+                if (vc_f.redo) vc_f.flags |= VC_FL_REDO;
+                if (memcmp(sun_was, frame.sun, sizeof sun_was)) { vc_f.flags |= VC_FL_SUN; memcpy(sun_was, frame.sun, sizeof sun_was); }
+                if (state.route == PSM_ROUTE_B && (frame.keep_opt & PSM_KEEP_CAST) && b_ok && !frame.ck_hit_now) vc_f.flags |= VC_FL_KMISS;
+                if (frame.bt_ok && frame.bt_texels >= frame.size * frame.size) vc_f.flags |= VC_FL_GFULL;
+                if (state.route == PSM_ROUTE_B && frame.recv_ok && frame.recv_full) vc_f.flags |= VC_FL_RECV;
+                if ((frame.keep_opt & PSM_KEEP_COLOUR) && (frame.colour_opt & PSM_COLOUR_TABLE) && !frame.mcol_static) vc_f.flags |= VC_FL_COL;
+            }
             if (sample) for (i = 0; i < scene.mvn; i++) vc_f.mvis += frame.mvis[i];
             for (i = 0; i < VC_EVT_N; i++) vc_f.evt[i] = vc_evt[i];
             vc_f.last_end = last_end;
@@ -1000,7 +1181,7 @@ vc_rerun:                                    /* Start on the last result page co
             cost.pvr_ms = (float)win_rnd_ns * 1.0e-6f;   /* the window's one sampled frame: its render time(s), in ms */
             cost.fps = fr / secs;
             cost.ta_v = ta_v;                /* this frame's: the map pass, the scene, the layer and the text */
-            cost.vram_kb = ((state.route == PSM_ROUTE_A ? target_size * target_size * 2u : 0u)
+            cost.vram_kb = ((state.route == PSM_ROUTE_A ? target_size * target_size * 2u : 0u) + (frame.bt_ok ? 2u * bt_size * bt_size * 2u : 0u)
                           + (state.inset && state.route != PSM_ROUTE_A ? (unsigned)sizeof inset_px : 0u) + 1023u) / 1024u;
             cost.map_tris = map_tris; cost.layer_v = layer_v;
             cost.have = 1;

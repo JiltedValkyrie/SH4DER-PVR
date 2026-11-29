@@ -75,6 +75,7 @@ typedef struct psm_sink {
     float max_xy;
     float px[2], py[2];
     psm_bins_t *bins;
+    int fast;                             /* 1: the ground's and the models' strips go through PSM_SINK_V runs (the client's store queue) */
 } psm_sink_t;
 
 /* A sink for a frame or a pass: counts zero, every header allowed (the caller clears what it cannot send). */
@@ -191,7 +192,78 @@ PSM_SINK_HOT_ void psm_sink_vtx(psm_sink_t *k, int eol, float x, float y, float 
 #endif
 }
 
-static inline void psm_send_quad(psm_sink_t *k, int kind, float x, float y, float w, float h, float z, float u0, float v0, float u1, float v1, uint32_t argb) {
+/* Runs (the turn plan's direct SQ step for rs, Tanaka-san's rule 1): with k->fast the ground's rings and the models' strips
+   go out as runs, PSM_SINK_RUN_BEGIN (k) .. PSM_SINK_RUN_END (k), each vertex through PSM_SINK_V, which the client may
+   write its own way (psm_dc.c: straight into the store queue, the queue's address in a register). Every vertex of a run
+   goes through it, so none waits in another path's buffer. The default is psm_sink_vtx. A client's run vertex sends the
+   waiting header first (psm_sink_hdr_now) and counts with psm_sink_vcount_: the same counts as psm_sink_vtx without its
+   checks (a run is never taken with k->chk). PROTOTYPE, host tested (demo/psm/test/psm_mapfast_test.c), NOT RUN. */
+#ifndef PSM_SINK_V
+#define PSM_SINK_V(k, eol, x, y, z, u, v, argb) psm_sink_vtx((k), (eol), (x), (y), (z), (u), (v), (argb), 0u)
+#endif
+/* a prefetch of the line at p (SH4ZAM's SHZ_PREFETCH: PREF); nothing on the plain C path */
+#ifndef SH4DER_CORE_NO_SH4ZAM
+#define PSM_PREF_(p) SHZ_PREFETCH(p)
+#else
+#define PSM_PREF_(p) ((void)(p))
+#endif
+#ifndef PSM_SINK_RUN_BEGIN
+#define PSM_SINK_RUN_BEGIN(k) ((void)(k))
+#define PSM_SINK_RUN_END(k)   ((void)(k))
+#endif
+
+/* the header waiting for its first vertex goes now (psm_sink_vtx_all_'s first step), so a run can write vertices itself */
+static inline void psm_sink_hdr_now(psm_sink_t *k) {
+    if (k->pend < 0) return;
+    if (k->live) PSM_SINK_HDR(k->pend);
+    k->kind = k->pend; k->pend = -1; k->hdrs++;
+}
+
+/* what psm_sink_vtx counts for a vertex its client wrote itself (no checks) */
+static inline __attribute__((always_inline)) void psm_sink_vcount_(psm_sink_t *k, int eol) {
+    k->verts++; k->run++; k->kv[k->kind]++;
+    if (eol) psm_sink_eol_(k);
+}
+
+/* and for a whole strip of n vertices its client wrote (PSM_SINK_MSTRIP: a model strip from the packed records, triangles
+   i .. end, so n = end - i + 3, the last its end). A client that defines PSM_SINK_MSTRIP(k, verts, mt, i, end) sends the
+   waiting header first, writes the strip (mt[i][0], mt[i][1], then mt[i .. end][2]) and counts it with this. */
+static inline void psm_sink_vcount_n_(psm_sink_t *k, unsigned n) {
+    k->verts += n; k->run += n; k->kv[k->kind] += n;
+    psm_sink_eol_(k);
+}
+
+/* what psm_sink_vtx counts for one triangle of three vertices sent as its own strip */
+static inline void psm_sink_tri3_count_(psm_sink_t *k) {
+    k->verts += 3u; k->kv[k->kind] += 3u; k->kt[k->kind]++;
+    k->bytes += 12u + 3u * 4u * psm_hk_words[k->kind];
+    k->pieces++; k->strips++;
+}
+
+/* and for n of them at once: a client's PSM_SINK_TRI3 may count its run's triangles in a register and give them here at the
+   run's end (PSM_SINK_RUN_END), not a count a triangle (Tanaka-san's map pass to-do 1). The same counts. */
+static inline void psm_sink_tri3_count_n_(psm_sink_t *k, unsigned n) {
+    if (!n || k->kind < 0) return;                  /* no header taken: nothing to count against */
+    k->verts += 3u * n; k->kv[k->kind] += 3u * n; k->kt[k->kind] += n;
+    k->bytes += n * (12u + 3u * 4u * psm_hk_words[k->kind]);
+    k->pieces += n; k->strips += n;
+}
+
+/* the same strip through psm_sink_vtx (a counted or checked sink: PSM_SINK_MSTRIP's other way) */
+static inline void psm_mstrip_vtx_(psm_sink_t *k, const sh4der_sqsend_mvtx_t *verts, const uint16_t (*mt)[3], unsigned i, unsigned end) {
+    const sh4der_sqsend_mvtx_t *va = &verts[mt[i][0]], *vb = &verts[mt[i][1]];
+    unsigned j;
+
+    psm_sink_vtx(k, 0, va->x, va->y, va->iw, 0.0f, 0.0f, va->argb, 0u);
+    psm_sink_vtx(k, 0, vb->x, vb->y, vb->iw, 0.0f, 0.0f, vb->argb, 0u);
+    for (j = i; j <= end; j++) {
+        const sh4der_sqsend_mvtx_t *ve = &verts[mt[j][2]];
+
+        psm_sink_vtx(k, j == end, ve->x, ve->y, ve->iw, 0.0f, 0.0f, ve->argb, 0u);
+    }
+}
+
+static inline void psm_send_quad(psm_sink_t *k, int kind,float x, float y, float w, float h, float z, float u0, float v0, float u1, float v1, uint32_t argb) {
     if (!psm_sink_hdr(k, kind)) return;
     psm_sink_vtx(k, 0, x, y, z, u0, v0, argb, 0u);
     psm_sink_vtx(k, 0, x + w, y, z, u1, v0, argb, 0u);
@@ -230,6 +302,33 @@ static inline unsigned psm_send_ground(psm_sink_t *k, const psm_frame_t *f, cons
     unsigned r, c;
 
     if (!psm_sink_hdr(k, layer ? PSM_HK_LAYER : f->dist > 0.0f ? PSM_HK_GROUND_FOG : PSM_HK_GROUND)) return 0;
+    if (k->fast) {                                          /* the same strips as runs (PSM_SINK_V) */
+        PSM_SINK_RUN_BEGIN(k);
+        for (r = 0; r + 1u < f->grows; r++) {
+            c = 0;
+            while (c + 1u < f->gcols) {
+                unsigned end, j;
+
+                if (!psm_send_cell_(k, f, r, c, layer)) { c++; continue; }
+                end = c + 1u;
+                while (end + 1u < f->gcols && psm_send_cell_(k, f, r, end, layer)) end++;
+                for (j = c; j <= end; j++) {
+                    const unsigned o = (r + 1u) * f->gcols + j, i = r * f->gcols + j;
+
+                    if (layer) {
+                        PSM_SINK_V(k, 0, f->gscr[o][0], f->gscr[o][1], f->gscr[o][2], f->guv[o][0], f->guv[o][1], 0xffffffffu);
+                        PSM_SINK_V(k, j == end, f->gscr[i][0], f->gscr[i][1], f->gscr[i][2], f->guv[i][0], f->guv[i][1], 0xffffffffu);
+                    } else {
+                        PSM_SINK_V(k, 0, f->gscr[o][0], f->gscr[o][1], f->gscr[o][2], f->gpos[o][0] * s->ground_uv, f->gpos[o][2] * s->ground_uv, f->gcol[o]);
+                        PSM_SINK_V(k, j == end, f->gscr[i][0], f->gscr[i][1], f->gscr[i][2], f->gpos[i][0] * s->ground_uv, f->gpos[i][2] * s->ground_uv, f->gcol[i]);
+                    }
+                }
+                c = end;
+            }
+        }
+        PSM_SINK_RUN_END(k);
+        return k->verts - before;
+    }
     for (r = 0; r + 1u < f->grows; r++) {
         c = 0;
         while (c + 1u < f->gcols) {
@@ -268,6 +367,36 @@ static inline void psm_send_models(psm_sink_t *k, const psm_frame_t *f, const ps
     unsigned i, j, end;
 
     if (!psm_sink_hdr(k, f->dist > 0.0f ? PSM_HK_MODEL_FOG : PSM_HK_MODEL)) return;
+    if (k->fast) {                                          /* the same strips as a run (PSM_SINK_V) */
+        PSM_SINK_RUN_BEGIN(k);
+        for (i = 0; i < s->mtn; i++) {
+            const unsigned a = s->mt[i][0], b = s->mt[i][1];
+
+            if (f->mtri[i] == 2u) {
+                psm_cv_t cv[4];
+                const unsigned n = psm_clip_near(f, s, i, cv);
+
+                for (j = 0; j < n; j++) PSM_SINK_V(k, j + 1u == n, cv[j].x, cv[j].y, cv[j].iw, 0.0f, 0.0f, cv[j].argb);
+                continue;
+            }
+            if (!psm_send_mtri_(k, f, s, i)) continue;
+            end = i;
+            while (end + 1u < s->mtn && !s->mstart[end + 1u] && psm_send_mtri_(k, f, s, end + 1u)) end++;
+#ifdef PSM_SINK_MSTRIP
+            if (f->maos_ok) { PSM_SINK_MSTRIP(k, f->maos, s->mt, i, end); i = end; continue; }   /* the packed records (psm_frame_pack_models) */
+#endif
+            PSM_SINK_V(k, 0, f->mscr[a][0], f->mscr[a][1], f->mscr[a][2], 0.0f, 0.0f, f->mcol[a]);
+            PSM_SINK_V(k, 0, f->mscr[b][0], f->mscr[b][1], f->mscr[b][2], 0.0f, 0.0f, f->mcol[b]);
+            for (j = i; j <= end; j++) {
+                const unsigned e = s->mt[j][2];
+
+                PSM_SINK_V(k, j == end, f->mscr[e][0], f->mscr[e][1], f->mscr[e][2], 0.0f, 0.0f, f->mcol[e]);
+            }
+            i = end;
+        }
+        PSM_SINK_RUN_END(k);
+        return;
+    }
     for (i = 0; i < s->mtn; i++) {
         const unsigned a = s->mt[i][0], b = s->mt[i][1];
 
@@ -322,7 +451,7 @@ static inline void psm_send_text_cols(psm_sink_t *k, unsigned line, unsigned c0,
 
 /* The settings panel (psm_panel_lines wrote its text): the fill, the title, the tabs and the open one's underline, the
    hairlines, the chosen row's bar, the rows, the scrollbar, the hints. About 20 quads. */
-static inline void psm_send_panel(psm_sink_t *k, const psm_state_t *st) {
+PSM_RARE_ void psm_send_panel(psm_sink_t *k, const psm_state_t *st) {
     psm_panel_t p;
     unsigned i;
 
@@ -462,7 +591,96 @@ static inline unsigned psm_send_map(psm_sink_t *k, psm_frame_t *f, const psm_sce
                 }
             }
     }
-    f->drawn = tris;
+    f->drawn = tris; f->drawn_fast = 0;
+    psm_send_quad(k, PSM_HK_FLAT, 0.0f, 0.0f, n, 1.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, white);
+    psm_send_quad(k, PSM_HK_FLAT, 0.0f, n - 1.0f, n, 1.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, white);
+    psm_send_quad(k, PSM_HK_FLAT, 0.0f, 0.0f, 1.0f, n, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, white);
+    psm_send_quad(k, PSM_HK_FLAT, n - 1.0f, 0.0f, 1.0f, n, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, white);
+    psm_sink_list_end(k);
+    return tris;
+}
+
+/* The map pass's fast form (psm_send_map_fast, the turn plan's route A p1): the same triangles in the same order, and two
+   things left out where they cannot change anything:
+     a caster triangle whose three vertices have W exactly 1 (a uniform map: its W row is 0, 0, 0, 1) and are all inside the
+       map's square takes no clip, no split at the light's singularity and no 1 / W: its pixels are (X + 1) x size / 2;
+       one that crosses the square's edge, or any W but 1, goes through the clip as before;
+     the three vertices of a triangle go out through PSM_SINK_TRI3, which a client may write its own way: psm_dc.c writes
+       them straight into the store queue with the queue's address held in a register (Tanaka-san's rule 1), where the
+       plain form makes a 32-byte record a vertex in RAM and copies the run (ta_run). The default is three psm_sink_vtx.
+   PSM_SINK_RUN_BEGIN (k) and PSM_SINK_RUN_END (k) bracket the run; a client that writes the vertices itself sends the
+   waiting header with the first (psm_sink_hdr_now), as psm_sink_vtx does, so a pass with no triangle sends none. Counts
+   are the same as the plain form's (psm_sink_tri3_count_). PROTOTYPE, host tested (demo/psm/test/psm_plan_test.c), NOT RUN on a console. */
+#ifndef PSM_SINK_TRI3
+#define PSM_SINK_TRI3(k, x0, y0, x1, y1, x2, y2, argb) do {                     \
+        psm_sink_vtx((k), 0, (x0), (y0), 1.0f, 0.0f, 0.0f, (argb), 0u);           \
+        psm_sink_vtx((k), 0, (x1), (y1), 1.0f, 0.0f, 0.0f, (argb), 0u);           \
+        psm_sink_vtx((k), 1, (x2), (y2), 1.0f, 0.0f, 0.0f, (argb), 0u);           \
+    } while (0)
+#endif
+
+static inline unsigned psm_send_map_fast(psm_sink_t *k, psm_frame_t *f, const psm_scene_t *s, const psm_state_t *st, unsigned size, sh4der_psm_pvr_vtx_t out[][3]) {
+    const float n = (float)size, half = 0.5f * (float)size;
+    const uint32_t grey = psm_pack_rgb(f->shadow_rgb[0], f->shadow_rgb[1], f->shadow_rgb[2]), white = 0xffffffffu;
+    unsigned i, j, m, t, tris = 0, fast = 0;
+
+    psm_send_quad(k, PSM_HK_FLAT, 0.0f, 0.0f, n, n, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, white);
+    if (f->built && psm_sink_hdr(k, PSM_HK_FLAT)) {
+        for (i = 0; i < s->cvn; i++) {                                         /* each caster vertex once: its pixels and outcode */
+            const float *a = f->ma[i];
+            unsigned oc = (a[0] < -1.0f) | ((a[0] > 1.0f) << 1) | ((a[1] < -1.0f) << 2) | ((a[1] > 1.0f) << 3);
+
+            if (!(a[3] == 1.0f) || !sh4der_finite_(a[0] + a[1] + a[2])) oc |= 16u;   /* z too: a NaN depth goes to the clip, as plain */
+            f->mpx[i][0] = (a[0] + 1.0f) * half; f->mpx[i][1] = (a[1] + 1.0f) * half; f->moc[i] = (uint8_t)oc;
+        }
+        {
+            PSM_SINK_RUN_BEGIN(k);
+            for (j = 0; j < s->con; j++) {
+                if (!f->con[j]) {                                              /* the object is off the map's square */
+                    if (!st->movers_only) f->tris += s->co[j].tn;
+                    else for (i = s->co[j].t0; i < s->co[j].t0 + s->co[j].tn; i++) f->tris += s->ctmov[i];
+                    continue;
+                }
+                const unsigned i1 = s->co[j].t0 + s->co[j].tn;
+
+                for (i = s->co[j].t0; i < i1; i++) {
+                    const unsigned ia = s->ct[i][0], ib = s->ct[i][1], ic = s->ct[i][2];
+                    const unsigned ca = f->moc[ia], cb = f->moc[ib], cc = f->moc[ic];
+
+                    if (!psm_caster_on(s, i, st->movers_only)) continue;
+                    f->tris++;
+                    if (i + 1u < i1) {                                         /* the next triangle's vertices on their way */
+                        PSM_PREF_(f->mpx[s->ct[i + 1u][0]]);
+                        PSM_PREF_(f->mpx[s->ct[i + 1u][1]]);
+                        PSM_PREF_(f->mpx[s->ct[i + 1u][2]]);
+                    }
+                    if (!((ca | cb | cc) & 16u)) {                             /* W exactly 1 at all three, finite */
+                        if (ca & cb & cc) continue;                            /* wholly past one side: nothing in the map */
+                        if (!(ca | cb | cc)) {
+                            const float x0 = f->mpx[ia][0], y0 = f->mpx[ia][1], x1 = f->mpx[ib][0], y1 = f->mpx[ib][1];
+                            const float x2 = f->mpx[ic][0], y2 = f->mpx[ic][1];
+                            const float area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+
+                            if (!(area > 1.0e-3f || area < -1.0e-3f)) continue;
+                            PSM_SINK_TRI3(k, x0, y0, x1, y1, x2, y2, grey);
+                            tris++; fast++;
+                            continue;
+                        }
+                    }
+                    t = psm_pvr_tris_h(f->ma[ia], f->ma[ib], f->ma[ic], size, out);   /* across the square's edge, or W not 1: the clip */
+                    for (m = 0; m < t; m++) {
+                        const float area = (out[m][1].x - out[m][0].x) * (out[m][2].y - out[m][0].y) - (out[m][2].x - out[m][0].x) * (out[m][1].y - out[m][0].y);
+
+                        if (!(area > 1.0e-3f || area < -1.0e-3f)) continue;
+                        PSM_SINK_TRI3(k, out[m][0].x, out[m][0].y, out[m][1].x, out[m][1].y, out[m][2].x, out[m][2].y, grey);
+                        tris++;
+                    }
+                }
+            }
+            PSM_SINK_RUN_END(k);
+        }
+    }
+    f->drawn = tris; f->drawn_fast = fast;
     psm_send_quad(k, PSM_HK_FLAT, 0.0f, 0.0f, n, 1.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, white);
     psm_send_quad(k, PSM_HK_FLAT, 0.0f, n - 1.0f, n, 1.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, white);
     psm_send_quad(k, PSM_HK_FLAT, 0.0f, 0.0f, 1.0f, n, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, white);

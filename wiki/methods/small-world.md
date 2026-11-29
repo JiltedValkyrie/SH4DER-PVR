@@ -2,7 +2,7 @@
 title: "Small world [world bound]: draw only what is inside the walls"
 tags: [method, psm, ground, camera, prototype]
 updated: 2026-11-28
-sources: [demo/psm/psm_scene.h (PSM_WORLD_BOUND, psm_bound_rows_, psm_bound_cells_), demo/psm/tools/bake_square.py (--closed), demo/psm/psm_town.h (PSM_TOWN_CLOSED), demo/psm/psm_dc.c (PSM_WORLD_DEFAULT), demo/psm/psm_viewcost.h (VC_BOUND), demo/psm/test/psm_bound_test.c, demo/psm/turncost/build.py (--bound), Makefile (SQUARE=closed), README.md "The shadow demo's small world (the closed square)"]
+sources: [demo/psm/psm_scene.h (PSM_WORLD_BOUND, psm_bound_rows_, psm_bound_cells_), demo/psm/tools/bake_square.py (--closed), demo/psm/psm_town.h (PSM_TOWN_CLOSED), demo/psm/psm_dc.c (PSM_WORLD_DEFAULT), demo/psm/psm_viewcost.h (VC_BOUND), demo/psm/test/psm_bound_test.c, demo/psm/turncost/build.py (--bound), Makefile (SQUARE=closed), README.md "The shadow demo's small world (the closed square)", demo/psm/test/psm_gsize_test.c, README.md "The shadow demo's ground size"]
 ---
 # Small world [world bound]: draw only what is inside the walls
 
@@ -84,11 +84,73 @@ These are not part of the cut. They are in the same builds because they work on 
 
 - **Still camera, seen marks kept** (`PSM_PLACE_VIS` = 16, a `place_opt` bit). When the camera has not moved, the list of model pieces the view sees cannot change. So the placement keeps that list and tests only the moving pieces. It does this only when the piece count and the moving lists are the same as at the last full test. Host check: `demo/psm/test/psm_keep_test.c`, 0 of 240 steps differ from the full test, and the list was kept on 120. View cost stage option `VC_VIS` = 1024 (`build.py --vis`). NOT RUN on a console.
 - **Cold code** (`PSM_COLD` = 0, a build flag; `build.py --cold`). The code that runs only at load or when the text changes is marked cold. The compiler then puts it away from the frame's code. The SH-4's instruction cache is 8 KB and direct mapped, so a big function sitting between two hot ones pushes them onto the same cache lines. This changes only where the code sits, not what it does. NOT RUN.
+- **Route B's kept caster map** (`PSM_KEEP_CAST` = 2, a `keep_opt` bit). The square's map stands still, so the walls and towers are drawn into route B's shadow map only when the sun steps. A copy is kept. Each frame only the patches the people and hens covered last frame are copied back, and they are drawn again. Host check: 0 of 240 maps differ from drawing everything, about 1,360 texels copied back a frame of 65,536 (DERIVED). `build.py --cast`, A/B `turncost-t7-gv` against `turncost-t8-cast`. NOT RUN.
+- **Route A's fast map pass** (`psm_send_map_fast`, `build.py --fast`, view cost option `VC_FAST` = 4096). The square's map is flat (no perspective), so a caster triangle inside it needs no cutting and no divide: its corners go straight to map pixels. And the corners are written straight into the SH-4's store queue, which hands them to the PVR. Host check: the same triangles in the same order as the plain pass over 1,080 poses; 1,638 of the 1,764 caster triangles a pose take the short way (DERIVED). A/B `turncost-t8-cast` against `turncost-t9-fast`. NOT RUN.
+- **The screen's strips straight to the store queue** (`psm_sink_t.fast`, `build.py --sq`, view cost option `VC_SQ` = 8192). The ground and the models are sent the same way as the fast map pass: each corner written straight into the store queue, with no copy in RAM first. Host check: the same lists as the plain send over 1,080 poses (DERIVED). A/B `turncost-t9-fast` against `turncost-t10-sq`. NOT RUN.
 - The A/B: `turncost-t6-bound` against `turncost-t7-gv` (the cut, the ground option 128 and `--vis`) and `turncost-t7-gvc` (the same and `--cold`). NOT RUN.
+
+## A coarser ground (the ground size)
+
+> **In plain words.** The square's floor is flat, but the demo cut it into about 4,600 small triangles at the first view. Most of that detail was there for things a flat floor does not need on route A. The ground size setting uses fewer, bigger pieces of the same pattern. The floor's stones and route A's shadows look the same, because both are pictures laid on the floor, and the Dreamcast lays a picture on a big triangle as exactly as on a small one. What gets coarser is anything worked out at the corners only: the soft darkening at the foot of the walls, and on route B the shadows themselves.
+
+**Try this first**
+
+1. Build the short run: `python -I demo/psm/turncost/build.py --tag <new tag> --short --elf-only`. It measures all four sizes in one program, on both routes. NOT RUN on a console.
+2. To try a size in the walk-about program, build with `-DPSM_GROUND_CK_DEFAULT=4u -DPSM_GROUND_RK_DEFAULT=3.0f` (about 400 triangles at the first view). The default is 1u and 1.0f, the full ground. NOT RUN.
+
+| Size | Rings x, spokes x | Triangles at the first view | Status |
+|---|---|---|---|
+| Full | 1, 1 | 4,612 | DERIVED (host count) |
+| 23 | 1, 2 | 2,386 | DERIVED |
+| 12 | 2, 2 | 1,226 | DERIVED |
+| 4 | 3, 4 | 424 | DERIVED |
+
+What looks different (DERIVED from the maths, not seen on a television yet):
+
+- **Route A:** the paving and the sun's shadows are the same. The darkening at the foot of the walls is wider and softer, and at the coarsest size it can come and go as the camera moves.
+- **Route B:** shadow edges become wide, soft ramps. A walker's or a hen's shadow can fall between two corners and vanish. The fix is built (next section): route B's ground gets its shadow as a picture too, the way route A does.
+
+Host check: `demo/psm/test/psm_gsize_test.c` (in `make test`). At every size, no floor point seen inside the walls is left uncovered, no corner leaves the pattern, and route A's shadow coordinates match the map at the middle of each piece.
+
+## Route B's ground shadow as a picture, and kept colours (t12)
+
+> **In plain words.** Route B works its shadows out on the main processor (the SH-4) and, until now, only at the floor's corners. With a coarse floor, small shadows slipped between corners. Now the SH-4 paints the floor's shadow into a small picture, one dot for each dot of its shadow map, and the Dreamcast lays that picture on the floor the way route A does. While the sun stands still, only the patches round the people and hens are painted again each frame. And when the camera stands still too, the floor's and the buildings' colours are not worked out again: last frame's are kept.
+
+**Try this first**
+
+1. The short run has both on: `python -I demo/psm/turncost/build.py --tag <new tag> --short --elf-only`. Its fifth page, SHADOW PARTS, shows how long route B's map keeping and the picture took. NOT RUN on a console.
+2. In the walk-about program: build with `-DPSM_GTEX_DEFAULT=1u` (route B's picture, `PSM_GTEX_B` 1) and add `PSM_KEEP_COLOUR` (4) to the keep bits. The picture needs the kept caster map (`PSM_KEEP_CAST`, 2) and the small world. NOT RUN.
+
+| Setting | Value | What it does | Status |
+|---|---|---|---|
+| `PSM_GTEX_B` | 1 | Route B's floor shadow as a picture, 256 KB of video memory at map size 256 | DERIVED (host test), NOT RUN |
+| `PSM_KEEP_COLOUR` | 4 | Keep the floor's and still buildings' colours on a still camera | DERIVED (host test), NOT RUN |
+
+Host check (`demo/psm/test/psm_gtex_test.c`, in `make test`, DERIVED): over 240 route B steps the picture painted patch by patch matches one painted whole, and it agrees with the old corner check at all 184,468 floor corners tested. About 14 % of the picture is painted again a step.
+
+## A sun that stands still, and route B's model checks kept (t13)
+
+> **In plain words.** The town's sun no longer moves: the owner fixed it at build time, at the boot view's two in the afternoon, and there is no time of day any more. So everything that depends on the sun alone is worked out on the first frame and kept: the shadow map's place, the still buildings' shadow and their colours. On route B, the buildings' corners are checked against the shadow map once; after that only the corners near a person or a hen are checked again, and only the ones whose shadow changed get a new colour. A new results page shows each stage's slowest frame and what happened on it. Keep lights still; if a moving light is truly needed, ask the owner first ([static lights](static-lights.md)).
+
+**Try this first**
+
+1. The short run has all of it: `python -I demo/psm/turncost/build.py --tag <new tag> --short --elf-only`. Its sixth page, WORST FRAMES, gives each stage's slowest frame, where it fell, and its letters (H the readout's wait, K route B's map drawn again, G route B's picture painted whole, R route B's buildings all checked, S the sun moved, C the colours worked out again, P everything placed again). NOT RUN on a console.
+2. To see the old moving sun, build with `-DPSM_SUN_FIXED=0`. To put the fixed sun elsewhere: `-DPSM_SUN_AZ=<degrees> -DPSM_SUN_EL=<degrees>` (both).
+
+| Setting | Value | What it does | Status |
+|---|---|---|---|
+| `PSM_SUN_FIXED` | 1 | The town's sun fixed at build time; the clock and the sun's rows do nothing | DERIVED (host tests), NOT RUN |
+| `PSM_SUN_HOUR` | 14.0 | The time of day the fixed sun is worked out from | DERIVED, NOT RUN |
+| `PSM_KEEP_RECV` | 8 | Route B: check the buildings' corners once, then only those near the movers | DERIVED (host test), NOT RUN |
+
+Host check (`demo/psm/test/psm_gtex_test.c`, DERIVED): over 240 route B steps with the people moving 3 seconds on a step in turns of 40, 484 to 556 building corners are checked again a step against 3,857 seen ones checked before, 18 to 24 change, the colours are kept on 235 steps, and 0 steps differ from checking everything. The kept map place (`psm_bound_test.c`): 0 of 240 steps differ.
 
 ## Open
 
+- The static sun, route B's kept checks and the worst frames page on a console (the short run, t13): NOT RUN.
+- Route B's picture and the kept colours on a console (the short run, t12): NOT RUN.
 - The frame and placement times on a console (A/B above): NOT RUN.
+- The ground sizes' frame times, and how each looks on a television (the short run, vc-h): NOT RUN.
 - Whether the far walls' fog looks right on a television. The owner's eye decides.
 
 ## Related

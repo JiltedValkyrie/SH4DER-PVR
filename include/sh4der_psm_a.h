@@ -27,6 +27,12 @@
                frame without calling sh4der_psm_a_release when SH4DER_PSM_A_CUT_HOLD is active; expect a body to shadow
                itself (no depth compare: use sh4der_psm_raster.h); run the pass in a menu screen (RGB888P); send a
                caster the accounting refused
+   Static light: the casters are drawn every pass whatever the light does; a light that moves turns the held fit and every
+               receiver's map coordinates (sh4der_psm_a_uv). A light step about 1 to 2 ms on route A, about 45 ms on route B
+               (DERIVED; route B 58.6 -> 18.2 ms with its kept map, MEASURED, one console, runs b9 and b12, with other
+               changes). Keep light sources STATIC, the direction fixed at build time; if a moving light is truly needed, ask
+               the owner first. Which route: a moving light or a time of day: HIGHLY RECOMMEND route A (this pass); no time of
+               day: route B (sh4der_psm_raster.h, the self-shadow path, a static light). wiki/methods/static-lights.md
    Maturity:   PROTOTYPE v0.2
 
    WHAT IT IS. A few characters (at most four) cast a shadow on a flat ground patch near them. The casters are drawn

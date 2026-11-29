@@ -17,6 +17,8 @@ A shadow map needs two jobs: **draw** the map (depth from the light), then **com
 | B | SH-4: 16-bit depth into RAM | SH-4, per receiver vertex, 2 × 2 PCF; the result goes into the vertex colour | Yes | `include/sh4der_psm_raster.h` |
 | AB | PVR: depth as a colour code through a ramp texture | SH-4, as B, after PVR-DMA copies the map back, one frame late | Yes | design; the town demo has a **stub** in which the SH-4 fills the map |
 
+**Which one (owner's recommendation, 2026-11-28):** a moving light or a time of day: route A (a light step costs about 1 to 2 ms, DERIVED, NOT run on its own). No time of day and you want self-shadowing: route B, with a still light (a step costs about 45 ms, DERIVED, NOT run on its own). The table of settings is in [static lights](../methods/static-lights.md).
+
 Placement (uniform map or PSM fit, one world-to-map matrix, bias) is shared: `include/sh4der_psm.h`. The equations are pinned in `test/psm_test.c`. Two choices differ from the source chapter: the fit axis is the mean direction (the chapter uses a minimal cone), and the bias is in metres (the chapter squares it).
 
 ## Route A

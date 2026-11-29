@@ -15,6 +15,11 @@
    Do:         look up only the reflecting body (the per-vertex cost is DERIVED); cut the mirror pass to its
                own tiles (it costs about 3.2 ms whatever its size; the cut is ADVISED here, Q97)
    Do not:     allocate the target every frame; draw the layer before the opaque surface or write depth from it
+   Static light: the reflected view draws the world a second time with the screen's light, so a light that moves makes every
+               lit colour and shadow again for both views, the mirror's too. A shadow light's step about 1 to 2 ms on route A,
+               about 45 ms on route B (DERIVED; route B 58.6 -> 18.2 ms with the kept map, MEASURED, one console, runs b9 and
+               b12, with other changes). Keep light sources STATIC, fixed at build time; a moving light: ask the owner first
+               (wiki/methods/static-lights.md)
    Maturity:   ALPHA v0.5
 */
 

@@ -45,6 +45,7 @@
 #include "sh4der_psm_pvr.h"
 #include "sh4der_guard.h"
 #include "sh4der_viewcull.h"
+#include "sh4der_sqsend.h"
 
 #ifdef PSM_HAVE_COW
 #include "psm_cow.h"
@@ -335,6 +336,18 @@ static inline void psm_scene_cow_(psm_scene_t *s, float x, float z, float size, 
 #define PSM_COLD_ __attribute__((cold))
 #else
 #define PSM_COLD_
+#endif
+/* and with PSM_COLD the paths a hot send loop calls only now and then (the near-plane cut, the menu's panel) are kept out of
+   line, so the loop round them stays small in the 8 KB instruction cache (Tanaka-san's rs to-do, step 3) */
+/* PSM_CLOCK_US(): a microsecond clock the client may give (psm_dc.c: timer_us_gettime64) for the parts' own timers
+   (psm_frame_b_keep's restore and movers); 0 on the host */
+#ifndef PSM_CLOCK_US
+#define PSM_CLOCK_US() 0u
+#endif
+#if PSM_COLD && defined(__GNUC__)
+#define PSM_RARE_ static __attribute__((noinline, unused))
+#else
+#define PSM_RARE_ static inline
 #endif
 
 /* The scene cleared and its rings: both scenes have the same ground grid. */
@@ -810,11 +823,25 @@ static inline void psm_scene_enter(psm_state_t *st) {
     st->az = psm_preset_sun[st->preset % 3u][0]; st->el = psm_preset_sun[st->preset % 3u][1];
 }
 
-/* the clock a step on, held in the sweep; the sun back on it */
+/* 1 when the sun may be moved by hand or by the clock: not in the town under PSM_SUN_FIXED (psm_town.h) */
+static inline int psm_sun_moves_(const psm_state_t *st) {
+#if PSM_SUN_FIXED
+    return !st->scene;
+#else
+    (void)st;
+    return 1;
+#endif
+}
+
+/* the clock a step on, held in the sweep; the sun back on it (PSM_SUN_FIXED: the clock stands) */
 static inline void psm_clock_step_(psm_state_t *st, float d) {
+#if PSM_SUN_FIXED
+    (void)st; (void)d;
+#else
     st->clock = psm_step_(st->clock, d, PSM_CLOCK_T0, PSM_CLOCK_T1);
     st->sun_free = 0;
     if (st->scene) psm_sun_at(st->clock, &st->az, &st->el);
+#endif
 }
 
 /* A row changed by d (-1 or +1): a toggle flips, a list steps round, a number steps and stops at its ends. */
@@ -840,8 +867,8 @@ static inline void psm_row_change(psm_state_t *st, int row, int d) {
         case PSM_ROW_BIAS_A: st->bias_a = psm_step_(st->bias_a, 0.005f * (float)d, 0.0f, 0.2f); break;
         case PSM_ROW_BIAS_B: st->bias_b = psm_step_(st->bias_b, 0.5f * (float)d, 0.0f, 4.0f); break;
         case PSM_ROW_WARP_NEAR: st->warp_near = psm_step_(st->warp_near, 0.5f * (float)d, 1.0f, 12.0f); break;
-        case PSM_ROW_AZIMUTH: st->az = psm_wrap_360_(st->az + 5.0f * (float)d); st->sun_free = 1; break;
-        case PSM_ROW_ELEVATION: st->el = psm_step_(st->el, 5.0f * (float)d, 5.0f, 85.0f); st->sun_free = 1; break;
+        case PSM_ROW_AZIMUTH: if (psm_sun_moves_(st)) { st->az = psm_wrap_360_(st->az + 5.0f * (float)d); st->sun_free = 1; } break;
+        case PSM_ROW_ELEVATION: if (psm_sun_moves_(st)) { st->el = psm_step_(st->el, 5.0f * (float)d, 5.0f, 85.0f); st->sun_free = 1; } break;
         case PSM_ROW_INSET: st->inset = !st->inset; break;
         case PSM_ROW_READOUT: st->readout = (st->readout + (d > 0 ? 1 : 2)) % 3; break;   /* off, on, on + the SH-4's split */
         case PSM_ROW_PRESET:
@@ -852,7 +879,11 @@ static inline void psm_row_change(psm_state_t *st, int row, int d) {
         case PSM_ROW_INVY: st->invert_y = !st->invert_y; break;
         case PSM_ROW_SCENE: st->scene = !st->scene; psm_scene_enter(st); break;
         case PSM_ROW_TIME: psm_clock_step_(st, PSM_CLOCK_STEP * (float)d); break;
-        case PSM_ROW_TSPEED: st->tspeed = (st->tspeed + (d > 0 ? 1u : PSM_TIME_SPEEDS - 1u)) % PSM_TIME_SPEEDS; break;
+        case PSM_ROW_TSPEED:
+#if !PSM_SUN_FIXED
+            st->tspeed = (st->tspeed + (d > 0 ? 1u : PSM_TIME_SPEEDS - 1u)) % PSM_TIME_SPEEDS;
+#endif
+            break;
         case PSM_ROW_FREEZE: st->freeze = !st->freeze; break;
         case PSM_ROW_SEND: st->send_runs = !st->send_runs; break;
         case PSM_ROW_AO: st->ao = !st->ao; break;
@@ -892,12 +923,20 @@ static inline const char *psm_row_value(const psm_state_t *st, int row, char *bu
         case PSM_ROW_SCENE: return st->scene ? PSM_TOWN_NAME_ : "field (poles, cows)";
         case PSM_ROW_TIME:
             t = (unsigned)(st->clock * 60.0f + 0.5f);
+#if PSM_SUN_FIXED
+            snprintf(buf, cap, "%02u:%02u (static sun)", t / 60u, t % 60u);
+#else
             snprintf(buf, cap, "%02u:%02u%s", t / 60u, t % 60u, st->sun_free ? " (sun free: az/el set)" : st->scene ? " (the sun on it)" : " (town only)");
+#endif
             return buf;
         case PSM_ROW_TSPEED:
+#if PSM_SUN_FIXED
+            return "stopped (static sun)";
+#else
             if (!psm_time_speed[st->tspeed % PSM_TIME_SPEEDS]) return "paused";
             snprintf(buf, cap, "x%u", (unsigned)psm_time_speed[st->tspeed % PSM_TIME_SPEEDS]);
             return buf;
+#endif
         case PSM_ROW_FREEZE: return st->freeze ? "on: people and hens stand" : "off";
         case PSM_ROW_SEND: return st->send_runs ? "SQ RUNS  8 KB a run" : "PVR_DR  a vertex a write";
         case PSM_ROW_AO:
@@ -993,7 +1032,7 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
         if (held & PSM_BTN_X) side -= 1.0f;
         if (held & PSM_BTN_B) side += 1.0f;
     }
-    if (lt > 0.0f || rt > 0.0f) { st->el = psm_step_(st->el, (rt - lt) * PSM_SUN_SPEED * dt, 5.0f, 85.0f); st->sun_free = 1; }
+    if ((lt > 0.0f || rt > 0.0f) && psm_sun_moves_(st)) { st->el = psm_step_(st->el, (rt - lt) * PSM_SUN_SPEED * dt, 5.0f, 85.0f); st->sun_free = 1; }
     psm_walk(&st->x, &st->z, &st->yaw, &st->pitch, psm_axis_(pad->sx), psm_axis_(pad->sy), st->invert_y, fwd, side, dt, lim);
     st->split = st->readout == 2;
     st->last = held;
@@ -1022,19 +1061,66 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
      the static models' N.L (psm_frame_unshadowed's mlit for vertices 0 .. mdyn0), keyed on the sun's direction; the movers'
        every frame (their normals move); a route B compare writes mlit, so it drops the key;
      route A's ground map coordinates (psm_frame_a_ground's guv and gok), keyed on the map's matrix, built, the ground
-       positions' generation and their count.
-   With the town's clock the sun moves a little every frame: give the state a sun step (psm_state_t.sun_step, PSM_SUN_STEP_H)
-   so it stays the same between steps. The colours and coordinates are the same bytes as with it off for the same sun
-   (demo/psm/test/psm_keep_test.c). The turn plan's step 2; PROTOTYPE, NOT RUN on a console. */
+       positions' generation and their count;
+     with PSM_WORLD_BOUND, the held uniform fit itself (psm_frame_setup: fit_ok), keyed on the sun, the slab and hold_key (t13).
+   The colours and coordinates are the same bytes as with it off for the same sun (demo/psm/test/psm_keep_test.c). The turn
+   plan's step 2; PROTOTYPE, NOT RUN on a console.
+   STATIC LIGHT: all of this is made again whenever the sun moves. A step costs about 1 to 2 ms on route A and about 45 ms on
+   route B (DERIVED from the short run, b17); route B 58.6 -> 18.2 ms with PSM_KEEP_CAST's kept map (MEASURED, one console,
+   runs b9 and b12, with other changes). The town's sun is fixed at build time (psm_town.h PSM_SUN_FIXED, the owner's
+   decision, 2026-11-28); a moving light: ask the owner first. wiki/methods/static-lights.md. With the old clock
+   (PSM_SUN_FIXED 0) give the state a sun step (psm_state_t.sun_step, PSM_SUN_STEP_H) so the sun stays the same between steps. */
 #define PSM_KEEP_SUN     1u
 /* PSM_KEEP_CAST: route B's static casters are drawn into the depth map only when the map moves (a sun step, a size, a new
    buffer), and a copy of that map is kept in a second buffer the client gives (psm_frame_b_keep). On the other frames the
    texels last frame's movers wrote are copied back from it and the movers alone are drawn. Only with PSM_WORLD_BOUND's fit
    (it stands still while the camera turns) and the uniform map. The key range is the static casters' and the bound's box
    over the slab, so it does not move with the movers. The same depth map as drawing every caster with that range
-   (demo/psm/test/psm_keep_test.c). The turn plan's B step after t6; PROTOTYPE, NOT RUN on a console. */
+   (demo/psm/test/psm_keep_test.c). The turn plan's B step after t6; PROTOTYPE, NOT RUN on a console.
+   STATIC LIGHT: a sun that moves draws every static caster again and copies the whole map (about 45 ms a step, DERIVED;
+   58.6 -> 18.2 ms of route B's shadow work with the map kept, MEASURED, one console, runs b9 and b12, with other changes).
+   Keep the light static, fixed at build time; a moving light: ask the owner first. wiki/methods/static-lights.md */
 #define PSM_KEEP_CAST    2u
+/* PSM_KEEP_COLOUR (with PSM_KEEP_SUN and PSM_COLOUR_TABLE): on a still camera the colours are not made again.
+     The ground's (gcol) when every ground share is lit this frame and the one before (route A, and route B with PSM_GTEX_B:
+       the shadow is the layer's), the tables are kept, and the ground positions and their occlusion are the same.
+     The static models' (mcol, vertices 0 .. mdyn0): since t13 made for every static vertex, seen or not, whenever every
+       static share is there (mlit_all), and then kept while the model table and the occlusion stand and the shares do not
+       change (route A: the N.L kept; route B with PSM_KEEP_RECV: only the shares in mchg changed, and only those get a new
+       colour); the placement no longer matters. psm_frame_pack_models then packs only the movers' records and the changed
+       ones while the placement stands. The movers' colours every frame. Route B without PSM_KEEP_RECV compares the seen
+       vertices every frame, so its colours are made every frame.
+   The same colours where sent as with it off (demo/psm/test/psm_keep_test.c, psm_gtex_test.c). The t12 step (3), t13 (4);
+   PROTOTYPE, NOT RUN on a console.
+   STATIC LIGHT: the colours follow the sun's share at every vertex, so a sun that moves makes every one again (on route A
+   part of the 1 to 2 ms step, DERIVED). Keep the light static, fixed at build time; a moving light: ask the owner first.
+   wiki/methods/static-lights.md */
+#define PSM_KEEP_COLOUR  4u
+/* PSM_KEEP_RECV (with PSM_KEEP_CAST): route B's static model vertices compared against the kept static map once, every one
+   seen or not, and after that only those whose texels are in last frame's or this frame's movers' boxes (PSM_KEEP_CAST's
+   ck_tight, the texels a mover can write: outside them the map is the static one); the movers' seen vertices every frame.
+   The static vertices are binned by the texel their point is in, PSM_RB_G x PSM_RB_G tiles over the map, so a box finds
+   its vertices without a scan. On the closed square: 484 to 556 static vertices compared a step against 3,857 seen
+   (demo/psm/test/psm_gtex_test.c, DERIVED, host count).
+   The same shares at every seen vertex as comparing them all every frame (demo/psm/test/psm_gtex_test.c). With
+   PSM_KEEP_COLOUR the static colours then follow: only the vertices whose share changed get a new colour, and the
+   store queue's records are packed again only for those and the movers. Every compare again when the static map is drawn
+   again (the sun, the size or the fit moved: one frame of a few ms more than today, the whole static set). t13 (3);
+   PROTOTYPE, NOT RUN on a console. */
+#define PSM_KEEP_RECV    8u              /* RAM: about 10 B a model vertex in psm_frame_t (120 KB at PSM_MV_MAX) */
 #define PSM_CK_RECTS     16u           /* PSM_KEEP_CAST: the movers' texel boxes kept (one a mover; more share the last) */
+#define PSM_RB_G         16u           /* PSM_KEEP_RECV: tiles a side of the map */
+#define PSM_RB_N         (PSM_RB_G * PSM_RB_G)
+/* PSM_GTEX_B (psm_frame_t.gtex_opt): route B's ground shadow as a picture. The ground's compare is not made a ground vertex:
+   the SH-4 compares the map texels against the ground plane (sh4der_psm_raster_plane_tex) into a size x size RGB565
+   picture, lit white and shadow the shadow colour (route A's caster grey), and route A's layer draws it over the ground
+   with the map's coordinates, so a coarse ground keeps route B's shadows at the map's own texels. Two pictures the client
+   gives, one a frame in turn (the PVR reads the other); in each only the texels of the movers' boxes (its own of two frames
+   ago and this frame's) are written while the static map is kept (PSM_KEEP_CAST hits); all of it when that map is drawn
+   again, the size, the colour or the bias change. Only with PSM_KEEP_CAST, PSM_WORLD_BOUND's fit, the uniform map and a
+   map no larger than PSM_MAP_STATIC; the models are compared a vertex as before. The client sets the bit only when it has
+   the pictures. Host tested (demo/psm/test/psm_gtex_test.c); PROTOTYPE, NOT RUN on a console. */
+#define PSM_GTEX_B       1u
 #define PSM_SUN_STEP_H   (1.0f / 60.0f)  /* a clock minute: the sun turns 0.25 degrees */
 /* The world's size (psm_frame_t.world_opt; 0: as it always was). PSM_WORLD_BOUND, for a closed scene only (psm_scene_t
    bound_ok: the closed square, bake_square.py --closed, walls all round, so no ground outside bnd can be seen):
@@ -1069,6 +1155,7 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
 
 typedef struct psm_mblock {
     uint16_t t0, tn;                  /* its triangles */
+    uint16_t v0, v1;                  /* the range of vertex indices they use, v1 past the last (a kit piece's are near one run) */
     float lo[3], hi[3];               /* the box of their vertices */
 } psm_mblock_t;
 
@@ -1098,6 +1185,8 @@ typedef struct psm_frame {
     uint8_t mlit[PSM_MV_MAX];   /* the sun's share at a model vertex, 0 .. 255: N.L, times the shadow on route B */
     float mh[PSM_CV_MAX][4];    /* route B's scratch: the casters in the map's homogeneous form (X, Y, K, W) */
     float ma[PSM_CV_MAX][4];    /* route A: the casters in the map's homogeneous form (X, Y, ., W), once a frame */
+    float mpx[PSM_CV_MAX][2];   /* psm_send_map_fast: each caster vertex in map pixels ((X + 1) x size / 2), once a pass */
+    uint8_t moc[PSM_CV_MAX];    /* and its outcode (1 left, 2 right, 4 top, 8 bottom of the square; 16: W not 1 or not finite) */
     uint8_t con[PSM_CO_MAX];    /* 1: the caster object's box touches the map's square (psm_frame_cull_) */
     sh4der_psm_hold_t hold;     /* MAP HOLD: what the held fit keeps between frames */
     unsigned hold_key;          /* the size, map, route and scene it was held for (another: let go) */
@@ -1124,6 +1213,7 @@ typedef struct psm_frame {
     uint8_t mtri[PSM_MT_MAX];   /* 1: the triangle is in front and has screen area; 2: it crosses the near plane (psm_clip_near cuts it) */
     sh4der_psm_raster_t raster; /* route B's map */
     unsigned tris, drawn;       /* caster triangles given to the map and drawn into it (B: rasterised; A: sent to the target, the program counts) */
+    unsigned drawn_fast;        /* psm_send_map_fast: of drawn, the triangles that took the way with no clip */
     /* the placement's options (PSM_PLACE_*), at the end so no field above moves. 0: the placement as it always was */
     unsigned place_opt;         /* this frame's options */
     unsigned place_opt_done;    /* the options the kept placement was made with */
@@ -1187,6 +1277,70 @@ typedef struct psm_frame {
     unsigned ck_rn;             /* boxes of texels last frame's movers may have written: one a mover, the last holds the rest */
     int16_t ck_rect[PSM_CK_RECTS][4];   /* x0, y0, x1, y1 (x1, y1 past the end) */
     unsigned ck_hits;           /* frames the kept map was used (the host test reads it) */
+    /* PSM_GROUND_*: the ground's size. g_ck 0 or 1 and g_rk 0 or 1: the full lattice, as it always was */
+    unsigned g_ck;              /* every g_ck-th spoke of the lattice (spokes g_ck x PSM_COL_STEP apart) */
+    float g_rk;                 /* ring r is the scene's ring round(r x g_rk) (1 or more; the last is the last needed) */
+    float g_step;               /* this frame's spoke step, radians */
+    unsigned gpos_ck;           /* and what the positions were made for */
+    float gpos_rk;
+    uint8_t gring[PSM_ROWS_MAX];   /* this frame's ring r: the scene's ring gring[r] */
+    /* PSM_GTEX_B: route B's ground shadow as a picture (psm_frame_b_gtex), two of them in turn */
+    unsigned gtex_opt;          /* this frame's PSM_GTEX_* */
+    unsigned ck_gen;            /* counts the static casters' map drawn whole (psm_frame_b_keep's miss, psm_frame_b_begin) */
+    int bt_ok;                  /* the picture bt_buf is this frame's: draw route A's layer over the ground with it */
+    unsigned bt_buf;            /* the picture written this frame (0, 1) */
+    int bt_valid[2];            /* picture b holds the static map ck_gen bt_gen[b] at bt_size[b] in bt_col[b], and the movers' boxes bt_rect[b] */
+    unsigned bt_gen[2], bt_size[2], bt_rn[2];
+    uint16_t bt_col[2];
+    float bt_bias[2];
+    int16_t bt_rect[2][PSM_CK_RECTS][4];
+    unsigned bt_texels;         /* texels written this frame */
+    /* PSM_KEEP_COLOUR: what this frame's and the last colours were made from */
+    int glit_lit;               /* every ground share is 255 this frame (psm_frame_unshadowed, or the picture) */
+    int unsh_kept;              /* psm_frame_unshadowed kept the static models' N.L this frame */
+    int gcol_ok, gcol_ao;       /* gcol holds the lit ground for gpos_gen gcol_gen, gvn gcol_n and the occlusion on or off */
+    unsigned gcol_gen, gcol_n;
+    unsigned mcol_mvn;          /* the static mcol's model count and occlusion (mcol_all below) */
+    const uint8_t *mcol_mao;
+    unsigned col_kept;          /* this frame: 1 the ground's kept, 2 the static models' kept */
+    int ck_hit_now;             /* PSM_KEEP_CAST: this frame kept the static map */
+    uint64_t ck_us_rst, ck_us_mov;   /* and its restore and its movers, us (PSM_CLOCK_US; 0 on the host) */
+    /* the store queue's model strips (psm_frame_pack_models): mscr and mcol as one 16-byte record a vertex */
+    int maos_ok;
+    sh4der_sqsend_mvtx_t maos[PSM_MV_MAX] __attribute__((aligned(32)));
+    unsigned maos_place, maos_mvn, maos_seq;   /* PSM_KEEP_COLOUR: the placement, model count and colour pass (mcol_seq) maos was packed for */
+    int maos_static;            /* this frame: 1 maos[0 .. static) kept, only the movers' packed */
+    /* Every call that writes mlit (psm_frame_unshadowed, psm_frame_b_receivers) counts mlit_seq and says how this call's
+       static shares (vertices 0 .. mdyn0) stand against the last call's */
+    unsigned mlit_seq;
+    int mlit_all;               /* 1: every static vertex has its share, seen or not (0: only the seen ones) */
+    int mchg_ok;                /* 1: the static shares differ from the last call's only at mchg[0 .. mchg_n) (none: the same) */
+    unsigned mchg_n;
+    uint16_t mchg[PSM_MV_MAX];
+    /* PSM_KEEP_RECV (t13): route B's static model compares kept for one static map, made again only round the movers' boxes */
+    int recv_ok;                /* mlit[0 .. recv_n) is every static vertex's compare against static map recv_gen (ck_gen) */
+    unsigned recv_gen, recv_n, recv_mvn, recv_size, recv_seq;   /* recv_seq: the compares made, for mstamp */
+    const void *recv_scene;
+    float recv_bias, recv_sun[3];
+    int recv_pcf;
+    /* PSM_KEEP_SUN with PSM_WORLD_BOUND (t13): the held uniform fit over the bound is the same map while the sun, the slab
+       and hold_key stand, so psm_frame_setup keeps it (fit_ok) and does not build it again */
+    int fit_ok;
+    unsigned fit_key;
+    const void *fit_scene;
+    float fit_slab, fit_sun[3];
+    int16_t ck_tight[PSM_CK_RECTS][4];   /* psm_frame_b_keep: ck_rect before it was rounded to whole lines (what the movers can write) */
+    unsigned recv_rn;           /* the movers' boxes the last compare was made with (that frame's ck_tight) */
+    int16_t recv_rect[PSM_CK_RECTS][4];
+    unsigned recv_redo, recv_full;   /* this frame: static vertices compared again; 1 when every static vertex was */
+    uint16_t rb_start[PSM_RB_N + 1u];   /* the static vertices that read the map, binned by tile: rb_idx[rb_start[b] .. rb_start[b + 1]) */
+    uint16_t rb_idx[PSM_MV_MAX];
+    int16_t mtex[PSM_MV_MAX][2];         /* the texel a static vertex's point is in (the compare reads it and the next each way) */
+    uint16_t mstamp[PSM_MV_MAX];         /* recv_seq's low bits when the vertex was compared again this call */
+    /* PSM_KEEP_COLOUR since t13: the static models' colours made for every static vertex, seen or not, then kept */
+    int mcol_all;               /* mcol[0 .. static) are the colours of mlit call mcol_seq for mvn mcol_mvn and occlusion mcol_mao */
+    unsigned mcol_seq;
+    int mcol_static;            /* this frame: 0 the static colours made again, 1 kept, 2 kept but the mchg ones made again */
 } psm_frame_t;
 
 static const float psm_probe_m[4] = { 4.0f, 10.0f, 25.0f, 60.0f };
@@ -1201,7 +1355,7 @@ static inline void psm_scene_limits(const psm_scene_t *s, psm_walk_limits_t *lim
    at its lower corners (looking down) or at its horizon's ends (looking up): tan t = tan_half x aspect / the ray's forward part
    on the ground. The eye is up to PSM_SNAP_OFF from the grid's centre, which turns that angle by up to about off / r at the
    corner's distance r; one spoke more for the window's rounding to a whole spoke. */
-static inline unsigned psm_window_half(float pitch) {
+static inline unsigned psm_window_half_s(float pitch, float step) {
     const float side = PSM_TAN_HALF * PSM_ASPECT;
     float sp, cp, den, drop, t, r2, tm, tt, sn, cs;
     unsigned k;
@@ -1218,18 +1372,21 @@ static inline unsigned psm_window_half(float pitch) {
     if (!(t * tm < 0.95f)) return PSM_COLS / 2u;
     tt = (t + tm) * sh4der_recip_pos_(1.0f - t * tm);           /* tan of the two angles added */
     for (k = 1u; k < PSM_COLS / 2u; k++) {
-        sh4der_sincos_((float)k * PSM_COL_STEP, &sn, &cs);
+        sh4der_sincos_((float)k * step, &sn, &cs);
         if (sn >= tt * cs) break;
     }
     k++;
     return k < PSM_COLS / 2u ? k : PSM_COLS / 2u;
 }
 
+/* the same for the full lattice's spokes (PSM_COL_STEP apart) */
+static inline unsigned psm_window_half(float pitch) { return psm_window_half_s(pitch, PSM_COL_STEP); }
+
 /* PSM_WORLD_BOUND: the rings the window needs inside the scene's bnd, from the grid's centre (cx, cz) inside it. The
    farthest ground in the window is where one of its edge spokes leaves bnd, or a corner of bnd between them (the
    distance to a box's edge along a turning ray is largest at an end or at a corner). The rings go to the first one at
    or past that (and a quarter metre more: a cell's outer edge is a chord), at least two. */
-static inline unsigned psm_bound_rows_(const psm_scene_t *s, float cx, float cz, int k0, unsigned cols) {
+static inline unsigned psm_bound_rows_(const psm_scene_t *s, float cx, float cz, int k0, unsigned cols, float step) {
     const float *b = s->bnd;
     float far = 0.0f, d[2][2];
     unsigned k, r;
@@ -1237,7 +1394,7 @@ static inline unsigned psm_bound_rows_(const psm_scene_t *s, float cx, float cz,
     for (k = 0; k < 2u; k++) {
         float sn, cs, t = 1e30f;
 
-        sh4der_sincos_((float)(k0 + (k ? (int)cols - 1 : 0)) * PSM_COL_STEP, &sn, &cs);
+        sh4der_sincos_((float)(k0 + (k ? (int)cols - 1 : 0)) * step, &sn, &cs);
         d[k][0] = sn; d[k][1] = -cs;
         float u;
 
@@ -1322,33 +1479,51 @@ static inline void psm_frame_setup(psm_frame_t *f, const psm_scene_t *s, const p
        the centre by a lattice step or the pitch asks for a wider or narrower window; a still camera keeps them (and the
        placement on them). */
     ix = psm_snap_(st->x); iz = psm_snap_(st->z);
-    half = psm_window_half(st->pitch);
-    k0 = (int)(st->yaw * (1.0f / PSM_COL_STEP) + 0.5f) - (int)half;
-    f->grows = s->rows; f->gcols = 2u * half + 1u;
-    f->gc[0] = (float)ix * PSM_SNAP; f->gc[1] = (float)iz * PSM_SNAP;
-    bound = (f->world_opt & PSM_WORLD_BOUND) && s->bound_ok && f->gc[0] > s->bnd[0] && f->gc[0] < s->bnd[2] && f->gc[1] > s->bnd[1] && f->gc[1] < s->bnd[3];
-    if (bound) f->grows = psm_bound_rows_(s, f->gc[0], f->gc[1], k0, f->gcols);
-    f->gbound = bound;
-    f->gvn = f->grows * f->gcols;
-    if (!f->gpos_ok || f->gpos_k0 != k0 || f->gpos_rows != f->grows || f->gpos_cols != f->gcols || f->gpos_ix != ix || f->gpos_iz != iz
-        || f->gpos_bound != bound) {
-        for (c = 0; c < f->gcols; c++) {
-            float sn, cs;
+    {                                                   /* PSM_GROUND_*: the lattice's every ck-th spoke and its rings by rk */
+        const unsigned ck = f->g_ck > 1u ? f->g_ck : 1u;
+        const float rk = f->g_rk > 1.0f ? f->g_rk : 1.0f, step = PSM_COL_STEP * (float)ck;
+        unsigned full;
 
-            sh4der_sincos_((float)(k0 + (int)c) * PSM_COL_STEP, &sn, &cs);
-            for (r = 0; r < f->grows; r++) {
-                float *p = f->gpos[r * f->gcols + c];
+        half = psm_window_half_s(st->pitch, step);
+        k0 = (int)(st->yaw * (1.0f / step) + 0.5f) - (int)half;
+        f->gcols = 2u * half + 1u;
+        f->gc[0] = (float)ix * PSM_SNAP; f->gc[1] = (float)iz * PSM_SNAP;
+        bound = (f->world_opt & PSM_WORLD_BOUND) && s->bound_ok && f->gc[0] > s->bnd[0] && f->gc[0] < s->bnd[2] && f->gc[1] > s->bnd[1] && f->gc[1] < s->bnd[3];
+        full = bound ? psm_bound_rows_(s, f->gc[0], f->gc[1], k0 * (int)ck, (f->gcols - 1u) * ck + 1u, PSM_COL_STEP) : s->rows;
+        for (r = 0; ; r++) {                           /* ring r of the frame is ring gring[r] of the scene's table; the last is full's last */
+            unsigned j = (unsigned)((float)r * rk + 0.5f);
 
-                p[0] = f->gc[0] + s->row_r[r] * sn; p[1] = 0.0f; p[2] = f->gc[1] - s->row_r[r] * cs;
-            }
+            if (j + 1u >= full || r + 1u >= PSM_ROWS_MAX) { f->gring[r] = (uint8_t)(full - 1u); break; }
+            f->gring[r] = (uint8_t)j;
         }
-        f->gpos_ok = 1; f->gpos_k0 = k0; f->gpos_rows = f->grows; f->gpos_cols = f->gcols; f->gpos_ix = ix; f->gpos_iz = iz; f->gpos_gen++;
-        f->gpos_bound = bound;
-        if (bound) psm_bound_cells_(f, s);
+        f->grows = r + 1u;                             /* full is at least 2 (psm_bound_rows_, the scene's table), so r is at least 1 */
+        f->g_step = step;
+        f->gbound = bound;
+        f->gvn = f->grows * f->gcols;
+        if (!f->gpos_ok || f->gpos_k0 != k0 || f->gpos_rows != f->grows || f->gpos_cols != f->gcols || f->gpos_ix != ix || f->gpos_iz != iz
+            || f->gpos_bound != bound || f->gpos_rk != rk || f->gpos_ck != ck) {
+            for (c = 0; c < f->gcols; c++) {
+                float sn, cs;
+
+                sh4der_sincos_((float)(k0 + (int)c) * step, &sn, &cs);
+                for (r = 0; r < f->grows; r++) {
+                    float *p = f->gpos[r * f->gcols + c];
+                    const float rr = s->row_r[f->gring[r]];
+
+                    p[0] = f->gc[0] + rr * sn; p[1] = 0.0f; p[2] = f->gc[1] - rr * cs;
+                }
+            }
+            f->gpos_ok = 1; f->gpos_k0 = k0; f->gpos_rows = f->grows; f->gpos_cols = f->gcols; f->gpos_ix = ix; f->gpos_iz = iz; f->gpos_gen++;
+            f->gpos_rk = rk; f->gpos_ck = ck;
+            f->gpos_bound = bound;
+            if (bound) psm_bound_cells_(f, s);
+        }
     }
 
     f->size = psm_map_size(st);
     f->built = 0; f->head_on = 0;
+    f->bt_ok = 0; f->bt_texels = 0u;                     /* PSM_GTEX_B: psm_frame_b_receivers says */
+    f->glit_lit = 0; f->unsh_kept = 0;                   /* PSM_KEEP_COLOUR: the lit step says */
     if (st->route != PSM_ROUTE_B) f->ck_ok = 0;        /* PSM_KEEP_CAST: route AB fills and reads the buffers itself */
     n = 0;
     f->slab = s->slab[st->route != PSM_ROUTE_A ? 1 : 0];          /* route B's slab for AB too: it compares the models */
@@ -1365,7 +1540,10 @@ static inline void psm_frame_setup(psm_frame_t *f, const psm_scene_t *s, const p
 
         if (key != f->hold_key) { memset(&f->hold, 0, sizeof f->hold); f->hold_key = key; }
     }
-    if (n) {
+    if (n && (f->keep_opt & PSM_KEEP_SUN) && bound && !st->warp && st->hold && f->fit_ok && f->fit_key == f->hold_key && f->fit_scene == (const void *)s
+        && f->fit_slab == f->slab && !memcmp(f->fit_sun, f->sun, sizeof f->fit_sun))
+        f->built = 1;                                   /* PSM_KEEP_SUN, STATIC LIGHT: the bound's held fit of the same sun and slab, the map as it is */
+    else if (n) {
         if (st->warp) {
             f->built = st->hold ? sh4der_psm_build_warp_held(&f->map, &f->cam, st->warp_near, f->sun, &pts[0][0], n, f->size, &f->hold,
                                                              PSM_HOLD_POS, PSM_HOLD_DIR_COS, PSM_HOLD_LIGHT_COS)
@@ -1374,7 +1552,9 @@ static inline void psm_frame_setup(psm_frame_t *f, const psm_scene_t *s, const p
         }
         if (!f->built) f->built = st->hold ? sh4der_psm_build_uniform_held(&f->map, f->sun, &pts[0][0], n, f->size, &f->hold, PSM_HOLD_LIGHT_COS)
                                            : sh4der_psm_build_uniform(&f->map, f->sun, &pts[0][0], n);
-    }
+        f->fit_ok = f->built && bound && !st->warp && st->hold;
+        f->fit_key = f->hold_key; f->fit_scene = (const void *)s; f->fit_slab = f->slab; memcpy(f->fit_sun, f->sun, sizeof f->fit_sun);
+    } else f->fit_ok = 0;
     for (c = 0; c < 4u; c++) {
         const float p[3] = { st->x + sy * psm_probe_m[c], 0.0f, st->z - cy * psm_probe_m[c] };
         float t, px;
@@ -1395,8 +1575,11 @@ static inline void psm_frame_unshadowed(psm_frame_t *f, const psm_scene_t *s) {
     unsigned i = 0;
 
     memset(f->glit, 255, f->gvn);
+    f->glit_lit = 1;
+    f->mlit_seq++; f->mlit_all = 1; f->mchg_ok = 0; f->mchg_n = 0u;
+    f->recv_ok = 0;                                      /* mlit is the unshadowed sun's now: PSM_KEEP_RECV's compares are gone */
     if (f->keep_opt & PSM_KEEP_SUN) {                  /* PSM_KEEP_SUN: the static N.L only when the sun moved */
-        if (f->unsh_ok && f->unsh_n == n0 && f->unsh_mvn == s->mvn && !memcmp(f->unsh_sun, f->sun, sizeof f->unsh_sun)) i = n0;
+        if (f->unsh_ok && f->unsh_n == n0 && f->unsh_mvn == s->mvn && !memcmp(f->unsh_sun, f->sun, sizeof f->unsh_sun)) { i = n0; f->unsh_kept = 1; f->mchg_ok = 1; }
         else { memcpy(f->unsh_sun, f->sun, sizeof f->unsh_sun); f->unsh_n = n0; f->unsh_mvn = s->mvn; f->unsh_ok = 1; }
     } else f->unsh_ok = 0;
     for (; i < s->mvn; i++) {
@@ -1411,6 +1594,7 @@ static inline int psm_frame_b_begin(psm_frame_t *f, const psm_scene_t *s, uint16
     float lo, hi;
 
     f->ck_ok = 0;                                        /* the depth map is drawn whole: a kept copy no longer matches it */
+    f->ck_gen++;
     if (!f->built || !sh4der_psm_raster_key_range(f->map.light, &s->cv[0][0], 3u * sizeof(float), s->cvn, &lo, &hi)) return 0;
     return sh4der_psm_raster_begin(&f->raster, &f->map, depth, f->size, lo - 0.25f, hi + 0.25f);
 }
@@ -1490,7 +1674,8 @@ static inline void psm_depth_copy_(uint16_t *dst, const uint16_t *src, unsigned 
         const size_t o = (size_t)y * size + (size_t)x0, bytes = (size_t)(x1 - x0) * sizeof(uint16_t);
 
 #ifndef SH4DER_CORE_NO_SH4ZAM
-        shz_memcpy(dst + o, src + o, bytes);
+        if (!(((uintptr_t)(dst + o) | (uintptr_t)(src + o) | bytes) & 31u)) shz_memcpy32(dst + o, src + o, bytes);   /* the movers' boxes: whole lines */
+        else shz_memcpy(dst + o, src + o, bytes);
 #else
         memcpy(dst + o, src + o, bytes);
 #endif
@@ -1508,6 +1693,7 @@ static inline int psm_frame_b_keep(psm_frame_t *f, const psm_scene_t *s, uint16_
     float lo, hi, half;
     int hit;
 
+    f->ck_hit_now = 0; f->ck_us_rst = f->ck_us_mov = 0u;
     if (!f->built || !depth) { f->ck_ok = 0; return 0; }
     hit = keep && f->ck_ok && f->ck_depth == depth && f->ck_keep == keep && f->ck_size == f->size && f->ck_cdyn0 == c0
        && f->ck_con == s->con && !memcmp(f->ck_m, f->map.m, sizeof f->ck_m) && !memcmp(f->ck_light, f->map.light, sizeof f->ck_light);
@@ -1534,17 +1720,23 @@ static inline int psm_frame_b_keep(psm_frame_t *f, const psm_scene_t *s, uint16_
             if (!f->con[k]) { objs++; otris += s->co[k].tn; }
         }
         f->ck_tris = given; f->ck_drawn = f->raster.drawn; f->ck_cull_objs = objs; f->ck_cull_tris = otris;
+        f->ck_gen++;                                     /* PSM_GTEX_B: a picture made from the map before is old */
         if (keep) {                                      /* the static map, kept until the map moves */
             psm_depth_copy_(keep, depth, f->size, 0, 0, (int)f->size, (int)f->size);
             memcpy(f->ck_m, f->map.m, sizeof f->ck_m); memcpy(f->ck_light, f->map.light, sizeof f->ck_light);
             f->ck_size = f->size; f->ck_cdyn0 = c0; f->ck_con = s->con; f->ck_depth = depth; f->ck_keep = keep; f->ck_ok = 1;
         }
     } else {                                             /* last frame's movers out: their texels from the kept map */
+        const uint64_t c0_ = PSM_CLOCK_US();
+
         for (k = 0; k < f->ck_rn; k++)
             psm_depth_copy_(depth, keep, f->size, f->ck_rect[k][0], f->ck_rect[k][1], f->ck_rect[k][2], f->ck_rect[k][3]);
         psm_xf_load(&xf, f->raster.m);
-        f->ck_hits++;
+        f->ck_hits++; f->ck_hit_now = 1;
+        f->ck_us_rst = PSM_CLOCK_US() - c0_;
     }
+    {
+    const uint64_t c1_ = PSM_CLOCK_US();
     /* the movers, every frame */
     f->raster.tris = f->raster.drawn = 0u;
     f->ck_rn = 0u;
@@ -1587,32 +1779,175 @@ static inline int psm_frame_b_keep(psm_frame_t *f, const psm_scene_t *s, uint16_
             b[3] = by > 0.0f ? (by < (float)f->size ? (int)by + 1 : (int)f->size) : 0;
             if (b[2] <= b[0] || b[3] <= b[1]) continue;
         }
-        if (f->ck_rn < PSM_CK_RECTS) {
-            int16_t *q = f->ck_rect[f->ck_rn++];
+        {
+            const int t[4] = { b[0], b[1], b[2], b[3] };   /* the texels the mover can write (PSM_KEEP_RECV's box) */
+            int16_t *q, *u;
 
-            q[0] = (int16_t)b[0]; q[1] = (int16_t)b[1]; q[2] = (int16_t)b[2]; q[3] = (int16_t)b[3];
-        } else {                                         /* more movers than boxes: the last box grows round them */
-            int16_t *q = f->ck_rect[PSM_CK_RECTS - 1u];
-
-            if (b[0] < q[0]) q[0] = (int16_t)b[0];
-            if (b[1] < q[1]) q[1] = (int16_t)b[1];
-            if (b[2] > q[2]) q[2] = (int16_t)b[2];
-            if (b[3] > q[3]) q[3] = (int16_t)b[3];
+            b[0] &= ~15; b[2] = (b[2] + 15) & ~15;      /* whole 32-byte lines (16 texels): the restore copies lines (psm_depth_copy_) */
+            if (b[2] > (int)f->size) b[2] = (int)f->size;
+            if (f->ck_rn < PSM_CK_RECTS) {
+                q = f->ck_rect[f->ck_rn]; u = f->ck_tight[f->ck_rn++];
+                q[0] = (int16_t)b[0]; q[1] = (int16_t)b[1]; q[2] = (int16_t)b[2]; q[3] = (int16_t)b[3];
+                u[0] = (int16_t)t[0]; u[1] = (int16_t)t[1]; u[2] = (int16_t)t[2]; u[3] = (int16_t)t[3];
+            } else {                                     /* more movers than boxes: the last box grows round them */
+                q = f->ck_rect[PSM_CK_RECTS - 1u]; u = f->ck_tight[PSM_CK_RECTS - 1u];
+                if (b[0] < q[0]) q[0] = (int16_t)b[0];
+                if (b[1] < q[1]) q[1] = (int16_t)b[1];
+                if (b[2] > q[2]) q[2] = (int16_t)b[2];
+                if (b[3] > q[3]) q[3] = (int16_t)b[3];
+                if (t[0] < u[0]) u[0] = (int16_t)t[0];
+                if (t[1] < u[1]) u[1] = (int16_t)t[1];
+                if (t[2] > u[2]) u[2] = (int16_t)t[2];
+                if (t[3] > u[3]) u[3] = (int16_t)t[3];
+            }
         }
     }
     f->cull_objs = objs; f->cull_tris = otris;
     f->tris = f->ck_tris + given; f->drawn = f->ck_drawn + f->raster.drawn;
     f->raster.tris = f->tris; f->raster.drawn = f->drawn;
+    f->ck_us_mov = PSM_CLOCK_US() - c1_;
+    }
     return 1;
 }
 
 /* Route B, step 3: the compare. The ground through the plane compare (its axes are x and z); a model vertex that
    faces the sun at a point a little out along its normal, one that faces away gets no sun and no lookup. */
+static inline void psm_frame_a_ground(psm_frame_t *f);
+
+/* PSM_GTEX_B: 1 when this frame's ground shadow is the picture (psm_frame_b_gtex), not a compare a ground vertex. */
+static inline int psm_frame_b_gtex_on(const psm_frame_t *f, const psm_state_t *st) {
+    return (f->gtex_opt & PSM_GTEX_B) && st->route == PSM_ROUTE_B && f->built && f->ck_ok && f->gbound && !st->warp
+        && f->size <= PSM_MAP_STATIC;
+}
+
+/* Model vertex i's sun share on route B: N.L at the vertex by the map's compare at a point a little out along its normal;
+   a vertex that faces away gets 0 and no lookup. With `tex` (PSM_KEEP_RECV), the texel the point is in, by the compare's
+   own sums (sh4der_psm_raster_lit), or x -32768 when the share reads no texel (it faces away, or the point is off the
+   map or at the light's singularity: always lit). */
+static inline uint8_t psm_model_share_(const psm_frame_t *f, const psm_scene_t *s, const psm_state_t *st, unsigned i, int16_t *tex) {
+    const float ndl = sh4der_dot3_(s->mn[i], f->sun);
+    float p[3];
+
+    if (tex) tex[0] = tex[1] = -32768;
+    if (!(ndl > 0.0f)) return 0u;
+    p[0] = s->mv[i][0] + s->mn[i][0] * PSM_NORMAL_PUSH;
+    p[1] = s->mv[i][1] + s->mn[i][1] * PSM_NORMAL_PUSH;
+    p[2] = s->mv[i][2] + s->mn[i][2] * PSM_NORMAL_PUSH;
+    if (tex) {
+        const sh4der_psm_raster_t *r = &f->raster;
+        float h[4], iw, tx, ty;
+
+        sh4der_psm_xform(r->m, p, 1.0f, h);
+        if (sh4der_finite_(h[3]) && (h[3] > SH4DER_PSM_TRI_EPS || h[3] < -SH4DER_PSM_TRI_EPS)) {
+            iw = sh4der_div_(1.0f, h[3]);
+            tx = (h[0] * iw + 1.0f) * 0.5f * (float)r->size;
+            ty = (h[1] * iw + 1.0f) * 0.5f * (float)r->size;
+            if (tx > -1.0f && ty > -1.0f && tx < (float)r->size + 1.0f && ty < (float)r->size + 1.0f) {
+                tex[0] = (int16_t)((int)(tx + 1.0f) - 1); tex[1] = (int16_t)((int)(ty + 1.0f) - 1);
+            }
+        }
+    }
+    return (uint8_t)(sh4der_min1_(ndl) * sh4der_psm_raster_lit(&f->raster, p, st->bias_a, st->pcf) * 255.0f + 0.5f);
+}
+
+/* PSM_KEEP_RECV: a static vertex whose texel tex is within two of box q (x0, y0, x1, y1, the ends past the box). The
+   compare reads that texel or, with PCF, the 2 x 2 round the point: all within one of it; one more for a sum rounded
+   the other way. So a texel in the box can change its share only when this is 1. */
+static inline int psm_recv_in_(const int16_t tex[2], const int16_t q[4]) {
+    return tex[0] >= q[0] - 2 && tex[0] <= q[2] + 1 && tex[1] >= q[1] - 2 && tex[1] <= q[3] + 1;
+}
+
+static inline unsigned psm_recv_bin_(int t, unsigned size) {
+    if (t < 0) t = 0;
+    if (t >= (int)size) t = (int)size - 1;
+    return (unsigned)t * PSM_RB_G / size;
+}
+
+/* PSM_KEEP_RECV, the static models' compares for psm_frame_b_receivers: 1 when it made this frame's model shares, 0 when
+   the caller compares them all. Only on a frame whose map came from psm_frame_b_keep with its static map kept (ck_ok).
+   A new static map (ck_gen), size, bias, PCF, sun or scene: every static vertex compared and binned. Else the vertices
+   round last frame's and this frame's movers' boxes again, their changed shares listed in mchg for the colours. The
+   movers' seen vertices every frame. */
+static inline int psm_frame_b_recv_(psm_frame_t *f, const psm_scene_t *s, const psm_state_t *st) {
+    const unsigned n0 = s->mdyn0 < s->mvn ? s->mdyn0 : s->mvn, size = f->raster.size;
+    unsigned i, k, redo = 0u;
+    uint16_t seq;
+
+    if (!(f->keep_opt & PSM_KEEP_RECV) || !(f->keep_opt & PSM_KEEP_CAST) || !f->ck_ok || !size || f->raster.depth != f->ck_depth) {
+        f->recv_ok = 0;
+        return 0;
+    }
+    f->recv_full = 0u;
+    f->mchg_n = 0u;
+    if (!f->recv_ok || f->recv_gen != f->ck_gen || f->recv_n != n0 || f->recv_mvn != s->mvn || f->recv_size != size || f->recv_scene != (const void *)s
+        || f->recv_bias != st->bias_a || f->recv_pcf != st->pcf || memcmp(f->recv_sun, f->sun, sizeof f->recv_sun)) {
+        unsigned b;
+
+        memset(f->rb_start, 0, sizeof f->rb_start);
+        for (i = 0; i < n0; i++) {                       /* every static vertex, seen or not, and the tile it reads */
+            f->mlit[i] = psm_model_share_(f, s, st, i, f->mtex[i]);
+            if (f->mtex[i][0] != -32768) f->rb_start[psm_recv_bin_(f->mtex[i][1], size) * PSM_RB_G + psm_recv_bin_(f->mtex[i][0], size) + 1u]++;
+        }
+        for (b = 0; b < PSM_RB_N; b++) f->rb_start[b + 1u] = (uint16_t)(f->rb_start[b + 1u] + f->rb_start[b]);
+        {
+            uint16_t at[PSM_RB_N];
+
+            memcpy(at, f->rb_start, sizeof at);
+            for (i = 0; i < n0; i++)
+                if (f->mtex[i][0] != -32768) f->rb_idx[at[psm_recv_bin_(f->mtex[i][1], size) * PSM_RB_G + psm_recv_bin_(f->mtex[i][0], size)]++] = (uint16_t)i;
+        }
+        memset(f->mstamp, 0, sizeof f->mstamp);
+        f->recv_seq = 0u;
+        f->recv_ok = 1; f->recv_gen = f->ck_gen; f->recv_n = n0; f->recv_mvn = s->mvn; f->recv_size = size; f->recv_scene = (const void *)s;
+        f->recv_bias = st->bias_a; f->recv_pcf = st->pcf; memcpy(f->recv_sun, f->sun, sizeof f->recv_sun);
+        f->recv_full = 1u; redo = n0;
+        f->mchg_ok = 0;
+    } else {
+        if (++f->recv_seq > 0xffffu) { memset(f->mstamp, 0, sizeof f->mstamp); f->recv_seq = 1u; }   /* stamp 0: never this call */
+        seq = (uint16_t)f->recv_seq;
+        for (k = 0; k < f->recv_rn + f->ck_rn; k++) {   /* last frame's movers' boxes (their texels are static again) and this frame's */
+            const int16_t *q = k < f->recv_rn ? f->recv_rect[k] : f->ck_tight[k - f->recv_rn];
+            const unsigned bx0 = psm_recv_bin_(q[0] - 2, size), bx1 = psm_recv_bin_(q[2] + 1, size);
+            const unsigned by0 = psm_recv_bin_(q[1] - 2, size), by1 = psm_recv_bin_(q[3] + 1, size);
+            unsigned bx, by, j;
+
+            for (by = by0; by <= by1; by++)
+                for (bx = bx0; bx <= bx1; bx++)
+                    for (j = f->rb_start[by * PSM_RB_G + bx]; j < f->rb_start[by * PSM_RB_G + bx + 1u]; j++) {
+                        const unsigned v = f->rb_idx[j];
+                        uint8_t lit;
+
+                        if (f->mstamp[v] == seq || !psm_recv_in_(f->mtex[v], q)) continue;
+                        f->mstamp[v] = seq;
+                        redo++;
+                        lit = psm_model_share_(f, s, st, v, NULL);
+                        if (lit != f->mlit[v]) { f->mlit[v] = lit; f->mchg[f->mchg_n++] = (uint16_t)v; }
+                    }
+        }
+        f->mchg_ok = 1;
+    }
+    f->recv_rn = f->ck_rn;
+    memcpy(f->recv_rect, f->ck_tight, sizeof f->recv_rect);
+    f->recv_redo = redo;
+    f->mlit_all = 1;
+    for (i = n0; i < s->mvn; i++) {                      /* the movers: their seen vertices */
+        if (f->vis_ok && !f->mvis[i]) continue;
+        f->mlit[i] = psm_model_share_(f, s, st, i, NULL);
+    }
+    return 1;
+}
+
 static inline void psm_frame_b_receivers(psm_frame_t *f, const psm_scene_t *s, const psm_state_t *st) {
     const float gx[3] = { 1.0f, 0.0f, 0.0f }, gz[3] = { 0.0f, 0.0f, 1.0f };
     unsigned i;
 
-    if (f->gbound) {                                     /* PSM_WORLD_BOUND: a ring's span of points a kept cell uses */
+    f->bt_ok = psm_frame_b_gtex_on(f, st);
+    if (f->bt_ok) {                                      /* PSM_GTEX_B: the ground lit, the picture over it with the map's coordinates */
+        f->bt_buf ^= 1u;
+        memset(f->glit, 255, f->gvn);
+        f->glit_lit = 1;
+        psm_frame_a_ground(f);
+    } else if (f->gbound) {                              /* PSM_WORLD_BOUND: a ring's span of points a kept cell uses */
         unsigned r, c0, c1;
 
         memset(f->glit, 255, f->gvn);
@@ -1628,6 +1963,9 @@ static inline void psm_frame_b_receivers(psm_frame_t *f, const psm_scene_t *s, c
     } else
         sh4der_psm_raster_lit_n(&f->raster, &f->gpos[0][0], 3u * sizeof(float), f->gvn, gx, gz, st->bias_a, st->bias_b, st->pcf, f->glit, 1u);
     f->unsh_ok = 0;                                      /* mlit is the shadowed sun's now: psm_frame_unshadowed's keep is gone */
+    f->mlit_seq++;
+    if (psm_frame_b_recv_(f, s, st)) return;             /* PSM_KEEP_RECV */
+    f->mlit_all = 0; f->mchg_ok = 0; f->mchg_n = 0u;
     for (i = 0; i < s->mvn; i++) {
         const float ndl = sh4der_dot3_(s->mn[i], f->sun);
         float p[3];
@@ -1639,6 +1977,61 @@ static inline void psm_frame_b_receivers(psm_frame_t *f, const psm_scene_t *s, c
         p[2] = s->mv[i][2] + s->mn[i][2] * PSM_NORMAL_PUSH;
         f->mlit[i] = (uint8_t)(sh4der_min1_(ndl) * sh4der_psm_raster_lit(&f->raster, p, st->bias_a, st->pcf) * 255.0f + 0.5f);
     }
+}
+
+/* The RGB565 of route A's caster grey (psm_pack_rgb's bytes of shadow_rgb): route B's picture's shadow texel. */
+static inline uint16_t psm_shadow565(const psm_frame_t *f) {
+    const unsigned r = (unsigned)(sh4der_sat_(f->shadow_rgb[0]) * 255.0f + 0.5f), g = (unsigned)(sh4der_sat_(f->shadow_rgb[1]) * 255.0f + 0.5f),
+                   b = (unsigned)(sh4der_sat_(f->shadow_rgb[2]) * 255.0f + 0.5f);
+
+    return (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+}
+
+/* Route B with PSM_GTEX_B, after psm_frame_b_receivers and once the PVR no longer reads picture f->bt_buf (in psm_dc.c:
+   after the second pvr_wait_ready of the frame, so the render of two frames ago, the last to read it, is done):
+   write picture pic[f->bt_buf] (size x size texels, `stride` texels a row, 4-byte aligned) from this frame's depth map.
+   Only the texels that can differ from what the picture holds: the movers' boxes it was written with and this frame's
+   (psm_frame_b_keep's ck_rect: outside them the map is the kept static map), or all of it when it was made from another
+   static map, size, shadow colour or bias. The bias is the ground's compare's (st->bias_a and bias_b over the texel the
+   map's ground covers, uniform over the plane). Returns the texels written. */
+static inline unsigned psm_frame_b_gtex(psm_frame_t *f, const psm_scene_t *s, const psm_state_t *st, uint16_t *const pic[2], unsigned stride) {
+    const float t1[3] = { 1.0f, 0.0f, 0.0f }, t2[3] = { 0.0f, 0.0f, 1.0f };
+    const float o[3] = { 0.5f * (s->bnd[0] + s->bnd[2]), 0.0f, 0.5f * (s->bnd[1] + s->bnd[3]) };
+    const unsigned b = f->bt_buf & 1u, n = f->size;
+    const uint16_t col = psm_shadow565(f);
+    uint16_t *out;
+    float bias = st->bias_a;
+    unsigned k, w = 0u;
+
+    f->bt_texels = 0u;
+    if (!f->bt_ok || !pic || !(out = pic[b])) return 0u;
+    if (st->bias_b != 0.0f) {                            /* sh4der_psm_raster_lit_n's bias: a + b x the texel's metres */
+        float h[4], g1[4], g2[4], texel;
+
+        sh4der_psm_xform(f->raster.m, o, 1.0f, h);
+        sh4der_psm_xform(f->raster.m, t1, 0.0f, g1);
+        sh4der_psm_xform(f->raster.m, t2, 0.0f, g2);
+        texel = sh4der_finite_(h[3]) && h[3] > SH4DER_PSM_TRI_EPS
+              ? sh4der_psm_raster_texel_(&f->raster, h, sh4der_recip_pos_(h[3]), g1, g2, SH4DER_PSM_RASTER_DELTA) : SH4DER_PSM_RASTER_TEXEL_MAX;
+        if (!(texel < SH4DER_PSM_RASTER_TEXEL_MAX)) texel = SH4DER_PSM_RASTER_TEXEL_MAX;
+        bias = sh4der_psm_bias(st->bias_a, st->bias_b, texel);
+    }
+    if (!f->bt_valid[b] || f->bt_gen[b] != f->ck_gen || f->bt_size[b] != n || f->bt_col[b] != col || f->bt_bias[b] != bias) {
+        w = sh4der_psm_raster_plane_tex(&f->raster, o, t1, t2, bias, 0, 0, (int)n, (int)n, 0xffffu, col, out, stride);
+        f->bt_valid[b] = w != 0u;
+    } else {
+        for (k = 0; k < f->bt_rn[b]; k++)                /* two frames ago's movers out */
+            w += sh4der_psm_raster_plane_tex(&f->raster, o, t1, t2, bias, f->bt_rect[b][k][0], f->bt_rect[b][k][1], f->bt_rect[b][k][2],
+                                             f->bt_rect[b][k][3], 0xffffu, col, out, stride);
+        for (k = 0; k < f->ck_rn; k++)                   /* this frame's in */
+            w += sh4der_psm_raster_plane_tex(&f->raster, o, t1, t2, bias, f->ck_rect[k][0], f->ck_rect[k][1], f->ck_rect[k][2],
+                                             f->ck_rect[k][3], 0xffffu, col, out, stride);
+    }
+    f->bt_gen[b] = f->ck_gen; f->bt_size[b] = n; f->bt_col[b] = col; f->bt_bias[b] = bias;
+    f->bt_rn[b] = f->ck_rn;
+    memcpy(f->bt_rect[b], f->ck_rect, sizeof f->bt_rect[b]);
+    f->bt_texels = w;
+    return w;
 }
 
 /* Route A: the ground's coordinates in the map target. A vertex on the far side of the light's singularity (or at it)
@@ -1790,17 +2183,23 @@ static inline void psm_blocks_fit_(psm_frame_t *f, const psm_scene_t *s) {
         if (!f->mbn || (s->mstart[i] && f->mb[f->mbn - 1u].tn >= PSM_MB_TRIS && f->mbn < PSM_MB_MAX)) {
             b = &f->mb[f->mbn++];
             b->t0 = (uint16_t)i; b->tn = 0u;
+            b->v0 = 0xffffu; b->v1 = 0u;
             for (c = 0; c < 3u; c++) { b->lo[c] = 1.0e30f; b->hi[c] = -1.0e30f; }
         }
         b = &f->mb[f->mbn - 1u];
         b->tn++;
-        for (k = 0; k < 3u; k++)
-            for (c = 0; c < 3u; c++) {
-                const float v = s->mv[s->mt[i][k]][c];
+        for (k = 0; k < 3u; k++) {
+            const unsigned v = s->mt[i][k];
 
-                if (v < b->lo[c]) b->lo[c] = v;
-                if (v > b->hi[c]) b->hi[c] = v;
+            if (v < b->v0) b->v0 = (uint16_t)v;
+            if (v + 1u > b->v1) b->v1 = (uint16_t)(v + 1u);
+            for (c = 0; c < 3u; c++) {
+                const float x = s->mv[v][c];
+
+                if (x < b->lo[c]) b->lo[c] = x;
+                if (x > b->hi[c]) b->hi[c] = x;
             }
+        }
     }
 }
 
@@ -1844,22 +2243,21 @@ static inline void psm_place_geo_opt_(psm_frame_t *f, const psm_scene_t *s) {
         f->gb_culled = f->gb_n - sh4der_viewcull_grid(&vc, (const float (*)[3])f->gpos, f->grows, f->gcols, bs, f->gseen);
         memset(f->gplaced, 0, f->gvn);
         f->gv_placed = 0u;
-        for (br = 0; br < nbr; br++)
+        for (br = 0; br < nbr; br++)                   /* the seen blocks' points marked (bytes) */
             for (bc = 0; bc < nbc; bc++) {
                 const unsigned r0 = br * bs, c0 = bc * bs;
                 const unsigned r1 = r0 + bs < f->grows - 1u ? r0 + bs : f->grows - 1u, c1 = c0 + bs < f->gcols - 1u ? c0 + bs : f->gcols - 1u;
 
                 if (!f->gseen[br * nbc + bc]) continue;
-                for (r = r0; r <= r1; r++)
-                    for (c = c0; c <= c1; c++) {
-                        const unsigned v = r * f->gcols + c;
-
-                        if (f->gplaced[v] || (f->gbound && !f->gneed[v])) continue;
-                        f->gplaced[v] = 1u; f->gv_placed++;
-                        if (opt & PSM_PLACE_AREA) f->gbad[v] = psm_place_pt_bad_(&xf, f->gpos[v], f->gclip[v], f->gscr[v]);
-                        else psm_place_pt_(&xf, f->gpos[v], f->gclip[v], f->gscr[v]);
-                    }
+                for (r = r0; r <= r1; r++) memset(f->gplaced + r * f->gcols + c0, 1, c1 - c0 + 1u);
             }
+        for (i = 0; i < f->gvn; i++) {                 /* then placed in the window's order (t13): one pass through gpos, gclip, gscr */
+            if (!f->gplaced[i]) continue;
+            if (f->gbound && !f->gneed[i]) { f->gplaced[i] = 0u; continue; }
+            f->gv_placed++;
+            if (opt & PSM_PLACE_AREA) f->gbad[i] = psm_place_pt_bad_(&xf, f->gpos[i], f->gclip[i], f->gscr[i]);
+            else psm_place_pt_(&xf, f->gpos[i], f->gclip[i], f->gscr[i]);
+        }
     } else if (f->gbound) {                    /* PSM_WORLD_BOUND: the points a kept cell uses */
         f->gv_placed = 0u;
         for (i = 0; i < f->gvn; i++) {
@@ -1894,7 +2292,6 @@ static inline void psm_place_geo_opt_(psm_frame_t *f, const psm_scene_t *s) {
         }
     if (opt & PSM_PLACE_BLOCKS) {              /* the static models a block at a time; a block out of view costs eight points */
         psm_blocks_fit_(f, s);
-        memset(f->mplaced, 0, s->mdyn0);
         for (k = 0; k < f->mbn; k++) {
             const psm_mblock_t *b = &f->mb[k];
 
@@ -1903,14 +2300,10 @@ static inline void psm_place_geo_opt_(psm_frame_t *f, const psm_scene_t *s) {
                 f->mb_culled++; f->mb_culled_tris += b->tn;
                 continue;
             }
-            for (i = b->t0; i < (unsigned)b->t0 + b->tn; i++)
-                for (c = s->mstart[i] ? 0u : 2u; c < 3u; c++) {      /* a strip's later triangles bring one new vertex each */
-                    const unsigned v = s->mt[i][c];
-
-                    if (f->mplaced[v]) continue;
-                    f->mplaced[v] = 1u;
-                    f->mbad[v] = psm_place_pt_bad_(&xf, s->mv[v], f->mclip[v], f->mscr[v]);
-                }
+            /* the block's vertex range in order (t13): one pass through mv, mclip, mscr and mbad, no per-vertex mark; a
+               vertex two blocks share, or one in the range that no triangle of the block uses, is placed again: the same
+               numbers, so nothing a triangle reads changes */
+            for (i = b->v0; i < b->v1; i++) f->mbad[i] = psm_place_pt_bad_(&xf, s->mv[i], f->mclip[i], f->mscr[i]);
             for (i = b->t0; i < (unsigned)b->t0 + b->tn; i++) psm_place_tri_(f, s, i);
         }
         for (i = s->mdyn0; i < s->mvn; i++) f->mbad[i] = psm_place_pt_bad_(&xf, s->mv[i], f->mclip[i], f->mscr[i]);
@@ -1995,12 +2388,13 @@ static inline void psm_place_geo(psm_frame_t *f, const psm_scene_t *s) {
 #define PSM_COLOUR_TABLE 1u
 #define PSM_COLOUR_SEEN  2u
 
-static inline void psm_colour_table_(psm_frame_t *f, const psm_scene_t *s) {
+/* 1 when the table was made again (0: kept) */
+static inline int psm_colour_table_(psm_frame_t *f, const psm_scene_t *s) {
     const unsigned n = s->paln < PSM_PAL_MAX ? (s->paln ? s->paln : 1u) : PSM_PAL_MAX;
     unsigned k, r;
 
     if (f->mlut_ok && f->mlut_n == n && memcmp(f->mlut_key, s->amb, sizeof s->amb) == 0 && memcmp(f->mlut_key + 3, s->sunc, sizeof s->sunc) == 0
-        && memcmp(f->mlut_pal, s->pal, n * sizeof s->pal[0]) == 0) return;
+        && memcmp(f->mlut_pal, s->pal, n * sizeof s->pal[0]) == 0) return 0;
     for (k = 0; k < n; k++) {
         const float *alb = s->pal[k];
 
@@ -2015,6 +2409,7 @@ static inline void psm_colour_table_(psm_frame_t *f, const psm_scene_t *s) {
     memcpy(f->mlut_key, s->amb, sizeof s->amb); memcpy(f->mlut_key + 3, s->sunc, sizeof s->sunc);
     memcpy(f->mlut_pal, s->pal, n * sizeof s->pal[0]);
     f->mlut_n = n; f->mlut_ok = 1;
+    return 1;
 }
 
 /* Two packed colours added a channel, each stopping at 255. For the occlusion's table form: colour = the ambient part
@@ -2034,7 +2429,8 @@ static inline void psm_colour(psm_frame_t *f, const psm_scene_t *s) {
     const int seen = (f->colour_opt & PSM_COLOUR_SEEN) && f->vis_ok;
     const float key[7] = { f->sun[1], s->amb[0], s->amb[1], s->amb[2], s->sunc[0], s->sunc[1], s->sunc[2] };
     const int kept = (f->keep_opt & PSM_KEEP_SUN) && f->glut_ok && f->glut_ao == (f->gao_on != 0) && !memcmp(f->glut_key, key, sizeof key);
-    unsigned i, r;
+    const int kc = (f->keep_opt & PSM_KEEP_COLOUR) && (f->keep_opt & PSM_KEEP_SUN);
+    unsigned i, r, m0 = 0;
 
     for (r = 0; r < 256u && !kept; r++) {               /* PSM_KEEP_SUN: the tables only when the light changed */
         const float d = f->sun[1] * (float)r * (1.0f / 255.0f);
@@ -2050,26 +2446,50 @@ static inline void psm_colour(psm_frame_t *f, const psm_scene_t *s) {
             f->glut_a[r] = psm_pack_rgb(s->amb[0] * a, s->amb[1] * a, s->amb[2] * a);
             f->glut_s[r] = psm_pack_rgb(s->sunc[0] * d, s->sunc[1] * d, s->sunc[2] * d);
         }
+    }
+    f->col_kept = 0u;
+    if (kc && kept && f->glit_lit && f->gcol_ok && f->gcol_gen == f->gpos_gen && f->gcol_n == f->gvn && f->gcol_ao == (f->gao_on != 0))
+        f->col_kept |= 1u;                               /* PSM_KEEP_COLOUR: the lit ground of last frame, the same tables */
+    else if (f->gao_on)
         for (i = 0; i < f->gvn; i++) f->gcol[i] = psm_rgb_add_(f->glut_a[f->gao[i]], f->glut_s[f->glit[i]]);
-    } else
+    else
         for (i = 0; i < f->gvn; i++) f->gcol[i] = f->glut[f->glit[i]];
+    f->gcol_ok = kc && f->glit_lit; f->gcol_gen = f->gpos_gen; f->gcol_n = f->gvn; f->gcol_ao = f->gao_on != 0;
+    f->mcol_static = 0;
     if (f->colour_opt & PSM_COLOUR_TABLE) {
-        psm_colour_table_(f, s);
+        const int made = psm_colour_table_(f, s);
+        const unsigned n0 = s->mdyn0 < s->mvn ? s->mdyn0 : s->mvn;
+        unsigned j, a0 = 0;                              /* a0: the static vertices up to it are coloured seen or not */
+
+        if (kc && !made && f->mcol_all && f->mcol_mvn == s->mvn && f->mcol_mao == f->mao && f->mchg_ok && f->mcol_seq + 1u == f->mlit_seq) {
+            /* PSM_KEEP_COLOUR: the static models' colours of the last mlit call, with the shares that changed since (none on
+               route A with the static N.L kept; round the movers' boxes on route B with PSM_KEEP_RECV) coloured again */
+            for (j = 0; j < f->mchg_n; j++) {
+                const unsigned v = f->mchg[j], k = s->mkind[v] < s->paln ? s->mkind[v] : 0u;
+
+                f->mcol[v] = f->mao ? psm_rgb_add_(f->mlut_a[k][f->mao[v]], f->mlut_s[k][f->mlit[v]]) : f->mlut[k][f->mlit[v]];
+            }
+            m0 = n0;
+            f->mcol_static = f->mchg_n ? 2 : 1;
+            f->col_kept |= 2u;
+        } else if (kc && f->mlit_all) a0 = n0;            /* every static share is there: every static colour made, then kept */
+        f->mcol_all = kc && (m0 == n0 || a0 == n0); f->mcol_seq = f->mlit_seq; f->mcol_mvn = s->mvn; f->mcol_mao = f->mao;
         if (f->mao) {
-            for (i = 0; i < s->mvn; i++) {
+            for (i = m0; i < s->mvn; i++) {
                 const unsigned k = s->mkind[i] < s->paln ? s->mkind[i] : 0u;
 
-                if (seen && !f->mvis[i]) continue;
+                if (seen && i >= a0 && !f->mvis[i]) continue;
                 f->mcol[i] = psm_rgb_add_(f->mlut_a[k][f->mao[i]], f->mlut_s[k][f->mlit[i]]);
             }
             return;
         }
-        for (i = 0; i < s->mvn; i++) {
-            if (seen && !f->mvis[i]) continue;
+        for (i = m0; i < s->mvn; i++) {
+            if (seen && i >= a0 && !f->mvis[i]) continue;
             f->mcol[i] = f->mlut[s->mkind[i] < s->paln ? s->mkind[i] : 0u][f->mlit[i]];
         }
         return;
     }
+    f->mcol_all = 0;
     if (f->mao) {
         for (i = 0; i < s->mvn; i++) {
             const float d = (float)f->mlit[i] * (1.0f / 255.0f), a = (float)f->mao[i] * (1.0f / 255.0f);
@@ -2087,6 +2507,32 @@ static inline void psm_colour(psm_frame_t *f, const psm_scene_t *s) {
         if (seen && !f->mvis[i]) continue;
         f->mcol[i] = psm_pack_rgb(alb[0] * psm_light_c(s, 0u, d), alb[1] * psm_light_c(s, 1u, d), alb[2] * psm_light_c(s, 2u, d));
     }
+}
+
+/* The models' screen vertices and colours as one 16-byte record a vertex (sh4der_sqsend_mvtx_t: x, y, 1 / W, colour), for
+   the store queue's strips (psm_send_models with k->fast and a client's PSM_SINK_MSTRIP): a strip reads one half line a
+   vertex, not mscr and mcol on two lines (Tanaka-san's rs step 2). sh4der_sqsend_pack_model's sequential pass (the next
+   lines prefetched, each line taken with MOVCA, no read of RAM). After psm_colour, every frame the strips are sent so.
+   PSM_KEEP_COLOUR (t13): when the placement is last pack's and psm_colour kept the static colours (mcol_static), only the
+   movers' records and the static ones whose colour changed (mchg) are packed again. */
+static inline void psm_frame_pack_models(psm_frame_t *f, const psm_scene_t *s) {
+    const unsigned n0 = s->mdyn0 < s->mvn ? s->mdyn0 : s->mvn;
+    unsigned j;
+
+    f->maos_static = 0;
+    if ((f->keep_opt & PSM_KEEP_COLOUR) && f->maos_ok && f->mcol_static && f->maos_seq + 1u == f->mcol_seq && f->maos_place == f->place_count
+        && f->maos_mvn == s->mvn) {
+        if (f->mcol_static == 2)
+            for (j = 0; j < f->mchg_n; j++) {
+                const unsigned v = f->mchg[j];
+
+                sh4der_sqsend_pack_model(f->maos + v, &f->mscr[v][0], f->mcol + v, 1u);
+            }
+        sh4der_sqsend_pack_model(f->maos + n0, &f->mscr[n0][0], f->mcol + n0, s->mvn - n0);
+        f->maos_static = 1;
+    } else sh4der_sqsend_pack_model(f->maos, &f->mscr[0][0], f->mcol, s->mvn);
+    f->maos_seq = f->mcol_seq; f->maos_place = f->place_count; f->maos_mvn = s->mvn;
+    f->maos_ok = 1;
 }
 
 /* The placement and the colours together (the host test's order: after the lit and the lookup). */
@@ -2126,7 +2572,7 @@ static inline uint32_t psm_mix_argb_(uint32_t a, uint32_t b, float t) {
    are linear there): the part in front as screen vertices in strip order. 3 a triangle, 4 a quad as a strip of two (1, 0, 2, 3:
    the triangles 0 1 2 and 0 2 3), 0 when what is left has no area. A quad with one empty half sends the other half. A walking
    camera beside a pole or a cow needs it: without the cut, a face with one corner behind the eye drops whole. psm_place first. */
-static inline unsigned psm_clip_near(const psm_frame_t *f, const psm_scene_t *s, unsigned i, psm_cv_t out[4]) {
+PSM_RARE_ unsigned psm_clip_near(const psm_frame_t *f, const psm_scene_t *s, unsigned i, psm_cv_t out[4]) {
     const float wc = PSM_NEAR * 1.01f;
     float poly[4][3];
     uint32_t col[4];
@@ -2241,9 +2687,13 @@ PSM_COLD_ static inline void psm_hud(const psm_state_t *st, const psm_frame_t *f
 
         psm_f1_(a[3], sizeof a[3], -st->z);
         snprintf(a[0], sizeof a[0], "%02u:%02u", t / 60u, t % 60u);
+#if PSM_SUN_FIXED
+        snprintf(a[1], sizeof a[1], "STATIC");                   /* the sun set at build: no clock */
+#else
         snprintf(a[1], sizeof a[1], "x%u", (unsigned)psm_time_speed[st->tspeed % PSM_TIME_SPEEDS]);
+#endif
         PSM_LINE_(4, "%s %s SUN %u/%u  CAM x %s z %s  hdg %u pitch %d", st->sun_free ? "free " : a[0],
-                 psm_time_speed[st->tspeed % PSM_TIME_SPEEDS] ? a[1] : "||", (unsigned)(st->az + 0.5f), (unsigned)(st->el + 0.5f), a[2], a[3],
+                 (PSM_SUN_FIXED || psm_time_speed[st->tspeed % PSM_TIME_SPEEDS]) ? a[1] : "||", (unsigned)(st->az + 0.5f), (unsigned)(st->el + 0.5f), a[2], a[3],
                  (unsigned)(st->yaw * 57.29578f + 0.5f) % 360u, (int)(-st->pitch * 57.29578f + (st->pitch > 0.0f ? -0.5f : 0.5f)));
     } else
         PSM_LINE_(4, "SUN az %u el %u   CAM x %s z %s  hdg %u  pitch %d", (unsigned)(st->az + 0.5f), (unsigned)(st->el + 0.5f), a[2], a[3],
@@ -2277,7 +2727,11 @@ PSM_COLD_ static inline void psm_hud(const psm_state_t *st, const psm_frame_t *f
     else PSM_LINE_(10, "DIST %u m: cut, fog from %u m   map casters: all distances", (unsigned)psm_dist_m[st->dist_i],
                    (unsigned)(psm_dist_m[st->dist_i] * psm_fog_start(st) + 0.5f));
     PSM_LINE_(9, "%s", st->menu ? "L/R TAB  UP/DN ROW  </> A ADJUST  B CLOSE"
+#if PSM_SUN_FIXED
+                                : st->scene ? "stick look YAXB walk Up route Dn map START menu Y+A HUD"   /* the sun is static */
+#else
                                 : st->scene ? "stick look YAXB walk Up route Dn map START menu L/R time Y+A HUD"
+#endif
                                 : "stick look YAXB walk Up route Dn map START menu L/R sun Y+A HUD");
 }
 

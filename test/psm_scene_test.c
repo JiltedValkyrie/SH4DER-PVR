@@ -366,6 +366,10 @@ static void menu(void) {
         psm_state_t b = st;
 
         psm_row_change(&st, r, 1);
+#if PSM_SUN_FIXED
+        if (r == PSM_ROW_TIME || r == PSM_ROW_TSPEED) CHECK(memcmp(&b, &st, sizeof b) == 0);   /* the static sun: the clock's rows do nothing */
+        else
+#endif
         CHECK(memcmp(&b, &st, sizeof b) != 0);
         CHECK(psm_row_value(&st, r, v, sizeof v)[0] != 0);
         CHECK(strlen(psm_row_name[r]) + 2u + strlen(psm_row_value(&st, r, v, sizeof v)) + strlen("   (D-pad row/change, B close)") <= PSM_HUD_COLS);

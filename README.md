@@ -59,6 +59,7 @@ Every module in `include/`. Cost is RAM / VRAM / CPU as the section or header st
 | split | A screen cut in a left and a right half by a divider the triggers move, in 32-pixel tile columns: which user clip each half gets. | Side-by-side comparisons (one look per half). | Integer maths, no RAM to speak of; VRAM 0 | `sh4der_split.h` (header only) | [section](#the-split-screen-divider) |
 | tilecut | A render target pass through a tile table its own size: the screen's tile tables end after the target's tiles for one pass and are put back after it. | A small target (a shadow tile, a mirror, a cloud buffer) that the PVR would otherwise walk as a whole 640 x 480 screen. | RAM 14,400 B (two tables' copies, the struct); VRAM 0 (it rewrites KallistiOS's tables in place) | `sh4der_tilecut.h` (header only) | [section](#the-tilecut-pass-a-render-target-through-its-own-tiles) |
 | pvrx | A layer over KallistiOS's PVR driver: polled waits, a PVR-DMA download of video memory, TA error counts, the Holly revision and a user clip change. | When the PVR's waits, error counts, DMA or user clip are needed; not yet run on a console as this layer. | see AGENTS.md (v0.05) | `sh4der_pvrx.h` + `sh4der_pvrx.c` | see AGENTS.md Files |
+| sqsend | Direct SQ0/SQ1 ping-pong vertex submission with 32 B textured / 16 B untextured AoS packing and `SHZ_PREFETCH`, backed by `shz_dce_sqsend.h`. | Any pass sending hundreds or thousands of strip vertices a frame (MEASURED 655 -> 246 ns/v on 11,000 verts, sqb1, 1 console). | RAM: 32 B/v textured, 16 B/v untextured; VRAM 0 | `sh4der_sqsend.h` + `shz_dce_sqsend.h` (header only) | `wiki/methods/sq-vertex-submit.md` |
 | shafts | Shadow shafts: the frame's dark shapes cast a darker copy pushed away from a light. | Light shafts through a dark scene, the dark twin of the glow's god rays. | RAM 16 KB; VRAM 16 KB (128 x 64 RGB565) | `sh4der_shafts.h` + `sh4der_shafts.c` | [section](#the-shadow-shafts) |
 | spark | A fixed pool of 24 short-lived additive quads that face the camera, as billboards or streaks. | Muzzle flashes, tracers, impact sparks, lamp halos. | RAM 1,256 B pool; VRAM 3 KB atlas; 96 vertices a frame at most | `sh4der_spark.h` + `sh4der_spark.c` | [section](#the-spark-effect-pooled-additive-quads) |
 | sss | Back-lit transmission, a sub-surface scattering stand-in: light through a thin part toward the eye, tinted by absorption. | Ears against the sun, leaves, wax, ice, cloth, wave crests. | RAM 40 B parameter block; VRAM 0; about 12 multiplies and three exponentials a vertex | `sh4der_sss.h` (header only) | [section](#the-sss-effect-back-lit-transmission) |
@@ -150,6 +151,7 @@ Start with the blade effect: it has a complete example under [First effect](#fir
 | split | `sh4der_split.h` | Divider of a left and a right half in 32-pixel tile columns, moved by held triggers; gives each half its clip rectangle (a hidden half has none). The middle position works on a console (PVR-144, PVR-161); a moving divider has not run | User clips, one per half | v0.20 |
 | tilecut | `sh4der_tilecut.h` | A render target pass through a tile table its own size: KallistiOS renders every target through the screen's 20 x 15 tile table, and this ends the table after the target's own tiles for one pass, then puts every word back. The PVR's time for a 20-tile target fell 3,312 -> 375 us (PVR-092), the frame 1,869 us in d1 (PVR-205) | KallistiOS's tile tables in video memory, rewritten between passes; no render may read them meanwhile | v0.50 |
 | pvrx | `sh4der_pvrx.h` | A layer over KallistiOS's PVR driver: polled render-done waits, a PVR-DMA download of video memory, counters for TA error events, the Holly revision read, a user clip change with its dummy polygon | nothing of its own (the driver's lists); the `.c` is Dreamcast only | v0.05 |
+| sqsend | `sh4der_sqsend.h` | Direct SQ0/SQ1 ping-pong strip submission (`shz_dce_sqsend.h` in `third_party/sh4zam-dce`) with 32 B textured / 16 B untextured AoS packing, `SHZ_PREFETCH`, and peeled EOL. MEASURED on one console (sqb1, 11,000 verts): 655 -> 246 ns/v (2.66x faster, within 1 ns/v of the 245 ns/v bus floor) | caller's 32-byte-aligned AoS arrays; header only | v0.2 |
 | page | `sh4der_page.h` | Result pages for the console tests: text (64 x 22 characters, an 8 x 16 font) with a CRC line, and graphs (lines, bars, a legend) in the title-safe area, drawn after the PVR is shut down | the frame buffer, no PVR state | v0.50 |
 | fxlabel | `sh4der_fxlabel.h` | The effect label line on a result page and a live view: each effect by its field name, who does the work (SH-4, PVR, SH-4/PVR) and when (Baked, Texture, Realtime) | text only (the program draws it) | v0.50 |
 | qrpage | `sh4der_qrpage.h` | The QR test set: 16 codes of known payloads at 10, 8, 6 and 4 pixels a module, each on a light panel, for a photograph test of the page reader | the frame buffer, no PVR state | v0.50 |
@@ -1477,6 +1479,135 @@ Two more switches in the shadow demo, both off by default. PROTOTYPE, host teste
 | `PSM_PLACE_VIS` | 16 | The `place_opt` bit that keeps the seen marks on a still camera |
 | `PSM_COLD` | 0 | 1 marks the load, text and page code cold (`demo/psm/turncost/build.py --cold`) |
 | `VC_VIS` | 1024 | The view cost test's stage option for `PSM_PLACE_VIS` (`build.py --vis`) |
+
+### The shadow demo's kept caster map (route B)
+
+Route B draws its shadow map on the SH-4. The closed square's map fit stands still while the camera turns, so the walls, towers and the keep land on the same texels until the sun steps. `PSM_KEEP_CAST` (a `keep_opt` bit of `demo/psm/psm_scene.h`, `psm_frame_b_keep`) draws them only then, and keeps a copy of that map in a second buffer. On the other frames it copies back, from the kept copy, only the texels each person or hen wrote last frame (one box a mover), then draws the movers. PROTOTYPE, host tested, NOT RUN on a console. Its A/B is `turncost-t7-gv` against `turncost-t8-cast`.
+
+- Only with `PSM_WORLD_BOUND`'s fit and the uniform map, never with CASTERS movers only. At map size 512 there is no second buffer, so everything is drawn every frame.
+- The depth range is the static casters' plus the walled ground's box over the slab, so a mover cannot move it.
+- Host check (`demo/psm/test/psm_bound_test.c`, DERIVED): 240 route B steps, 0 maps differ from drawing every caster every frame, the kept map used on 235 steps, 1,360 texels copied back a step of 65,536. Its range against route B's own: 0 of 3,180 ground shares differ.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `PSM_KEEP_CAST` | 2 | The `keep_opt` bit that keeps route B's static caster map |
+| `PSM_CK_RECTS` | 16 | Boxes of mover texels kept a frame; more movers share the last |
+| `VC_CAST` | 2048 | The view cost test's stage option for it (`build.py --cast`, needs `--bound`) |
+
+### The shadow demo's fast map pass (route A)
+
+Route A's map pass sends every caster triangle into the shadow target. On the console its SH-4 part took 11.1 ms at the boot view of `turncost-t6-bound` (MEASURED, one console; ledger row to come), with the TA mostly idle. `psm_send_map_fast` (`demo/psm/psm_send.h`, picked by `map_fast` in `psm_dc.c`) sends the same triangles in the same order and leaves out two costs:
+
+- **No clip inside the square.** On a uniform map every caster vertex has W exactly 1. A triangle with all three vertices inside the map's square needs no clip, no split at the light's singularity and no 1 / W: its pixels are (X + 1) x size / 2. One that crosses the edge, or any W but 1 (the warp), goes through the clip as before.
+- **Straight to the store queue.** `PSM_SINK_TRI3` in `psm_dc.c` writes each vertex into a store queue and sends it with one PREF, with the queue's address held in a register and given back to KallistiOS's `pvr_dr_addr` at the end of the run. The plain form makes a 32-byte record in RAM a vertex and copies the run (`ta_run`). That makes the A/B `ta_run` against direct SQ, Tanaka-san's rule 3. The queues point at the TA from `pvr_list_begin`; nothing in KallistiOS is changed.
+
+PROTOTYPE, NOT RUN on a console. Host check (`demo/psm/test/psm_mapfast_test.c`, DERIVED): over 1,080 poses of the closed square (270 warped), the same headers, vertices and counts as `psm_send_map`; 1,638 of the 1,764 caster triangles a pose take the fast way. Its A/B is `turncost-t8-cast` against `turncost-t9-fast`.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `PSM_MAP_FAST_DEFAULT` | 0 | `psm_dc.c`: 1 starts with the fast map pass |
+| `VC_FAST` | 4096 | The view cost test's stage option for it (`build.py --fast`) |
+
+The screen's strips go the same way with `psm_sink_t.fast` (`rs_fast` in `psm_dc.c`). The ground's rings (and route A's layer over them) and the models' strips are sent as runs. Each vertex goes through `PSM_SINK_V`, which `psm_dc.c` writes straight into the store queue with the address in a register. Every vertex of a run goes that way, the cut ones at the near plane too, so none waits in `ta_run` behind the others. PROTOTYPE, NOT RUN on a console. Host check (`psm_mapfast_test`, DERIVED): over 1,080 poses, SHED 0 to 4, the opaque and translucent lists send the same headers, vertices and counts as the plain send, about 6,000 vertices a pose. The map pass's fast way is counted (`frame.drawn_fast`) and checked against the test's own count every pose: it runs on all 810 uniform poses, about 1,450 triangles a pose, and never on a warped one. Its A/B is `turncost-t9-fast` against `turncost-t10-sq`.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `PSM_RS_FAST_DEFAULT` | 0 | `psm_dc.c`: 1 starts with the screen's strips as store-queue runs |
+| `VC_SQ` | 8192 | The view cost test's stage option for it (`build.py --sq`) |
+
+### The shadow demo's ground size
+
+The ground is rings round the camera, cut by spokes (`psm_frame_setup`). The full lattice has rings 0.25 m apart near the eye, growing to 2 m at 70 m, and spokes 0.0295 rad apart. At the closed square's boot view it sends 4,612 triangles and 4,726 vertices, and route A's layer sends the same again. It is that fine for three reasons, none of which a flat walled square needs at that density on route A:
+
+- **Route B's shadow is a compare a vertex** (`psm_frame_b_receivers`: one light share a ground vertex, Gouraud between). The cells are its shadow resolution.
+- **The warp (perspective) map** is not affine on the ground, so its coordinates need fine cells near the camera (`sh4der_psm_pvr_uv_error`).
+- **The baked occlusion** is one byte a ground vertex, read from a 0.5 m grid (`SH4DER_AOMESH_GCELL`).
+
+`psm_frame_t.g_ck` and `g_rk` make the ground coarser and keep it the same lattice: every `g_ck`-th spoke, and ring r is the scene's ring round(r x `g_rk`), with the last ring still the last one needed. Every vertex is still a point of the full lattice (the same float bits), so nothing swims while the camera turns. The near-plane rule, the cut to the walls, the paving's texture coordinates (world x, z) and route A's map coordinates are made as before. 1 and 1 are the full lattice, byte for byte.
+
+On route A with the uniform map, the map coordinate is affine in the world, and the PVR interpolates texture coordinates with perspective correction, so a large cell shows the same shadow as a small one (FACT for the maths, DERIVED for the PVR: the host test checks the coordinates at cell middles, 1.3e-7 at most). The paving is the same. What changes on route A is the occlusion: a byte a vertex over a larger cell, so the dark band at the foot of a wall is wider and softer, and can be missed between two vertices. On route B the shadow itself is a byte a vertex: on the coarse ground the edges of the wall shadows become wide ramps, and a walker's or a hen's shadow (under a metre) can fall between vertices and vanish or flicker as the camera moves. The fix for route B is built (PROTOTYPE): the ground shadow as a picture, "The shadow demo's ground shadow picture (route B)" below.
+
+| Size | `g_rk`, `g_ck` | Triangles at boot | Vertices at boot | Over the walk, boot pitch: mean / most |
+|---|---|---|---|---|
+| Full (F) | 1, 1 | 4,612 | 4,726 | 2,599 / 4,826 |
+| 23 | 1, 2 | 2,386 | 2,500 | 1,338 / 2,464 |
+| 12 | 2, 2 | 1,226 | 1,284 | 695 / 1,260 |
+| 4 | 3, 4 | 424 | 464 | 254 / 456 |
+
+DERIVED (host counts, `demo/psm/test/psm_gsize_test.c`, in `make test`): over 720 poses for each size, no screen ground point inside the walls falls outside a sent cell (310,700 points), no vertex leaves the lattice, and the store-queue runs send the same lists as the plain send. The same checks run on the program's default, unbound world (8,368 / 4,348 / 2,192 / 736 triangles at boot). A size changed on a live frame gives the same colours, map coordinates and lists as a fresh frame at that size (1,536 runs, every short run switch on, the sun stepped as the program steps it). A live frame and a fresh one do differ when the sun moves every frame with MAP HOLD on: the live frame keeps its held fit. That is the hold's purpose, and it happens with no size change too. Frame times NOT RUN.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `PSM_GROUND_CK_DEFAULT` | 1 | `psm_dc.c`: the program's `g_ck` (every ck-th spoke) |
+| `PSM_GROUND_RK_DEFAULT` | 1.0 | `psm_dc.c`: the program's `g_rk` (the rings by rk) |
+| `VC_G_SHIFT` | 14 | The view cost test's two stage option bits for the size (`VC_G(0)` .. `VC_G(3)`: F, 23, 12, 4) |
+
+### The shadow demo's short turn cost run (vc-h)
+
+`python -I demo/psm/turncost/build.py --tag <new tag> --short --elf-only` builds `VC_PART` 9. It is one program with every switch of the turn plan on: `--ship --keep --bound --ground --vis --cast --fast --sq`. The script runs the boot view on route B, then on route A, each still and turning, at f7 and at the four ground sizes. Then it runs route A's full ground turning with f0 as the baseline, and the sky once. 18 stages, 1,980 frames: 60 to 110 s at 30 to 55 ms a frame, plus boot and the pages. The turn is 90 degrees every 30 frames (`VC_TURN_FRAMES`, 1 s of the simulation), not one 90 degree sweep over the stage. Stages count 60 frames still and 120 turning (`VC_STILL`, `VC_TURNING` under `VC_PART` 9), after `VC_SKIP` 20. A change of ground size makes the positions again in the uncounted frames.
+
+Its pages add two to vc-g's (every `VC_PART` 8 build has them too):
+
+- **The rs split.** The frame, its worst frame, then colour, plan, the opaque send and the translucent send.
+- **The rest.** Top (pad, clock, walkers), route A's ready wait before the map pass, the ready wait before the text, the HUD, the scene finish, what no step timed, and the sampled frames' render waits.
+
+The four parts of page 1's rs are on the split page. Route A's first ready wait (r1) and the scene finish were measured before but not printed.
+
+Since t12 the short run also turns on `--gtex` and `--ckeep` (the two sections below), and `VC_PART` 9 has a fifth page, **SHADOW PARTS**: for each route B stage the keep hit share (k), the restore of the kept map (r), the movers drawn into it (m), the ground picture write (g, ms) and the texels it wrote (t, hundreds). Route A stages show only their columns 1 to 3. Since t13 the sun stands still (`PSM_SUN_FIXED`, no sun steps), `--cast` also keeps route B's model compares (`PSM_KEEP_RECV`), and a sixth page shows each stage's worst frames and their flags ("The shadow demo's static sun and kept compares (t13)" below).
+
+### The shadow demo's ground shadow picture (route B)
+
+Route B's shadow was a compare a ground vertex, so a coarse ground lost it (above). `PSM_GTEX_B` (a `gtex_opt` bit of `psm_frame_t`, `demo/psm/psm_scene.h`) gives route B's ground the shadow as a picture instead, drawn with route A's layer over the ground:
+
+- **The compare a texel.** `sh4der_psm_raster_plane_tex` (`include/sh4der_psm_raster.h`) takes each texel of route B's depth map, finds the ground under its centre (the uniform map is affine on the flat ground, so this is exact), compares the two depths with route B's bias and writes the RGB565 picture: white where lit, the shadow colour where not. The layer multiplies the ground by it, so the ground's vertices keep the plain lit colour.
+- **Only what changed.** The picture has two buffers in video memory (two times size x size x 2 bytes: 256 KB at 256), one written while the PVR draws with the other. The SH-4 writes one after the frame's second ready wait, when the render of two frames ago (the last to read it) is done. When the kept caster map (`PSM_KEEP_CAST`) did not change, only the movers' boxes are written again: the ones this buffer had last time and the ones it has now. A change of the kept map, the size, the shadow colour or the bias writes it all.
+- **When.** Route B, the bounded fit, the uniform map, the kept caster map on, size at most `PSM_MAP_STATIC`, and two pictures' worth of video memory (else it is refused once and route B keeps the compare a vertex).
+
+`PSM_KEEP_COLOUR` (a `keep_opt` bit) keeps the colour work on a still camera: the ground's vertex colours when every ground light share is 255 (route A, or route B with the picture) and the positions, occlusion and tables are the same as last frame; the static models' vertex colours on route A when their light was kept and the same models are seen. The movers are lit every frame.
+
+PROTOTYPE, NOT RUN on a console. Host check (`demo/psm/test/psm_gtex_test.c`, in `make test`, DERIVED): 240 route B steps at ground size 12; 0 pictures differ from one written whole; 184,468 ground vertices compared against the compare a vertex (137,178 in shadow, 12,000 at an edge), 0 differ; 9,318 of 65,536 texels written a step (14.2 %), 9 whole writes; colours kept on 192 steps. `demo/psm/test/psm_keep_test.c` checks the kept colours against made-again ones.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `PSM_GTEX_B` | 1 | The `gtex_opt` bit: route B's ground shadow as a picture |
+| `PSM_GTEX_DEFAULT` | 0 | `psm_dc.c`: the program's `gtex_opt` at boot |
+| `PSM_KEEP_COLOUR` | 4 | The `keep_opt` bit that keeps the ground's and static models' colours |
+| `VC_GTEX` | 65536 | The view cost test's stage option for the picture (`build.py --gtex`, needs `--cast`) |
+| `VC_CKEEP` | 131072 | The view cost test's stage option for the kept colours (`build.py --ckeep`, needs `--keep`) |
+
+### The shadow demo's t12 send and restore changes
+
+- **The store queue through `sh4der_sqsend.h`.** `psm_dc.c`'s `PSM_SINK_V`, `PSM_SINK_TRI3` and the run begin and end now call the library's store-queue writers (`sh4der_sqsend_begin`, `_vtx`, `_vtx_col`, `_end`) in place of its own. The static models' screen vertices are packed once a frame into 16-byte records (`psm_frame_pack_models`, `sh4der_sqsend_pack_model`) and the strips are sent from them (`PSM_SINK_MSTRIP`), with a PREF of the next one. The ground is not packed: a 32-byte copy would take about 225 KB of RAM and its gather is already in order.
+- **The fast map pass.** Each caster vertex's pixel place and outcode are made once a pass (`frame.mpx`, `frame.moc`), not once a triangle that uses it; the next triangle's places are PREFed; a run's triangles are counted once at its end (`psm_sink_tri3_count_n_`).
+- **The kept map's restore.** The movers' boxes are rounded to 16 texels (32 bytes a row), and a row is copied with `shz_memcpy32`. The two depth maps sit `PSM_MAP_GAP` bytes apart past a map's size, so a row of one and the same row of the other do not share a cache line's index.
+- **Cold code.** `psm_clip_near` and `psm_send_panel` are `PSM_RARE_` (not inlined under `PSM_COLD`), so the hot send loops stay small.
+- **A header inside a run.** A run that meets a waiting header (a kind's first vertex) ends itself, sends the header through KallistiOS's `pvr_prim` and begins again (`PSM_SQ_HDR_`), as `sh4der_sqsend.h`'s call order asks: no `pvr_prim` while a run holds the queues' address. A run that wrote nothing hands nothing back. The fast map pass sends a caster vertex with a NaN or infinite depth through the clip, as the plain pass does.
+
+Host check (`psm_mapfast_test`, DERIVED): the same headers, vertices and counts as the plain send, with the packed models on one pose in two. NOT RUN on a console.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `PSM_MAP_GAP` | 8192 | `psm_dc.c`: bytes between the two depth maps past a map's size |
+
+### The shadow demo's static sun and kept compares (t13)
+
+**A static sun (the owner's decision, 2026-11-28: no time of day).** `PSM_SUN_FIXED` (`demo/psm/psm_town.h`, 1 by default) fixes the town's sun at build time: `psm_sun_at(PSM_SUN_HOUR)` (the boot view's 14:00, azimuth 213.77, elevation 26.54), or `PSM_SUN_AZ` and `PSM_SUN_EL` in degrees when both are given. The clock stands still; TIME, TIME SPEED, AZIMUTH and ELEVATION do nothing in the town, nor do the D-pad's left and right or the triggers; a preset moves the camera only; the readout says STATIC. So what depends on the sun alone is made on the first frame and kept. The moving-sun code is kept under `PSM_SUN_FIXED` 0, not removed: the host tests that prove the keeps against a moving sun build with it (`psm_keep_test`, `psm_gtex_test`, `psm_bound_test`). The field scene keeps its own preset suns (it has no clock). Keep light sources static; a moving light: ask the owner first ([static lights](wiki/methods/static-lights.md)).
+
+- **The kept fit.** With `PSM_KEEP_SUN` and `PSM_WORLD_BOUND`, the held uniform fit over the bound is not built again while the sun, the slab and the map's key stand (`psm_frame_setup`, `fit_ok`). Host check: 0 of 240 steps differ from the fit built again (`psm_bound_test`).
+- **Route B's model compares kept (`PSM_KEEP_RECV`, a `keep_opt` bit).** With `PSM_KEEP_CAST`'s kept map, every static model vertex, seen or not, is compared once and binned by the texel its point is in (16 x 16 tiles over the map); after that only the static vertices within two texels of last frame's or this frame's movers' boxes are compared again, the boxes before they are rounded to whole lines (`ck_tight`). The movers' seen vertices every frame. Host check (`psm_gtex_test`, DERIVED): 484 to 556 static vertices compared a step against 3,857 seen; 18 to 24 shares changed a step; 0 of 240 steps differ at a vertex sent, with the people 3 s on a step in turns of 40 so they leave last step's boxes (a copy that skips last step's boxes fails it).
+- **The static colours and records kept.** `PSM_KEEP_COLOUR` now colours every static vertex when every static share is there, and keeps the colours whatever the placement does while the shares stand; on route B with `PSM_KEEP_RECV` only the changed shares get a new colour. `psm_frame_pack_models` packs only the movers' records and the changed ones while the placement stands. Host check: static colours kept on 235 of 240 route B steps, records on 118, 0 steps differ.
+- **The worst frames' page.** `VC_PART` 9 has a sixth page: each stage's worst counted frame (mx, sampled frames out), its frame in the stage (@, the first `VC_SKIP` not counted; a turn is 90 degrees every 30), its flags, the worst frame with no flag but P (cl), and how many frames had H, K, R, S and C. Flags (`VC_FL_*`): H the HUD's wait for the PVR and its upload (one frame in `HUD_EVERY`), K route B's static map drawn again, G route B's picture written whole, R route B's static models all compared, S the sun moved, C the static colours made again, P everything placed again (every turning frame).
+
+PROTOTYPE, NOT RUN on a console.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `PSM_SUN_FIXED` | 1 | `psm_town.h`: the town's sun fixed at build time, the clock still; 0 the old clock and its rows |
+| `PSM_SUN_HOUR` | 14.0 | `psm_town.h`: the solar time the fixed sun is worked out from (`PSM_CLOCK_BOOT`) |
+| `PSM_SUN_AZ`, `PSM_SUN_EL` | not set | `psm_town.h`: the fixed sun's azimuth and elevation in degrees, both or neither |
+| `PSM_KEEP_RECV` | 8 | The `keep_opt` bit: route B's static model compares kept (with `PSM_KEEP_CAST`) |
+| `PSM_RB_G` | 16 | `psm_scene.h`: `PSM_KEEP_RECV`'s tiles a side of the map |
+| `PSM_KEEP_RECV_CAST` | `PSM_KEEP_RECV` | `psm_dc.c`: what the short run's `VC_CAST` adds to `PSM_KEEP_CAST` (0: as in t12) |
 
 ## The bolt effect (branching strands that re-roll)
 

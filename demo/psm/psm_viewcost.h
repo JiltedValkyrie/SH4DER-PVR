@@ -49,6 +49,8 @@
 #define VC_TAG        "vc-c2"           /* and on route A's turns: the sky first, the town last, the plain placement last of all */
 #elif VC_PART == 8
 #define VC_TAG        "vc-g"            /* the turn plan's step 0: p0 split, the placement forced on a still camera, f0 and f7 */
+#elif VC_PART == 9
+#define VC_TAG        "vc-h"            /* the short run: the boot view at four ground sizes, routes B and A, still and a fast turn, f7 */
 #else
 #define VC_TAG        "vc-b"
 #endif
@@ -59,8 +61,14 @@
 #define VC_DT         (1.0f / 30.0f)    /* the simulation's step a frame, seconds */
 #define VC_TURN       1.5707963f        /* a turning stage's yaw, radians, over its counted and skipped frames */
 #define VC_SKIP       20u               /* frames at a stage's start that are not counted (the route's first map, the caches) */
+#if VC_PART == 9
+#define VC_STILL      60u               /* counted frames of a still stage */
+#define VC_TURNING    120u              /* and of a turning one */
+#define VC_TURN_FRAMES 30u              /* the short run's turn: VC_TURN (90 degrees) every 30 frames, 1 s of the simulation, all its frames */
+#else
 #define VC_STILL      100u              /* counted frames of a still stage */
 #define VC_TURNING    200u              /* and of a turning one */
+#endif
 #define VC_PITCH_SKY  (-1.25f)          /* radians, positive down: the screen's lower edge is 41.6 degrees above the horizon */
 #define VC_PITCH_BOOT 0.12217f          /* the town's boot pitch (PSM_PITCH) */
 #define VC_PITCH_DOWN 0.30f             /* the walk's limit down (PSM_PITCH_DOWN) */
@@ -73,12 +81,13 @@ enum {
     VC_P0_SET, VC_P0_PLACE, VC_P0_SKY, VC_REDO,     /* p0's three steps (setup, placement, sky), and 1 when the frame placed everything again */
     VC_T_GROUND, VC_T_LAYER, VC_T_MODEL,            /* strip triangles sent (run - 2 a strip): ground, route A's layer, models */
     VC_T_CAST, VC_T_DRAWN,                          /* casters: route A triangles into the target (both); B given to the SH-4's map, drawn into it */
+    VC_B_HIT, VC_B_RST, VC_B_MOV, VC_B_GT, VC_B_GTX, /* route B's kept map (PSM_KEEP_CAST): 1 kept, us restoring, us the movers, us the picture, texels written */
     VC_METRICS
 };
 
 /* the timer marks psm_dc.c takes (VC_T): after the top, round the map's sampled render wait, after the parts, the colours,
    the plan, the ready wait, the HUD's block, the opaque list, the translucent list, the finish, round the screen's wait */
-enum { VC_M_TOP, VC_M_RTT0, VC_M_RTT1, VC_M_PARTS, VC_M_COLOUR, VC_M_PLAN, VC_M_RDY, VC_M_HUD, VC_M_OP, VC_M_TR, VC_M_FIN, VC_M_SCR0, VC_M_SCR1, VC_MARKS };
+enum { VC_M_TOP, VC_M_RTT0, VC_M_RTT1, VC_M_PARTS, VC_M_COLOUR, VC_M_PLAN, VC_M_RDY, VC_M_HUD, VC_M_OP, VC_M_TR, VC_M_FIN, VC_M_SCR0, VC_M_SCR1, VC_M_BTEX, VC_MARKS };   /* VC_M_BTEX: after route B's ground picture (PSM_GTEX_B), whose time is part 3's */
 
 typedef struct vc_stage {
     const char *name;
@@ -98,9 +107,33 @@ typedef struct vc_stage {
 #define VC_BOUND      512u              /* and the world cut to the walls (PSM_WORLD_BOUND, the closed square) with its fog */
 #define VC_VIS        1024u             /* and the models' seen marks kept on a still camera (PSM_PLACE_VIS, step 4) */
 #define VC_CAST       2048u             /* and route B's static casters' map kept between sun steps (PSM_KEEP_CAST, with VC_BOUND) */
+#define VC_FAST       4096u             /* and route A's map pass in its fast form (psm_send_map_fast: no clip inside, the store queue direct) */
+#define VC_SQ         8192u             /* and the screen's ground and model strips straight to the store queue (psm_sink_t.fast) */
+#define VC_G_SHIFT    14u               /* bits 14, 15: the ground's size (vc_ground_k): 0 the full lattice, 1 about 2,300, 2 1,200, 3 400 triangles at boot */
+#define VC_G(n)       ((unsigned)(n) << VC_G_SHIFT)
+#define VC_GTEX       65536u            /* and route B's ground shadow as a picture (PSM_GTEX_B, with VC_CAST and VC_BOUND) */
+#define VC_CKEEP      131072u           /* and the colours kept on a still camera (PSM_KEEP_COLOUR, with VC_KEEP) */
+
+/* The ground sizes as psm_frame_t's g_rk (rings) and g_ck (spokes), and their names. Triangles sent at the boot view on the
+   closed square (host count, psm_gsize_test; DERIVED): 4,612, 2,386, 1,226, 424. */
+static inline float vc_ground_rk(unsigned opt) { const unsigned g = (opt >> VC_G_SHIFT) & 3u; return g == 3u ? 3.0f : g == 2u ? 2.0f : 1.0f; }
+static inline unsigned vc_ground_ck(unsigned opt) { const unsigned g = (opt >> VC_G_SHIFT) & 3u; return g == 3u ? 4u : g ? 2u : 1u; }
 
 static const vc_stage_t vc_script[] = {
-#if VC_PART == 8
+#if VC_PART == 9
+    /* the short run: the boot view, f7, at four ground sizes (F the full lattice, 23 about 2,300 triangles, 12 1,200,
+       4 400), route B first, each still and turning 90 degrees a second (VC_TURN_FRAMES); then route A's full ground turning
+       with the plain placement (f0) as the baseline, and the sky once */
+    { "B boot st F",  1, VC_PITCH_BOOT, 0, 0, 7u | VC_G(0) }, { "B boot tn F",  1, VC_PITCH_BOOT, 1, 0, 7u | VC_G(0) },
+    { "B boot st 23", 1, VC_PITCH_BOOT, 0, 0, 7u | VC_G(1) }, { "B boot tn 23", 1, VC_PITCH_BOOT, 1, 0, 7u | VC_G(1) },
+    { "B boot st 12", 1, VC_PITCH_BOOT, 0, 0, 7u | VC_G(2) }, { "B boot tn 12", 1, VC_PITCH_BOOT, 1, 0, 7u | VC_G(2) },
+    { "B boot st 4",  1, VC_PITCH_BOOT, 0, 0, 7u | VC_G(3) }, { "B boot tn 4",  1, VC_PITCH_BOOT, 1, 0, 7u | VC_G(3) },
+    { "A boot st F",  0, VC_PITCH_BOOT, 0, 0, 7u | VC_G(0) }, { "A boot tn F",  0, VC_PITCH_BOOT, 1, 0, 7u | VC_G(0) },
+    { "A boot st 23", 0, VC_PITCH_BOOT, 0, 0, 7u | VC_G(1) }, { "A boot tn 23", 0, VC_PITCH_BOOT, 1, 0, 7u | VC_G(1) },
+    { "A boot st 12", 0, VC_PITCH_BOOT, 0, 0, 7u | VC_G(2) }, { "A boot tn 12", 0, VC_PITCH_BOOT, 1, 0, 7u | VC_G(2) },
+    { "A boot st 4",  0, VC_PITCH_BOOT, 0, 0, 7u | VC_G(3) }, { "A boot tn 4",  0, VC_PITCH_BOOT, 1, 0, 7u | VC_G(3) },
+    { "A boot tn f0",  0, VC_PITCH_BOOT, 1, 0, 0u },           { "A sky st F",   0, VC_PITCH_SKY,  0, 0, 7u | VC_G(0) },
+#elif VC_PART == 8
     /* st still, fp still with the placement made again every frame, tn turning; f0 the plain placement, f7 all three options.
        fp against st is what the placement costs; tn against fp is what the turn adds on top (the ground positions, the caches).
        Route B first, and route A's two turns over the town last, as vc-b */
@@ -184,6 +217,17 @@ static const vc_stage_t vc_script[] = {
 };
 #define VC_STAGES ((unsigned)(sizeof vc_script / sizeof vc_script[0]))
 
+/* What a frame did that most frames do not, for the worst frames' page (VC_PART 9): a letter each (vc_fl_ch). */
+#define VC_FL_HUD   1u              /* H: the HUD's wait for the PVR and its text, inset or fog upload (one frame in HUD_EVERY) */
+#define VC_FL_KMISS 2u              /* K: route B's static casters drawn into the map again (PSM_KEEP_CAST not kept) */
+#define VC_FL_GFULL 4u              /* G: route B's ground picture written whole */
+#define VC_FL_RECV  8u              /* R: route B's static model vertices all compared (PSM_KEEP_RECV not kept) */
+#define VC_FL_SUN   16u             /* S: the sun moved */
+#define VC_FL_COL   32u             /* C: the static models' colours made again (PSM_KEEP_COLOUR not kept) */
+#define VC_FL_REDO  64u             /* P: everything placed again (every frame of a turn) */
+#define VC_FL_N     7u
+static const char vc_fl_ch[VC_FL_N + 1u] = "HKGRSCP";
+
 typedef struct vc_stat {
     unsigned n;
     double sum;
@@ -197,6 +241,11 @@ typedef struct vc_run {
     vc_stat_t st[VC_STAGES][VC_METRICS];
     uint32_t evt0[VC_EVT_N];        /* the TA's event counts when the stage's counted frames began */
     uint32_t evt[VC_STAGES][VC_EVT_N];   /* and how many came in them */
+    /* the worst frames (the counted ones with no sampled render wait, as the frame's mx) */
+    float w_us[VC_STAGES];          /* the worst frame, us */
+    unsigned w_at[VC_STAGES], w_fl[VC_STAGES];   /* its frame in the stage (1 .., the first VC_SKIP not counted) and its VC_FL_* */
+    float cl_us[VC_STAGES];         /* the worst with no flag but P */
+    unsigned fl_n[VC_STAGES][VC_FL_N];   /* the frames with each flag */
 } vc_run_t;
 
 /* this frame's view: what psm_dc.c puts in its state before the frame is made */
@@ -220,7 +269,21 @@ typedef struct vc_frame {
     int redo;                       /* 1: psm_place_geo placed everything again this frame (psm_frame_t.place_count moved) */
     unsigned t_ground, t_layer, t_model;   /* strip triangles sent by header (psm_sink_t.kt) */
     unsigned t_cast, t_drawn;       /* the casters' triangles: route A into the target (both the same); B given to the map, drawn */
+    int b_hit;                      /* route B: the static map was kept (psm_frame_t.ck_hit_now) */
+    uint64_t b_rst_us, b_mov_us, b_gt_us;   /* and its restore, its movers (transform, boxes, raster), its ground picture */
+    unsigned b_gtx;                 /* texels of the picture written */
+    unsigned flags;                 /* VC_FL_*: what this frame did once in a while (the worst frames' page, t13) */
 } vc_frame_t;
+
+/* flags as letters, "-" for none */
+static inline const char *vc_fl_str(unsigned fl, char out[VC_FL_N + 1u]) {
+    unsigned i, n = 0;
+
+    for (i = 0; i < VC_FL_N; i++) if (fl & (1u << i)) out[n++] = vc_fl_ch[i];
+    if (!n) out[n++] = '-';
+    out[n] = '\0';
+    return out;
+}
 
 static inline unsigned vc_stage_frames(unsigned s) { return VC_SKIP + (vc_script[s < VC_STAGES ? s : 0u].turn ? VC_TURNING : VC_STILL); }
 
@@ -242,7 +305,12 @@ static inline void vc_apply(const vc_run_t *r, vc_view_t *v) {
     const unsigned n = vc_stage_frames(s);
 
     v->route = g->route; v->inset = g->inset; v->pitch = g->pitch; v->opt = g->opt | VC_SHIP_OPT;
+#ifdef VC_TURN_FRAMES
+    (void)n;
+    v->yaw = g->turn ? VC_TURN * (float)r->frame * (1.0f / (float)VC_TURN_FRAMES) : 0.0f;   /* the fast turn: 90 degrees every VC_TURN_FRAMES */
+#else
     v->yaw = g->turn ? VC_TURN * (float)r->frame / (float)(n - 1u) : 0.0f;
+#endif
 }
 
 /* a - b in microseconds as a float; 0 when the marks are out of order */
@@ -272,7 +340,7 @@ static inline int vc_record(vc_run_t *r, const vc_frame_t *f) {
         t[VC_PLAN] = vc_us_(f->m[VC_M_PLAN], f->m[VC_M_COLOUR]);
         t[VC_RDY1] = a ? (float)f->rdy1_us : 0.0f;
         t[VC_RDY2] = vc_us_(f->m[VC_M_RDY], f->m[VC_M_PLAN]);
-        t[VC_HUD] = vc_us_(f->m[VC_M_HUD], f->m[VC_M_RDY]);
+        t[VC_HUD] = vc_us_(f->m[VC_M_HUD], f->m[VC_M_BTEX] ? f->m[VC_M_BTEX] : f->m[VC_M_RDY]);   /* the picture's write is in p3 */
         t[VC_OP] = vc_us_(f->m[VC_M_OP], f->m[VC_M_HUD]);
         t[VC_TR] = vc_us_(f->m[VC_M_TR], f->m[VC_M_OP]);
         t[VC_FIN] = vc_us_(f->m[VC_M_FIN], f->m[VC_M_TR]);
@@ -287,14 +355,20 @@ static inline int vc_record(vc_run_t *r, const vc_frame_t *f) {
         vc_stat_add(&st[VC_P0_SKY], (float)f->p0_sky); vc_stat_add(&st[VC_REDO], f->redo ? 1.0f : 0.0f);
         vc_stat_add(&st[VC_T_GROUND], (float)f->t_ground); vc_stat_add(&st[VC_T_LAYER], (float)f->t_layer); vc_stat_add(&st[VC_T_MODEL], (float)f->t_model);
         vc_stat_add(&st[VC_T_CAST], (float)f->t_cast); vc_stat_add(&st[VC_T_DRAWN], (float)f->t_drawn);
+        vc_stat_add(&st[VC_B_HIT], f->b_hit ? 1.0f : 0.0f); vc_stat_add(&st[VC_B_RST], (float)f->b_rst_us);
+        vc_stat_add(&st[VC_B_MOV], (float)f->b_mov_us); vc_stat_add(&st[VC_B_GT], (float)f->b_gt_us); vc_stat_add(&st[VC_B_GTX], (float)f->b_gtx);
         if (f->sampled) {
             vc_stat_add(&st[VC_S_FRAME], frame);
             vc_stat_add(&st[VC_S_WAIT], rtt + scr);
             if (f->rtt_waited) vc_stat_add(&st[VC_S_RTT], (float)f->rnd_rtt_ns * 1.0e-3f);
             vc_stat_add(&st[VC_S_SCR], (float)f->rnd_scr_ns * 1.0e-3f);
             vc_stat_add(&st[VC_S_GVN], (float)f->gvn); vc_stat_add(&st[VC_S_MVIS], (float)f->mvis); vc_stat_add(&st[VC_S_BLK], (float)f->blk);
-        } else
+        } else {
             vc_stat_add(&st[VC_FRAME], frame);
+            if (frame > r->w_us[r->stage]) { r->w_us[r->stage] = frame; r->w_at[r->stage] = r->frame + 1u; r->w_fl[r->stage] = f->flags; }
+            if (!(f->flags & ~VC_FL_REDO) && frame > r->cl_us[r->stage]) r->cl_us[r->stage] = frame;
+            for (i = 0; i < VC_FL_N; i++) r->fl_n[r->stage][i] += (f->flags >> i) & 1u;
+        }
     }
     if (++r->frame < vc_stage_frames(r->stage)) return 0;
     r->frame = 0;
@@ -360,10 +434,15 @@ static inline void vc_report_turn(const vc_run_t *r, void (*say)(const char *fmt
 
     say("TURN COST " VC_TAG "%s: pads clip %u mn %u lut %u B%s%s", VC_SHIP_OPT ? " +opt" : "", (unsigned)PSM_PAD_MCLIP, (unsigned)PSM_PAD_MN,
         (unsigned)PSM_PAD_LUT, PSM_SINK_INLINE ? " sink-in" : "", VC_CLOSED_ ? " closed" : "");
-    if (VC_SHIP_OPT) say("+opt %u: 56 ship, 128 gnd, 256 keep, 512 bnd, 1k vis, 2k cast",(unsigned)VC_SHIP_OPT);
+    if (VC_SHIP_OPT) say("+opt %u: 56s 128g 256k 512b 1kv 2kc 4kf 8ksq 64kgt 128kck", (unsigned)VC_SHIP_OPT);
     say("map %u %s, 1/30 s, fr %u+%u st %u+%u tn, buf %u KB", map_size, warp ? "PSM" : "UNIFORM", VC_SKIP, VC_STILL, VC_SKIP, VC_TURNING, vbuf_kb);
+#ifdef VC_TURN_FRAMES
+    say("st still; tn turning 90 deg every %u frames. f7 all three", (unsigned)VC_TURN_FRAMES);
+    say(" options, f0 plain. Ground F full, 23 / 12 / 4 hundred tris.");
+#else
     say("st still; fp still, everything placed again each frame;");
     say(" tn turning 90 deg. f0 plain placement, f7 all three options.");
+#endif
     say("ms, means of the counted frames, one console, one run. After the");
     say(" name: the frame; p0 = se setup + pl placement + sk sky; sh =");
     say(r->stopped ? " p1+p2+p3; rs col+plan+sends; pr %%re-placed. STOP st %u fr %u" : " p1+p2+p3 (shadow); rs col+plan+sends; pr %% re-placed. All ran.",
@@ -388,6 +467,49 @@ static inline void vc_report_turn(const vc_run_t *r, void (*say)(const char *fmt
             (double)vc_mean(&t[VC_V_MODEL]), (double)vc_mean(&t[VC_T_MODEL]), (double)vc_mean(&t[VC_V_GROUND]), (double)vc_mean(&t[VC_T_GROUND]),
             (double)vc_mean(&t[VC_V_LAYER]), (double)vc_mean(&t[a ? VC_V_MAP : VC_T_CAST]), (double)vc_mean(&t[a ? VC_T_CAST : VC_T_DRAWN]));
     }
+    if (brk) brk();
+    say("RS SPLIT, ms means: fr frame, mx its worst; co colour (AO bytes");
+    say(" + colours), pn plan, op opaque list send, tr translucent send");
+    say(" (route A's layer, the text). rs on page 1 = co+pn+op+tr.");
+    for (s = 0; s < VC_STAGES; s++) {
+        const vc_stat_t *t = r->st[s];
+
+        say("%-12s fr%5.1f mx%5.1f co%4.1f pn%4.1f op%5.1f tr%4.1f", vc_script[s].name, VC_MS_(t, VC_FRAME),
+            (double)t[VC_FRAME].hi * 1.0e-3, VC_MS_(t, VC_COLOUR), VC_MS_(t, VC_PLAN), VC_MS_(t, VC_OP), VC_MS_(t, VC_TR));
+    }
+    if (brk) brk();
+    say("THE REST, ms means: top pad+clock+walkers; r1 A's ready wait");
+    say(" before the map pass; r2 the ready wait before the text; hud;");
+    say(" fin scene finish; oth untimed; w sampled frames' render waits.");
+    for (s = 0; s < VC_STAGES; s++) {
+        const vc_stat_t *t = r->st[s];
+
+        say("%-12s top%4.1f r1%4.1f r2%4.1f hud%4.1f fin%4.1f oth%4.1f w%4.1f", vc_script[s].name, VC_MS_(t, VC_TOP), VC_MS_(t, VC_RDY1),
+            VC_MS_(t, VC_RDY2), VC_MS_(t, VC_HUD), VC_MS_(t, VC_FIN), VC_MS_(t, VC_OTHER), VC_MS_(t, VC_S_WAIT));
+    }
+#if VC_PART == 9
+    if (brk) brk();
+    say("SHADOW PARTS, ms means: 1 2 3 the parts (A: map pass, uv, -;");
+    say(" B: build, casters, compare + picture). B: k %% static map kept,");
+    say(" r restore, m movers drawn, g ground picture, t its texels (k).");
+    for (s = 0; s < VC_STAGES; s++) {
+        const vc_stat_t *t = r->st[s];
+
+        say("%-12s 1%5.1f 2%5.1f 3%5.1f k%3.0f r%4.1f m%4.1f g%4.1f t%3.0f", vc_script[s].name, VC_MS_(t, VC_P1), VC_MS_(t, VC_P2),
+            VC_MS_(t, VC_P3), (double)vc_mean(&t[VC_B_HIT]) * 100.0, VC_MS_(t, VC_B_RST), VC_MS_(t, VC_B_MOV), VC_MS_(t, VC_B_GT),
+            (double)vc_mean(&t[VC_B_GTX]) * 1.0e-3);
+    }
+    if (brk) brk();
+    say("WORST FRAMES, ms: mx, @ its frame in the stage (%u+ counted),", VC_SKIP + 1u);
+    say(" its flags; cl worst with none but P. H hud wait, K B map drawn,");
+    say(" G B pic whole, R B models compared, S sun, C colours, P placed");
+    for (s = 0; s < VC_STAGES; s++) {
+        char fl[VC_FL_N + 1u];
+
+        say("%-12s mx%5.1f @%3u %-7s cl%5.1f H%u K%u R%u S%u C%u", vc_script[s].name, (double)r->w_us[s] * 1.0e-3, r->w_at[s],
+            vc_fl_str(r->w_fl[s], fl), (double)r->cl_us[s] * 1.0e-3, r->fl_n[s][0], r->fl_n[s][1], r->fl_n[s][3], r->fl_n[s][4], r->fl_n[s][5]);
+    }
+#endif
 }
 
 /* The result pages' text through `say` (psm_page.h's pg_say), `brk` a page break (pg_break; may be NULL). Numbers only:
@@ -396,7 +518,7 @@ static inline void vc_report(const vc_run_t *r, void (*say)(const char *fmt, ...
                              unsigned map_size, int warp, int movers_only, unsigned tspeed, int readout, unsigned vbuf_kb) {
     unsigned s;
 
-#if VC_PART == 8
+#if VC_PART == 8 || VC_PART == 9
     (void)movers_only; (void)tspeed; (void)readout; (void)s;
     vc_report_turn(r, say, brk, map_size, warp, vbuf_kb);
     return;

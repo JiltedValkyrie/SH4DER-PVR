@@ -12,6 +12,11 @@
                the ray set; the ao4 scenes' bytes were checked before and after the move); nothing of this header is measured on a console
    Do:         bake at load, once per scene, not per frame; pass the reach your scene needs
    Do not:     bake a moving occluder at run time; read the byte as physical light (it is a multiply on the ambient light)
+   Static light: occlusion of the sky does not follow the sun: bake it once at load whatever the light does. The sun's own
+               part (N.L, the shadow map) is made again when the light moves: a step about 1 to 2 ms on route A, about 45 ms
+               on route B (DERIVED; route B 58.6 -> 18.2 ms with the kept map, MEASURED, one console, runs b9 and b12, with
+               other changes). Keep light sources STATIC, fixed at build time; a moving light: ask the owner first
+               (wiki/methods/static-lights.md)
    Maturity:   ALPHA v0.5
 
    The bake, in one place. A point casts nrays cosine-weighted rays over its hemisphere (a Hammersley set, the same set

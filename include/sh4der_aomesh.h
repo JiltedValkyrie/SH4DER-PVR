@@ -5,6 +5,11 @@
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
 
    RECOMMENDED (nothing here is measured; wiki/limits/header-recommended.md)
+   Static light: occlusion of the sky does not follow the sun: bake it once at load whatever the light does. The sun's own
+               part (N.L, the shadow map) is made again when the light moves: a step about 1 to 2 ms on route A, about 45 ms
+               on route B (DERIVED; route B 58.6 -> 18.2 ms with the kept map, MEASURED, one console, runs b9 and b12, with
+               other changes). Keep light sources STATIC, fixed at build time; a moving light: ask the owner first
+               (wiki/methods/static-lights.md)
    Cost:       at load, once a scene. On the town's mesh, counted on the host (exact): 190,884 rays, 1,594,130 ray-triangle
                tests, 69 ms on a desktop; the SH-4's time is NOT MEASURED. RAM: a byte a vertex and a byte a ground cell
                (70 x 103 there), and during the bake only the triangles' boxes, the cell table and its lists. A frame: one

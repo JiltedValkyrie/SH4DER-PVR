@@ -15,6 +15,11 @@
    Do:         limit lamps by distance; spread translucent triangles, never stack them in a tile (256 in one
                tile 6.4 ms against 82 us spread: PVR-009, PROVEN)
    Do not:     write depth from a pool; draw it before the ground
+   Static light: a pool is a fan sent every frame, so a lamp that moves only moves its fan (nothing baked is made again). A
+               light that also casts a shadow map is the dear one: a step about 1 to 2 ms on route A, about 45 ms on route B
+               (DERIVED; route B 58.6 -> 18.2 ms with the kept map, MEASURED, one console, runs b9 and b12, with other
+               changes). Keep light sources STATIC, fixed at build time; a moving light: ask the owner first
+               (wiki/methods/static-lights.md)
    Maturity:   ALPHA v0.2 (the disc and the wedge)
 
    RECOMMENDED, the fade by distance (sh4der_pool_reach_*, sh4der_pool_beam; nothing here is measured)

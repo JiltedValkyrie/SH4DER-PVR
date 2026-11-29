@@ -27,6 +27,7 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | Footprints or tyre tracks in snow or mud | Dented ground [deform] | [Water and weather](genre-water-and-weather.md) |
 | A sun shadow or a lamp shadow on the ground | Sun shadow map [psm] | [Shadows and depth](genre-shadows.md) |
 | A few characters' shadows on the ground, fading in and out | Moving shadows drawn by the PVR [psm_a] | [Shadows and depth](genre-shadows.md) |
+| A sun or lamp that moves (time of day) without the frame getting slow | Shadow route A for a moving light; route B with a still light | [Static lights](../methods/static-lights.md) |
 | Darker corners and creases, without a bake tool | Corner darkening [ao] | [Shadows and depth](genre-shadows.md) |
 | Corner shading baked into the scenery at load | Baked corner shading [aobake] | [Shadows and depth](genre-shadows.md) |
 | Light glowing through a thin ear, a leaf or wax | Light through thin parts [sss] | [Surfaces and materials](genre-surfaces-and-materials.md) |

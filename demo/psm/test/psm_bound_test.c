@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#define PSM_SUN_FIXED 0                  /* the moving sun the keep is proved against (psm_town.h; the program's sun stands) */
 #include "../psm_scene.h"
 
 static int fails;
@@ -150,9 +151,9 @@ int main(void) {
     CHECK(tex_n && tex_sum / (float)tex_n < 1.0f);
     {   /* PSM_KEEP_CAST: route B's static casters kept between sun steps, against every caster drawn every frame with the same
            key range; 240 steps, the camera still and turning, the movers walking, the sun stepped a clock minute */
-        static psm_frame_t fr, fk;
+        static psm_frame_t fr, fk, fn;
         static uint16_t dk[PSM_MAP_STATIC * PSM_MAP_STATIC], keep[PSM_MAP_STATIC * PSM_MAP_STATIC];
-        unsigned step, bad_d = 0, bad_l = 0, plain_l = 0, rect_sum = 0, rect_n = 0;
+        unsigned step, bad_d = 0, bad_l = 0, plain_l = 0, rect_sum = 0, rect_n = 0, bad_fit = 0, fit_kept = 0;
         float yaw0;
 
         psm_state_town(&st);
@@ -170,6 +171,10 @@ int main(void) {
             psm_town_update(&scene, &st, 1.0f / 30.0f);
             psm_frame_setup(&fr, &scene, &st); psm_place_geo(&fr, &scene);
             psm_frame_setup(&fk, &scene, &st); psm_place_geo(&fk, &scene);
+            fn.keep_opt = 0u; fn.world_opt = PSM_WORLD_BOUND;
+            psm_frame_setup(&fn, &scene, &st);            /* the fit built every frame: PSM_KEEP_SUN's kept fit is the same map (t13) */
+            if (fn.built != fk.built || memcmp(&fn.map, &fk.map, sizeof fn.map)) bad_fit++;
+            fit_kept += fk.fit_ok && fn.built;
             CHECK(fr.gbound && fk.gbound);
             if (psm_frame_b_keep(&fr, &scene, depth, NULL)) psm_frame_b_receivers(&fr, &scene, &st);
             if (psm_frame_b_keep(&fk, &scene, dk, keep)) psm_frame_b_receivers(&fk, &scene, &st);
@@ -187,6 +192,8 @@ int main(void) {
             for (step = 0; step < ref.gvn; step++) plain_l += ref.glit[step] != fk.glit[step];
         }
         CHECK(bad_d == 0u && bad_l == 0u);
+        CHECK(bad_fit == 0u && fit_kept > 200u);                   /* the kept fit: the same map bytes as built again */
+        printf("psm_bound_test: PSM_KEEP_SUN's kept fit: %u of 240 steps differ from the fit built again; kept on %u\n", bad_fit, fit_kept);
         CHECK(fk.ck_hits > 150u && fk.ck_hits < 240u);             /* kept on most steps; drawn again when the sun stepped */
         CHECK(fr.ck_hits == 0u);
         printf("psm_bound_test: PSM_KEEP_CAST: 240 route B steps, %u maps differ, %u light shares differ; the static map kept on %u steps;"

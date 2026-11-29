@@ -1,0 +1,286 @@
+{
+ "note": "benchmark suite 13: store-queue send spike, short town run, three before/after send groups",
+ "tests": [
+  {
+   "name": "sqbench",
+   "file": "SQBENCH.BIN",
+   "elf": "build/psm_sqbench/psm-sqbench-sqb5.elf",
+   "order": 1,
+   "what": "Vertex send: KOS API against shz_dce",
+   "read": "photo every page; compare the stages",
+   "group": "tools",
+   "title": "Vertex send spike",
+   "shows": "Our store-queue send against KOS pvr_dr",
+   "menu_group": "Tools",
+   "effects": [
+    {
+     "heading": "VERTEX SEND",
+     "text": "Store-queue vertex send (main)"
+    }
+   ],
+   "card": {
+    "what": "A spike: sends the same 11,000 vertices a frame the old staging way, with KallistiOS pvr_dr_target and commit (plain and with packed data), with our shz_dce store-queue routine, with a paired-store assembly version, and shows ms a frame and ns a vertex against the bus limit.",
+    "controls": "Automatic run, about a minute. A and B turn the pages, Start on the last page runs it again. A+B+X+Y goes back to the menu.",
+    "cost": "Earlier run: staging copy 655 ns a vertex, our routine 246, bus limit 245. KOS pvr_dr not measured yet."
+   }
+  },
+  {
+   "name": "town-short",
+   "file": "TOWNSHRT.BIN",
+   "elf": "build/psm_turncost/psm-turncost-turncost-t12-both3.elf",
+   "order": 2,
+   "what": "Small town, four ground sizes, fast turn",
+   "read": "photo every page; compare the stages",
+   "group": "tools",
+   "title": "Small town: ground sizes",
+   "shows": "Four ground sizes, fast camera turn, both routes",
+   "menu_group": "Tools",
+   "effects": [
+    {
+     "heading": "CAMERA TURN COST",
+     "text": "Small town: ground sizes"
+    }
+   ],
+   "card": {
+    "what": "The small closed town with every speed step on, run at four ground sizes (about 4,600, 2,400, 1,200 and 424 triangles) on both shadow routes, camera still and turning fast. Route B now draws its ground shadow as a picture.",
+    "controls": "Automatic run, about 2 to 3 minutes; a stage counter shows how far. A and B turn the result pages, Start on the last page runs it again, A held 2 s on the last page or A+B+X+Y goes back to the menu.",
+    "cost": "Not measured yet: first console run of this test."
+   }
+  },
+  {
+   "name": "sq-library",
+   "file": "SQLIB.BIN",
+   "elf": "build/psm_sqbench/psm-sqg1-sqg1a.elf",
+   "order": 3,
+   "what": "Send: library passes, before and after",
+   "read": "photo every page; compare the stages",
+   "group": "tools",
+   "title": "Send: library passes",
+   "shows": "Warp mesh, caster submit, motes, bolt",
+   "menu_group": "Tools",
+   "effects": [
+    {
+     "heading": "VERTEX SEND",
+     "text": "Store-queue send in real code: sq-library"
+    }
+   ],
+   "card": {
+    "what": "Before and after: the library passes that send their own vertices, per-vertex pvr_prim against the store-queue routine, on the same frames.",
+    "controls": "Automatic run, a few minutes at most. A and B turn the pages, Start on the last page runs it again. A+B+X+Y goes back to the menu.",
+    "cost": "Not measured yet: first console run of this test."
+   }
+  },
+  {
+   "name": "sq-demos",
+   "file": "SQDEMO.BIN",
+   "elf": "build/psm_sqbench/psm-sqg2-sqg2a.elf",
+   "order": 4,
+   "what": "Send: demos, before and after",
+   "read": "photo every page; compare the stages",
+   "group": "tools",
+   "title": "Send: demos",
+   "shows": "Match Light film and torch walk",
+   "menu_group": "Tools",
+   "effects": [
+    {
+     "heading": "VERTEX SEND",
+     "text": "Store-queue send in real code: sq-demos"
+    }
+   ],
+   "card": {
+    "what": "Before and after: the film and the torch walk demo, their own send against the store-queue routine, on the same frames.",
+    "controls": "Automatic run, a few minutes at most. A and B turn the pages, Start on the last page runs it again. A+B+X+Y goes back to the menu.",
+    "cost": "Not measured yet: first console run of this test."
+   }
+  },
+  {
+   "name": "sq-spikes",
+   "file": "SQSPK.BIN",
+   "elf": "build/psm_sqbench/psm-sqg3-sqg3a.elf",
+   "order": 5,
+   "what": "Send: spikes, before and after",
+   "read": "photo every page; compare the stages",
+   "group": "tools",
+   "title": "Send: shadow spikes",
+   "shows": "Ambient occlusion and hero spikes",
+   "menu_group": "Tools",
+   "effects": [
+    {
+     "heading": "VERTEX SEND",
+     "text": "Store-queue send in real code: sq-spikes"
+    }
+   ],
+   "card": {
+    "what": "Before and after: the occlusion and hero spikes, their 8 KB staging send against the store-queue routine, on the same frames.",
+    "controls": "Automatic run, a few minutes at most. A and B turn the pages, Start on the last page runs it again. A+B+X+Y goes back to the menu.",
+    "cost": "Not measured yet: first console run of this test."
+   }
+  }
+ ],
+ "menu_groups": [
+  "Driving",
+  "Rooms and light",
+  "Characters",
+  "Town",
+  "Tools"
+ ],
+ "effect_headings": [
+  {
+   "heading": "CAMERA TURN COST",
+   "demos": [
+    "town-short"
+   ]
+  },
+  {
+   "heading": "VERTEX SEND",
+   "demos": [
+    "sqbench",
+    "sq-library",
+    "sq-demos",
+    "sq-spikes"
+   ]
+  }
+ ],
+ "not_in_menu": {
+  "subtitle": "Not a demo: nothing to run.",
+  "intro": "These effects are in the library, but this menu has no demo for them. Each line says where else the effect is shown.",
+  "items": [
+   {
+    "name": "Shadow map on the SH-4",
+    "also_shown_in": []
+   },
+   {
+    "name": "Shadow map by the PVR",
+    "also_shown_in": []
+   },
+   {
+    "name": "Corner darkening",
+    "also_shown_in": []
+   },
+   {
+    "name": "Mesh corner shading",
+    "also_shown_in": []
+   },
+   {
+    "name": "Soft character shadows",
+    "also_shown_in": []
+   },
+   {
+    "name": "Glowing tubes",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen bloom",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen spotlight",
+    "also_shown_in": []
+   },
+   {
+    "name": "Dark shafts of light",
+    "also_shown_in": []
+   },
+   {
+    "name": "Soft edges for light",
+    "also_shown_in": []
+   },
+   {
+    "name": "Sparks and tracers",
+    "also_shown_in": []
+   },
+   {
+    "name": "Lightning",
+    "also_shown_in": []
+   },
+   {
+    "name": "Water waves",
+    "also_shown_in": []
+   },
+   {
+    "name": "Mist bank",
+    "also_shown_in": []
+   },
+   {
+    "name": "Drifting specks",
+    "also_shown_in": []
+   },
+   {
+    "name": "Rising lights",
+    "also_shown_in": []
+   },
+   {
+    "name": "Cloud deck",
+    "also_shown_in": []
+   },
+   {
+    "name": "Dented ground",
+    "also_shown_in": []
+   },
+   {
+    "name": "Sharp floors at an angle",
+    "also_shown_in": []
+   },
+   {
+    "name": "Paving slab texture",
+    "also_shown_in": []
+   },
+   {
+    "name": "Normal map",
+    "also_shown_in": []
+   },
+   {
+    "name": "Texture ripple",
+    "also_shown_in": []
+   },
+   {
+    "name": "Inner light",
+    "also_shown_in": []
+   },
+   {
+    "name": "Exposure and grade",
+    "also_shown_in": []
+   },
+   {
+    "name": "Smooth edges over time",
+    "also_shown_in": []
+   },
+   {
+    "name": "Motion blur",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen overlays",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen warp",
+    "also_shown_in": []
+   },
+   {
+    "name": "Colour fringe",
+    "also_shown_in": []
+   },
+   {
+    "name": "Old film wear",
+    "also_shown_in": []
+   },
+   {
+    "name": "Tape wobble",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen filters",
+    "also_shown_in": []
+   },
+   {
+    "name": "Fake focus blur",
+    "also_shown_in": []
+   },
+   {
+    "name": "Split screen",
+    "also_shown_in": []
+   }
+  ]
+ }
+}

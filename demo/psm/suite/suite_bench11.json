@@ -1,0 +1,214 @@
+{
+ "note": "benchmark suite 11: vertex send spike (shz_dce) and the short town run",
+ "tests": [
+  {
+   "name": "sqbench",
+   "file": "SQBENCH.BIN",
+   "elf": "build/psm_sqbench/psm-sqbench-sqb3.elf",
+   "order": 1,
+   "what": "Vertex send: four ways",
+   "read": "photo every page; graphs",
+   "group": "tools",
+   "title": "Vertex send spike",
+   "shows": "11,000 vertices sent four ways, timed",
+   "menu_group": "Tools",
+   "effects": [
+    {
+     "heading": "VERTEX SEND",
+     "text": "Store-queue vertex send (main)"
+    }
+   ],
+   "card": {
+    "what": "A spike: sends the same 11,000 vertices a frame five ways, from the old staging copy to the new store-queue routine, and shows ms a frame and ns a vertex against the bus limit.",
+    "controls": "Automatic run, about a minute. A and B turn the pages, Start on the last page runs it again. A+B+X+Y goes back to the menu.",
+    "cost": "Not measured yet: first console run of this test."
+   }
+  },
+  {
+   "name": "town-short",
+   "file": "TOWNSHRT.BIN",
+   "elf": "build/psm_turncost/psm-turncost-turncost-t11-short.elf",
+   "order": 2,
+   "what": "Small town, four ground sizes, fast turn",
+   "read": "photo every page; compare with the other turn runs",
+   "group": "tools",
+   "title": "Small town: ground sizes",
+   "shows": "Four ground sizes, fast camera turn, both routes",
+   "menu_group": "Tools",
+   "effects": [
+    {
+     "heading": "CAMERA TURN COST",
+     "text": "Small town: ground sizes"
+    }
+   ],
+   "card": {
+    "what": "The small closed town with every speed step on, run at four ground sizes (about 4,600, 2,400, 1,200 and 424 triangles) on both shadow routes, camera still and turning fast.",
+    "controls": "Automatic run, about 2 to 3 minutes; a stage counter shows how far. A and B turn the result pages, Start on the last page runs it again, A held 2 s on the last page or A+B+X+Y goes back to the menu.",
+    "cost": "Not measured yet: first console run of this test."
+   }
+  }
+ ],
+ "menu_groups": [
+  "Driving",
+  "Rooms and light",
+  "Characters",
+  "Town",
+  "Tools"
+ ],
+ "effect_headings": [
+  {
+   "heading": "CAMERA TURN COST",
+   "demos": [
+    "town-short"
+   ]
+  },
+  {
+   "heading": "VERTEX SEND",
+   "demos": [
+    "sqbench"
+   ]
+  }
+ ],
+ "not_in_menu": {
+  "subtitle": "Not a demo: nothing to run.",
+  "intro": "These effects are in the library, but this menu has no demo for them. Each line says where else the effect is shown.",
+  "items": [
+   {
+    "name": "Shadow map on the SH-4",
+    "also_shown_in": []
+   },
+   {
+    "name": "Shadow map by the PVR",
+    "also_shown_in": []
+   },
+   {
+    "name": "Corner darkening",
+    "also_shown_in": []
+   },
+   {
+    "name": "Mesh corner shading",
+    "also_shown_in": []
+   },
+   {
+    "name": "Soft character shadows",
+    "also_shown_in": []
+   },
+   {
+    "name": "Glowing tubes",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen bloom",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen spotlight",
+    "also_shown_in": []
+   },
+   {
+    "name": "Dark shafts of light",
+    "also_shown_in": []
+   },
+   {
+    "name": "Soft edges for light",
+    "also_shown_in": []
+   },
+   {
+    "name": "Sparks and tracers",
+    "also_shown_in": []
+   },
+   {
+    "name": "Lightning",
+    "also_shown_in": []
+   },
+   {
+    "name": "Water waves",
+    "also_shown_in": []
+   },
+   {
+    "name": "Mist bank",
+    "also_shown_in": []
+   },
+   {
+    "name": "Drifting specks",
+    "also_shown_in": []
+   },
+   {
+    "name": "Rising lights",
+    "also_shown_in": []
+   },
+   {
+    "name": "Cloud deck",
+    "also_shown_in": []
+   },
+   {
+    "name": "Dented ground",
+    "also_shown_in": []
+   },
+   {
+    "name": "Sharp floors at an angle",
+    "also_shown_in": []
+   },
+   {
+    "name": "Paving slab texture",
+    "also_shown_in": []
+   },
+   {
+    "name": "Normal map",
+    "also_shown_in": []
+   },
+   {
+    "name": "Texture ripple",
+    "also_shown_in": []
+   },
+   {
+    "name": "Inner light",
+    "also_shown_in": []
+   },
+   {
+    "name": "Exposure and grade",
+    "also_shown_in": []
+   },
+   {
+    "name": "Smooth edges over time",
+    "also_shown_in": []
+   },
+   {
+    "name": "Motion blur",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen overlays",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen warp",
+    "also_shown_in": []
+   },
+   {
+    "name": "Colour fringe",
+    "also_shown_in": []
+   },
+   {
+    "name": "Old film wear",
+    "also_shown_in": []
+   },
+   {
+    "name": "Tape wobble",
+    "also_shown_in": []
+   },
+   {
+    "name": "Screen filters",
+    "also_shown_in": []
+   },
+   {
+    "name": "Fake focus blur",
+    "also_shown_in": []
+   },
+   {
+    "name": "Split screen",
+    "also_shown_in": []
+   }
+  ]
+ }
+}

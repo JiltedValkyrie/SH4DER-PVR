@@ -22,6 +22,12 @@ refusing to go on when it fails:
   4 image       mkdcdisc -> <cdi-dir>/psm-turncost-<tag>.cdi and the build note .txt beside it; never overwritten
 
 --host-only stops after step 1, --elf-only after step 3 (no mkdcdisc needed).
+
+--short builds the short run instead (VC_PART 9, vc-h: 18 stages, 1,980 frames): the boot view on routes B and A,
+still and turning 90 degrees a second, at f7 and at four ground sizes (the full lattice, about 2,300, 1,200 and 400
+triangles), then route A's full ground turning with f0 and the sky once; and it turns every switch of the turn plan on
+(--ship --keep --bound --ground --vis --cast --fast --sq, and from t12 --gtex --ckeep --sink-inline --cold). Its pages
+add the rs split and the parts no step timed.
 """
 import argparse
 import hashlib
@@ -81,7 +87,13 @@ def main():
     ap.add_argument("--bound", action="store_true", help="the closed square (SQUARE=closed) and every stage +512: PSM_WORLD_BOUND and its fog (the world step)")
     ap.add_argument("--ground", action="store_true", help="every stage +128: PSM_PLACE_GROUND, the ground window culled a block at a time (step 4)")
     ap.add_argument("--vis", action="store_true", help="every stage +1024: PSM_PLACE_VIS, the models' seen marks kept on a still camera (step 4)")
+    ap.add_argument("--cast", action="store_true", help="every stage +2048: PSM_KEEP_CAST, route B's static casters' map kept between sun steps (needs --bound)")
+    ap.add_argument("--fast", action="store_true", help="every stage +4096: route A's map pass in its fast form (psm_send_map_fast, the store queue direct)")
+    ap.add_argument("--sq", action="store_true", help="every stage +8192: the screen's ground and model strips straight to the store queue (psm_sink_t.fast)")
+    ap.add_argument("--gtex", action="store_true", help="every stage +65536: PSM_GTEX_B, route B's ground shadow as a picture (needs --cast)")
+    ap.add_argument("--ckeep", action="store_true", help="every stage +131072: PSM_KEEP_COLOUR, the colours kept on a still camera (needs --keep)")
     ap.add_argument("--cold", action="store_true", help="PSM_COLD=1: load, text and page code marked cold, out of the frame's code (step 4 c)")
+    ap.add_argument("--short", action="store_true", help="VC_PART 9, the short run (vc-h): the boot view at four ground sizes, every switch on")
     ap.add_argument("--pad-lut", type=int, default=0, choices=(0, 8192), help="PSM_PAD_LUT, 2d")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "psm_turncost"))
     ap.add_argument("--cdi-dir", default=os.path.join(ROOT, "out", "cdi"))
@@ -93,6 +105,9 @@ def main():
     ap.add_argument("--host-only", action="store_true")
     ap.add_argument("--elf-only", action="store_true")
     a = ap.parse_args()
+    if a.short:
+        a.ship = a.keep = a.bound = a.ground = a.vis = a.cast = a.fast = a.sq = a.gtex = a.ckeep = a.sink_inline = a.cold = True
+    part = 9 if a.short else 8
 
     out = os.path.abspath(a.out)
     bdir = os.path.join(out, a.tag)
@@ -107,13 +122,19 @@ def main():
     os.makedirs(out, exist_ok=True)
     exe = ".exe" if os.name == "nt" else ""
     host = [a.host_cc, "-O2", "-std=c99", "-Wall", "-Wextra", "-Werror", "-DSH4DER_CORE_NO_SH4ZAM", "-I" + os.path.join(ROOT, "include")]
-    t1 = os.path.join(out, "psm_viewcost8_test" + exe)
-    add = (56 if a.ship else 0) | (256 if a.keep else 0) | (512 if a.bound else 0) | (128 if a.ground else 0) | (1024 if a.vis else 0)
+    t1 = os.path.join(out, "psm_viewcost%d_test" % part + exe)
+    add = (56 if a.ship else 0) | (256 if a.keep else 0) | (512 if a.bound else 0) | (128 if a.ground else 0) | (1024 if a.vis else 0) | (2048 if a.cast else 0) | (4096 if a.fast else 0) | (8192 if a.sq else 0) | (65536 if a.gtex else 0) | (131072 if a.ckeep else 0)
+    if a.gtex and not a.cast:
+        raise SystemExit("--gtex needs --cast: the picture is written from PSM_KEEP_CAST's boxes")
+    if a.ckeep and not a.keep:
+        raise SystemExit("--ckeep needs --keep: PSM_KEEP_COLOUR keys on PSM_KEEP_SUN's tables")
+    if a.cast and not a.bound:
+        raise SystemExit("--cast needs --bound: PSM_KEEP_CAST acts only with the closed square's fit")
     square = "closed" if a.bound else "square"
     ship = ["-DVC_SHIP_OPT=%du" % add] if add else []
-    run("1 host test psm_viewcost_test VC_PART 8 (compile)", host + ["-DVC_PART=8"] + ship + [ "-I" + os.path.join(ROOT, "demo", "psm"),
+    run("1 host test psm_viewcost_test VC_PART %d (compile)" % part, host + ["-DVC_PART=%d" % part] + ship + [ "-I" + os.path.join(ROOT, "demo", "psm"),
                                                                    os.path.join(ROOT, "demo", "psm", "test", "psm_viewcost_test.c"), "-o", t1, "-lm"])
-    run("1 host test psm_viewcost_test VC_PART 8 (run)", [t1])
+    run("1 host test psm_viewcost_test VC_PART %d (run)" % part, [t1])
     t2 = os.path.join(out, "viewcull_test" + exe)
     run("1 host test viewcull_test (compile)", host + [os.path.join(ROOT, "test", "viewcull_test.c"), "-o", t2, "-lm"])
     run("1 host test viewcull_test (run)", [t2])
@@ -132,7 +153,7 @@ def main():
     if os.path.exists(bdir) or os.path.exists(elf):
         raise SystemExit("refuse existing build folder or ELF: %s" % bdir)
     head, branch, tree, files = tree_state()
-    extra = "-DPSM_VIEWCOST -DVC_PART=8 -DPSM_PAD_MCLIP=%du -DPSM_PAD_MN=%du -DPSM_PAD_LUT=%du" % (a.pad, a.pad_mn, a.pad_lut) + (" -DVC_SHIP_OPT=%du" % add if add else "") + (" -DPSM_SINK_INLINE=1" if a.sink_inline else "") + (" -DPSM_COLD=1" if a.cold else "")
+    extra = "-DPSM_VIEWCOST -DVC_PART=%d -DPSM_PAD_MCLIP=%du -DPSM_PAD_MN=%du -DPSM_PAD_LUT=%du" % (part, a.pad, a.pad_mn, a.pad_lut) + (" -DVC_SHIP_OPT=%du" % add if add else "") + (" -DPSM_SINK_INLINE=1" if a.sink_inline else "") + (" -DPSM_COLD=1" if a.cold else "")
     made = os.path.join(bdir, "psm_dc", "sh4der-psm-ab.elf")
     run("3 elf", [a.make, "BUILD=" + bdir, "SQUARE=" + square, "SH4ZAM=" + a.sh4zam, "SH4ZAM_DCE=" + a.sh4zam_dce, "PSM_DC_EXTRA=" + extra, made])
     with open(made, "rb") as f:
@@ -148,7 +169,7 @@ def main():
     os.makedirs(os.path.dirname(image), exist_ok=True)
     run("4 image", [a.mkdcdisc, "-e", elf, "-o", image, "-N", "-n", "PSM-TURNCOST"])
     with open(note, "x", encoding="utf-8", newline="\n") as f:
-        f.write("camera-turn cost test (vc-g), build %s, pads clip %d mn %d lut %d B\nimage: %s\nelf sha256: %s\n"
+        f.write(("camera-turn cost test (vc-h, the short run)" if a.short else "camera-turn cost test (vc-g)") + ", build %s, pads clip %d mn %d lut %d B\nimage: %s\nelf sha256: %s\n"
                 % (a.tag, a.pad, a.pad_mn, a.pad_lut, os.path.basename(image), hashlib.sha256(data).hexdigest()))
         f.write("library: branch %s, HEAD %s\nworking tree sha256 (git diff HEAD + untracked files): %s\n" % (branch, head, tree))
         f.write("flags: SQUARE=%s PSM_DC_EXTRA=%s\nfiles that differ from HEAD (%d):\n" % (square, extra, len(files)))

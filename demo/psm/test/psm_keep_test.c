@@ -3,12 +3,15 @@
    bytes where anything reads them: the models' sun share (mlit) and colours, the ground's sun share, colours and route A's
    map coordinates. The steps: the camera still, then turning, the sun stepped a clock minute at a time, the movers
    walking, route A, B and A again, AO on and off, and the light's colours changed. The keeps must also be hit: on a still
-   step with the same sun the static N.L, the ground tables and the coordinates are not made again. Plain C. */
+   step with the same sun the static N.L, the ground tables and the coordinates are not made again. The kept frame also has
+   PSM_KEEP_COLOUR (t12): on a still camera the lit ground's and the static models' colours are not made again, and are
+   the same bytes. Plain C. */
 
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
+#define PSM_SUN_FIXED 0                  /* the moving sun the keeps are proved against (psm_town.h; the program's sun stands) */
 #include "../psm_scene.h"
 
 static int fails;
@@ -35,7 +38,7 @@ static unsigned differ(const psm_state_t *st) {
     unsigned i, n = 0;
 
     if (ref.gvn != kept.gvn) return 1u;
-    for (i = 0; i < scene.mvn; i++) n += ref.mlit[i] != kept.mlit[i] || ref.mcol[i] != kept.mcol[i];
+    for (i = 0; i < scene.mvn; i++) n += ref.mlit[i] != kept.mlit[i] || (ref.mvis[i] && ref.mcol[i] != kept.mcol[i]);   /* a colour is read only where sent */
     for (i = 0; i < ref.gvn; i++) {
         n += ref.glit[i] != kept.glit[i] || ref.gcol[i] != kept.gcol[i];
         if (st->route == PSM_ROUTE_A) n += ref.gok[i] != kept.gok[i] || memcmp(ref.guv[i], kept.guv[i], sizeof ref.guv[i]) != 0;
@@ -45,7 +48,7 @@ static unsigned differ(const psm_state_t *st) {
 
 int main(void) {
     psm_state_t st;
-    unsigned step, i, hits_n = 0, hits_g = 0, hits_t = 0, sun_moves = 0, bad = 0, hits_v = 0, bad_v = 0;
+    unsigned step, i, hits_n = 0, hits_g = 0, hits_t = 0, sun_moves = 0, bad = 0, hits_v = 0, bad_v = 0, hits_cg = 0, hits_cm = 0, hits_cb = 0;
     float yaw0, sun_was[3] = { 0.0f, 0.0f, 0.0f };
 
     psm_scene_init_town(&scene);
@@ -55,7 +58,7 @@ int main(void) {
     st.sun_step = PSM_SUN_STEP_H;
     st.tspeed = 3u;                                                    /* a faster clock: the sun steps within the run */
     yaw0 = st.yaw;
-    ref.keep_opt = vis.keep_opt = 0u; kept.keep_opt = PSM_KEEP_SUN;
+    ref.keep_opt = vis.keep_opt = 0u; kept.keep_opt = PSM_KEEP_SUN | PSM_KEEP_COLOUR;   /* and the colours on a still camera (t12) */
     ref.place_opt = kept.place_opt = 7u; vis.place_opt = 7u | PSM_PLACE_VIS;
     ref.colour_opt = kept.colour_opt = vis.colour_opt = PSM_COLOUR_TABLE | PSM_COLOUR_SEEN;
     for (step = 0; step < 240u; step++) {
@@ -86,6 +89,8 @@ int main(void) {
             hits_g += kept.glut_ok;
             hits_t += guv_before && kept.guv_ok && gen_before == kept.gpos_gen;
         }
+        hits_cg += (kept.col_kept & 1u) != 0u; hits_cm += (kept.col_kept & 2u) != 0u;
+        if (st.route == PSM_ROUTE_B) hits_cb += (kept.col_kept & 2u) != 0u;   /* route B's models are compared every frame: never kept */
         i = differ(&st);
         if (i) { bad++; if (bad < 5u) printf("step %u route %c ao %d: %u bytes differ\n", step, st.route == PSM_ROUTE_A ? 'A' : 'B', ao, i); }
     }
@@ -93,6 +98,8 @@ int main(void) {
     CHECK(sun_moves >= 3u && sun_moves < 120u);                        /* the sun stepped, and stood still between steps */
     CHECK(hits_n > 50u && hits_g > 50u && hits_t > 10u);
     CHECK(bad_v == 0u && hits_v > 50u);                                /* PSM_PLACE_VIS: the same marks and colours, kept on still steps */
+    CHECK(hits_cg > 30u && hits_cm > 30u && hits_cb == 0u);            /* PSM_KEEP_COLOUR: kept on still route A steps, the same bytes */
+    printf("psm_keep_test: PSM_KEEP_COLOUR: the ground's colours kept on %u steps, the static models' on %u (route B %u)\n", hits_cg, hits_cm, hits_cb);
     printf("psm_keep_test: PSM_PLACE_VIS: %u steps differ, %u steps kept the static marks\n", bad_v, hits_v);
     printf("psm_keep_test: 240 steps, the sun moved %u times; kept and used: static N.L %u, ground tables %u, map coordinates %u steps\n",
            sun_moves, hits_n, hits_g, hits_t);

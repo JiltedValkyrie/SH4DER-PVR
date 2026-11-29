@@ -3,6 +3,17 @@
    sh4der_psm_raster.h
    Copyright (c) 2026 Jilted Valkyrie
    See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+
+   STATIC LIGHT: a light that moves makes the whole depth map again (every caster) and every receiver's compare. Cost: route
+   B 58.6 -> 18.2 ms with the kept map (MEASURED, one console, runs b9 and b12, with other changes); a light step about 45 ms
+   on this route, about 1 to 2 ms on route A (DERIVED). Keep light sources STATIC, the direction fixed at build time; if a
+   moving light is truly needed, ask the owner first. wiki/methods/static-lights.md
+   Which route: with no time of day this route (route B) is RECOMMENDED: it is the one where things shadow themselves, and it
+   needs a static light. Start from a 256 x 256 map (128 KB of RAM; 512 is not speed), a world cut to what can be seen and
+   the static casters' map kept while the light stands (demo/psm: PSM_WORLD_BOUND, PSM_KEEP_CAST, PSM_KEEP_RECV; NOT RUN as
+   their own change). The closed square's receivers: 7,840 model vertices, the ground 4,612 / 2,386 / 1,226 / 424 triangles
+   at the boot view by its four sizes (DERIVED, host count). A moving light or a time of day: HIGHLY RECOMMEND route A
+   (sh4der_psm_pvr.h, sh4der_psm_a.h).
 */
 
 /** \file    sh4der_psm_raster.h
@@ -40,10 +51,17 @@
     casters' `sh4der_psm_raster_xform_n`, the receivers' `sh4der_psm_raster_lit_n` with
     axes) load the map's matrix into XMTRX under SH4ZAM and leave it there.
 
-    Version: v0.10
+    The ground as a picture: `sh4der_psm_raster_plane_tex` compares every map texel in
+    the caller's rectangles against a flat ground plane under its centre (exact for a
+    uniform map, which is affine on the plane) and writes RGB565 lit / shadow texels, so
+    a coarse ground keeps the shadow's edge when the picture is drawn over it as a
+    multiply layer. CPU: a compare a texel, no reciprocal; only the rectangles passed.
+
+    Version: v0.11 (v0.11: sh4der_psm_raster_plane_tex, PROTOTYPE, host tested, NOT RUN on a console)
     The effect: shadows from a small depth map with self-shadowing, on the CPU.
     Developed for: the software shadow demo in demo/psm.
-    Use it for: a few low-detail casters over ground whose vertices are dense enough to carry the shadow's edge.
+    Use it for: a few low-detail casters over ground whose vertices are dense enough to carry the shadow's edge,
+    or over flat ground of any density with the plane picture.
 
     \author Jilted Valkyrie
 
@@ -548,6 +566,63 @@ static inline void sh4der_psm_raster_lit_n(const sh4der_psm_raster_t *r, const f
         }
         out[(size_t)i * out_stride] = (uint8_t)(v * 255.0f + 0.5f);
     }
+}
+
+/** \brief A plane's shadow as a picture: for every map texel of the rectangle x0 .. x1 - 1, y0 .. y1 - 1, the point of
+    the plane under the texel's centre is compared with the depth stored there (the plane compare of
+    `sh4der_psm_raster_lit_plane` at that centre, bias `bias_m` metres), and the texel of `out` becomes `lit` where nothing
+    stored is nearer the light and `shadow` where something is. `o` is a point of the plane, `t1`, `t2` its unit axes
+    (ground: x and z). Texel (x, y) is `out[y x stride + x]`: the map's own layout, so the picture is drawn with the
+    map's coordinates (0.5 X / W + 0.5, 0.5 Y / W + 0.5), the ones route A's layer takes, and the PVR's bilinear filter
+    blends four of them as `pcf` does.
+    Only for a map that is affine on the plane (a uniform map: W the same over it; a perspective map is refused): then
+    the plane's depth is affine in the texel too, an add a texel. The rectangle is held to the map and widened to even
+    x ends, and the texels go two at a time as 32-bit writes, so `out` is 4-byte aligned and `stride` even (video memory
+    takes them). Returns the texels written, 0 for a refused map or an empty rectangle. Cost: about one compare, one
+    convert and half a store a texel; no transform a texel, no divide. Plain C on every target. */
+static inline unsigned sh4der_psm_raster_plane_tex(const sh4der_psm_raster_t *r, const float o[3], const float t1[3], const float t2[3],
+                                                   float bias_m, int x0, int y0, int x1, int y1, uint16_t lit, uint16_t shadow,
+                                                   uint16_t *out, unsigned stride) {
+    const float half = r ? 0.5f * (float)r->size : 0.0f;
+    float h0[4], g1[4], g2[4], iw, a, b, c, d, det, kx, ky, tx0, ty0, kb;
+    int x, y;
+
+    if (!r || !r->depth || !out || (stride & 1u) || ((uintptr_t)out & 3u)) return 0u;
+    sh4der_psm_xform(r->m, o, 1.0f, h0);
+    sh4der_psm_xform(r->m, t1, 0.0f, g1);
+    sh4der_psm_xform(r->m, t2, 0.0f, g2);
+    if (!(g1[3] == 0.0f && g2[3] == 0.0f) || !sh4der_finite_(h0[3]) || !(h0[3] > SH4DER_PSM_TRI_EPS)) return 0u;
+    iw = sh4der_div_(1.0f, h0[3]);
+    a = g1[0] * iw * half; b = g2[0] * iw * half;          /* texels a metre along t1 (a, c) and t2 (b, d) */
+    c = g1[1] * iw * half; d = g2[1] * iw * half;
+    det = a * d - b * c;
+    if (!sh4der_finite_(det) || !(det > 1e-12f || det < -1e-12f)) return 0u;
+    det = sh4der_div_(1.0f, det);
+    kx = (g1[2] * d - g2[2] * c) * det;                    /* depth units a texel along the map's x and y */
+    ky = (g2[2] * a - g1[2] * b) * det;
+    tx0 = (h0[0] * iw + 1.0f) * half; ty0 = (h0[1] * iw + 1.0f) * half;
+    kb = h0[2] + bias_m * r->key_scale;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > (int)r->size) x1 = (int)r->size;
+    if (y1 > (int)r->size) y1 = (int)r->size;
+    x0 &= ~1; x1 = (x1 + 1) & ~1;
+    if (x1 > (int)r->size) x1 = (int)r->size & ~1;
+    if (x1 <= x0 || y1 <= y0) return 0u;
+    for (y = y0; y < y1; y++) {
+        const uint16_t *dep = r->depth + (size_t)y * r->size;
+        uint32_t *row = (uint32_t *)(void *)(out + (size_t)y * stride);
+        float k = kb + kx * ((float)x0 + 0.5f - tx0) + ky * ((float)y + 0.5f - ty0);
+
+        for (x = x0; x < x1; x += 2) {
+            const unsigned r0 = (unsigned)sh4der_clamp_(k, 0.0f, 65535.0f), r1 = (unsigned)sh4der_clamp_(k + kx, 0.0f, 65535.0f);
+            const uint32_t p0 = dep[x] <= r0 ? lit : shadow, p1 = dep[x + 1] <= r1 ? lit : shadow;
+
+            row[x >> 1] = p0 | (p1 << 16);                  /* texel x in the low half: the SH-4 and the host are both little-endian */
+            k += kx + kx;
+        }
+    }
+    return (unsigned)((x1 - x0) * (y1 - y0));
 }
 
 #ifdef __cplusplus

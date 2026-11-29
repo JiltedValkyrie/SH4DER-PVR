@@ -3,6 +3,12 @@
    sh4der_psm.h
    Copyright (c) 2026 Jilted Valkyrie
    See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+
+   STATIC LIGHT: the map's matrix and fit come from the light's direction. A light that moves makes them again, and with
+   them every caster drawn into the map and every receiver's coordinates or compare. Cost: route B 58.6 -> 18.2 ms with the
+   kept map (MEASURED, one console, runs b9 and b12, with other changes); a light step about 1 to 2 ms on route A and about
+   45 ms on route B (DERIVED). Keep light sources STATIC, the direction fixed at build time; if a moving light is truly
+   needed, ask the owner first. wiki/methods/static-lights.md
 */
 
 /** \file    sh4der_psm.h

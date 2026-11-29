@@ -132,10 +132,15 @@ PVR time, where it matters: psm_pvr is 15.9 ms in the town scene (MEASURED, HUD)
 
 The steps are in the header's top comment (include/sh4der_aobake.h:34-39). AGENTS.md has call orders for other effects, not this one. The [call orders](call-orders.md) page explains the shape they share.
 
+## Which sun shadow route?
+
+Moving sun or time of day: route A (the PVR draws the map; a light step costs about 1 to 2 ms, DERIVED, NOT run on its own). Still sun and you want things to shadow themselves: route B (the SH-4 draws and compares; a light step costs about 45 ms, DERIVED, NOT run on its own). Settings and statuses are in [static lights](../methods/static-lights.md).
+
 ## Related
 
 - [What do you want to make?](what-do-you-want.md)
 - [PSM routes](../shadows/psm-routes.md), for the two drawing routes and their costs
+- [Static lights](../methods/static-lights.md): keep the sun and lamps still for speed
 - [effect index](../effects/README.md)
 - [recommended limits](../limits/recommended-limits.md)
 - [glossary](../glossary.md)

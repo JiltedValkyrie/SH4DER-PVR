@@ -54,6 +54,33 @@ static inline void psm_sun_at(float hour, float *az, float *el) {
     *el = psm_asin_(sh4der_clamp_(se, -1.0f, 1.0f)) * 57.29578f;
 }
 
+/* STATIC LIGHT. PSM_SUN_FIXED (owner, 2026-11-28: a static sun, no time of day), 1 by default: the town's sun is one
+   direction set at build time and never moves. The clock stands still at PSM_SUN_HOUR; TIME, TIME SPEED, AZIMUTH and
+   ELEVATION do nothing in the town, nor do the D-pad's left and right or the triggers; a preset moves the camera only. So
+   what depends on the sun alone (PSM_KEEP_SUN's tables and static N.L, PSM_KEEP_CAST's static map, route A's held fit)
+   is made on the first frame and kept: a sun step cost about 1 to 2 ms on route A and about 45 ms on route B (DERIVED
+   from the short run, b17). The sun: psm_sun_at(PSM_SUN_HOUR), the boot view's 14:00 (az 213.77, el 26.54), or
+   PSM_SUN_AZ and PSM_SUN_EL in degrees when both are given. 0: the clock, its rows and the moving sun as before (the host
+   tests of the keeps build so, to prove a keep against a moving sun: psm_keep_test, psm_gtex_test, psm_bound_test). The
+   field scene keeps its own preset suns and rows (it has no clock). A moving light: ask the owner first
+   (wiki/methods/static-lights.md). */
+#ifndef PSM_SUN_FIXED
+#define PSM_SUN_FIXED 1
+#endif
+#ifndef PSM_SUN_HOUR
+#define PSM_SUN_HOUR PSM_CLOCK_BOOT
+#endif
+
+/* The town's sun under PSM_SUN_FIXED, and the clock where it stands. */
+static inline void psm_town_sun_fixed(float *clock, float *az, float *el) {
+    *clock = PSM_SUN_HOUR;
+#if defined(PSM_SUN_AZ) && defined(PSM_SUN_EL)
+    *az = (float)(PSM_SUN_AZ); *el = (float)(PSM_SUN_EL);
+#else
+    psm_sun_at(PSM_SUN_HOUR, az, el);
+#endif
+}
+
 /* ---- the cast: placeholders on the story's routes, from the clock alone ---------------------------------------- */
 
 typedef struct psm_wp {
@@ -361,12 +388,16 @@ static inline void psm_town_preset_set(psm_state_t *st, unsigned k) {
     const psm_town_preset_t *p = &psm_town_preset[k % PSM_TOWN_PRESETS];
 
     st->tpreset = k % PSM_TOWN_PRESETS;
-    st->clock = p->hour;
     st->sun_free = 0;
     st->x = p->x; st->z = -p->z;
     st->yaw = p->bearing * 0.01745329f;
     st->pitch = p->pitch * 0.01745329f;
+#if PSM_SUN_FIXED
+    psm_town_sun_fixed(&st->clock, &st->az, &st->el);   /* the camera only: the sun is the build's */
+#else
+    st->clock = p->hour;
     psm_sun_at(st->clock, &st->az, &st->el);
+#endif
 }
 
 /* The boot state of the town image: the field's defaults, the town, the first view at 14:00. */
@@ -386,9 +417,11 @@ static inline void psm_town_update(psm_scene_t *s, psm_state_t *st, float dt) {
 
     if (!s->town) return;
     if (!(dt > 0.0f)) dt = 0.0f;
+#if !PSM_SUN_FIXED                                                   /* PSM_SUN_FIXED: the clock and the sun stand (psm_town_preset_set set them) */
     st->clock += dt * (float)psm_time_speed[st->tspeed % PSM_TIME_SPEEDS] * (1.0f / 3600.0f);
     if (st->clock > PSM_CLOCK_T1) st->clock = PSM_CLOCK_T0;          /* the sweep round again */
     if (!st->sun_free) psm_sun_at(st->sun_step > 0.0f ? sh4der_floor_(st->clock * sh4der_recip_pos_(st->sun_step)) * st->sun_step : st->clock, &st->az, &st->el);
+#endif
     if (!st->freeze) st->cast_t += dt;
     for (i = 0; i < s->movern; i++) {
         psm_mover_t *m = &s->mover[i];

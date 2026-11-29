@@ -188,6 +188,42 @@ static void clock_pad(void) {
     psm_sun_at(14.0f, &az, &el);
     CHECK(st.scene == 1 && st.clock == 14.0f && st.az == az && st.el == el && !st.sun_free);
     CHECK(st.x == 0.0f && st.z == 14.0f && st.yaw == 0.0f && fabsf(st.pitch - 4.0f * 0.01745329f) < 1e-6f);
+#if PSM_SUN_FIXED
+    /* the static sun (PSM_SUN_FIXED, the owner's, 2026-11-28): no tap, trigger, clock speed, preset or row moves it */
+    in_(&st, NULL, PSM_BTN_RIGHT, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    for (i = 0; i <= 60u; i++) in_(&st, NULL, PSM_BTN_LEFT, 0, 0, 0, 0, i ? 1.0f / 60.0f : 0.0f);
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, 0u, 0, 0, 0, 1.0f, 0.5f);                                  /* the R trigger */
+    st.tspeed = 3u;
+    for (i = 0; i < 600u; i++) psm_town_update(&scene, &st, 0.1f);
+    CHECK(st.clock == 14.0f && st.az == az && st.el == el && !st.sun_free);
+    in_(&st, NULL, PSM_BTN_START, 0, 0, 0, 0, 0.016f);                       /* the panel: FREEZE on, PRESETS the next one */
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    st.row = PSM_ROW_FREEZE;
+    in_(&st, NULL, PSM_BTN_RIGHT, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    st.row = PSM_ROW_PRESET;
+    in_(&st, NULL, PSM_BTN_A, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, PSM_BTN_B, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    CHECK(st.freeze && st.tpreset == 1u && st.clock == 14.0f && st.az == az && st.el == el && st.warp == 0 && !st.menu);
+    c0 = st.cast_t;
+    psm_town_update(&scene, &st, 1.0f);
+    CHECK(st.cast_t == c0 && st.clock == 14.0f);                              /* frozen: the cast stops, the clock stands */
+    in_(&st, NULL, PSM_BTN_START, 0, 0, 0, 0, 0.016f);                       /* the panel's SUN AZIMUTH and TIME: nothing */
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    st.row = PSM_ROW_AZIMUTH;
+    in_(&st, NULL, PSM_BTN_LEFT, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    st.row = PSM_ROW_TIME;
+    in_(&st, NULL, PSM_BTN_RIGHT, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, PSM_BTN_START, 0, 0, 0, 0, 0.016f);
+    in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
+    CHECK(!st.sun_free && st.clock == 14.0f && st.az == az && st.el == el && !st.menu);
+#else
     in_(&st, NULL, PSM_BTN_RIGHT, 0, 0, 0, 0, 0.016f);                       /* a tap: a quarter of an hour, the sun on it */
     in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
     psm_sun_at(14.25f, &az, &el);
@@ -230,6 +266,7 @@ static void clock_pad(void) {
     in_(&st, NULL, PSM_BTN_START, 0, 0, 0, 0, 0.016f);
     in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
     CHECK(st.sun_free && st.clock == c0 && !st.menu);
+#endif
     for (r = PSM_ROW_SCENE; r < PSM_ROWS; r++) {                              /* the town's rows read as lines of their own */
         st.row = r;
         psm_hud(&st, &frame, NULL, ln);
@@ -804,8 +841,13 @@ static void readout(void) {
     psm_frame_setup(&frame, &scene, &st);
     psm_hud(&st, &frame, NULL, ln);
     printf("  readout: [%s] [%s] [%s] [%s]\n", ln[0], ln[1], ln[4], ln[10]);
+#if PSM_SUN_FIXED
+    CHECK(strstr(ln[0], "TOWN") && strstr(ln[1], "SLAB 0-0.5") && strstr(ln[4], "14:00 STATIC SUN 214/27") && strstr(ln[4], "z -14.0"));
+    CHECK(strstr(ln[9], "Y+A HUD") && !strstr(ln[9], "L/R") && strstr(ln[10], "PLACEHOLDER"));
+#else
     CHECK(strstr(ln[0], "TOWN") && strstr(ln[1], "SLAB 0-0.5") && strstr(ln[4], "14:00 x1 SUN 214/27") && strstr(ln[4], "z -14.0"));
     CHECK(strstr(ln[9], "L/R time") && strstr(ln[10], "PLACEHOLDER"));
+#endif
     st.route = PSM_ROUTE_B;
     psm_frame_setup(&frame, &scene, &st);
     psm_hud(&st, &frame, NULL, ln);

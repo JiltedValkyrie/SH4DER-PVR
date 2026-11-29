@@ -3,6 +3,12 @@
    sh4der_sss.h
    Copyright (c) 2026 Jilted Valkyrie
    See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+
+   STATIC LIGHT: this names a light (its direction, each frame). A light that moves changes only this loop's input (the
+   thickness bake does not follow it), but a visibility term from a shadow map is made again with the map: a step about 1 to
+   2 ms on route A, about 45 ms on route B (DERIVED; route B 58.6 -> 18.2 ms with the kept map, MEASURED, one console, runs
+   b9 and b12, with other changes). Keep light sources STATIC, fixed at build time; a moving light: ask the owner first.
+   wiki/methods/static-lights.md
 */
 
 /** \file    sh4der_sss.h

@@ -20,6 +20,11 @@
                the same work), and cap k at what the frame can pay (about 0.35 to 0.45 ms of PVR a direction, DERIVED)
    Do not:     use the depth union (PVR-127); send a warped map (not handled: a vertex with w <= 0 drops its triangle,
                nothing is clipped); draw this over a receiver that is not the flat ground
+   Static light: the K directions go into the sun's shadow target with its map each time the target is drawn; a light that
+               moves makes that map, the target's casters and the ground's coordinates again: a step about 1 to 2 ms on route
+               A, about 45 ms on route B (DERIVED; route B 58.6 -> 18.2 ms with the kept map, MEASURED, one console, runs b9
+               and b12, with other changes). Keep light sources STATIC, fixed at build time; a moving light: ask the owner
+               first (wiki/methods/static-lights.md)
    Maturity:   PROTOTYPE v0.1 (proposed: maturity.md has no row for this method yet)
 
    The sun's casters are drawn once into the shadow target (the sun's grey). This header draws the same casters K more
