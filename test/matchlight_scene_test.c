@@ -3,7 +3,7 @@
    test/matchlight_scene_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   Host check of demo/matchlight/matchlight_scene.h (the plain C path, -DSH4DER_CORE_NO_SH4ZAM): the timeline covers
+   Host check of demo/matchlight/matchlight_scene.h (on SH4ZAM's software back-end): the timeline covers
    0 to 120 s with no gap or overlap and loops; the match shots are the ones the film spec names; every camera looks at a
    finite target, keeps the girl 6 m or more from the lens and keeps her middle inside the 640 x 480 frame all through its
    move; the set tables hold the counts the README claims; the fog, the snow light, the sprite atlas, the footprints and

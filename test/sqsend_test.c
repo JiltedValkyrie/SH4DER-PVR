@@ -2,6 +2,9 @@
    test/sqsend_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
+   Built on SH4ZAM's software back end (the Makefile's SH4ZAM and SH4ZAM-DCE includes); runs the
+   plain C references and packers of shz_dce_sqsend.h, the sh4der_sqsend_* names.
+
    Verifies:
    1. Packed AoS struct sizes (32 B ground = 1 OC line, 16 B model = 2/OC line, 32 B TA record).
    2. AoS packing from SoA inputs (ground + model) preserves every float and ARGB bit-for-bit.
@@ -17,9 +20,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef SH4DER_CORE_NO_SH4ZAM
-#define SH4DER_CORE_NO_SH4ZAM
-#endif
 #include "sh4der_sqsend.h"
 
 /* Geometry matching demo/psm/sqbench:

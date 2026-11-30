@@ -37,7 +37,7 @@ int main(void) {
     sh4der_split_halves(99u, SH4DER_SPLIT_COLS, SH4DER_SPLIT_ROWS, &l, &r);                           /* held to the end */
     CHECK(r.hidden && !l.hidden && l.tx1 == 19u);
     sh4der_split_halves(10u, SH4DER_SPLIT_COLS, SH4DER_SPLIT_ROWS, &l, &r);
-    CHECK(l.tx1 == 9u && r.tx0 == 10u);                                          /* the middle: ao4's fixed split */
+    CHECK(l.tx1 == 9u && r.tx0 == 10u);                                          /* the middle: the fixed split */
 
     /* the triggers */
     d = 10u;

@@ -8,9 +8,7 @@
    with y >= 0; the tick count (every 64 vertices, from 0); nrays 0, reach 0 and count 0 are safe; the ray set agrees
    with tools/ao_bake_core.h's (the host tool's set, built with libc) to AGREE_TOL.
 
-   Runs on the plain C path (-DSH4DER_CORE_NO_SH4ZAM) and on the SH4ZAM software path (make test-shz).
-   Build: gcc -O2 -std=c99 -Wall -Wextra -Werror -DSH4DER_CORE_NO_SH4ZAM -Iinclude
-          test/aobake_test.c -lm */
+   Runs on SH4ZAM's software back-end. Build: make test */
 
 #include <math.h>
 #include <stdint.h>
