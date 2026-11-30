@@ -1,4 +1,4 @@
-/* SH4DER-PVR: the ao0 image's scenes and its model of the target (demo/psm/ao)
+/* SH4DER-PVR: the AO test image's scenes and its model of the target (demo/psm/ao)
 
    demo/psm/ao/ao0_model.h
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.

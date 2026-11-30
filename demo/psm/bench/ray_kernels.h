@@ -1,11 +1,11 @@
-/* SH4DER-PVR: the ray bench's kernels, shared by the console program (bench_ray.c) and its host test (ray_test.c).
+/* SH4DER-PVR: the ray kernels, shared by the console program (bench_ray.c) and its host test (ray_test.c).
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
    THESIS_SH4_SHADOWS.md 5.3 (the walk) and 5.6 (the proxies), written twice each: a reference in plain C, and the kernel the
    bench times. The two must give the same bytes; both the host test and the console compare them. The maths is SH4ZAM's
    (shz_sincosf_deg, shz_sqrtf); with SH4ZAM's software back end the host runs the same steps.
 
-   The grid is Junior's town grid (../town_ray_data.h, GENERATED): 64 x 64 cells of 1.5 m, 1 byte a cell, the tallest
+   The grid is the town grid (../town_ray_data.h, GENERATED): 64 x 64 cells of 1.5 m, 1 byte a cell, the tallest
    static caster over the cell in steps of TOWN_RAY_H / 255. The walk works in those byte units: a ray's height at t is
    y0 + t ybs, with y0 = p_y x 255 / H and ybs = sin e x 255 / H, so a cell's byte is compared with no conversion of the
    grid. The ray is clear once its height at a cell's exit is 255 or more (above the tallest caster).
@@ -328,7 +328,7 @@ static RAY_NOINLINE void ray_proxy_pass_ref(const ray_proxy_t *c, unsigned np, c
         }
 }
 
-/* ---- a ray against a triangle (ray2; the town notes' TOWN-063 assumes 50 cycles a test, NOT RE-MEASURED since the kernel moved to sh4der_raytri.h) ---- */
+/* ---- a ray against a triangle (the town notes assume 50 cycles a test, NOT RE-MEASURED since the kernel moved to sh4der_raytri.h) ---- */
 
 /* A triangle as a corner and two edges, 48 bytes. The last three floats are the caller's. */
 typedef struct {

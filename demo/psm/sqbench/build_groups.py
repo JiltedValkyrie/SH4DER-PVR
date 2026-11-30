@@ -4,7 +4,7 @@
     python demo/psm/sqbench/build_groups.py --tag <suffix> [--elf-only]
 
 Refuses to overwrite any existing ELF. Runs host tests first (check_tuning --strict,
-sh4zam-dce sqsend_test strict & fast-math, test/sqsend_test SH4ZAM-forward & NO_SH4ZAM).
+sh4zam-dce sqsend_test strict & fast-math, test/sqsend_test on SH4ZAM's software backend).
 """
 import argparse
 import hashlib
@@ -53,12 +53,12 @@ def main():
     ]
     for mode, extra in (("strict", []), ("fast", ["-ffast-math", "-ffp-contract=fast"])):
         t = os.path.join(out, "dce_sqsend_%s%s" % (mode, exe))
-        run("sh4zam-dce sqsend_test (%s)" % mode, [a.host_cc, "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror"] + extra + dce_inc +
+        run("sh4zam-dce sqsend_test (%s)" % mode, [a.host_cc, "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Werror"] + extra + dce_inc +
             [os.path.join(ROOT, "third_party", "sh4zam-dce", "tests", "host", "sqsend_test.c"), "-o", t, "-lm"])
         run("run dce_sqsend_%s" % mode, [t])
 
     t_fwd = os.path.join(out, "sqsend_shz_fwd" + exe)
-    run("test/sqsend_test (SH4ZAM forward)", [a.host_cc, "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+    run("test/sqsend_test (SH4ZAM forward)", [a.host_cc, "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Werror",
         "-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(a.sh4zam, "include"),
         "-I" + os.path.join(ROOT, "third_party", "sh4zam-dce", "include"),
         os.path.join(ROOT, "test", "sqsend_test.c"), "-o", t_fwd, "-lm"])

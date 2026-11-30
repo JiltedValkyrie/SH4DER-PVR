@@ -74,6 +74,16 @@ static asic_evt_handler_entry_t vc_evt_prev[VC_EVT_N];
 static uint64_t vc_split[2];          /* p0's inner marks: after psm_frame_setup, after psm_place_geo */
 static unsigned vc_place0;            /* frame.place_count before this frame's placement */
 static unsigned vc_pad_held = ~0u;    /* vc_pad_hit's buttons last frame: all held at a start, so nothing held then counts */
+#ifdef PSM_FADESWEEP                /* the shadow fade test (psm_fade_sweep.h, build.py --fade): the library's sweep in place of the script */
+#include "psm_fade_sweep.h"
+#define PSM_VC_PAGE_TITLE "TOWN SHADOW FADE"
+static sh4der_costsweep_t fade_run;
+static sh4der_costsweep_view_t fade_view;
+static uint32_t fade_evt0[VC_EVT_N];
+#endif
+#ifndef PSM_VC_PAGE_TITLE
+#define PSM_VC_PAGE_TITLE "TOWN VIEW COST"
+#endif
 #define VC_T(k) (vc_f.m[k] = timer_us_gettime64())
 #define VC_RDY1(us) (vc_f.rdy1_us = (us))
 #define VC_SPLIT(k) (vc_split[k] = timer_us_gettime64())
@@ -98,7 +108,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define HUD_EVERY 20u              /* frames between looks at the text and the inset */
 #define STICK_DEAD 12
 
-/* t14: the scene, the frame and the occlusion bytes (ao, below) each start on 16 KB, the operand cache's size, so an array's
+/* the scene, the frame and the occlusion bytes (ao, below) each start on 16 KB, the operand cache's size, so an array's
    set is its offset in its struct and psm_scene.h's pads (PSM_PAD_MV and the rest) place it whatever order the linker
    chose. 0: as it was. Up to 16 KB of RAM each. */
 #ifndef PSM_ALIGN_16K
@@ -118,7 +128,7 @@ static psm_walk_limits_t walk_lim;
 /* route B's map (128 KB of RAM at 256) and route AB's second slot, which PSM_KEEP_CAST keeps the static map in: one block with
    PSM_MAP_GAP bytes between them, so a row of one and the same row of the other are not 16 KB apart (the SH-4's operand
    cache is direct-mapped over 16 KB: the restore's copy from one to the other would throw each line out with the other;
-   Tanaka-san's route B to-do 3) */
+   route B to-do 3 */
 #ifndef PSM_MAP_GAP
 #define PSM_MAP_GAP 8192u
 #endif
@@ -138,6 +148,17 @@ static char ln_prev[PSM_HUD_LINES][PSM_HUD_COLS + 1u];
 static pvr_ptr_t target_mem, text_mem, inset_mem, checker_mem, sky_mem;
 static unsigned target_size;              /* 0: no target (never made, or no video memory) */
 static pvr_poly_hdr_t hdr_sky, hdr_skycol, hdr_ground, hdr_model, hdr_ground_fog, hdr_model_fog, hdr_flat, hdr_layer, hdr_text, hdr_dim, hdr_inset_a, hdr_inset_b;
+static pvr_poly_hdr_t hdr_layer_fade;     /* the layer faded by its vertices' alpha (sh4der_distfade_cxt), with frame.lf on */
+#ifdef PSM_PLAYABLE                      /* the playable town (build with SQUARE=closed): the walk and the settings panel, no timed run and no result pages; the defaults below */
+#define PSM_FADE_REACH_DEFAULT 20.0f      /* ADVISED (the owner's pick; the shadow fade sweep's figures are in the wiki, README "The shadow demo's shadow fade test (route A)") */
+#define PSM_PLACE_DEFAULT 7u              /* the square's build, all three placement options */
+#define PSM_WORLD_DEFAULT PSM_WORLD_BOUND /* the small world: the ground ends at the walls, a little fog */
+#endif
+#ifndef PSM_FADE_REACH_DEFAULT
+#define PSM_FADE_REACH_DEFAULT 0.0f       /* route A's layer faded to nothing at this distance from the eye (sh4der_distfade.h); 0: off. The playable town: 20 (ADVISED, the owner's pick) */
+#endif
+static float fade_reach = PSM_FADE_REACH_DEFAULT;
+static int fade_layer = 1;                /* 0: route A's map pass with no layer (the shadow fade test's reference) */
 static int hdr_target_ok;                 /* hdr_layer and hdr_inset_a are compiled for the current target */
 static unsigned ta_v;                     /* vertices sent this frame (the map pass and the scene), counted where they are sent */
 static unsigned map_tris, layer_v;        /* route A: triangles into the target, vertices of the ground layer */
@@ -157,13 +178,13 @@ static uint32_t est_now;                  /* this frame's parameter bytes, estim
 #define PSM_PLAN_LAZY 0                   /* the walled square's build: 1 */
 #endif
 #ifndef PSM_PLACE_DEFAULT
-#define PSM_PLACE_DEFAULT 0u              /* the walled square's build: 7, all three (f7: -3.6 ms still, -11.8 ms turning, vc-c2) */
+#define PSM_PLACE_DEFAULT 0u              /* the walled square's build: 7, all three (-3.6 ms still, -11.8 ms turning) */
 #endif
 #ifndef PSM_KEEP_DEFAULT
 #define PSM_KEEP_DEFAULT 0u               /* PSM_KEEP_SUN (psm_scene.h; STATIC LIGHT: what depends on the sun alone, made once while it stands) and the sun's clock step with it: the turn plan's step 2, NOT RUN */
 #endif
 #ifndef PSM_KEEP_RECV_CAST
-#define PSM_KEEP_RECV_CAST PSM_KEEP_RECV  /* the short run's VC_CAST also keeps route B's static model compares (PSM_KEEP_RECV, t13); 0u: VC_CAST as in t12 */
+#define PSM_KEEP_RECV_CAST PSM_KEEP_RECV  /* the short run's VC_CAST also keeps route B's static model compares (PSM_KEEP_RECV); 0u: VC_CAST without it */
 #endif
 #ifndef PSM_WORLD_DEFAULT
 #define PSM_WORLD_DEFAULT 0u              /* PSM_WORLD_BOUND (psm_scene.h; the closed square only, SQUARE=closed) and its fog: the world step, NOT RUN */
@@ -233,7 +254,7 @@ static void send_hdr_(int kind);
     } while (0)
 
 /* The map pass's fast form (psm_send_map_fast): each vertex written straight into a store queue, 32 bytes, and sent with
-   one PREF, the queue's address kept in a register and turned between the two queues (Tanaka-san's rule 1: KallistiOS's
+   one PREF, the queue's address kept in a register and turned between the two queues (the first rule: KallistiOS's
    pvr_dr_target reads and writes its global a vertex). The queues point at the TA since pvr_list_begin (sq_lock); the
    global is read once at the run's start and given back at its end, so pvr_dr_target goes on from there. A record still
    in ta_run (the header) goes first. While one queue is sent the other is filled. PROTOTYPE, NOT RUN on a console. */
@@ -386,6 +407,7 @@ static void make_target_headers(void) {
 
     hdr_target_ok = 0;
     memset(&hdr_layer, 0, sizeof hdr_layer);
+    memset(&hdr_layer_fade, 0, sizeof hdr_layer_fade);
     memset(&hdr_inset_a, 0, sizeof hdr_inset_a);
     if (!target_mem) return;
     filter_a_hdr = state.filter_a;                          /* A FILTER: the PVR's bilinear or point on the lookup and the inset */
@@ -399,6 +421,12 @@ static void make_target_headers(void) {
     c.depth.comparison = PVR_DEPTHCMP_GEQUAL;               /* the layer has the ground's own depth */
     c.depth.write = PVR_DEPTHWRITE_DISABLE;
     pvr_poly_compile(&hdr_layer, &c);
+    {
+        pvr_poly_cxt_t cf = c;
+
+        sh4der_distfade_cxt(&cf);
+        pvr_poly_compile(&hdr_layer_fade, &cf);
+    }
     c.blend.src = PVR_BLEND_ONE; c.blend.dst = PVR_BLEND_ZERO;
     c.depth.comparison = PVR_DEPTHCMP_ALWAYS;
     pvr_poly_compile(&hdr_inset_a, &c);
@@ -780,9 +808,18 @@ PSM_COLD_ static int vc_pages(void) {
     vid_set_mode(DM_640x480, PM_RGB565);
     pg_init();
     pg_nlines = 0; pg_nplots = 0;            /* a run again: its own pages only */
+#ifdef PSM_FADESWEEP
+    sh4der_costsweep_report(&fade_run, PSM_FADE_TITLE, psm_fade_lines, PSM_FADE_LINES, SH4DER_COSTSWEEP_LO_US, SH4DER_COSTSWEEP_HI_US, pg_say, pg_break);
+    (void)r; (void)g; (void)k;
+#if VC_PART != 8
+    (void)nm;
+#endif
+#else
     vc_report(&vc_run, pg_say, pg_break, psm_map_size(&state), state.warp, state.movers_only, (unsigned)psm_time_speed[state.tspeed], state.readout,
               VC_VBUF / 1024u);
-#if VC_PART == 8
+#endif
+#if defined PSM_FADESWEEP
+#elif VC_PART == 8
     {                                        /* a graph a route and view, route B first as the script: its six stages, labelled st / fp / tn f0 / f7 */
         static const char *const view[3] = { "sky", "boot", "down" };
         static const unsigned part[3] = { VC_P0_SET, VC_P0_PLACE, VC_P0_SKY };
@@ -831,7 +868,7 @@ PSM_COLD_ static int vc_pages(void) {
     }
 #endif
     turned = timer_ms_gettime64();
-    pg_draw(page, "TOWN VIEW COST", suite_keys_text("A B turn, Start on last: rerun"));
+    pg_draw(page, PSM_VC_PAGE_TITLE, suite_keys_text("A B turn, Start on last: rerun"));
     for (;;) {
         maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
         cont_state_t *st = dev ? (cont_state_t *)maple_dev_status(dev) : NULL;
@@ -844,7 +881,7 @@ PSM_COLD_ static int vc_pages(void) {
         prev_buttons = now;
         if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s, or A+B+X+Y anywhere: the menu */
         else if (!suite_present() && !st && timer_ms_gettime64() - turned >= 20000u) { page = (page + 1u) % pages; redraw = 1; }
-        if (redraw) { pg_draw(page, "TOWN VIEW COST", suite_keys_text("A B turn, Start on last: rerun")); turned = timer_ms_gettime64(); }
+        if (redraw) { pg_draw(page, PSM_VC_PAGE_TITLE, suite_keys_text("A B turn, Start on last: rerun")); turned = timer_ms_gettime64(); }
         thd_sleep(20);
     }
 }
@@ -893,7 +930,7 @@ vc_rerun:                                    /* Start on the last result page co
     init.autosort_disabled = 1;              /* the translucent list is drawn in the order it is sent: layer, then text */
     if (pvr_init(&init) < 0) { printf("psm: pvr_init FAIL\n"); return 1; }
 #ifndef WAIT_SLEEP
-    sh4der_pvrx_wait_hook(1);                /* polled render-done wait (PVR-117): every scene ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
+    sh4der_pvrx_wait_hook(1);                /* polled render-done wait: every scene ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
 #endif
     {
         static int fault_on;                 /* once: a second init would add a second vblank watchdog and exit hook (a rerun) */
@@ -904,6 +941,10 @@ vc_rerun:                                    /* Start on the last result page co
     if (!load()) { printf("psm: texture allocation FAIL\n"); return 1; }
 #ifdef PSM_VIEWCOST
     vc_start(&vc_run);
+#ifdef PSM_FADESWEEP
+    (void)sh4der_costsweep_init(&fade_run, psm_fade_set, PSM_FADE_SETS, PSM_FADE_REF, psm_fade_move, PSM_FADE_MOVES);   /* refused: done at once, the pages say so */
+    { unsigned e; for (e = 0; e < VC_EVT_N; e++) fade_evt0[e] = vc_evt[e]; }   /* the TA's counts go on over a rerun */
+#endif
     vc_hook(1);
     vc_x0 = state.x; vc_z0 = state.z; vc_yaw0 = state.yaw;      /* every stage starts from the boot pose */
 #endif
@@ -922,13 +963,19 @@ vc_rerun:                                    /* Start on the last result page co
     previous = win_t0 = timer_us_gettime64();
     for (;;) {
 #ifndef PSM_VIEWCOST
+#ifndef PSM_PLAYABLE
         if (suite_present() && sh4der_waitrun_frame(&wr_run, timer_us_gettime64())) sh4der_waitrun_show(&wr_run, "TOWN SHADOWS");
+#endif
 #endif
         const uint64_t now = timer_us_gettime64();
         float dt = (float)(now - previous) * 1.0e-6f;
         uint64_t t0, t1, t2, t3, rnd_rtt = 0, rnd_scr = 0;
         int a_drawn = 0, b_ok = 0, want_text = 0, want_inset = 0, pad_edge;
+#ifdef PSM_FADESWEEP
+        const int sample = sh4der_costsweep_waits(&fade_run);   /* the sweep's pass P: every render waited for and read */
+#else
         const int sample = win_frames == 0u;     /* the window's first frame: its render times are read, after a wait */
+#endif
 
         previous = now;
         if (dt > 0.1f) dt = 0.1f;
@@ -940,9 +987,16 @@ vc_rerun:                                    /* Start on the last result page co
             vc_view_t v;
 
             if (vc_pad_hit()) { vc_stop(&vc_run); break; }
+#ifdef PSM_FADESWEEP
+            if (!sh4der_costsweep_step(&fade_run, &fade_view)) break;
+            v = psm_fade_vc_view;
+            fade_reach = psm_fade_set[fade_view.set].value;
+            fade_layer = !(psm_fade_set[fade_view.set].flags & PSM_FADE_NO_LAYER);
+#else
             vc_apply(&vc_run, &v);
+#endif
             state.route = v.route; state.inset = v.inset; state.pitch = v.pitch; state.yaw = vc_yaw0 + v.yaw;
-            frame.place_opt = (v.opt & 7u) | ((v.opt & VC_GROUND) ? PSM_PLACE_GROUND : 0u) | ((v.opt & VC_VIS) ? PSM_PLACE_VIS : 0u);   /* the placement's options this stage (psm_scene.h): the placement is made again on a change */
+            frame.place_opt = (v.opt & 7u) | ((v.opt & VC_GROUND) ? PSM_PLACE_GROUND : 0u) | ((v.opt & VC_VIS) ? PSM_PLACE_VIS : 0u) | ((v.opt & VC_SPHERE) ? PSM_PLACE_SPHERE : 0u);   /* the placement's options this stage (psm_scene.h): the placement is made again on a change */
             if (v.opt & VC_FORCE) frame.place_ok = 0;   /* step 0's fp stages: a still camera placed again in full, as a turn is */
             frame.keep_opt = ((v.opt & VC_KEEP) ? PSM_KEEP_SUN : 0u) | ((v.opt & VC_CAST) ? PSM_KEEP_CAST | PSM_KEEP_RECV_CAST : 0u) | ((v.opt & VC_CKEEP) ? PSM_KEEP_COLOUR : 0u);   /* step 2: the light's tables kept; and route B's static map and its model compares */
 #if !PSM_SUN_FIXED
@@ -954,9 +1008,12 @@ vc_rerun:                                    /* Start on the last result page co
             map_fast = (v.opt & VC_FAST) != 0u;   /* and route A's map pass in its fast form, straight to the store queue */
             rs_fast = (v.opt & VC_SQ) != 0u;      /* and the screen's ground and model strips the same way */
             frame.g_rk = vc_ground_rk(v.opt); frame.g_ck = vc_ground_ck(v.opt);   /* and the ground's size (the positions are made again on a change) */
-            frame.colour_opt = (v.opt >> 4) & 3u;   /* and the colours' options (PSM_COLOUR_*) */
+            frame.colour_opt = ((v.opt >> 4) & 3u) | ((v.opt & VC_CGROUND) ? PSM_COLOUR_GROUND : 0u);   /* and the colours' options (PSM_COLOUR_*; the ground's through sh4der_colour_ground) */
             gtex_want = (v.opt & VC_GTEX) ? PSM_GTEX_B : 0u;   /* and route B's ground shadow as a picture */
             state.x = vc_x0; state.z = vc_z0; state.menu = 0;
+#ifdef PSM_FADESWEEP
+            state.x = fade_view.pose.x; state.z = fade_view.pose.z; state.yaw = fade_view.pose.yaw; state.freeze = 1;
+#endif
             if (state.route != route_before) psm_mapsrc_reset(&mapsrc);
             dt = VC_DT;
             pad_edge = 0;
@@ -994,6 +1051,7 @@ vc_rerun:                                    /* Start on the last result page co
         vc_f.redo = frame.place_count != vc_place0;
 #endif
         win_us[0] += t1 - t0;
+        memset(&frame.lf, 0, sizeof frame.lf);   /* the layer's fade is made on route A only (below) */
         sh4der_fault_stage(&fault_crumbs, "map");
         frame.gtex_opt = (gtex_want & PSM_GTEX_B) && state.route == PSM_ROUTE_B && frame.size <= MAP_MAX && bt_fit(frame.size) ? PSM_GTEX_B : 0u;
         if (state.route == PSM_ROUTE_B && (frame.keep_opt & PSM_KEEP_CAST) && frame.gbound && !state.warp && !state.movers_only) {
@@ -1049,11 +1107,14 @@ vc_rerun:                                    /* Start on the last result page co
             t3 = timer_us_gettime64();
             psm_frame_unshadowed(&frame, &scene);
             psm_frame_a_ground(&frame);
+            if (sh4der_distfade_make(&frame.lf, frame.cam.eye, fade_reach, SH4DER_DISTFADE_FEATHER))   /* the layer's fade by distance */
+                sh4der_distfade_bytes(&frame.lf, &frame.gpos[0][0], 3u * sizeof(float), frame.gvn, frame.gfade, 1u);
             win_us[1] += t3 - t2; win_us[2] += timer_us_gettime64() - t3;
         }
         VC_T(VC_M_PARTS);
-        hdr_tab[PSM_HK_LAYER] = frame.bt_ok ? &hdr_bt[frame.bt_buf & 1u] : &hdr_layer;   /* PSM_GTEX_B: the layer over this frame's picture */
+        hdr_tab[PSM_HK_LAYER] = frame.bt_ok ? &hdr_bt[frame.bt_buf & 1u] : sh4der_distfade_on(&frame.lf) ? &hdr_layer_fade : &hdr_layer;   /* PSM_GTEX_B: the layer over this frame's picture */
         if (frame.bt_ok) a_drawn = 1;        /* the layer is sent as route A's (psm_send_tr) */
+        frame.ao_look = state.ao ? state.ao - 1u : 0u;
         psm_ao_frame(&frame, state.ao ? &ao : NULL);   /* AO: the bytes for the colours, or none (the row) */
         psm_colour(&frame, &scene);          /* the colours: this frame's, after the lit and the lookup */
         if (rs_fast) psm_frame_pack_models(&frame, &scene);   /* the models' 16-byte records for the store queue's strips */
@@ -1069,7 +1130,7 @@ vc_rerun:                                    /* Start on the last result page co
                 psm_sink_reset(&sink, 0, 0, shed_now, NULL);
                 memcpy(sink.hdr_ok, ok, sizeof ok);
             } else {
-                shed_now = psm_send_plan(&sink, &frame, &scene, &state, state.atmos && sky_mem ? &sky : NULL, a_drawn, ok, PSM_TA_VBUF);
+                shed_now = psm_send_plan(&sink, &frame, &scene, &state, state.atmos && sky_mem ? &sky : NULL, a_drawn && fade_layer, ok, PSM_TA_VBUF);
                 est_now = sink.bytes + PSM_TA_BKG;
                 memset(&lazy, 0, sizeof lazy); lazy.shed = shed_now; est_last = est_now;
             }
@@ -1096,7 +1157,7 @@ vc_rerun:                                    /* Start on the last result page co
             want_text = text_pending();
             want_inset = state.inset && state.route != PSM_ROUTE_A && b_ok;
             if (want_text || want_inset || look_pending) {
-                sh4der_pvrx_wait_idle();   /* one frame in HUD_EVERY: PVR-136, no gain expected */
+                sh4der_pvrx_wait_idle();   /* one frame in HUD_EVERY: no gain expected */
                 look_apply();
                 if (want_text) text_upload();
                 if (want_inset) inset_update();
@@ -1124,7 +1185,7 @@ vc_rerun:                                    /* Start on the last result page co
         pvr_list_finish();
         VC_T(VC_M_OP);
         pvr_list_begin(PVR_LIST_TR_POLY);
-        layer_v = psm_send_tr(&sink, &frame, &scene, &state, a_drawn, frame_no);
+        layer_v = psm_send_tr(&sink, &frame, &scene, &state, a_drawn && fade_layer, frame_no);
         ta_flush();
         pvr_list_finish();
         VC_T(VC_M_TR);
@@ -1179,7 +1240,20 @@ vc_rerun:                                    /* Start on the last result page co
             for (i = 0; i < VC_EVT_N; i++) vc_f.evt[i] = vc_evt[i];
             vc_f.last_end = last_end;
             vc_f.end = last_end = timer_us_gettime64();
+#ifdef PSM_FADESWEEP
+            {                                /* the frame into the sweep: its time, its renders (pass P), the layer's vertices, the TA's events */
+                sh4der_costsweep_frame_t fr;
+
+                fr.frame_us = vc_f.last_end ? (uint32_t)(vc_f.end - vc_f.last_end) : 0u;
+                fr.pvr_a_us = (uint32_t)(rnd_rtt / 1000u); fr.pvr_b_us = (uint32_t)(rnd_scr / 1000u);
+                fr.verts = vc_f.v_layer;
+                for (fr.ta_events = 0u, i = 0; i < VC_EVT_N; i++) { fr.ta_events += vc_f.evt[i] - fade_evt0[i]; fade_evt0[i] = vc_f.evt[i]; }
+                fr.skip = (vc_f.flags & VC_FL_HUD) != 0u;
+                sh4der_costsweep_record(&fade_run, &fr);
+            }
+#else
             vc_record(&vc_run, &vc_f);
+#endif
         }
 #endif
 

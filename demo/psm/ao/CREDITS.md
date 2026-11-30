@@ -12,7 +12,7 @@ Copyright (c) 2026 Jilted Valkyrie. The demo is part of SH4DER-PVR and is covere
 
 ## Libraries it is built with (not shipped here)
 
-- **SH4ZAM** by Falco Girgis, MIT licence: the SH-4 maths (`shz_*`). Used as the library KallistiOS carries; none of its files are in this repository.
+- **SH4ZAM** by Falco Girgis, MIT licence: the SH-4 maths (`shz_*`). Used as a library, a separate project that SH4DER-PVR depends on; none of its files are in this repository.
 - **KallistiOS**: the Dreamcast system library and its PVR driver. Its own licence applies to it.
 
 ## Read, not copied

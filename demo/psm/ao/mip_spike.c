@@ -10,7 +10,7 @@
    ALL OF THAT IS AN ESTIMATE: this program finds out.
 
    A floor from 1 m to 60 m, the eye 0.75 m above it looking level, drawn into a 320 x 240 render target, read back
-   by PVR-DMA (as d1 does), one column of it (x = COL) compared with the depth the SH-4 knows for each row. Ten
+   by PVR-DMA (as the earlier spike does), one column of it (x = COL) compared with the depth the SH-4 knows for each row. Ten
    passes, a picture of each held on the screen, then the pages:
      T1  is the level chosen a pixel or a triangle?   0 point sampled, one quad      1 bilinear, one quad
                                                       2 bilinear, 8 strips           3 bilinear, 16 strips
@@ -25,13 +25,13 @@
    as the pair the documents describe (6: A in the opaque list, the same quad again in the translucent list with B,
    ONE x ONE). The page prints all three; none is assumed right.
 
-   THE BILINEAR HANG (wiki PVR-071, REPORTED: counted a tile, the 8th opaque quad) is kept away from: at most
+   THE BILINEAR HANG (REPORTED: counted a tile, the 8th opaque quad) is kept away from: at most
    QUAD_CAP filtered opaque quads in a row of tiles; a strip past it is not sent and is counted on the page. One
    translucent quad a pass at most. Every wait is polled and none is longer than LIMIT_NS: a hang would show as a
    timed out wait on the page, not as a stuck console. The fault catcher is in.
 
    A button or a trigger skips a held picture. Then the pages (A / B). It writes PVR registers and video memory only,
-   and the PVR-DMA registers c4 and d1 write; the mip bias is 1.00 (the PVR's "no bias").
+   and the PVR-DMA registers the earlier spikes write; the mip bias is 1.00 (the PVR's "no bias").
    Build: python demo/psm/ao/build.py --spike mip --tag <new tag>. A plain ELF: it also runs from the suite's menu. */
 
 #include <kos.h>
@@ -52,7 +52,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #ifndef MIP_HOLD_S
 #define MIP_HOLD_S 4u                       /* seconds a pass's picture is held on the screen */
 #endif
-#define CYC_PER_MS 200006u                  /* 200.006 MHz, MEASURED (bench s2) */
+#define CYC_PER_MS 200006u                  /* 200.006 MHz, MEASURED */
 
 #define PG_PREFIX "mip"
 #define PG_LINES_MAX 160u
@@ -233,7 +233,7 @@ static int scene_close(void) {
     return 1;
 }
 
-/* ---- the target to RAM: PVR-DMA, as d1's and c4's fetch ------------------------------------------- */
+/* ---- the target to RAM: PVR-DMA, as the earlier spikes' fetch ------------------------------------------- */
 
 #define REG32(a) (*(volatile uint32_t *)(a))
 #define SB_ISTNRM   REG32(0xa05f6900)
@@ -625,7 +625,7 @@ static int start(void) {
     headers();
     memset(text_ln, 0, sizeof text_ln);
     text_upload();
-    vid_set_dithering(false);               /* a code must reach the target as it is (wiki PVR-023) */
+    vid_set_dithering(false);               /* a code must reach the target as it is */
     rd_prev = asic_evt_set_handler(ASIC_EVT_PVR_RENDERDONE_TSP, rd_evt, NULL);
     rd_hooked = rd_prev.hdl != NULL;
     if (!rd_hooked) asic_evt_set_handler(ASIC_EVT_PVR_RENDERDONE_TSP, NULL, NULL);

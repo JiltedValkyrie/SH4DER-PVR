@@ -47,6 +47,8 @@
 #include "sh4der_viewcull.h"
 #include "sh4der_sqsend.h"
 #include "sh4der_colour.h"
+#include "sh4der_distfade.h"
+#include "sh4der_aolook.h"
 
 #ifdef PSM_HAVE_COW
 #include "psm_cow.h"
@@ -100,13 +102,14 @@
 #ifndef PSM_PAD_LUT
 #define PSM_PAD_LUT      0u
 #endif
-/* t14, from Tanaka-san's read of the t12 ELF (start addresses mod 16 KB): more pads of the same kind, all 0 by default (the
+/* From a read of a build's ELF (start addresses mod 16 KB): more pads of the same kind, all 0 by default (the
    layout as it was). PSM_PAD_MV: bytes before psm_scene_t's mv, which moves mv and mn off psm_frame_t's mclip and mscr (the
    placement streams all four at 12 bytes a vertex; with psm_dc.c's PSM_ALIGN_16K the two structs start on 16 KB, so the
    sets are the offsets). PSM_PAD_MKIND: between mn and mkind. PSM_PAD_MT: between mt and mstart. PSM_PAD_MSCR and
-   PSM_PAD_MCOL (below, with PSM_PAD_MCLIP): between psm_frame_t's mscr and mcol, and mcol and mtri. The short run's values
-   (demo/psm/turncost/build.py --short): MV 2720, MN 4096, MKIND 4096, MT 2048, MSCR 4096, MCOL 2048, LUT 256. DERIVED
-   from the layout (sh-elf-nm and the SH-4 compiler's offsets), NOT RUN. */
+   PSM_PAD_MCOL (below, with PSM_PAD_MCLIP): between psm_frame_t's mscr and mcol, and mcol and mtri. The --t14 values
+   (demo/psm/turncost/build.py --t14): MV 2720, MN 4096, MKIND 4096, MT 2048, MSCR 4096, MCOL 2048, LUT 256: in that build's
+   ELF mv, mn and mkind at sets 0x0c54, 0x1c54, 0x2c54, mscr 0x0450 (2 KB from mv), mlut_a and mlut_s 256 bytes apart.
+   DERIVED from the layout (sh-elf-nm and the SH-4 compiler's offsets), NOT RUN. */
 #ifndef PSM_PAD_MV
 #define PSM_PAD_MV       0u
 #endif
@@ -199,7 +202,7 @@ typedef struct psm_scene {
     float row_r[PSM_ROWS_MAX];
     unsigned rows;                      /* rings */
 #if PSM_PAD_MV
-    uint8_t mv_lead_[PSM_PAD_MV];       /* t14: mv and mn off psm_frame_t's mclip and mscr */
+    uint8_t mv_lead_[PSM_PAD_MV];       /* mv and mn off psm_frame_t's mclip and mscr */
 #endif
     float mv[PSM_MV_MAX][3];
 #if PSM_PAD_MN
@@ -207,12 +210,12 @@ typedef struct psm_scene {
 #endif
     float mn[PSM_MV_MAX][3];
 #if PSM_PAD_MKIND
-    uint8_t mn_pad_[PSM_PAD_MKIND];     /* t14: mkind off mn's set */
+    uint8_t mn_pad_[PSM_PAD_MKIND];     /* mkind off mn's set */
 #endif
     uint8_t mkind[PSM_MV_MAX];          /* the vertex's colour, an index into pal (the field: 0 a pole, 1 and 2 the cows) */
     uint16_t mt[PSM_MT_MAX][3];         /* in strip order: a strip's triangle i is its vertices i, i + 1, i + 2 */
 #if PSM_PAD_MT
-    uint8_t mt_pad_[PSM_PAD_MT];        /* t14: mstart off mt's set */
+    uint8_t mt_pad_[PSM_PAD_MT];        /* mstart off mt's set */
 #endif
     uint8_t mstart[PSM_MT_MAX];         /* 1: the triangle starts a strip (the field: every one) */
     uint8_t mtmov[PSM_MT_MAX];          /* 1: the triangle is a mover's (a cow; the town's people and hens), 0: static (a pole; the town's houses) */
@@ -364,7 +367,7 @@ static inline void psm_scene_cow_(psm_scene_t *s, float x, float z, float size, 
 #define PSM_COLD_
 #endif
 /* and with PSM_COLD the paths a hot send loop calls only now and then (the near-plane cut, the menu's panel) are kept out of
-   line, so the loop round them stays small in the 8 KB instruction cache (Tanaka-san's rs to-do, step 3) */
+   line, so the loop round them stays small in the 8 KB instruction cache (the rs to-do, step 3) */
 /* PSM_CLOCK_US(): a microsecond clock the client may give (psm_dc.c: timer_us_gettime64) for the parts' own timers
    (psm_frame_b_keep's restore and movers); 0 on the host */
 #ifndef PSM_CLOCK_US
@@ -458,7 +461,7 @@ PSM_COLD_ static inline void psm_scene_init(psm_scene_t *s) {
 
 /* A row-form matrix applied to many points (p' = (x, y, z, 1) x M). On the SH-4 the matrix goes into XMTRX once, its rows
    being the matrix's columns, so FTRV gives each column's dot with the point: that is p x M, and one point is one FTRV.
-   Between a load and its applies nothing else may use XMTRX. Plain C otherwise (SH4DER_CORE_NO_SH4ZAM). */
+   Between a load and its applies nothing else may use XMTRX. */
 typedef struct psm_xf {
     float m[16];
 } psm_xf_t;
@@ -467,7 +470,6 @@ static inline void psm_xf_load(psm_xf_t *x, const float m[16]) {
     unsigned i;
 
     for (i = 0; i < 16u; i++) x->m[i] = m[i];
-#ifndef SH4DER_CORE_NO_SH4ZAM
     {
         const shz_vec4_t r0 = shz_vec4_init(m[0], m[4], m[8], m[12]);
         const shz_vec4_t r1 = shz_vec4_init(m[1], m[5], m[9], m[13]);
@@ -476,34 +478,22 @@ static inline void psm_xf_load(psm_xf_t *x, const float m[16]) {
 
         shz_xmtrx_load_rows_4x4(&r0, &r1, &r2, &r3);
     }
-#endif
 }
 
 /* h = (p, 1) x M */
 static inline void psm_xf_apply(const psm_xf_t *x, const float p[3], float h[4]) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     const shz_vec4_t v = shz_xmtrx_transform_vec4(shz_vec4_init(p[0], p[1], p[2], 1.0f));
 
     (void)x;
     h[0] = v.x; h[1] = v.y; h[2] = v.z; h[3] = v.w;
-#else
-    sh4der_psm_xform(x->m, p, 1.0f, h);
-#endif
 }
 
 /* o = (p, w) x M, the first three: w 1 a point, w 0 a direction. o may not be p. */
 static inline void psm_xf_apply3(const psm_xf_t *x, const float p[3], float w, float o[3]) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     const shz_vec4_t v = shz_xmtrx_transform_vec4(shz_vec4_init(p[0], p[1], p[2], w));
 
     (void)x;
     o[0] = v.x; o[1] = v.y; o[2] = v.z;
-#else
-    float h[4];
-
-    sh4der_psm_xform(x->m, p, w, h);
-    o[0] = h[0]; o[1] = h[1]; o[2] = h[2];
-#endif
 }
 
 /* A mover's matrix in row form (p' = (p, 1) x M): tipped by tilt about the hip (0.1 m up, about x), turned to the bearing
@@ -786,22 +776,12 @@ static inline void psm_state_default(psm_state_t *st) {
     st->tspeed = 1u;
 }
 
-/* The trigonometry sh4der_core.h does not wrap (AGENTS.md "Maths and speed"): SH4ZAM's on the console, libm on the host's
-   plain C path. psm_town.h and psm_sky.h use these. */
-#ifndef SH4DER_CORE_NO_SH4ZAM
-#include <sh4zam_dce/shz_dce_atan2.h>
-/* shz_atan2f and shz_asinf are fast approximations (0.58 and 0.28 degrees worst on the host's software back end), too coarse
-   for the story's sun table (0.1 degree in elevation): the atan2 is SH4ZAM-DCE's (0.0007 degrees), and asin goes through it. */
+/* The trigonometry sh4der_core.h does not wrap (AGENTS.md "Maths and speed"): SH4ZAM's. psm_town.h and psm_sky.h use these.
+   shz_atan2f and shz_asinf are within 1.4e-5 and 8e-6 rad, fine for the story's sun table (0.1 degree in elevation). */
 static inline float psm_sin_(float x) { return shz_sinf(x); }
 static inline float psm_tan_(float x) { return shz_tanf(x); }
-static inline float psm_atan2_(float y, float x) { return shz_dce_atan2f(y, x); }
-static inline float psm_asin_(float x) { return shz_dce_atan2f(x, sh4der_sqrt_(1.0f - x * x)); }   /* |x| <= 1 */
-#else
-static inline float psm_sin_(float x) { return sinf(x); }
-static inline float psm_tan_(float x) { return tanf(x); }
-static inline float psm_asin_(float x) { return asinf(x); }
-static inline float psm_atan2_(float y, float x) { return atan2f(y, x); }
-#endif
+static inline float psm_atan2_(float y, float x) { return shz_atan2f(y, x); }
+static inline float psm_asin_(float x) { return shz_asinf(x); }   /* |x| <= 1 */
 
 #include "psm_town.h"
 
@@ -912,7 +892,7 @@ static inline void psm_row_change(psm_state_t *st, int row, int d) {
             break;
         case PSM_ROW_FREEZE: st->freeze = !st->freeze; break;
         case PSM_ROW_SEND: st->send_runs = !st->send_runs; break;
-        case PSM_ROW_AO: st->ao = !st->ao; break;
+        case PSM_ROW_AO: st->ao = (st->ao + (d > 0 ? 1 : SH4DER_AOLOOK_N)) % (SH4DER_AOLOOK_N + 1u); break;   /* off, then the looks of sh4der_aolook.h */
         default: break;
     }
     st->split = st->readout == 2;
@@ -968,8 +948,9 @@ static inline const char *psm_row_value(const psm_state_t *st, int row, char *bu
         case PSM_ROW_AO:
             if (!st->ao) return "off";
             if (st->ao_none) return "ON  (not baked: all open)";
-            if (!st->ao_ms) return "ON  baked a vertex (SH-4)";
-            snprintf(buf, cap, "ON  SH-4 bake %u.%u s at load", st->ao_ms / 1000u, st->ao_ms % 1000u / 100u); return buf;
+            if (!st->ao_ms) { snprintf(buf, cap, "%s", sh4der_aolook_name(st->ao - 1u)); return buf; }
+            snprintf(buf, cap, "%s, bake %u.%u s", st->ao - 1u == SH4DER_AOLOOK_PLAIN ? "PLAIN" : st->ao - 1u == SH4DER_AOLOOK_STRONG ? "STRONG" : "DEEP",
+                     st->ao_ms / 1000u, st->ao_ms % 1000u / 100u); return buf;
         default: return "?";
     }
 }
@@ -1079,7 +1060,7 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
      GROUND  the ground window in blocks of SH4DER_VIEWCULL_BLOCK x SH4DER_VIEWCULL_BLOCK cells (sh4der_viewcull.h): a
              block whose points' box is outside the view (the same tests as BLOCKS) has its points left unplaced and its
              cells 0; the rest is placed as before. The turn plan's 1b: with the other three on, the window was still
-             placed in full on a turn (+5 to +9 ms at the boot view, DERIVED from PVR-210 and PVR-211). PROTOTYPE, host
+             placed in full on a turn (+5 to +9 ms at the boot view, DERIVED). PROTOTYPE, host
              tested (demo/psm/test/psm_place_cmp.c), NOT RUN on a console; not in PSM_PLACE_DEFAULT. */
 /* What the frame keeps from one frame to the next (psm_frame_t.keep_opt; 0: everything made every frame, as it always was).
    PSM_KEEP_SUN: what depends on the light alone is made again only when the light changes:
@@ -1088,12 +1069,12 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
        every frame (their normals move); a route B compare writes mlit, so it drops the key;
      route A's ground map coordinates (psm_frame_a_ground's guv and gok), keyed on the map's matrix, built, the ground
        positions' generation and their count;
-     with PSM_WORLD_BOUND, the held uniform fit itself (psm_frame_setup: fit_ok), keyed on the sun, the slab and hold_key (t13).
+     with PSM_WORLD_BOUND, the held uniform fit itself (psm_frame_setup: fit_ok), keyed on the sun, the slab and hold_key.
    The colours and coordinates are the same bytes as with it off for the same sun (demo/psm/test/psm_keep_test.c). The turn
    plan's step 2; PROTOTYPE, NOT RUN on a console.
    STATIC LIGHT: all of this is made again whenever the sun moves. A step costs about 1 to 2 ms on route A and about 45 ms on
-   route B (DERIVED from the short run, b17); route B 58.6 -> 18.2 ms with PSM_KEEP_CAST's kept map (MEASURED, one console,
-   runs b9 and b12, with other changes). The town's sun is fixed at build time (psm_town.h PSM_SUN_FIXED, the owner's
+   route B (DERIVED from the short run); route B 58.6 -> 18.2 ms with PSM_KEEP_CAST's kept map (MEASURED, one console,
+   with other changes). The town's sun is fixed at build time (psm_town.h PSM_SUN_FIXED, the owner's
    decision, 2026-11-28); a moving light: ask the owner first. wiki/methods/static-lights.md. With the old clock
    (PSM_SUN_FIXED 0) give the state a sun step (psm_state_t.sun_step, PSM_SUN_STEP_H) so the sun stays the same between steps. */
 #define PSM_KEEP_SUN     1u
@@ -1102,21 +1083,21 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
    texels last frame's movers wrote are copied back from it and the movers alone are drawn. Only with PSM_WORLD_BOUND's fit
    (it stands still while the camera turns) and the uniform map. The key range is the static casters' and the bound's box
    over the slab, so it does not move with the movers. The same depth map as drawing every caster with that range
-   (demo/psm/test/psm_keep_test.c). The turn plan's B step after t6; PROTOTYPE, NOT RUN on a console.
+   (demo/psm/test/psm_keep_test.c). The turn plan's B step; PROTOTYPE, NOT RUN on a console.
    STATIC LIGHT: a sun that moves draws every static caster again and copies the whole map (about 45 ms a step, DERIVED;
-   58.6 -> 18.2 ms of route B's shadow work with the map kept, MEASURED, one console, runs b9 and b12, with other changes).
+   58.6 -> 18.2 ms of route B's shadow work with the map kept, MEASURED, one console, with other changes).
    Keep the light static, fixed at build time; a moving light: ask the owner first. wiki/methods/static-lights.md */
 #define PSM_KEEP_CAST    2u
 /* PSM_KEEP_COLOUR (with PSM_KEEP_SUN and PSM_COLOUR_TABLE): on a still camera the colours are not made again.
      The ground's (gcol) when every ground share is lit this frame and the one before (route A, and route B with PSM_GTEX_B:
        the shadow is the layer's), the tables are kept, and the ground positions and their occlusion are the same.
-     The static models' (mcol, vertices 0 .. mdyn0): since t13 made for every static vertex, seen or not, whenever every
+     The static models' (mcol, vertices 0 .. mdyn0): made for every static vertex, seen or not, whenever every
        static share is there (mlit_all), and then kept while the model table and the occlusion stand and the shares do not
        change (route A: the N.L kept; route B with PSM_KEEP_RECV: only the shares in mchg changed, and only those get a new
        colour); the placement no longer matters. psm_frame_pack_models then packs only the movers' records and the changed
        ones while the placement stands. The movers' colours every frame. Route B without PSM_KEEP_RECV compares the seen
        vertices every frame, so its colours are made every frame.
-   The same colours where sent as with it off (demo/psm/test/psm_keep_test.c, psm_gtex_test.c). The t12 step (3), t13 (4);
+   The same colours where sent as with it off (demo/psm/test/psm_keep_test.c, psm_gtex_test.c).
    PROTOTYPE, NOT RUN on a console.
    STATIC LIGHT: the colours follow the sun's share at every vertex, so a sun that moves makes every one again (on route A
    part of the 1 to 2 ms step, DERIVED). Keep the light static, fixed at build time; a moving light: ask the owner first.
@@ -1131,7 +1112,7 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
    The same shares at every seen vertex as comparing them all every frame (demo/psm/test/psm_gtex_test.c). With
    PSM_KEEP_COLOUR the static colours then follow: only the vertices whose share changed get a new colour, and the
    store queue's records are packed again only for those and the movers. Every compare again when the static map is drawn
-   again (the sun, the size or the fit moved: one frame of a few ms more than today, the whole static set). t13 (3);
+   again (the sun, the size or the fit moved: one frame of a few ms more than today, the whole static set);
    PROTOTYPE, NOT RUN on a console. */
 #define PSM_KEEP_RECV    8u              /* RAM: about 10 B a model vertex in psm_frame_t (120 KB at PSM_MV_MAX) */
 #define PSM_CK_RECTS     16u           /* PSM_KEEP_CAST: the movers' texel boxes kept (one a mover; more share the last) */
@@ -1166,27 +1147,27 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
    and PSM_COLOUR_SEEN colours) are made again for the movers alone; the static part's are last frame's, which nothing has
    changed. The turn plan's step 4; the same bytes as without it (demo/psm/test/psm_keep_test.c). PROTOTYPE, NOT RUN. */
 #define PSM_PLACE_VIS    16u
-/* PSM_PLACE_SPHERE (t14): PSM_PLACE_GROUND's blocks and PSM_PLACE_BLOCKS's boxes tested as the spheres round them, all of a
+/* PSM_PLACE_SPHERE: PSM_PLACE_GROUND's blocks and PSM_PLACE_BLOCKS's boxes tested as the spheres round them, all of a
    placement's in one batch (include/sh4der_viewcull.h's sh4der_viewcull_sph_*: SH4ZAM-DCE's shz_dce_planes6_cull_batch, one
    FTRV and two FIPR a sphere) in place of the box and eight-corner tests. Looser: it keeps every block the box keeps, and
    some more (demo/psm/test/psm_place_cmp.c counts them); the picture is the same. PROTOTYPE, NOT RUN. */
 #define PSM_PLACE_SPHERE 32u
 #define PSM_GB_MAX      (((PSM_ROWS_MAX + SH4DER_VIEWCULL_BLOCK - 1u) / SH4DER_VIEWCULL_BLOCK) * ((PSM_COLS + SH4DER_VIEWCULL_BLOCK - 1u) / SH4DER_VIEWCULL_BLOCK))
 #define PSM_MB_TRIS      48u          /* a block closes at the first strip end at or past this many triangles */
-/* Bytes between mclip and mscr in psm_frame_t, a build flag (the turn plan's 2a, Q71). Each array is PSM_MV_MAX x 12 B =
+/* Bytes between mclip and mscr in psm_frame_t, a build flag (the turn plan's 2a). Each array is PSM_MV_MAX x 12 B =
    9 x 16 KB, so with no pad mclip[i] and mscr[i] fall on the same line of the SH-4's 16 KB direct-mapped operand cache
-   (SH4-010) and psm_place_pt_'s two writes throw each other out; 8192, the default, puts them half the cache apart. The
-   owner's console A/B (turncost t2, p8192 against p0, one console, ledger row to come): route B 6 to 8 ms and route A 2 to
+   and psm_place_pt_'s two writes throw each other out; 8192, the default, puts them half the cache apart. The
+   owner's console A/B (pad 8192 against pad 0, one console, ledger row to come): route B 6 to 8 ms and route A 2 to
    4 ms shorter on the turning and forced-placement stages. -DPSM_PAD_MCLIP=0u is the layout as it was, for an A/B. Nothing
    else moves but the fields after mclip. */
 #ifndef PSM_PAD_MCLIP
 #define PSM_PAD_MCLIP    8192u
 #endif
 #ifndef PSM_PAD_MSCR
-#define PSM_PAD_MSCR     0u           /* t14: bytes between mscr and mcol (see PSM_PAD_MV) */
+#define PSM_PAD_MSCR     0u           /* bytes between mscr and mcol (see PSM_PAD_MV) */
 #endif
 #ifndef PSM_PAD_MCOL
-#define PSM_PAD_MCOL     0u           /* t14: and between mcol and mtri */
+#define PSM_PAD_MCOL     0u           /* and between mcol and mtri */
 #endif
 #define PSM_MB_MAX       320u
 
@@ -1238,7 +1219,7 @@ typedef struct psm_frame {
     float dist;                 /* DRAW DISTANCE this frame, metres of view depth; 0: INFINITE (no cut) */
     float gclip[PSM_GV_MAX][3]; /* X, Y, W */
     float gscr[PSM_GV_MAX][3];  /* x, y, 1 / W */
-    uint32_t gcol[PSM_GV_MAX];
+    uint32_t gcol[PSM_GV_MAX] __attribute__((aligned(32)));   /* on a line: sh4der_colour_ground takes whole lines with MOVCA */
     uint32_t glut[256];         /* the ground's colour by its shadow level */
     uint8_t cell[PSM_ROWS_MAX * PSM_COLS];   /* 1: both triangles of the cell have area, every corner is in front, and it is not wholly off one side of the screen */
     float mclip[PSM_MV_MAX][3];
@@ -1247,11 +1228,11 @@ typedef struct psm_frame {
 #endif
     float mscr[PSM_MV_MAX][3];
 #if PSM_PAD_MSCR
-    uint8_t mscr_pad_[PSM_PAD_MSCR];     /* t14: mcol off mscr's set */
+    uint8_t mscr_pad_[PSM_PAD_MSCR];     /* mcol off mscr's set */
 #endif
     uint32_t mcol[PSM_MV_MAX];
 #if PSM_PAD_MCOL
-    uint8_t mcol_pad_[PSM_PAD_MCOL];     /* t14: mtri off mcol's set */
+    uint8_t mcol_pad_[PSM_PAD_MCOL];     /* mtri off mcol's set */
 #endif
     uint8_t mtri[PSM_MT_MAX];   /* 1: the triangle is in front and has screen area; 2: it crosses the near plane (psm_clip_near cuts it) */
     sh4der_psm_raster_t raster; /* route B's map */
@@ -1360,13 +1341,13 @@ typedef struct psm_frame {
     int mchg_ok;                /* 1: the static shares differ from the last call's only at mchg[0 .. mchg_n) (none: the same) */
     unsigned mchg_n;
     uint16_t mchg[PSM_MV_MAX];
-    /* PSM_KEEP_RECV (t13): route B's static model compares kept for one static map, made again only round the movers' boxes */
+    /* PSM_KEEP_RECV: route B's static model compares kept for one static map, made again only round the movers' boxes */
     int recv_ok;                /* mlit[0 .. recv_n) is every static vertex's compare against static map recv_gen (ck_gen) */
     unsigned recv_gen, recv_n, recv_mvn, recv_size, recv_seq;   /* recv_seq: the compares made, for mstamp */
     const void *recv_scene;
     float recv_bias, recv_sun[3];
     int recv_pcf;
-    /* PSM_KEEP_SUN with PSM_WORLD_BOUND (t13): the held uniform fit over the bound is the same map while the sun, the slab
+    /* PSM_KEEP_SUN with PSM_WORLD_BOUND: the held uniform fit over the bound is the same map while the sun, the slab
        and hold_key stand, so psm_frame_setup keeps it (fit_ok) and does not build it again */
     int fit_ok;
     unsigned fit_key;
@@ -1380,17 +1361,21 @@ typedef struct psm_frame {
     uint16_t rb_idx[PSM_MV_MAX];
     int16_t mtex[PSM_MV_MAX][2];         /* the texel a static vertex's point is in (the compare reads it and the next each way) */
     uint16_t mstamp[PSM_MV_MAX];         /* recv_seq's low bits when the vertex was compared again this call */
-    /* PSM_KEEP_COLOUR since t13: the static models' colours made for every static vertex, seen or not, then kept */
+    /* PSM_KEEP_COLOUR: the static models' colours made for every static vertex, seen or not, then kept */
     int mcol_all;               /* mcol[0 .. static) are the colours of mlit call mcol_seq for mvn mcol_mvn and occlusion mcol_mao */
     unsigned mcol_seq;
     int mcol_static;            /* this frame: 0 the static colours made again, 1 kept, 2 kept but the mchg ones made again */
-    /* PSM_PLACE_SPHERE (t14): the spheres of this placement's ground blocks, the model blocks' (made with mb), and the
+    /* PSM_PLACE_SPHERE: the spheres of this placement's ground blocks, the model blocks' (made with mb), and the
        model blocks' seen bytes */
     float gsph[PSM_GB_MAX][4];
     float mbsph[PSM_MB_MAX][4];
     uint8_t mbseen[PSM_MB_MAX];
-    /* PSM_COLOUR_PAL (t14): the palette as 8-byte entries (sh4der_colour.h), made with mlut */
-    sh4der_colour_pal_t mpal[PSM_PAL_MAX] __attribute__((aligned(32)));
+    /* route A's layer faded by its distance from the eye (sh4der_distfade.h; all zero: off): the fade and each ground
+       vertex's byte, made by the caller after psm_frame_a_ground; read by psm_cell_ok and the layer's send */
+    sh4der_distfade_t lf;
+    uint8_t gfade[PSM_GV_MAX];
+    unsigned ao_look;           /* sh4der_aolook.h: the curve on the baked occlusion share in the ambient tables */
+    unsigned glut_look, mlut_look;   /* the look the ground's and the models' tables were made with */
 } psm_frame_t;
 
 static const float psm_probe_m[4] = { 4.0f, 10.0f, 25.0f, 60.0f };
@@ -1712,23 +1697,15 @@ static inline void psm_depth_copy_(uint16_t *dst, const uint16_t *src, unsigned 
     if (x0 == 0 && x1 == (int)size) {
         const size_t bytes = (size_t)(y1 - y0) * size * sizeof(uint16_t);
 
-#ifndef SH4DER_CORE_NO_SH4ZAM
         if (!(((uintptr_t)(dst + at) | (uintptr_t)(src + at) | bytes) & 31u)) { shz_memcpy32(dst + at, src + at, bytes); return; }
         shz_memcpy(dst + at, src + at, bytes);
-#else
-        memcpy(dst + at, src + at, bytes);
-#endif
         return;
     }
     for (y = y0; y < y1; y++) {
         const size_t o = (size_t)y * size + (size_t)x0, bytes = (size_t)(x1 - x0) * sizeof(uint16_t);
 
-#ifndef SH4DER_CORE_NO_SH4ZAM
         if (!(((uintptr_t)(dst + o) | (uintptr_t)(src + o) | bytes) & 31u)) shz_memcpy32(dst + o, src + o, bytes);   /* the movers' boxes: whole lines */
         else shz_memcpy(dst + o, src + o, bytes);
-#else
-        memcpy(dst + o, src + o, bytes);
-#endif
     }
 }
 
@@ -2134,13 +2111,14 @@ static inline uint32_t psm_pack_rgb(float r, float g, float b) {
 }
 
 /* 1 when the cell (ring r, spoke c) can be sent: psm_place found both its triangles with area and every corner in front;
-   for the layer, also every corner has map coordinates. */
+   for the layer, also every corner has map coordinates and, with its fade on, a corner keeps some of the layer. */
 static inline int psm_cell_ok(const psm_frame_t *f, unsigned r, unsigned c, int layer) {
     if (!f->cell[r * PSM_COLS + c]) return 0;
     if (layer) {
         const unsigned a = r * f->gcols + c, d = a + f->gcols;
 
-        return f->gok[a] && f->gok[a + 1u] && f->gok[d] && f->gok[d + 1u];
+        return f->gok[a] && f->gok[a + 1u] && f->gok[d] && f->gok[d + 1u]
+            && (!sh4der_distfade_on(&f->lf) || sh4der_distfade_quad(f->gfade[a], f->gfade[a + 1u], f->gfade[d], f->gfade[d + 1u]));
     }
     return 1;
 }
@@ -2277,20 +2255,41 @@ static inline int psm_block_seen_(const psm_xf_t *xf, const psm_mblock_t *b, flo
    cells and triangle flags as the plain placement for everything that can reach the screen. */
 static inline void psm_place_geo_opt_(psm_frame_t *f, const psm_scene_t *s) {
     const unsigned opt = f->place_opt;
+    const int sph = (opt & PSM_PLACE_SPHERE) && (opt & (PSM_PLACE_GROUND | PSM_PLACE_BLOCKS));
     psm_xf_t xf;
     unsigned i, r, c, k;
 
-    psm_xf_load(&xf, f->rows);
     f->mb_culled = f->mb_culled_tris = 0u;
     f->gb_n = f->gb_culled = 0u; f->gv_placed = f->gvn;
+    if (sph) {                                 /* PSM_PLACE_SPHERE: every block's sphere first, while XMTRX is free for the planes */
+        sh4der_viewcull_t vc;
+        sh4der_viewcull_sph_t sp;
+
+        sh4der_viewcull_prepare(&vc, f->rows, PSM_NEAR, f->dist);
+        sh4der_viewcull_sph_prepare(&sp, &vc);
+        if (opt & PSM_PLACE_GROUND) {
+            unsigned nbr, nbc;
+
+            f->gb_n = sh4der_viewcull_grid_blocks(f->grows, f->gcols, SH4DER_VIEWCULL_BLOCK, &nbr, &nbc);
+            f->gb_culled = f->gb_n - sh4der_viewcull_grid_sph(&sp, (const float (*)[3])f->gpos, f->grows, f->gcols, SH4DER_VIEWCULL_BLOCK, f->gsph, f->gseen);
+        }
+        if (opt & PSM_PLACE_BLOCKS) {
+            psm_blocks_fit_(f, s);
+            for (k = 0; k < f->mbn; k++) sh4der_viewcull_sph_ball(&sp, f->mb[k].lo, f->mb[k].hi, f->mbsph[k]);
+            sh4der_viewcull_sph_test(&sp, (const float (*)[4])f->mbsph, f->mbn, f->mbseen);
+        }
+    }
+    psm_xf_load(&xf, f->rows);                 /* after the spheres: their planes took XMTRX */
     if (opt & PSM_PLACE_GROUND) {              /* the ground window a block at a time; a block out of view is not placed */
         const unsigned bs = SH4DER_VIEWCULL_BLOCK;
         sh4der_viewcull_t vc;
         unsigned nbr, nbc, br, bc;
 
         f->gb_n = sh4der_viewcull_grid_blocks(f->grows, f->gcols, bs, &nbr, &nbc);
-        sh4der_viewcull_prepare(&vc, f->rows, PSM_NEAR, f->dist);   /* FIPR only: the rows stay in XMTRX */
-        f->gb_culled = f->gb_n - sh4der_viewcull_grid(&vc, (const float (*)[3])f->gpos, f->grows, f->gcols, bs, f->gseen);
+        if (!sph) {
+            sh4der_viewcull_prepare(&vc, f->rows, PSM_NEAR, f->dist);   /* FIPR only: the rows stay in XMTRX */
+            f->gb_culled = f->gb_n - sh4der_viewcull_grid(&vc, (const float (*)[3])f->gpos, f->grows, f->gcols, bs, f->gseen);
+        }
         memset(f->gplaced, 0, f->gvn);
         f->gv_placed = 0u;
         for (br = 0; br < nbr; br++)                   /* the seen blocks' points marked (bytes) */
@@ -2301,7 +2300,7 @@ static inline void psm_place_geo_opt_(psm_frame_t *f, const psm_scene_t *s) {
                 if (!f->gseen[br * nbc + bc]) continue;
                 for (r = r0; r <= r1; r++) memset(f->gplaced + r * f->gcols + c0, 1, c1 - c0 + 1u);
             }
-        for (i = 0; i < f->gvn; i++) {                 /* then placed in the window's order (t13): one pass through gpos, gclip, gscr */
+        for (i = 0; i < f->gvn; i++) {                 /* then placed in the window's order: one pass through gpos, gclip, gscr */
             if (!f->gplaced[i]) continue;
             if (f->gbound && !f->gneed[i]) { f->gplaced[i] = 0u; continue; }
             f->gv_placed++;
@@ -2345,12 +2344,12 @@ static inline void psm_place_geo_opt_(psm_frame_t *f, const psm_scene_t *s) {
         for (k = 0; k < f->mbn; k++) {
             const psm_mblock_t *b = &f->mb[k];
 
-            if (!psm_block_seen_(&xf, b, f->dist)) {
+            if (sph ? !f->mbseen[k] : !psm_block_seen_(&xf, b, f->dist)) {   /* PSM_PLACE_SPHERE: its sphere, tested above */
                 memset(f->mtri + b->t0, 0, b->tn);
                 f->mb_culled++; f->mb_culled_tris += b->tn;
                 continue;
             }
-            /* the block's vertex range in order (t13): one pass through mv, mclip, mscr and mbad, no per-vertex mark; a
+            /* the block's vertex range in order: one pass through mv, mclip, mscr and mbad, no per-vertex mark; a
                vertex two blocks share, or one in the range that no triangle of the block uses, is placed again: the same
                numbers, so nothing a triangle reads changes */
             for (i = b->v0; i < b->v1; i++) f->mbad[i] = psm_place_pt_bad_(&xf, s->mv[i], f->mclip[i], f->mscr[i]);
@@ -2437,19 +2436,19 @@ static inline void psm_place_geo(psm_frame_t *f, const psm_scene_t *s) {
    which nothing reads. Call psm_place_geo before psm_colour, as the frame does. */
 #define PSM_COLOUR_TABLE 1u
 #define PSM_COLOUR_SEEN  2u
-/* PSM_COLOUR_PAL (t14, with PSM_COLOUR_TABLE and the baked occlusion): a model vertex's colour from a 512-byte palette of
-   pre-multiplied entries (include/sh4der_colour.h, SH4ZAM-DCE's shz_dce_colour_models: two products and an add a channel,
-   MOVCA on each whole line of mcol) in place of the two 64 KB tables mlut_a and mlut_s; the ground's through
-   sh4der_colour_ground (the same bytes as its loop). The models' bytes are within 2 of the tables' a channel
-   (demo/psm/test/psm_colour_test.c). PROTOTYPE, NOT RUN. */
-#define PSM_COLOUR_PAL   4u
+/* PSM_COLOUR_GROUND (with the baked occlusion): the ground's colours through include/sh4der_colour.h's
+   sh4der_colour_ground (SH4ZAM-DCE's shz_dce_colour_ground: the next bytes prefetched, each whole line of gcol taken with
+   MOVCA and not read from RAM). The same bytes as the loop (demo/psm/test/psm_colour_test.c). The models keep mlut_a and
+   mlut_s with PSM_PAD_LUT between them (the 512-byte model palette was tried and dropped, 2026-11-28).
+   PROTOTYPE, NOT RUN on a console in the town. */
+#define PSM_COLOUR_GROUND 4u
 
 /* 1 when the table was made again (0: kept) */
 static inline int psm_colour_table_(psm_frame_t *f, const psm_scene_t *s) {
     const unsigned n = s->paln < PSM_PAL_MAX ? (s->paln ? s->paln : 1u) : PSM_PAL_MAX;
     unsigned k, r;
 
-    if (f->mlut_ok && f->mlut_n == n && memcmp(f->mlut_key, s->amb, sizeof s->amb) == 0 && memcmp(f->mlut_key + 3, s->sunc, sizeof s->sunc) == 0
+    if (f->mlut_ok && f->mlut_n == n && f->mlut_look == f->ao_look && memcmp(f->mlut_key, s->amb, sizeof s->amb) == 0 && memcmp(f->mlut_key + 3, s->sunc, sizeof s->sunc) == 0
         && memcmp(f->mlut_pal, s->pal, n * sizeof s->pal[0]) == 0) return 0;
     for (k = 0; k < n; k++) {
         const float *alb = s->pal[k];
@@ -2458,26 +2457,16 @@ static inline int psm_colour_table_(psm_frame_t *f, const psm_scene_t *s) {
             const float d = (float)r * (1.0f / 255.0f);
 
             f->mlut[k][r] = psm_pack_rgb(alb[0] * psm_light_c(s, 0u, d), alb[1] * psm_light_c(s, 1u, d), alb[2] * psm_light_c(s, 2u, d));
-            f->mlut_a[k][r] = psm_pack_rgb(alb[0] * s->amb[0] * d, alb[1] * s->amb[1] * d, alb[2] * s->amb[2] * d);
+            const float da = sh4der_aolook_share(f->ao_look, d);
+
+            f->mlut_a[k][r] = psm_pack_rgb(alb[0] * s->amb[0] * da, alb[1] * s->amb[1] * da, alb[2] * s->amb[2] * da);
             f->mlut_s[k][r] = psm_pack_rgb(alb[0] * s->sunc[0] * d, alb[1] * s->sunc[1] * d, alb[2] * s->sunc[2] * d);
         }
     }
-    sh4der_colour_pal_build(f->mpal, (const float (*)[3])s->pal, n, s->amb, s->sunc);   /* PSM_COLOUR_PAL's 512 bytes */
     memcpy(f->mlut_key, s->amb, sizeof s->amb); memcpy(f->mlut_key + 3, s->sunc, sizeof s->sunc);
     memcpy(f->mlut_pal, s->pal, n * sizeof s->pal[0]);
-    f->mlut_n = n; f->mlut_ok = 1;
+    f->mlut_n = n; f->mlut_ok = 1; f->mlut_look = f->ao_look;
     return 1;
-}
-
-/* PSM_COLOUR_PAL: model vertices i0 .. i1 - 1 coloured from the palette, the first ones one at a time up to a whole line of
-   mcol, then whole lines through sh4der_colour_models (MOVCA, the next bytes prefetched) */
-static inline void psm_colour_pal_run_(psm_frame_t *f, const psm_scene_t *s, unsigned i0, unsigned i1) {
-    const unsigned pn = f->mlut_n;
-    unsigned i = i0;
-
-    for (; i < i1 && (((uintptr_t)(f->mcol + i)) & 31u); i++)
-        f->mcol[i] = sh4der_colour_eval_one(&f->mpal[s->mkind[i] < pn ? s->mkind[i] : 0u], f->mao[i], f->mlit[i]);
-    if (i < i1) sh4der_colour_models(f->mcol + i, s->mkind + i, f->mao + i, f->mlit + i, f->mpal, pn, i1 - i);
 }
 
 /* Two packed colours added a channel, each stopping at 255. For the occlusion's table form: colour = the ambient part
@@ -2496,7 +2485,7 @@ static inline uint32_t psm_rgb_add_(uint32_t a, uint32_t b) {
 static inline void psm_colour(psm_frame_t *f, const psm_scene_t *s) {
     const int seen = (f->colour_opt & PSM_COLOUR_SEEN) && f->vis_ok;
     const float key[7] = { f->sun[1], s->amb[0], s->amb[1], s->amb[2], s->sunc[0], s->sunc[1], s->sunc[2] };
-    const int kept = (f->keep_opt & PSM_KEEP_SUN) && f->glut_ok && f->glut_ao == (f->gao_on != 0) && !memcmp(f->glut_key, key, sizeof key);
+    const int kept = (f->keep_opt & PSM_KEEP_SUN) && f->glut_ok && f->glut_ao == (f->gao_on != 0) && f->glut_look == f->ao_look && !memcmp(f->glut_key, key, sizeof key);
     const int kc = (f->keep_opt & PSM_KEEP_COLOUR) && (f->keep_opt & PSM_KEEP_SUN);
     unsigned i, r, m0 = 0;
 
@@ -2505,19 +2494,21 @@ static inline void psm_colour(psm_frame_t *f, const psm_scene_t *s) {
 
         f->glut[r] = psm_pack_rgb(psm_light_c(s, 0u, d), psm_light_c(s, 1u, d), psm_light_c(s, 2u, d));
     }
-    f->glut_ok = (f->keep_opt & PSM_KEEP_SUN) != 0u; f->glut_ao = f->gao_on != 0;
+    f->glut_ok = (f->keep_opt & PSM_KEEP_SUN) != 0u; f->glut_ao = f->gao_on != 0; f->glut_look = f->ao_look;
     memcpy(f->glut_key, key, sizeof key);
     if (f->gao_on) {
         for (r = 0; r < 256u && !kept; r++) {
-            const float a = (float)r * (1.0f / 255.0f), d = f->sun[1] * a;
+            const float a = (float)r * (1.0f / 255.0f), d = f->sun[1] * a, al = sh4der_aolook_share(f->ao_look, a);
 
-            f->glut_a[r] = psm_pack_rgb(s->amb[0] * a, s->amb[1] * a, s->amb[2] * a);
+            f->glut_a[r] = psm_pack_rgb(s->amb[0] * al, s->amb[1] * al, s->amb[2] * al);
             f->glut_s[r] = psm_pack_rgb(s->sunc[0] * d, s->sunc[1] * d, s->sunc[2] * d);
         }
     }
     f->col_kept = 0u;
     if (kc && kept && f->glit_lit && f->gcol_ok && f->gcol_gen == f->gpos_gen && f->gcol_n == f->gvn && f->gcol_ao == (f->gao_on != 0))
         f->col_kept |= 1u;                               /* PSM_KEEP_COLOUR: the lit ground of last frame, the same tables */
+    else if (f->gao_on && (f->colour_opt & PSM_COLOUR_GROUND))
+        sh4der_colour_ground(f->gcol, f->gao, f->glit, f->glut_a, f->glut_s, f->gvn);   /* the same bytes as the loop below */
     else if (f->gao_on)
         for (i = 0; i < f->gvn; i++) f->gcol[i] = psm_rgb_add_(f->glut_a[f->gao[i]], f->glut_s[f->glit[i]]);
     else
@@ -2560,7 +2551,7 @@ static inline void psm_colour(psm_frame_t *f, const psm_scene_t *s) {
     f->mcol_all = 0;
     if (f->mao) {
         for (i = 0; i < s->mvn; i++) {
-            const float d = (float)f->mlit[i] * (1.0f / 255.0f), a = (float)f->mao[i] * (1.0f / 255.0f);
+            const float d = (float)f->mlit[i] * (1.0f / 255.0f), a = sh4der_aolook_share(f->ao_look, (float)f->mao[i] * (1.0f / 255.0f));
             const float *alb = s->pal[s->mkind[i] < s->paln ? s->mkind[i] : 0u];
 
             if (seen && !f->mvis[i]) continue;
@@ -2579,9 +2570,9 @@ static inline void psm_colour(psm_frame_t *f, const psm_scene_t *s) {
 
 /* The models' screen vertices and colours as one 16-byte record a vertex (sh4der_sqsend_mvtx_t: x, y, 1 / W, colour), for
    the store queue's strips (psm_send_models with k->fast and a client's PSM_SINK_MSTRIP): a strip reads one half line a
-   vertex, not mscr and mcol on two lines (Tanaka-san's rs step 2). sh4der_sqsend_pack_model's sequential pass (the next
+   vertex, not mscr and mcol on two lines (the rs step 2). sh4der_sqsend_pack_model's sequential pass (the next
    lines prefetched, each line taken with MOVCA, no read of RAM). After psm_colour, every frame the strips are sent so.
-   PSM_KEEP_COLOUR (t13): when the placement is last pack's and psm_colour kept the static colours (mcol_static), only the
+   PSM_KEEP_COLOUR: when the placement is last pack's and psm_colour kept the static colours (mcol_static), only the
    movers' records and the static ones whose colour changed (mchg) are packed again. */
 static inline void psm_frame_pack_models(psm_frame_t *f, const psm_scene_t *s) {
     const unsigned n0 = s->mdyn0 < s->mvn ? s->mdyn0 : s->mvn;

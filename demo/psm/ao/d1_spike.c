@@ -1,9 +1,9 @@
-/* SH4DER-PVR: d1, a halo that fades where it meets the scene, by a camera depth map the PVR draws; Dreamcast test
+/* SH4DER-PVR: a halo that fades where it meets the scene, by a camera depth map the PVR draws; Dreamcast test
 
    demo/psm/ao/d1_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   The idea (wiki/research/depth-shading-ideas.md, D1): a camera-facing glow cuts a hard line where it passes through
+   The idea (wiki/research/depth-shading-ideas.md): a camera-facing glow cuts a hard line where it passes through
    a wall. If the scene's depth behind each pixel is known, the glow can fade out there. The PVR has no depth
    texture, so the depth is drawn: the scene once more from the camera into a small target through a ramp texture
    looked up by depth (d1_model.h), and that target read as a BUMP texture, whose unit subtracts one number a polygon
@@ -18,10 +18,10 @@
            4  CLEAR, FADE as band 0, NO show: the backdrop's colour must be untouched
          CLEAR is (1,1,1,0) with ZERO x DESTCOLOR (alpha to 0, colour kept); FADE adds (0,0,0,level) with ONE x ONE;
          SHOW is white with DESTALPHA x ZERO (alpha as grey). c1 ran CLEAR, an alpha-only add and DESTALPHA on a
-         console (wiki PVR-040); what is NEW here is the bump level as that add, and K1 0 / K3 255.
+         console; what is NEW here is the bump level as that add, and K1 0 / K3 255.
          T3 uses the first of bands 0 and 2 that has the SHAPE the fade needs (full at code 64, rising to it, falling
-         after it, nothing from code 128 on); with neither, T3's fade is not run. d1-a asked for a cosine to within 4
-         and found none: on the console (suite s7, 2026-11-25) both bands read 252 at code 64, 172 at 96 (a cosine:
+         after it, nothing from code 128 on); with neither, T3's fade is not run. The first run asked for a cosine to within 4
+         and found none: on the console (2026-11-25) both bands read 252 at code 64, 172 at 96 (a cosine:
          180) and 0 from 128, so the layer was there and the rule was wrong. The page now prints band 0's curve.
      T2  the depth map. (a) A quad at one depth and a tilted quad through the ramp: every pixel's code against the
          depth the SH-4 computes for it. (b) The room from the camera: the codes at the floor's vertices.
@@ -32,9 +32,9 @@
          Q = the quad's depth, depth test on), FAR (alpha 255 from a quad D1_FADE behind, depth test on: without it
          the level comes round every D1_TURN), HALO (DESTALPHA x ONE). Stages: no glow; plain; the fade's alpha as
          grey; the fade; the fade with the halves swapped; the fade without FAR; the fade with the depth map's pass
-         cut to its own 10 x 8 tiles (sh4der_tilecut.h; wiki PVR-156: the cut ran in ao4 on s7).
-         d1-b (suite s8) ran the fade but showed nothing of it: its glow, 0.2 m from one wall beside the lamp, lay
-         left of the divider (wiki PVR-173). Its cost was the depth map: 4.9 ms of PVR, 3.2 ms of SH-4 (PVR-172).
+         cut to its own 10 x 8 tiles (sh4der_tilecut.h; the cut ran in the AO scene before this one).
+         A second run ran the fade but showed nothing of it: its glow, 0.2 m from one wall beside the lamp, lay
+         left of the divider. Its cost was the depth map: 4.9 ms of PVR, 3.2 ms of SH-4.
 
    Then the pages. START on the pages: T3 live. ANY BUTTON OR TRIGGER DURING THE RUN ends the run there and opens
    the live view at once (the pages after it say where the run stopped; nothing is measured while keys act).
@@ -71,7 +71,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #ifndef D1_AUTO_S
 #define D1_AUTO_S 5u                        /* seconds a stage of T3, and a picture held on the screen */
 #endif
-#define CYC_PER_MS 200006u                  /* 200.006 MHz, MEASURED (bench s2) */
+#define CYC_PER_MS 200006u                  /* 200.006 MHz, MEASURED */
 
 #define PG_PREFIX "d1"
 #define PG_LINES_MAX 120u
@@ -206,7 +206,7 @@ static void headers(void) {
         c.gen.clip_mode = PVR_USERCLIP_INSIDE;
         pvr_poly_compile(&h_fade_c[k], &c);
     }
-    bump_cxt(&c, strip_mem, 256u, 8u, PVR_TXRENV_REPLACE);       /* the control: the level as colour, as c4 wrote it */
+    bump_cxt(&c, strip_mem, 256u, 8u, PVR_TXRENV_REPLACE);       /* the control: the level as colour, as the earlier spike wrote it */
     c.blend.src = PVR_BLEND_ONE; c.blend.dst = PVR_BLEND_ZERO;
     pvr_poly_compile(&h_rep_s, &c);
     pvr_poly_cxt_col(&c, PVR_LIST_TR_POLY);                      /* SHOW: white x destination alpha */
@@ -343,7 +343,7 @@ static int wait_ready(void) {
     return 1;
 }
 
-/* to_target: the 320 x 242 target (two rows more than are read, as c4's passes). */
+/* to_target: the 320 x 242 target (two rows more than are read, as the earlier passes). */
 static int scene_open(int to_target) {
     if (!wait_ready()) return 0;
     if (to_target) return pvr_scene_begin_rtt(tgt_mem, MW, MH + 2u, TW) >= 0;
@@ -373,7 +373,7 @@ static int scene_close(void) {
     return 1;
 }
 
-/* ---- the target to RAM: PVR-DMA, as c4's fetch (ran on a console: wiki BUS rows of c4) --------------------------- */
+/* ---- the target to RAM: PVR-DMA, as the earlier fetch (ran on a console) --------------------------- */
 
 #define REG32(a) (*(volatile uint32_t *)(a))
 #define SB_ISTNRM   REG32(0xa05f6900)
@@ -639,7 +639,7 @@ typedef struct view {
     int far_on;
     int cut;                                /* the depth map's pass through its own tiles (sh4der_tilecut.h) */
     int zoom;                               /* the room's eye with a long lens aimed at the glow */
-    int geo;                                /* 1: the halves cut at the divider by geometry, no user clip in the screen's lists; 0: a user clip a half (d1-c) */
+    int geo;                                /* 1: the halves cut at the divider by geometry, no user clip in the screen's lists; 0: a user clip a half */
     unsigned stage;                         /* the run's stage, for the text */
     float turn, lift, t;
 } view_t;
@@ -648,7 +648,7 @@ enum { SHOW_NONE = 0, SHOW_PLAIN, SHOW_ALPHA, SHOW_FADE };
 typedef struct t3_stage { uint8_t show, swap, far_on, cut, geo; const char *name; } t3_stage_t;
 enum { T3_NONE = 0, T3_PLAIN, T3_PLAING, T3_ALPHA, T3_FADE, T3_SWAP, T3_NOFAR, T3_CUT, T3_CUTC, T3_STAGES };
 static const t3_stage_t t3_stage[T3_STAGES] = {
-    /* 0 and 1 as d1-c drew them (a user clip a half): 1 is the control for the flicker d1-c showed left of the divider.
+    /* 0 and 1 as an earlier run drew them (a user clip a half): 1 is the control for the flicker that run showed left of the divider.
        From 2 on the halves are cut by geometry and no user clip is sent */
     { SHOW_NONE, 0, 1, 0, 0, "no glow, clip" }, { SHOW_PLAIN, 0, 1, 0, 0, "plain, clip" }, { SHOW_PLAIN, 0, 1, 0, 1, "plain | plain" },
     { SHOW_ALPHA, 0, 1, 0, 1, "plain | alpha" }, { SHOW_FADE, 0, 1, 0, 1, "plain | fade" },
@@ -657,7 +657,7 @@ static const t3_stage_t t3_stage[T3_STAGES] = {
 };
 static const float wall_m[4] = { 0.2f, 0.4f, 0.6f, 0.9f };
 #define WALL_RUN 0u                         /* the run's: 0.2 m from each wall, so the glow's sides are inside the walls: the plain half is cut along them
-                                               (d1-c ran at 0.4 m: the walls were behind all of the glow, the fade's band lay where the glow is dark already,
+                                               (an earlier run at 0.4 m: the walls were behind all of the glow, the fade's band lay where the glow is dark already,
                                                and the two halves looked the same) */
 #define GLOW_Y 2.1f                         /* the glow's middle: above the lamp, which stands in front of this corner */
 #define GLOW_R 0.55f                        /* the glow quad's half side, metres: its sides reach the walls at 0.4 m */
@@ -712,7 +712,7 @@ static int frame(const view_t *v, cost_t *c) {
         uint64_t t0;
         int did = 0, ok;
 
-        if (v->cut) {                       /* the cut's own time, apart from the send's (d1-c had it inside: PVR-192) */
+        if (v->cut) {                       /* the cut's own time, apart from the send's (an earlier run had it inside) */
             const uint64_t tb = cyc();
 
             did = v->cut == 2 ? sh4der_tilecut_begin_cols(&tcut, CUT_W) : sh4der_tilecut_begin(&tcut, CUT_W, CUT_H);
@@ -909,7 +909,7 @@ static void loop(int auto_run) {
             if (hit & CONT_B) { v.far_on = !v.far_on; changed = 1; }
             if (hit & CONT_DPAD_DOWN) { v.cut = (v.cut + 1) % 3; changed = 1; }   /* off, the map's own tiles, its columns */
             if (hit & CONT_DPAD_LEFT) { v.zoom = !v.zoom; changed = 1; }
-            if (hit & CONT_DPAD_RIGHT) { v.geo = !v.geo; changed = 1; }       /* the halves by a user clip, as d1-c drew them, or by geometry */
+            if (hit & CONT_DPAD_RIGHT) { v.geo = !v.geo; changed = 1; }       /* the halves by a user clip, as an earlier run drew them, or by geometry */
         }
         if (changed) memset(&win, 0, sizeof win);
         if (!frame(&v, &c)) {
@@ -1032,7 +1032,7 @@ static int start(void) {
     memset(text_ln, 0, sizeof text_ln);
     text_dirty = 1;
     text_upload();
-    vid_set_dithering(false);               /* a code must reach the target as it is (wiki PVR-023) */
+    vid_set_dithering(false);               /* a code must reach the target as it is */
     rd_prev = asic_evt_set_handler(ASIC_EVT_PVR_RENDERDONE_TSP, rd_evt, NULL);
     rd_hooked = rd_prev.hdl != NULL;
     if (!rd_hooked) asic_evt_set_handler(ASIC_EVT_PVR_RENDERDONE_TSP, NULL, NULL);

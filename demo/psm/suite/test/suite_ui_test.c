@@ -36,7 +36,7 @@ static uint8_t glyph[96][16][8];
 static const ui_font_t font = { &glyph[0][0][0], 8u, 16u };
 static const char *ppm_dir;
 
-/* s7's list, with a plain title and a shows line on some entries (the JSON's "title" and "shows"). */
+/* An earlier build's list, with a plain title and a shows line on some entries (the JSON's "title" and "shows"). */
 static const suite_entry_t list[] = {
     { "AO4.BIN", "ao4", "AO side by side; clip guard; tile cut last. 110 s", "photo pages+graph", 1u, 1u, 600000u, NAV_DEMOS,
       "Room shading, four ways", "corner shading: none, baked, ground, texture" },

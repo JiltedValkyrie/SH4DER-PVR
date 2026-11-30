@@ -73,7 +73,7 @@ int main(void) {
             CHECK(room.steps == 3600u && room.st.push > 0u && room.st.sep == 3600ul * (room.n * (room.n - 1u) / 2u), "%u hens, %s: the counts", room.n, mode_name[mode]);
             CHECK(mode == HENR_EYES ? room.st.ticks > 0u && room.st.tri > 0u : room.sst.casts > 0u, "%u hens, %s: no work counted", room.n, mode_name[mode]);
         }
-    {                                       /* the first four are ao4's hens: the same start */
+    {                                       /* the first four are the AO scene's hens: the same start */
         henr_reset(&room, 4u, HENR_EYES);
         CHECK(fabsf(room.h[0].x - 0.2f) < 1e-5f && fabsf(room.h[0].z - 1.15f) < 1e-5f && fabsf(room.h[2].x - (-1.4f)) < 1e-5f && fabsf(room.h[2].z - (-0.05f)) < 1e-5f, "the start");
         CHECK(fabsf(room.h[0].b[0] - (-0.65f)) < 1e-5f && fabsf(room.h[0].b[1] - 2.05f) < 1e-5f && fabsf(room.h[0].b[2] - 0.85f) < 1e-5f && fabsf(room.h[0].b[3] - 2.05f) < 1e-5f, "the pen");

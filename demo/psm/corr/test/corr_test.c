@@ -3,7 +3,7 @@
    demo/psm/corr/test/corr_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   cc -DSH4DER_CORE_NO_SH4ZAM -I include demo/psm/corr/test/corr_test.c -lm */
+   cc -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -I include demo/psm/corr/test/corr_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -14,7 +14,7 @@
    test on and no depth write). They show the LOOK and how the halo meets the shade and the walls. They are NOT the
    PVR's picture and no cost.
 
-   Compile with -DSH4DER_CORE_NO_SH4ZAM, the library's include folders, the room's folder (build.py --room-only), and
+   Compile with the library's and SH4ZAM's include folders, the room's folder (build.py --room-only), and
    src/sh4der_bloom.c (sh4der_bloom_rings). */
 
 #include <math.h>

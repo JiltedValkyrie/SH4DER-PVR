@@ -1,9 +1,9 @@
-/* SH4DER-PVR: the chain spike (c4), the Dreamcast test program
+/* SH4DER-PVR: the chain spike, the Dreamcast test program
 
    demo/psm/compare/c4_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   A test program for a real console. Spike c3b showed three things the PVR does by itself: the bump unit gives
+   A test program for a real console. An earlier spike showed three things the PVR does by itself: the bump unit gives
    128 + 127 cos(texel - Q) in alpha, a render target can be the bump texture, and a target written as ARGB1555 keeps
    one bit by a threshold. This program joins them into a whole shadow chain on a small town-like scene (c4_model.h:
    a ground, a house, a wall with an eave, a hen, a post) with no depth compare and no raster on the SH-4, and no
@@ -33,21 +33,21 @@
                console's own map; the mask against a ray to the sun (acne, edge, rim, lit in bias, other).
      5 COST    SH-4: band cut, projection (the asm loop against its C form: cycles a vertex, and whether the bytes are
                the same), sends. PVR: render time of each pass.
-     6 PUNCH   punch-through with KallistiOS's own header: which one setting made c3b's test draw everything, and
+     6 PUNCH   punch-through with KallistiOS's own header: which one setting made the earlier spike's test draw everything, and
                whether the bump level works as the tested alpha.
      7 DMA     PVR-DMA from video memory to RAM, 128 KB and 512 KB, the end polled once a millisecond, four times a
-               millisecond, and taken by interrupt (h1 found the status polling itself slows the transfer).
-     8 FRAME   (c4b) 60 frames of the live chain, twice: with KallistiOS's waits, and with the "ready" waits polled.
+               millisecond, and taken by interrupt (an earlier test found the status polling itself slows the transfer).
+     8 FRAME   60 frames of the live chain, twice: with KallistiOS's waits, and with the "ready" waits polled.
                Each frame's pictures (vertical blanks counted by a handler of this program) and each wait timed apart:
-               why c4's frames took 39.9 and 49.9 ms for 19 to 27 ms of work (OPEN after c4).
-     9 ROUTE   (c4b) the mask made the second way: the bump level tested by punch-through (reference = the threshold)
+               why the first run's frames took 39.9 and 49.9 ms for 19 to 27 ms of work (OPEN after that run).
+     9 ROUTE   the mask made the second way: the bump level tested by punch-through (reference = the threshold)
                instead of the 1555 write threshold, at two suns; pixels that differ from the 1555 route, and the
                PVR's time for each.
 
-   c4b, after c4's two runs (compare/NOTES.md):
+   After the two earlier runs (compare/NOTES.md):
      - the band vertices (bsrc, bscr, bref) sit in one pool at offsets that are not a multiple of the 16 KB operand
-       cache apart; c4 had them exactly 256 KB apart (SH4-046). The run prints their addresses.
-     - fix 4: test 1's picture at window 32 gives, for every difference (M - Q) & 255, how many pixels read shadow;
+       cache apart; the first run had them exactly 256 KB apart. The run prints their addresses.
+     - the measured window: test 1's picture at window 32 gives, for every difference (M - Q) & 255, how many pixels read shadow;
        the window's two edges are taken from it at boot (c4_edges), and from then on Q is made from the measured
        lower edge (c4_q_set). Tests 3 and 4 run with the cosine's edge AND the measured one, so the page shows both.
      - test 8 and test 9 above; the punch-through route is also a switch for the live view (C4B_MASK_PT, default 0).
@@ -60,15 +60,15 @@
 
    Only PVR and system-bus DMA registers and video memory are written. The fault catcher (include/sh4der_fault.h) is in;
    every wait is bounded. Every number comes from the run that prints it; only a real console's run is evidence.
-   c4c, after c4b's run (compare/NOTES.md "c4b: hardware result"):
-     - test 8 has a third run, 8b: the render-done wait polled too. This program's handler sits in front of
+   After the second run (see the hardware result in compare/NOTES.md):
+     - test 8 has a third variant, 8b: the render-done wait polled too. This program's handler sits in front of
        KallistiOS's for the render-done event (it calls KallistiOS's, then notes the time), so every done-wait also
        prints how long after the interrupt it came back and the vertical blanks that passed in it.
      - page S: both scenes at b0 0 to 3 by 0.5 with Q from the measured edge. Test 3 has b0 2.5 and bands 2 wide too.
-     - page C: the band cut timed in parts by the cycle counter, with Q from each edge (c4b's cut was 22 to 28 %
-       slower than c4's: OPEN).
+     - page C: the band cut timed in parts by the cycle counter, with Q from each edge (the second run's cut was 22 to 28 %
+       slower than the first run's: OPEN).
 
-   Build: python demo/psm/compare/build.py --spike c4 --tag <new tag> --sh4zam <checkout>. c4b ran on a console on
+   Build: python demo/psm/compare/build.py --spike c4 --tag <new tag> --sh4zam <checkout>. The second run ran on a console on
    2026-11-25.
 */
 
@@ -102,7 +102,7 @@ static void step(const char *name) {
 #define LIMIT_NS 200000000ull              /* no wait in this file is longer */
 
 /* KallistiOS reloads TMU2 each 997,497,600 ns of its own count and then adds a whole second, so its ns clock steps
-   2,502,400 ns ahead once a reload (MEASURED 2026-11-25, one console, image ray2 CLOCK.4: largest step 2,502,321 ns).
+   2,502,400 ns ahead once a reload (MEASURED 2026-11-25, one console: largest step 2,502,321 ns).
    An interval across a reload would read 2.5 ms long; this takes the step out. */
 static inline uint64_t ns(void) { const uint64_t n = timer_ns_gettime64(); return n - n / 1000000000ull * 2502400ull; }
 static inline uint64_t cyc(void) { return perf_cntr_count(PRFC1); }
@@ -132,9 +132,9 @@ static uint16_t mask_ram[MASK_TW * C4_MASK_H] __attribute__((aligned(32)));
 static uint8_t map_px[C4_MAP * C4_MAP], model_map[C4_MAP * C4_MAP], model_ids[C4_MAP * C4_MAP];
 static uint8_t m_face[C4_MASK_W * C4_MASK_H], m_info[C4_MASK_W * C4_MASK_H];
 
-/* The band vertices: one pool, so their distances are known (c4b). The operand cache is 16 KB, one way: two arrays a
-   multiple of 16 KB apart share every cache entry, and c4's three static arrays of 256 KB did (SH4-046: the projection
-   took 132 cycles a vertex there, 21 in bench h2). Here bscr starts half a cache past the end of bsrc and bref a
+/* The band vertices: one pool, so their distances are known. The operand cache is 16 KB, one way: two arrays a
+   multiple of 16 KB apart share every cache entry, and the first run's three static arrays of 256 KB did (the projection
+   took 132 cycles a vertex there, 21 in an earlier bench). Here bscr starts half a cache past the end of bsrc and bref a
    quarter past the end of bscr, so no two of them are a multiple of 16 KB apart. */
 #define OC 16384u
 #define BV_BYTES (BV_MAX * 32u)
@@ -153,7 +153,7 @@ static shz_mat4x4_t cam_mat[2] __attribute__((aligned(32)));      /* [0] the mas
 static c4_cam_t cam[2];
 static unsigned nbv, nbands, band_over, nmapv, ramp;
 
-/* c4b, fix 4: the window measured at boot (test 1, window 32). e_ok: measured; edges_on: Q made from it. */
+/* The window measured at boot (test 1, window 32). e_ok: measured; edges_on: Q made from it. */
 static uint16_t e_sh[256], e_n[256];
 static uint8_t e_tab[256];
 static int e_lo, e_hi, e_ok, edges_on;
@@ -223,7 +223,7 @@ static void headers(void) {
     c.depth.comparison = PVR_DEPTHCMP_GEQUAL; c.depth.write = PVR_DEPTHWRITE_DISABLE;   /* only the surface the depth pass kept */
     pvr_poly_compile(&h_bump, &c);
     pvr_poly_cxt_txr(&c, PVR_LIST_PT_POLY, PVR_TXRFMT_BUMP | PVR_TXRFMT_NONTWIDDLED, (int)C4_MAP, (int)C4_MAP, map_mem, PVR_FILTER_NEAREST);
-    c.gen.culling = PVR_CULLING_NONE; c.gen.specular = 1;        /* c4b route 2: test 6's header, which drew by the level */
+    c.gen.culling = PVR_CULLING_NONE; c.gen.specular = 1;        /* Route 2: test 6's header, which drew by the level */
     c.txr.env = PVR_TXRENV_REPLACE; c.txr.uv_clamp = PVR_UVCLAMP_UV;
     pvr_poly_compile(&h_bump_pt, &c);
     pvr_poly_cxt_txr(&c, PVR_LIST_TR_POLY, PVR_TXRFMT_ARGB1555 | PVR_TXRFMT_NONTWIDDLED, (int)MASK_TW, (int)MASK_TH, mask_mem, PVR_FILTER_BILINEAR);
@@ -265,10 +265,10 @@ enum { TO_SCREEN = 0, TO_MAP = 1, TO_MASK = 2 };
 
 static uint64_t last_render_ns;
 static uint32_t render_addr;
-static int poll_ready;                     /* c4b test 8: 1 = the "ready" waits poll pvr_check_ready instead of sleeping */
+static int poll_ready;                     /* test 8: 1 = the "ready" waits poll pvr_check_ready instead of sleeping */
 static uint64_t w_open_ns, w_close_ns, w_done_ns;   /* the last pass's three waits, apart */
 
-/* c4c test 8b: the render-done interrupt seen by this program. KallistiOS's handler for the event stays first (ours
+/* test 8b: the render-done interrupt seen by this program. KallistiOS's handler for the event stays first (ours
    calls it, then notes the time); nothing of KallistiOS is changed. poll_done: 1 = scene_close waits for rd_seen on the
    timer and never sleeps in pvr_wait_render_done. w_late_ns: how long after the interrupt the wait came back.
    w_done_vbl: vertical blanks that passed during the wait. */
@@ -585,7 +585,7 @@ static int mask_pass(const pvr_vertex_t *v, unsigned n, unsigned thr) {
     return ok;
 }
 
-/* Route 1 (c4b): the depth pass in green (a copy of the vertices in bref, colour changed), then the same polygons
+/* Route 1: the depth pass in green (a copy of the vertices in bref, colour changed), then the same polygons
    through the bump unit in the punch-through list, reference thr: a pixel whose level passes is drawn, and its colour
    is not green. The target is written as the display's 565, no threshold. The copy is made outside the timing. */
 static int mask_pass_pt(const pvr_vertex_t *v, unsigned n, unsigned thr) {
@@ -726,7 +726,7 @@ static unsigned window_quads(void) {
     return (unsigned)(v - rectv);
 }
 
-/* c4b fix 4: the window's edges from test 1's picture at window 32, and from here on Q made from them. */
+/* The window's edges from test 1's picture at window 32, and from here on Q made from them. */
 static void t_edges(void) {
     unsigned d, below = 0, above = 0, seen = 0;
     int mixed, lo_n, hi_n;
@@ -892,7 +892,7 @@ static void t_scene_at(float az, float el, unsigned w, unsigned gs, float b0, in
     say("4 mask vs ray: lit %u shadow %u; acne %u edge %u rim %u; lit in error: in bias %u other %u", lit, shadow, acne, edge, rim, inbias, other);
 }
 
-/* Each sun twice: Q from the cosine's edge (c4), then from the measured one (c4b), when it was measured. The model's
+/* Each sun twice: Q from the cosine's edge, then from the measured one, when it was measured. The model's
    compare follows: the cosine table, then the console's own table from test 1. */
 static void t_scene(void) {
     const int had = edges_on;
@@ -906,7 +906,7 @@ static void t_scene(void) {
     edges_on = had;
 }
 
-/* ---- S. the b0 sweep in the scenes (c4c, Q57) ------------------------------------------------------------------ */
+/* ---- S. the b0 sweep in the scenes ------------------------------------------------------------------ */
 
 /* Both scenes at b0 0 to 3 by 0.5 with Q from the measured edge: where acne starts, and what a smaller bias gives back
    (edge: false shadow from a nearer face; real shadow shown lit). One line a b0; the columns are test 4's. */
@@ -931,7 +931,7 @@ static void t_sweep(void) {
     say("   (host model on a table 99..157, ESTIMATE: acne 0 at every b0; edge 617 to 503 and 1262 to 1225; lit in error 4 to 17 and 17 to 43)");
 }
 
-/* ---- C. the band cut in parts (c4c, Q64) ------------------------------------------------------------------------- */
+/* ---- C. the band cut in parts ------------------------------------------------------------------------- */
 
 #define REPEAT 8u
 
@@ -1164,7 +1164,7 @@ static void t_dma(void) {
     pvr_mem_free(blk);
 }
 
-/* ---- 8. the frame: pictures and waits (c4b) ------------------------------------------------------------------ */
+/* ---- 8. the frame: pictures and waits ------------------------------------------------------------------ */
 
 static void vbl_tick(uint32_t code, void *data) {
     (void)code; (void)data;
@@ -1257,7 +1257,7 @@ out:
     say("   (8b predicted from KallistiOS's source, ESTIMATE: the render-done wake does not reschedule, so the sleeping wait comes back on the scheduler's next tick)");
 }
 
-/* ---- 9. the mask by punch-through (c4b) ------------------------------------------------------------------------ */
+/* ---- 9. the mask by punch-through ------------------------------------------------------------------------ */
 
 static uint8_t route_a[C4_MASK_W * C4_MASK_H];
 
@@ -1325,7 +1325,7 @@ static int start(void) {
     if (!load()) { say("video memory allocation FAIL"); pvr_shutdown(); return 0; }
     headers();
     vid_set_dithering(false);
-    rd_prev = asic_evt_set_handler(ASIC_EVT_PVR_RENDERDONE_TSP, rd_evt, NULL);   /* c4c: ours in front of KallistiOS's */
+    rd_prev = asic_evt_set_handler(ASIC_EVT_PVR_RENDERDONE_TSP, rd_evt, NULL);   /* Ours in front of KallistiOS's */
     rd_hooked = rd_prev.hdl != NULL;
     if (!rd_hooked) asic_evt_set_handler(ASIC_EVT_PVR_RENDERDONE_TSP, NULL, NULL);
     return 1;

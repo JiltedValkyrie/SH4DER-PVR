@@ -7,10 +7,10 @@
    half of the screen one way and the right half another (the PVR's user tile clip), to show the lamp look of
    ao4_lamp.h and to read its cost off the screen:
 
-     LAMP OFF | LAMP ON       the room as ao4 shows it | dimmed, the shade lit from inside (emission + sss), a whole
+     LAMP OFF | LAMP ON       the room as the AO scene shows it | dimmed, the shade lit from inside (emission + sss), a whole
                               shade, a glow at the bulb
      SLOTS OFF | SLOTS ON     the lamp on in both: a whole shade | a slotted one (punch-through). The slots are in
-                              this comparison alone: on the console (suite s7, lamp-c) a slot showed the dark room
+                              this comparison alone: on the console (an earlier run) a slot showed the dark room
                               through the far slot and the open bottom, and read as a hole. D-pad down draws a lit
                               inside behind the slits (a second, smaller shade in the opaque list): off in the run.
      LIGHT OFF | LIGHT ON     the lamp on in both, a whole shade: the room as dimmed | the bulb's light on the room's
@@ -61,7 +61,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #ifndef LAMP_AUTO_S
 #define LAMP_AUTO_S 4u                      /* seconds a stage in the run that counts */
 #endif
-#define CYC_PER_MS 200006u                  /* 200.006 MHz, MEASURED (bench s2) */
+#define CYC_PER_MS 200006u                  /* 200.006 MHz, MEASURED */
 #define CLOSE_FOCAL 3200.0f                 /* the camera near the lamp: the room's eye, a long lens aimed at the bulb (nothing gets behind the eye) */
 #define PL_GAIN 0.9f                        /* the point light: its level at the bulb, and how it falls: 1 / (1 + PL_FALL d^2) */
 #define PL_FALL 0.6f
@@ -85,7 +85,7 @@ static void step(const char *name) {
 }
 
 #define LIMIT_NS 200000000ull
-/* KallistiOS's ns clock steps 2,502,400 ns ahead at each reload of TMU2 (MEASURED, image ray2 CLOCK.4): taken out.
+/* KallistiOS's ns clock steps 2,502,400 ns ahead at each reload of TMU2 (MEASURED, one console): taken out.
    Used for the bounded waits and the stages' lengths only; every cost is in cycles. */
 static inline uint64_t ns(void) { const uint64_t n = timer_ns_gettime64(); return n - n / 1000000000ull * 2502400ull; }
 static inline uint64_t cyc(void) { return perf_cntr_count(PRFC1); }
@@ -117,7 +117,7 @@ static ao4_lamp_plane_t planes[AO4_ROOM_SURF_MAX];
 static uint8_t shade_strip[AO4_STRIP_MAX];  /* 1: this strip is a triangle of the model's own shade (left out where the lamp is on) */
 static uint8_t halo_tri[AO4_LAMP_HALO_T][3];
 static float scr[AO4_V_MAX][3], shade_scr[AO4_LAMP_V][3], halo_xyz[AO4_LAMP_HALO_V][3], halo_scr[AO4_LAMP_HALO_V][3];
-static uint32_t lit[AO4_V_MAX], dimmed[2][AO4_V_MAX];   /* the room's colours: as ao4's; dimmed for the lamp, [1] with the bulb's light */
+static uint32_t lit[AO4_V_MAX], dimmed[2][AO4_V_MAX];   /* the room's colours: as the AO scene's; dimmed for the lamp, [1] with the bulb's light */
 static uint32_t shade_base[AO4_LAMP_V], shade_off[AO4_LAMP_V], halo_col[AO4_LAMP_HALO_V];
 static float liner_scr[AO4_LAMP_V][3];      /* the lit inside: the shade's rings at LINER of their radius */
 #define LINER 0.9f
@@ -185,7 +185,7 @@ static void headers(void) {
 /* The user clip rectangle, in tiles of 32 pixels, both ends counted: what the headers with PVR_USERCLIP_INSIDE keep.
    A change of user clip takes effect one polygon too soon on every revision of the chip (Sega's bug list, CORE 18),
    so a polygon that does not matter goes first and takes the early change: a triangle with area, off the screen's
-   left edge. The sequence is ao4_spike.c's, which ran on a console with a clip that did not move (PVR-144). */
+   left edge. The sequence is ao4_spike.c's, which ran on a console with a clip that did not move. */
 static void user_clip(const pvr_poly_hdr_t *dummy, const sh4der_split_half_t *h) {
     static uint32_t cmd[8] __attribute__((aligned(32)));
 
@@ -318,7 +318,7 @@ static const char *const mode_name[MODES][2] = {
 };
 
 typedef struct cost {
-    uint64_t light, dim, pl, shade, halo, frame;   /* cycles: ao4's light; the dimming; the point light; the shade's colours and place; the halo's */
+    uint64_t light, dim, pl, shade, halo, frame;   /* cycles: the AO scene's light; the dimming; the point light; the shade's colours and place; the halo's */
     uint64_t pvr;                           /* ns: the PVR's render */
     unsigned verts, pl_verts, pt_tris, halo_tris;
     uint32_t vbuf;

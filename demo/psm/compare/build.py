@@ -15,11 +15,11 @@ the images are kept; git ignores it). Steps, each refusing to go on when it fail
 --spike cmp (default tag c1) is the compare by blending; --spike vol (default tag c2) is modifier volumes at scale;
 --spike sub (default tag c3) is the bump unit as a subtract, the frame buffer write threshold, punch-through and fog.
 --spike c4 (default tag c4) is the whole chain: a map the PVR draws, the bump unit as the compare, the mask, the shadow
-layer. It is written on the library's maths switch (include/sh4der_core.h) and on SH4ZAM-DCE: its host test is built
-twice (plain C, and on SH4ZAM's software back end), and its program with SH4ZAM (--sh4zam, default third_party/sh4zam;
+layer. It is written on the library's maths helpers (include/sh4der_core.h) and on SH4ZAM-DCE: its host test is built
+on SH4ZAM's software back end, and its program with SH4ZAM (--sh4zam, default third_party/sh4zam;
 the checkout is only read) and the flags of the library's Dreamcast build.
 --spike r3 (default tag a) is the R3 page, the punch-through product (../recipes/R3_PAGE_SPEC.md): its host test is
-built as plain C with the library's include paths, its program as c4's; the tag is printed on its first page.
+built on SH4ZAM's software back end with the library's include paths, its program as the chain's; the tag is printed on its first page.
 
 --host-only stops after step 1 (no KallistiOS needed). --elf-only stops after step 2 (no mkdcdisc needed).
 """
@@ -78,15 +78,13 @@ def main():
     if a.spike == "c4":
         if not os.path.isfile(os.path.join(a.sh4zam, "include", "sh4zam", "shz_sh4zam.h")):
             raise SystemExit("no SH4ZAM at %s (see AGENTS.md for the clone line, or give --sh4zam)" % a.sh4zam)
-        run("1 host test, plain C (compile)", [a.host_cc, "-O2", "-std=c99", "-Wall", "-Wextra", "-Werror", "-DSH4DER_CORE_NO_SH4ZAM"] + lib_inc + [src, "-o", test, "-lm"])
-        run("1 host test, plain C (run)", [test])
-        test = os.path.join(out, "%s_model_test_shz%s" % (a.spike, exe))
         run("1 host test, SH4ZAM software back end (compile)", [a.host_cc, "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Werror"] + lib_inc + shz_inc +
             [src, os.path.join(a.sh4zam, "source", "sw", "shz_xmtrx_sw.c"), "-o", test, "-lm"])
         run("1 host test, SH4ZAM software back end (run)", [test])
     elif a.spike == "r3":
-        run("1 host test, plain C (compile)", [a.host_cc, "-O2", "-std=c99", "-Wall", "-Wextra", "-Werror", "-DSH4DER_CORE_NO_SH4ZAM"] + lib_inc + [src, "-o", test, "-lm"])
-        run("1 host test, plain C (run)", [test])
+        run("1 host test, SH4ZAM software back end (compile)", [a.host_cc, "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Werror"] + lib_inc + shz_inc +
+            [src, os.path.join(a.sh4zam, "source", "sw", "shz_xmtrx_sw.c"), "-o", test, "-lm"])
+        run("1 host test, SH4ZAM software back end (run)", [test])
     else:
         run("1 host test (compile)", [a.host_cc, "-O2", "-std=c99", "-Wall", "-Wextra", "-Werror", src, "-o", test, "-lm"])
         run("1 host test (run)", [test])

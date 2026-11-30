@@ -3,8 +3,8 @@
    demo/psm/ao/test/d1_model_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   Compile: cc -std=c99 -Wall -Wextra -Werror -DSH4DER_CORE_NO_SH4ZAM -Iinclude
-            demo/psm/ao/test/d1_model_test.c -lm */
+   Compile: cc -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude
+            demo/psm/ao/test/d1_model_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
 
 #include <math.h>
 #include <stdio.h>
@@ -23,7 +23,7 @@ int main(void) {
     CHECK(d1_code(D1_TURN * 7.0f + 0.0001f) == 0u && d1_code(D1_TURN - 0.0001f) == 255u);
     CHECK(d1_diff(3u, 250u) == 9 && d1_diff(250u, 3u) == -9 && d1_diff(128u, 0u) == -128 && d1_diff(5u, 5u) == 0);
 
-    /* the level: c4's cosine with K1 128 / K3 127; with 0 / 255 the lower half is 0 */
+    /* the level: the chain's cosine with K1 128 / K3 127; with 0 / 255 the lower half is 0 */
     CHECK(d1_level(128u, 127u, 0u) == 255u && d1_level(128u, 127u, 64u) == 128u && d1_level(128u, 127u, 128u) == 1u && d1_level(128u, 127u, 192u) == 128u);
     CHECK(d1_level(0u, 255u, 0u) == 255u && d1_level(0u, 255u, 64u) == 0u && d1_level(0u, 255u, 128u) == 0u && d1_level(0u, 255u, 191u) == 0u && d1_level(0u, 255u, 224u) == 180u);
 

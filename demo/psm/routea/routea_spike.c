@@ -6,23 +6,23 @@
    at about 53 degrees, the pass draws the box flat dark into a render target, the layer multiplies it over the ground.
    Nothing in it belongs to any game. It compares four tile-cut modes at 128 and 256, plus row 0 vs row 2, a no-pass frame
    parity shift in held mode, and a PVR restart:
-     1 uncut  baseline (no tile cut, sleeping waits, as in ra2)
-     2 ra2    per-pass cut/restore with sleeping pvr_wait_render_done (the ra2 behaviour: 20 ms stall)
+     1 uncut  baseline (no tile cut, sleeping waits)
+     2 per-pass cut/restore with sleeping pvr_wait_render_done (the earlier run: 20 ms stall)
      3 poll   per-pass cut/restore with pvrx polled render-done waits (sh4der_pvrx_wait_hook(1) + sh4der_pvrx_scene_finish)
      4 hold   single-table cut held on the pass's own table (no render-done wait in begin or settle; release on order break)
    A table with its first row left out (a compacted 640 x 360 band) is NOT made here: rows 0 and 2 of the plain 20 x 15
    table are.
 
    Twelve stages, each 120 frames, the picture held on the screen (the map is drawn in the corner):
-     0  128 row 0 uncut     1  128 row 2 uncut     2  128 row 2 ra2       3  128 row 2 poll      4  128 row 2 hold
-     5  256 row 0 uncut     6  256 row 2 uncut     7  256 row 2 ra2       8  256 row 2 poll      9  256 row 2 hold
+     0  128 row 0 uncut     1  128 row 2 uncut     2  128 row 2 per-pass  3  128 row 2 poll      4  128 row 2 hold
+     5  256 row 0 uncut     6  256 row 2 uncut     7  256 row 2 per-pass  8  256 row 2 poll      9  256 row 2 hold
      10 128 row 2 h-skp (hold + no-pass frame at 30: release, screen only, parity shifts to other table)
      11 128 row 2 r-pol (release, unhook, pvr_shutdown, vid_set_mode, pvr_init, re-hook, poll)
    At frame 45 of every stage the target is read back by PVR-DMA (sh4der_pvrx_vram_download) and its texture part is
    summed (FNV-1a) and counted: dark texels against the same triangles rasterised on the SH-4 (estimate to a few edge
    texels), and border texels not white. Every stage of a size must match that size's uncut sum. Timings are means of
    frames 20 .. 119 (readback and skip transition frames left out): pass PVR time (us), pass total on SH-4 clock (us),
-   frame time (us), worst frame (us), tables found, and frames over 20 ms (checks Q69).
+   frame time (us), worst frame (us), tables found, and frames over 20 ms.
 
    RAM, VRAM, AICA: see the first page (computed from the program's own sizes). No sound is played. The program writes
    PVR registers and video memory, the PVR-DMA registers of pvrx, and rewrites KallistiOS's tile tables for cut passes
@@ -103,7 +103,7 @@ typedef struct {
     unsigned pvr_ns, pass_ns, frame_ns, frame_max_us;   /* means over the counted frames */
     unsigned pvr_pre_ns, pvr_post_ns;       /* skip_at stage: pass PVR mean before and after skip_at */
     unsigned pvr_read_us;                   /* held mode: pass PVR time from waited READ_AT frame (cross-check) */
-    unsigned slow_frames;                   /* counted frames > 20,000 us (PVR-118 / Q69 check) */
+    unsigned slow_frames;                   /* counted frames > 20,000 us */
     unsigned cut_passes, init_uncut, passes, found, refused, broken, bad, vram_free_kb;
     unsigned long timeouts;
     int held_before, held_after;            /* table index held cut at frame 25 and frame 45 (-1 if none) */
@@ -301,7 +301,7 @@ static unsigned expect_count(const sh4der_psm_a_t *am) {
 static int pvr_start(int hook) {
     if (pvr_init_defaults() < 0) return 0;
     pvr_set_bg_color(0.1f, 0.1f, 0.12f);
-    vid_set_dithering(false);               /* a value must reach the target as it is (wiki PVR-023) */
+    vid_set_dithering(false);               /* a value must reach the target as it is */
     if (hook) sh4der_pvrx_wait_hook(1);
     if (sh4der_fault_init(&crumbs) < 0) say("fault catcher: a hook was refused");
     screen_headers();

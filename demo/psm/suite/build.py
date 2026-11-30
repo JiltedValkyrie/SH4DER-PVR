@@ -138,7 +138,7 @@ def check_binary(name, elf, binp):
     return {"bytes": os.path.getsize(binp), "returns": total == 1, "end": hi, "sha256": sha256(binp)}
 
 
-LEDGER_ID = re.compile(r"\b[A-Z]{2,6}-\d{3}\b")   # a ledger ID (PVR-160, SH4-076): wiki only, never on a card
+LEDGER_ID = re.compile(r"\b[A-Z]{2,6}-\d{3}\b")   # a ledger ID: wiki only, never on a card
 NOT_IN_MENU_N = 34                                 # the names in the Not in the menu row (menu look B v7)
 MENU_GROUPS = ["Driving", "Rooms and light", "Characters", "Town", "Tools"]   # By Demo, in this order (suite_view.h)
 TAB_ROWS_MAX = 250                                 # rows a tab the menu holds (headings and rows)

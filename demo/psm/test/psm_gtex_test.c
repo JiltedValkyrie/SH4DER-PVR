@@ -8,7 +8,7 @@
      the picture read at each ground vertex the way the PVR's filter reads it (bilinear with PCF, the nearest texel without)
      gives the vertex compare's share, within one step of a byte, at nearly every vertex inside the walls;
      the ground is lit (255) under the picture, and the models are compared as before (the same bytes).
-   The picture's frame also has PSM_KEEP_RECV and PSM_KEEP_COLOUR (t13): its static models are compared once and then only
+   The picture's frame also has PSM_KEEP_RECV and PSM_KEEP_COLOUR: its static models are compared once and then only
    round the movers' boxes, their colours and store-queue records made again only where a share changed; at every vertex
    sent the shares, colours and records must be the same bytes as the frame that compares every seen vertex.
    It prints the texels written a step against the whole picture, and the model vertices compared a step. Plain C. */

@@ -1,51 +1,52 @@
 {
- "note": "benchmark suite 11: vertex send spike (shz_dce) and the short town run",
+ "note": "benchmark suite 20: the shadow fade sweep (fade2) and the playable town (playable1)",
  "tests": [
   {
-   "name": "sqbench",
-   "file": "SQBENCH.BIN",
-   "elf": "build/psm_sqbench/psm-sqbench-sqb3.elf",
+   "name": "fade-sweep",
+   "file": "FADESWP.BIN",
+   "elf": "build/psm_turncost/psm-turncost-turncost-fade2.elf",
    "order": 1,
-   "what": "Vertex send: four ways",
-   "read": "photo every page; graphs",
+   "what": "Town shadow fade: distance sweep",
+   "read": "photo every page; compare the stages",
    "group": "tools",
-   "title": "Vertex send spike",
-   "shows": "11,000 vertices sent four ways, timed",
+   "title": "Shadow fade sweep",
+   "shows": "Shadow cost against fade distance",
    "menu_group": "Tools",
    "effects": [
     {
-     "heading": "VERTEX SEND",
-     "text": "Store-queue vertex send (main)"
+     "heading": "SHADOW FADE",
+     "text": "Town shadow fade: distance sweep"
     }
    ],
    "card": {
-    "what": "A spike: sends the same 11,000 vertices a frame five ways, from the old staging copy to the new store-queue routine, and shows ms a frame and ns a vertex against the bus limit.",
-    "controls": "Automatic run, about a minute. A and B turn the pages, Start on the last page runs it again. A+B+X+Y goes back to the menu.",
+    "what": "The shadow layer faded by distance from the camera with a 5 m feather, swept at 8 to 30 m and unfaded, over three camera moves (20 m out and back, a full turn, a 5 m circle). Shows what the fade saves on the PVR.",
+    "controls": "Automatic run, about 6 to 7 minutes. A and B turn the result pages, Start on the last page runs it again, A+B+X+Y goes back to the menu.",
     "cost": "Not measured yet: first console run of this test."
    }
   },
   {
-   "name": "town-short",
-   "file": "TOWNSHRT.BIN",
-   "elf": "build/psm_turncost/psm-turncost-turncost-t11-short.elf",
-   "order": 2,
-   "what": "Small town, four ground sizes, fast turn",
-   "read": "photo every page; compare with the other turn runs",
-   "group": "tools",
-   "title": "Small town: ground sizes",
-   "shows": "Four ground sizes, fast camera turn, both routes",
-   "menu_group": "Tools",
+   "name": "town-play",
+   "file": "TOWNPLAY.BIN",
+   "elf": "build/psm_playable1/psm_dc/sh4der-psm-ab.elf",
+   "order": 1,
+   "what": "Playable town: AO, fixed sun, shadow fade",
+   "read": "play it; try the settings panel (Start)",
+   "group": "demos",
+   "title": "Walk the town",
+   "shows": "The small town, AO and shadow fade",
+   "menu_group": "Town",
    "effects": [
     {
-     "heading": "CAMERA TURN COST",
-     "text": "Small town: ground sizes"
+     "heading": "PLAYABLE TOWN",
+     "text": "Playable town: AO, fixed sun, shadow fade"
     }
    ],
    "card": {
-    "what": "The small closed town with every speed step on, run at four ground sizes (about 4,600, 2,400, 1,200 and 424 triangles) on both shadow routes, camera still and turning fast.",
-    "controls": "Automatic run, about 2 to 3 minutes; a stage counter shows how far. A and B turn the result pages, Start on the last page runs it again, A held 2 s on the last page or A+B+X+Y goes back to the menu.",
+    "what": "The small closed town to walk about in, with a fixed sun, baked corner shading (AO) on, and the shadow faded by distance. Start opens the settings panel; the AO row steps off, plain, strong and deep.",
+    "controls": "Stick looks, Y and A walk forward and back, X and B strafe. Start opens the settings panel; L and R pick the tab, D-pad and A change a row. A+B+X+Y goes back to the menu.",
     "cost": "Not measured yet: first console run of this test."
-   }
+   },
+   "credits": "square"
   }
  ],
  "menu_groups": [
@@ -57,15 +58,15 @@
  ],
  "effect_headings": [
   {
-   "heading": "CAMERA TURN COST",
+   "heading": "PLAYABLE TOWN",
    "demos": [
-    "town-short"
+    "town-play"
    ]
   },
   {
-   "heading": "VERTEX SEND",
+   "heading": "SHADOW FADE",
    "demos": [
-    "sqbench"
+    "fade-sweep"
    ]
   }
  ],

@@ -14,15 +14,15 @@ SH4ZAM PR #92, "More accurate shz_asinf(), shz_acosf() and shz_atan2f()" (merged
 | `shz_atan2f(y, x)` | 0.5815 degrees | 0.0007 degrees |
 | `shz_dce_atan2f(y, x)` | 0.0007 degrees | 0.0007 degrees |
 
-Plain SH4ZAM now matches `shz_dce_atan2f`. `psm_scene.h` still goes through `shz_dce_atan2f` for the town's sun; it could return to `shz_atan2f` and `shz_asinf`. The console back end is still unchecked (see "Reading" below).
+Plain SH4ZAM now matches `shz_dce_atan2f`. `psm_scene.h` calls `shz_atan2f` and `shz_asinf` directly for the town's sun. The console back end is still unchecked (see "Reading" below).
 
 ## Why it came up
 
 `psm_sun_at` (`demo/psm/psm_town.h`) gives the town's sun from the clock. `test/psm_town_test.c` checks it against the story's table: azimuth within 0.6 degrees, elevation within 0.1 degrees.
 
-With `shz_atan2f` and `shz_asinf`, `make test-shz` failed that check: elevation was out by 0.33 degrees. The 14:00 readout said `SUN 214/26` where the table gives 26.5 (so 27).
+With SH4ZAM v0.10.0's `shz_atan2f` and `shz_asinf`, `make test-shz` fails that check: elevation is out by 0.33 degrees. The 14:00 readout says `SUN 214/26` where the table gives 26.5 (so 27). Since the fix above, `shz_atan2f` and `shz_asinf` pass it.
 
-With `shz_dce_atan2f` (SH4ZAM-DCE), and asin written as `atan2(x, sqrt(1 - x^2))`, the check passes on both paths. The worst errors are then 0.46 degrees in azimuth and 0.05 in elevation, the same as libm.
+With `shz_dce_atan2f` (SH4ZAM-DCE), and asin written as `atan2(x, sqrt(1 - x^2))`, the check passes too. The worst errors are then 0.46 degrees in azimuth and 0.05 in elevation, the same as libm.
 
 ## Method
 
@@ -51,7 +51,7 @@ Inputs per call:
 
 ## Reading
 
-`shz_atan2f` and `shz_asinf` look like fast approximations. That fits bearings for animation, but not values a test or a table checks to a tenth of a degree.
+On v0.10.0, `shz_atan2f` and `shz_asinf` were fast approximations. That fits bearings for animation, but not values a test or a table checks to a tenth of a degree.
 
 What is not known:
 

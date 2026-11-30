@@ -41,7 +41,7 @@ static const uint8_t psm_hk_words[PSM_HK_N] = { 7, 4, 6, 6, 6, 4, 4, 4, 6, 4, 6,
 static const uint8_t psm_hk_tr[PSM_HK_N] = { 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1 };   /* 1: the translucent list */
 static const char *const psm_hk_name[PSM_HK_N] = { "sky", "skycol", "ground", "ground_fog", "layer", "model", "model_fog", "flat", "text", "dim", "inset_a", "inset_b" };
 
-#define PSM_TA_VBUF      (1536u * 1024u)  /* psm_dc.c's vertex buffer, bytes a frame (pvr_init_params_t.vertex_buf_size); KallistiOS keeps two. 1,024 KB froze on a turn on route A (vc-a, vc-d1024); 1,536 KB ran the same stage */
+#define PSM_TA_VBUF      (1536u * 1024u)  /* psm_dc.c's vertex buffer, bytes a frame (pvr_init_params_t.vertex_buf_size); KallistiOS keeps two. 1,024 KB froze on a turn on route A; 1,536 KB ran the same stage */
 #define PSM_TA_SHARE     0.90f            /* SHED starts when the frame's estimate passes this share of it */
 #define PSM_TA_BKG       64u              /* KallistiOS's background polygon after the last vertex, rounded up */
 #define PSM_SHED_MAX     4u
@@ -192,7 +192,7 @@ PSM_SINK_HOT_ void psm_sink_vtx(psm_sink_t *k, int eol, float x, float y, float 
 #endif
 }
 
-/* Runs (the turn plan's direct SQ step for rs, Tanaka-san's rule 1): with k->fast the ground's rings and the models' strips
+/* Runs (the turn plan's direct SQ step for rs): with k->fast the ground's rings and the models' strips
    go out as runs, PSM_SINK_RUN_BEGIN (k) .. PSM_SINK_RUN_END (k), each vertex through PSM_SINK_V, which the client may
    write its own way (psm_dc.c: straight into the store queue, the queue's address in a register). Every vertex of a run
    goes through it, so none waits in another path's buffer. The default is psm_sink_vtx. A client's run vertex sends the
@@ -202,11 +202,7 @@ PSM_SINK_HOT_ void psm_sink_vtx(psm_sink_t *k, int eol, float x, float y, float 
 #define PSM_SINK_V(k, eol, x, y, z, u, v, argb) psm_sink_vtx((k), (eol), (x), (y), (z), (u), (v), (argb), 0u)
 #endif
 /* a prefetch of the line at p (SH4ZAM's SHZ_PREFETCH: PREF); nothing on the plain C path */
-#ifndef SH4DER_CORE_NO_SH4ZAM
 #define PSM_PREF_(p) SHZ_PREFETCH(p)
-#else
-#define PSM_PREF_(p) ((void)(p))
-#endif
 #ifndef PSM_SINK_RUN_BEGIN
 #define PSM_SINK_RUN_BEGIN(k) ((void)(k))
 #define PSM_SINK_RUN_END(k)   ((void)(k))
@@ -241,7 +237,7 @@ static inline void psm_sink_tri3_count_(psm_sink_t *k) {
 }
 
 /* and for n of them at once: a client's PSM_SINK_TRI3 may count its run's triangles in a register and give them here at the
-   run's end (PSM_SINK_RUN_END), not a count a triangle (Tanaka-san's map pass to-do 1). The same counts. */
+   run's end (PSM_SINK_RUN_END), not a count a triangle (the map pass to-do 1). The same counts. */
 static inline void psm_sink_tri3_count_n_(psm_sink_t *k, unsigned n) {
     if (!n || k->kind < 0) return;                  /* no header taken: nothing to count against */
     k->verts += 3u * n; k->kv[k->kind] += 3u * n; k->kt[k->kind] += n;
@@ -296,7 +292,8 @@ static inline int psm_send_cell_(const psm_sink_t *k, const psm_frame_t *f, unsi
 }
 
 /* The ground as strips, a ring at a time, a strip broken where a cell is not sent. layer 0: the ground texture, lit (fogged
-   under DRAW DISTANCE). layer 1: route A's multiply layer, the target's coordinates, white. Returns the vertices sent. */
+   under DRAW DISTANCE). layer 1: route A's multiply layer, the target's coordinates, white (with f->lf on, the fade's
+   colour of each vertex: sh4der_distfade_argb). Returns the vertices sent. */
 static inline unsigned psm_send_ground(psm_sink_t *k, const psm_frame_t *f, const psm_scene_t *s, int layer) {
     const unsigned before = k->verts;
     unsigned r, c;
@@ -316,8 +313,8 @@ static inline unsigned psm_send_ground(psm_sink_t *k, const psm_frame_t *f, cons
                     const unsigned o = (r + 1u) * f->gcols + j, i = r * f->gcols + j;
 
                     if (layer) {
-                        PSM_SINK_V(k, 0, f->gscr[o][0], f->gscr[o][1], f->gscr[o][2], f->guv[o][0], f->guv[o][1], 0xffffffffu);
-                        PSM_SINK_V(k, j == end, f->gscr[i][0], f->gscr[i][1], f->gscr[i][2], f->guv[i][0], f->guv[i][1], 0xffffffffu);
+                        PSM_SINK_V(k, 0, f->gscr[o][0], f->gscr[o][1], f->gscr[o][2], f->guv[o][0], f->guv[o][1], sh4der_distfade_argb_at(&f->lf, f->gfade[o]));
+                        PSM_SINK_V(k, j == end, f->gscr[i][0], f->gscr[i][1], f->gscr[i][2], f->guv[i][0], f->guv[i][1], sh4der_distfade_argb_at(&f->lf, f->gfade[i]));
                     } else {
                         PSM_SINK_V(k, 0, f->gscr[o][0], f->gscr[o][1], f->gscr[o][2], f->gpos[o][0] * s->ground_uv, f->gpos[o][2] * s->ground_uv, f->gcol[o]);
                         PSM_SINK_V(k, j == end, f->gscr[i][0], f->gscr[i][1], f->gscr[i][2], f->gpos[i][0] * s->ground_uv, f->gpos[i][2] * s->ground_uv, f->gcol[i]);
@@ -341,8 +338,8 @@ static inline unsigned psm_send_ground(psm_sink_t *k, const psm_frame_t *f, cons
                 const unsigned o = (r + 1u) * f->gcols + j, i = r * f->gcols + j;
 
                 if (layer) {
-                    psm_sink_vtx(k, 0, f->gscr[o][0], f->gscr[o][1], f->gscr[o][2], f->guv[o][0], f->guv[o][1], 0xffffffffu, 0u);
-                    psm_sink_vtx(k, j == end, f->gscr[i][0], f->gscr[i][1], f->gscr[i][2], f->guv[i][0], f->guv[i][1], 0xffffffffu, 0u);
+                    psm_sink_vtx(k, 0, f->gscr[o][0], f->gscr[o][1], f->gscr[o][2], f->guv[o][0], f->guv[o][1], sh4der_distfade_argb_at(&f->lf, f->gfade[o]), 0u);
+                    psm_sink_vtx(k, j == end, f->gscr[i][0], f->gscr[i][1], f->gscr[i][2], f->guv[i][0], f->guv[i][1], sh4der_distfade_argb_at(&f->lf, f->gfade[i]), 0u);
                 } else {
                     psm_sink_vtx(k, 0, f->gscr[o][0], f->gscr[o][1], f->gscr[o][2], f->gpos[o][0] * s->ground_uv, f->gpos[o][2] * s->ground_uv, f->gcol[o], 0u);
                     psm_sink_vtx(k, j == end, f->gscr[i][0], f->gscr[i][1], f->gscr[i][2], f->gpos[i][0] * s->ground_uv, f->gpos[i][2] * s->ground_uv, f->gcol[i], 0u);
@@ -542,7 +539,7 @@ static inline unsigned psm_send_plan(psm_sink_t *k, const psm_frame_t *f, const 
    of vbuf. One down when this frame plus what the level saved when it was taken (z->gap, measured the frame after the
    step up) would be under PSM_SHED_BACK of vbuf: a level is left only when the one under it would fit, so a still view
    does not flip. Against psm_send_plan: a frame late and a level a frame, for none of its cost (the plan walks the whole
-   send once more every frame: 6 to 15 ms in the town, wiki PVR-195). A frame that stays under the share is sent the
+   send once more every frame: 6 to 15 ms in the town). A frame that stays under the share is sent the
    same. Zero the state at load. */
 #define PSM_SHED_BACK 0.80f
 typedef struct psm_lazy {
@@ -606,7 +603,7 @@ static inline unsigned psm_send_map(psm_sink_t *k, psm_frame_t *f, const psm_sce
        map's square takes no clip, no split at the light's singularity and no 1 / W: its pixels are (X + 1) x size / 2;
        one that crosses the square's edge, or any W but 1, goes through the clip as before;
      the three vertices of a triangle go out through PSM_SINK_TRI3, which a client may write its own way: psm_dc.c writes
-       them straight into the store queue with the queue's address held in a register (Tanaka-san's rule 1), where the
+       them straight into the store queue with the queue's address held in a register, where the
        plain form makes a 32-byte record a vertex in RAM and copies the run (ta_run). The default is three psm_sink_vtx.
    PSM_SINK_RUN_BEGIN (k) and PSM_SINK_RUN_END (k) bracket the run; a client that writes the vertices itself sends the
    waiting header with the first (psm_sink_hdr_now), as psm_sink_vtx does, so a pass with no triangle sends none. Counts

@@ -1,10 +1,10 @@
-/* SH4DER-PVR: Group 3 SQ bench — spikes vrun[256] 8 KB staging before/after (d1, ao4, hero).
+/* SH4DER-PVR: the vrun[256] 8 KB RAM staging buffer, before and after shz_dce_sqsend, in three scene spikes.
    demo/psm/sqbench/sqg3_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Dreamcast math & SQ submit: SH4ZAM (MIT, Falco Girgis) & SH4ZAM-DCE (shz_dce_sqsend.h).
+   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_sqsend.h).
 
-   Compares the vrun[256] 8 KB RAM staging buffer used in d1_spike, ao4_spike, and hero_spike
-   against shz_dce_sqsend direct SQ0/SQ1 ping-pong on identical frames (20 warm-up + 250 counted):
+   Compares the vrun[256] 8 KB RAM staging buffer used in d1_spike, ao4_spike and hero_spike against shz_dce_sqsend
+   direct SQ0/SQ1 ping-pong on identical frames (20 warm-up + 250 counted):
      1A/1B  d1_spike    3,200 verts (room + casters)   vrun[256]+pvr_prim vs shz_dce_sqsend
      2A/2B  ao4_spike   2,800 verts (AO scene strips)  vrun[256]+pvr_prim vs shz_dce_sqsend
      3A/3B  hero_spike  4,000 verts (hero mesh strips) vrun[256]+pvr_prim vs shz_dce_sqsend

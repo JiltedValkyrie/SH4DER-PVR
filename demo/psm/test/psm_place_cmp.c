@@ -5,7 +5,8 @@
 
    The town's opaque list, as psm_dc.c sends it (psm_send.h's own walk, its vertices caught here), drawn by a small
    software rasteriser: 640 x 480, the PVR's depth rule (1 / w, greater or equal wins), Gouraud vertex colours, no
-   textures. The same view is drawn with place_opt 0 and with each option set (PSM_PLACE_GROUND among them), and the pictures are compared pixel by
+   textures. The same view is drawn with place_opt 0 and with each option set (PSM_PLACE_GROUND among them; the four with
+   PSM_PLACE_SPHERE, which must leave out no block the boxes keep), and the pictures are compared pixel by
    pixel, colour and depth. A triangle the options leave out is off the screen or has no area, so every pixel must be
    the same. Views: the boot place and two others, twelve headings, three pitches (sky, boot, down), routes A and B,
    DRAW DISTANCE infinite and 30 m. Also counted: the vertices sent and the blocks left out.
@@ -24,7 +25,7 @@
 
 #define W 640
 #define H 480
-#define NOPT 7u                         /* the option sets compared against the plain placement */
+#define NOPT 8u                         /* the option sets compared against the plain placement */
 
 static uint32_t img[W * H];
 static float zbuf[W * H];
@@ -139,10 +140,13 @@ int main(int argc, char **argv) {
     static const float place[3][2] = { { 0.0f, 0.0f }, { -6.0f, 4.0f }, { 5.0f, -9.0f } };     /* added to the boot place, inside the walk */
     static const float pitch[3] = { -1.25f, PSM_PITCH, PSM_PITCH_DOWN };
     static const unsigned opts[NOPT] = { PSM_PLACE_AREA, PSM_PLACE_BLOCKS, PSM_PLACE_SIDE, PSM_PLACE_AREA | PSM_PLACE_BLOCKS, PSM_PLACE_AREA | PSM_PLACE_BLOCKS | PSM_PLACE_SIDE,
-                                         PSM_PLACE_GROUND, PSM_PLACE_AREA | PSM_PLACE_BLOCKS | PSM_PLACE_SIDE | PSM_PLACE_GROUND };
+                                         PSM_PLACE_GROUND, PSM_PLACE_AREA | PSM_PLACE_BLOCKS | PSM_PLACE_SIDE | PSM_PLACE_GROUND,
+                                         PSM_PLACE_AREA | PSM_PLACE_BLOCKS | PSM_PLACE_SIDE | PSM_PLACE_GROUND | PSM_PLACE_SPHERE };   /* the four, the blocks as spheres */
     static const char *const pname[3] = { "sky", "boot", "down" };
     unsigned long views = 0, bad_px = 0, v0_sum[3] = { 0, 0, 0 }, v_sum[3][NOPT], cull_sum[3] = { 0, 0, 0 }, n_p[3] = { 0, 0, 0 }, drawn0 = 0, drawn7 = 0, drawn15 = 0;
     unsigned long gb_sum[3] = { 0, 0, 0 }, gbc_sum[3] = { 0, 0, 0 }, gv_sum[3] = { 0, 0, 0 }, gvp_sum[3] = { 0, 0, 0 };
+    unsigned long sgbc_sum[3] = { 0, 0, 0 }, smbc_sum[3] = { 0, 0, 0 }, mbc6_sum[3] = { 0, 0, 0 }, sgvp_sum[3] = { 0, 0, 0 }, drawn_s = 0;
+    unsigned v6 = 0, gbc6 = 0, mbc6 = 0;
     psm_state_t st0, st;
     psm_walk_limits_t lim;
     unsigned p, h, pi, route, dist, o, i;
@@ -184,6 +188,14 @@ int main(int argc, char **argv) {
                             if (o == 6u) {         /* every option, the ground's blocks among them */
                                 drawn15 += tris_drawn;
                                 gb_sum[pi] += frame.gb_n; gbc_sum[pi] += frame.gb_culled; gv_sum[pi] += frame.gvn; gvp_sum[pi] += frame.gv_placed;
+                                v6 = v; gbc6 = frame.gb_culled; mbc6 = frame.mb_culled; mbc6_sum[pi] += frame.mb_culled;
+                            }
+                            if (o == 7u) {         /* PSM_PLACE_SPHERE: looser than the boxes, never tighter */
+                                drawn_s += tris_drawn;
+                                sgbc_sum[pi] += frame.gb_culled; smbc_sum[pi] += frame.mb_culled; sgvp_sum[pi] += frame.gv_placed;
+                                if (v < v6 || frame.gb_culled > gbc6 || frame.mb_culled > mbc6) {
+                                    fails++; printf("FAIL: the spheres left out what the boxes keep (place %u heading %u pitch %s)\n", p, h * 30u, pname[pi]);
+                                }
                             }
                             for (i = 0; i < W * H; i++) d += img[i] != ref_img[i] || zbuf[i] != ref_z[i];
                             if (d) {
@@ -207,8 +219,12 @@ int main(int argc, char **argv) {
         printf("  pitch %-4s ground option (all four on): ground blocks %lu, left out %lu; ground points %lu, placed %lu (%.0f %%)\n", pname[pi],
                gb_sum[pi] / n_p[pi], gbc_sum[pi] / n_p[pi], gv_sum[pi] / n_p[pi], gvp_sum[pi] / n_p[pi],
                gv_sum[pi] ? 100.0 * (double)gvp_sum[pi] / (double)gv_sum[pi] : 0.0);
-    printf("  triangles that cover a pixel centre: plain %lu, three options %lu, all four %lu (the same ones: nothing on screen was left out)\n", drawn0, drawn7, drawn15);
-    if (drawn0 != drawn7 || drawn0 != drawn15) { fails++; printf("FAIL: the on-screen triangle counts differ\n"); }
+    for (pi = 0; pi < 3u; pi++)
+        printf("  pitch %-4s spheres (t14): ground blocks left out %lu (boxes %lu), model blocks left out %lu (boxes %lu), ground points placed %lu (boxes %lu)\n",
+               pname[pi], sgbc_sum[pi] / n_p[pi], gbc_sum[pi] / n_p[pi], smbc_sum[pi] / n_p[pi], mbc6_sum[pi] / n_p[pi], sgvp_sum[pi] / n_p[pi], gvp_sum[pi] / n_p[pi]);
+    printf("  triangles that cover a pixel centre: plain %lu, three options %lu, all four %lu, all four as spheres %lu (the same ones: nothing on screen was left out)\n",
+           drawn0, drawn7, drawn15, drawn_s);
+    if (drawn0 != drawn7 || drawn0 != drawn15 || drawn0 != drawn_s) { fails++; printf("FAIL: the on-screen triangle counts differ\n"); }
 
     if (argc > 1) {                             /* the boot view, plain and with every option, as pictures */
         st = st0;

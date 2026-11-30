@@ -1,10 +1,10 @@
-/* SH4DER-PVR: SH-4 vertex submit benchmark (ta_run vs direct SQ vs AoS+PREF vs inline vs bus floor).
+/* SH4DER-PVR: SH-4 vertex submit, five ways: ta_run, direct SQ, AoS with prefetch, inline AoS, and the bus floor.
    demo/psm/sqbench/sqbench_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Dreamcast math & cache helpers: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   Needs: SH4ZAM.
 
-   Compares five ways to feed 11,000 vertices/frame (6,000 textured ground + 5,000 untextured model
-   strip vertices, 530 strips, identical screen geometry) to the PowerVR2 Tile Accelerator:
+   Compares five ways to feed 11,000 vertices/frame (6,000 textured ground + 5,000 untextured model strip vertices,
+   530 strips, identical screen geometry) to the PowerVR2 Tile Accelerator:
 
      (a) ta_run        8 KB RAM staging (MOVCA + out-of-line sink_vtx + pvr_prim + OCBI), SoA inputs
      (b) SQ SoA        register SQ0/SQ1 ping-pong (sq ^= 32 + sq_flush), SoA inputs
@@ -19,8 +19,8 @@
      - AoS pack time (measured separately over 20 runs)
      - TA error counter (sh4der_pvrx_ta_errors) and peak vertex buffer bytes
 
-   Output uses sh4der_page.h (text pages + 3 bar graphs) and sh4der_suite.h (works standalone or from
-   the suite disc). Start on the last page reruns the benchmark.
+   Output uses sh4der_page.h (text pages + 3 bar graphs) and sh4der_suite.h (works standalone or from the suite disc).
+   Start on the last page reruns the benchmark.
    Build: python demo/psm/sqbench/build.py --tag <new tag> [--elf-only]
 */
 
@@ -79,7 +79,7 @@ static sh4der_fault_crumbs_t crumbs;
 #define COUNTED   (FRAMES - SKIP)               /* 300 counted frames/stage */
 #define TEX_SIDE  64u
 
-/* Reload-corrected SH-4 nanosecond clock (SH4-057, same formula as waitpoll_spike.c). */
+/* Reload-corrected SH-4 nanosecond clock (same formula as waitpoll_spike.c). */
 static inline uint64_t ns_now(void) {
     const uint64_t n = timer_ns_gettime64();
     return n - n / 1000000000ull * 2502400ull;
@@ -579,7 +579,7 @@ static __attribute__((noinline)) unsigned run_all(void) {
 
     memset(res, 0, sizeof res);
     if (pvr_init(&params) < 0) return 0u;
-    sh4der_pvrx_wait_hook(2);               /* woken render-done wait (AGENTS.md 2026-11-28) */
+    sh4der_pvrx_wait_hook(2);               /* woken render-done wait (AGENTS.md) */
     sh4der_pvrx_ta_errors_hook(1);
     pvr_set_bg_color(0.08f, 0.10f, 0.14f);
     vid_set_dithering(false);

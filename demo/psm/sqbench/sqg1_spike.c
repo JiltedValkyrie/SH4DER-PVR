@@ -1,10 +1,10 @@
-/* SH4DER-PVR: Group 1 SQ bench — library passes before/after (warp mesh, psm_a casters, motes+bolt).
+/* SH4DER-PVR: the library passes' vertex submit, before and after shz_dce_sqsend: warp mesh, psm_a casters, motes and bolt.
    demo/psm/sqbench/sqg1_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Dreamcast math & SQ submit: SH4ZAM (MIT, Falco Girgis) & SH4ZAM-DCE (shz_dce_sqsend.h).
+   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_sqsend.h).
 
-   Compares each library pass's current per-vertex pvr_prim(&v, 32) submit against shz_dce_sqsend
-   on identical geometry and frames (20 warm-up + 250 counted frames per stage):
+   Compares each library pass's current per-vertex pvr_prim(&v, 32) submit against shz_dce_sqsend on identical geometry
+   and frames (20 warm-up + 250 counted frames per stage):
      1A/1B  sh4der_warp mesh   2,460 verts (30 x 41 grid strips)   pvr_prim vs shz_dce_sqsend_ground_aos
      2A/2B  sh4der_psm_a cast  3,600 verts (1,200 triangles)       pvr_prim vs shz_dce_sqsend_vtx_col
      3A/3B  motes + bolt         752 verts (128 sprites + 60 quads) pvr_prim vs shz_dce_sqsend_vtx/_col

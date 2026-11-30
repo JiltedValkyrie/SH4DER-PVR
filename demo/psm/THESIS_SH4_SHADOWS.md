@@ -111,7 +111,7 @@ Safe wording only. We claim no first.
 | Pharr and Green, *Ambient Occlusion* (GPU Gems 1, ch. 17, §17.2) | Accessibility = unoccluded rays / rays, per vertex, precomputed | same |
 | O'Rorke, *Managing Visibility for Per-Pixel Lighting* (GPU Gems 1, ch. 15, §15.3–15.4) | Visible, light and shadow sets: which casters can shadow what is seen | same |
 | Uralsky, *Efficient Soft-Edged Shadows* (GPU Gems 2, ch. 17, §17.2.2) | Take a few samples first; refine only where they disagree | same |
-| SH4DOW-DC (this project's dependency) | Directional sun visibility over a heightfield by one dominant-axis sweep, O(w x h), no per-point ray march; no overhangs. | Repo: `sh4dow-dc/include/sh4dow_heightfield.h` |
+| The heightfield sun (this library's `sh4dow_heightfield.h`) | Directional sun visibility over a heightfield by one dominant-axis sweep, O(w x h), no per-point ray march; no overhangs. | Repo: `include/sh4dow_heightfield.h` |
 | This project's routes A, B, AB | A: the PVR draws a silhouette into a target, laid on the ground only. B: the SH-4 rasterises a 16-bit depth map and compares per vertex. AB: the PVR draws the depth code, PVR-DMA copies it back, the SH-4 compares. | `README.md` "The psm effect"; `ROUTE_AB_NOTES.md` |
 
 Per-vertex baked lighting is the common late sixth-generation answer for static scenes (Rogue Leader, SWAT, GTA San Andreas, Sonic Adventure 2; `LATEGEN_NOTES.md`, mixed DOC and REP). The proposal here is a baked term that is re-baked while the game runs, in slices, as the sun moves.
@@ -299,7 +299,7 @@ The fix for all three is the same: cells flagged "overhang" carry a short list o
 
 - 0.5 m cells over 75 x 61 m: 18,300 B (ESTIMATE; the extent is from `TOWN_MOCKUP.md`).
 - The map can be filled by the same rays, one a cell.
-- Or it can be filled by SH4DOW-DC's heightfield sweep (`sh4dow_heightfield_sun`, O(w x h), no per-point march). The sweep has the same no-overhang limit.
+- Or it can be filled by the library's heightfield sweep (`sh4dow_heightfield_sun`, O(w x h), no per-point march). The sweep has the same no-overhang limit.
 
 ### 5.4 Variant: occlusion intervals along the day's arc
 
@@ -667,7 +667,7 @@ Repo files (this repository unless named):
 - `demo/psm/psm_scene.h`, `psm_send.h`, `psm_town.h`, `psm_dc.c`: buffer sizes, the ground grid, the clock, how the HUD's times are taken
 - `README.md`, "The psm effect"
 - `third_party/sh4zam-dce/KERNEL_GUIDE.md`: the cycle model and the compare and raster kernels
-- `sh4dow-dc/include/sh4dow_heightfield.h`: the heightfield sweep
+- `include/sh4dow_heightfield.h`: the heightfield sweep
 - `dc-halo/README.md`, `dc-halo/third_party/JBrooksBSI/NOTICE.md`, `dc-halo/docs/archive/campaign/CAMPAIGN_PRESENTATION.md` (sibling repo)
 
 External:

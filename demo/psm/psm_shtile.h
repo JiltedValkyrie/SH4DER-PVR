@@ -46,7 +46,7 @@
    at its feet). The ground is a plane y = ground_y under each caster (sht_caster_t.base_y above it for a caster on a
    hill: the car demo); the tile's own tilt on a slope stays with the caller.
 
-   Plain C on a host (SH4DER_CORE_NO_SH4ZAM); host test demo/psm/test/psm_shtile_test.c. */
+   Host test demo/psm/test/psm_shtile_test.c. */
 
 #ifndef PSM_SHTILE_H
 #define PSM_SHTILE_H

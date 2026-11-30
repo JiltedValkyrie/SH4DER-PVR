@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SH4DER-PVR: the AO images (ao0: method 2's hardware questions; ao4: the split-screen demo), build script.  Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
+"""SH4DER-PVR: the AO images (method 2's hardware questions; the split-screen demo), build script.  Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
     python demo/psm/ao/build.py [--spike ao0|ao4] --tag <tag> [--out <dir>] [--cdi-dir <dir>] [--mkdcdisc <exe>] [--host-cc <cc>]
                                 [--sh4zam <checkout>] [--town-inc <dir> ...] [--host-only] [--elf-only]
@@ -8,7 +8,7 @@ Run it in a shell where the KallistiOS environment is sourced (kos-cc on the PAT
 and touches no file outside --out (default build/psm_ao) and --cdi-dir (default demo/psm/out/cdi, the one place the
 images are kept; git ignores it). Steps, each refusing to go on when it fails:
 
-  1 host tests  test/ao_layer_test.c (the method's maths) and the image's own (ao0_model_test.c or ao4_scene_test.c), plain C;
+  1 host tests  test/ao_layer_test.c (the method's maths) and the image's own (ao0_model_test.c or ao4_scene_test.c), on SH4ZAM's software back end;
                 with --town-inc (the folders of the town's generated headers) ao_layer_test.c again with the town's sink
   2 elf         kos-cc <spike>_spike.c -> <out>/psm-<spike>-<tag>.elf, the library's Dreamcast flags, SH4ZAM's headers from
                 --sh4zam (default third_party/sh4zam; the checkout is only read)
@@ -92,7 +92,8 @@ def main():
     exe = ".exe" if os.name == "nt" else ""
     lib_inc = ["-I" + os.path.join(ROOT, "include")]
     shz_inc = ["-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "sh4zam-dce", "include")]
-    host = [a.host_cc, "-O2", "-std=c99", "-Wall", "-Wextra", "-Werror", "-DSH4DER_CORE_NO_SH4ZAM"] + lib_inc
+    host = [a.host_cc, "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Werror"] + lib_inc + shz_inc
+    host_sw = [os.path.join(a.sh4zam, "source", "sw", "shz_xmtrx_sw.c")]
     room_inc = []
     if a.spike in ("ao4", "hen", "lamp", "d1"):   # the room's data and the town's hen, into <out>/room
         room = os.path.join(out, "room")
@@ -108,7 +109,7 @@ def main():
     for name in ("ao_layer_test", {"ao0": "ao0_model_test", "ao4": "ao4_scene_test", "hen": "hen_room_test", "pd": "ao_layer_test", "lamp": "ao4_lamp_test", "d1": "d1_model_test", "mip": "mip_model_test"}[a.spike]):
         test = os.path.join(out, name + exe)
         run("1 host test %s (compile)" % name, host + (room_inc if name in ("ao4_scene_test", "hen_room_test", "ao4_lamp_test") else []) + [os.path.join(HERE, "test", name + ".c")] +
-            (lamp_src if name == "ao4_lamp_test" else []) + ["-o", test, "-lm"])
+            (lamp_src if name == "ao4_lamp_test" else []) + host_sw + ["-o", test, "-lm"])
         run("1 host test %s (run)" % name, [test])
     if a.spike in ("lamp", "d1"):           # the divider's maths and the label lines
         for name, src, inc in (("split_test", os.path.join(ROOT, "test", "split_test.c"), os.path.join(ROOT, "include")),
@@ -120,7 +121,7 @@ def main():
     if a.town_inc:
         test = os.path.join(out, "ao_layer_test_town" + exe)
         run("1 host test with the town's sink (compile)", host + ["-DPSM_HAVE_TOWN", "-DAO_TEST_TOWN"] + ["-I" + d for d in a.town_inc] +
-            [os.path.join(HERE, "test", "ao_layer_test.c"), "-o", test, "-lm"])
+            [os.path.join(HERE, "test", "ao_layer_test.c")] + host_sw + ["-o", test, "-lm"])
         run("1 host test with the town's sink (run)", [test])
     if a.host_only:
         return 0

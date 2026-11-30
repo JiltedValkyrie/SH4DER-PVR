@@ -5,13 +5,13 @@
 
    The candidate rules for the punch-through test "texture alpha x vertex alpha >= reference" (two ways to widen a
    4-bit alpha, five ways to round the product) against what two console runs counted; the console lines that tell
-   the rules still standing apart, for the vertex-alpha sweep page (PVR-064's open test); the fade table for each
+   the rules still standing apart, for the vertex-alpha sweep page (the open test); the fade table for each
    rule (the smallest vertex alpha that shows each number of cells); the 4 x 4 dither index. Prints PASS and FAIL
    counts, and the line list the console page should print.
 
    The console counts used (MEASURED, one console, one run each, 2026-11-25):
-   - c4 test 6: a 4444 texture whose alpha nibble is x / 16 over 256 x 128 pixels, reference 128: vertex alpha 255
-     drew 16,384, vertex alpha 128 drew 2,048 (compare/NOTES.md, c4 second run; PVR-060, PVR-064).
+   - the earlier test 6: a 4444 texture whose alpha nibble is x / 16 over 256 x 128 pixels, reference 128: vertex alpha 255
+     drew 16,384, vertex alpha 128 drew 2,048 (compare/NOTES.md, the second run).
    - c3b 5a: the same ramp over 256 x 256 pixels, references 64 / 128 / 192: 49,152 / 32,768 / 16,384
      (compare/NOTES.md c3b). The vertex alpha there is taken as 255 (KallistiOS's white vertex; INF, not printed).
 */

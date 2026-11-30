@@ -87,13 +87,9 @@ static inline void strip_unturn(float heading, const float d[3], float out[3]) {
 
 /* o = a b, 4 x 4 column-major (o apart from a and b, all aligned to 8). */
 static inline void strip_mul(float o[16], const float a[16], const float b[16]) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     shz_xmtrx_load_4x4((const shz_mat4x4_t *)a);
     shz_xmtrx_apply_4x4((const shz_mat4x4_t *)b);
     shz_xmtrx_store_4x4((shz_mat4x4_t *)o);
-#else
-    hero_m4_mul_(o, a, b);
-#endif
 }
 
 /* hero_shadow_matrix with the target's window centred on (cx, cz), and the ground's lookup into it. Outside the window

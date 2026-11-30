@@ -1,6 +1,7 @@
 /* Host test of the colours' options (demo/psm/psm_scene.h, PSM_COLOUR_*): on the town, routes A and B, the table gives
    every model vertex the colour the per-vertex expression gives; with PSM_COLOUR_SEEN every vertex that is sent has it;
-   the table is made once and again only when the light or the palette changes; the ground's colours do not change.
+   the table is made once and again only when the light or the palette changes; the ground's colours do not change; with a
+   stand-in ground occlusion, PSM_COLOUR_GROUND (sh4der_colour_ground) gives every ground vertex the loop's bytes.
    Plain C. */
 
 #include <math.h>
@@ -100,6 +101,28 @@ int main(void) {
         frame.colour_opt = PSM_COLOUR_TABLE;
         psm_colour(&frame, &scene);
         CHECK(differ(0) == 0u);
+    }
+    for (route = 0; route < 2u; route++) {                   /* PSM_COLOUR_GROUND: the ground's colours through sh4der_colour_ground */
+        unsigned g;
+
+        psm_scene_init_town(&scene);
+        psm_state_town(&st);
+        st.route = route ? PSM_ROUTE_B : PSM_ROUTE_A;
+        lit(&st);
+        frame.gao_on = 1;                                    /* a stand-in occlusion byte a ground vertex */
+        for (i = 0; i < frame.gvn; i++) frame.gao[i] = (uint8_t)((i * 37u + 11u) & 255u);
+        frame.colour_opt = PSM_COLOUR_TABLE;
+        memset(frame.gcol, 0, sizeof frame.gcol);
+        psm_colour(&frame, &scene);
+        memcpy(ref_g, frame.gcol, sizeof ref_g);
+        frame.colour_opt = PSM_COLOUR_TABLE | PSM_COLOUR_GROUND;
+        memset(frame.gcol, 0, sizeof frame.gcol);
+        psm_colour(&frame, &scene);
+        for (g = 0, i = 0; i < frame.gvn; i++) g += frame.gcol[i] != ref_g[i];
+        CHECK(g == 0u && frame.gvn > 0u);
+        CHECK(((uintptr_t)frame.gcol & 31u) == 0u);          /* on a line: the whole lines go through MOVCA on the SH-4 */
+        printf("route %c: PSM_COLOUR_GROUND, %u ground vertices, %u differ from the loop's\n", route ? 'B' : 'A', frame.gvn, g);
+        frame.gao_on = 0;
     }
     printf(fails ? "psm_colour_test: %d FAILED\n" : "psm_colour_test: ok\n", fails);
     return fails != 0;

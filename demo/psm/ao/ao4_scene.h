@@ -1,4 +1,4 @@
-/* SH4DER-PVR: ao4, the split-screen AO demo: its scenes, the baked AO and the light (demo/psm/ao)
+/* SH4DER-PVR: the split-screen AO demo: its scenes, the baked AO and the light (demo/psm/ao)
 
    demo/psm/ao/ao4_scene.h
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
@@ -26,7 +26,7 @@
    Looks: CLAY (one grey, the ambient strong, the sun weak: AO shows), COLOUR (a colour a shape, the sun stronger),
    AO ONLY (white x ao, no sun). EXAGGERATE doubles the occlusion (ao' = 1 - 2 (1 - ao), not under 0).
 
-   The maths goes through include/sh4der_core.h (SH4ZAM on the Dreamcast, plain C under SH4DER_CORE_NO_SH4ZAM).
+   The maths goes through include/sh4der_core.h (SH4ZAM).
    A model and a picture, not a measurement. */
 
 #ifndef AO4_SCENE_H

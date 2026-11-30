@@ -1,9 +1,9 @@
-/* SH4DER-PVR: Step 2 SH-4 placement & viewcull benchmark (sqplc1).
+/* SH4DER-PVR: the SH-4 placement and viewcull, timed in isolation: the town's placement step while the camera turns.
    demo/psm/sqbench/sqplc_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Dreamcast math & batch kernels: SH4ZAM (MIT, Falco Girgis) & SH4ZAM-DCE (shz_dce_planes.h, shz_dce_pvr.h).
+   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_planes.h, shz_dce_pvr.h).
 
-   Measures the town's placement bottleneck (~5.2 ms while turning) in isolation:
+   Measures the town's placement bottleneck (about 5.2 ms while turning) in isolation:
      (a) vc box (256)      sh4der_viewcull_box over 256 4x4 ground blocks (18 FIPR/box)
      (b) vc planes6 (256)  shz_dce_planes6_spheres over same 256 blocks (XMTRX FTRV + 2 FIPR)
      (c) place SoA (3000)  per-point shz_xmtrx_transform_vec4 + finite + shz_invf_fsrra (SoA gclip/gscr)

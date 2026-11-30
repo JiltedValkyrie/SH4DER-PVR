@@ -1,8 +1,8 @@
 /* Host test of the baked occlusion (demo/psm/psm_ao.h over include/sh4der_aomesh.h), its colours (psm_colour in psm_scene.h), the AO row and the
    one-press hide (psm_input, psm_send_hud). Plain C, on the town or the square's mesh:
 
-   cc -std=c11 -O2 -Wall -Wextra -DSH4DER_CORE_NO_SH4ZAM -DPSM_HAVE_TOWN -I<mesh dir> -I<sky dir> -Iinclude \
-      demo/psm/test/psm_ao_test.c -lm -o psm_ao_test */
+   cc -std=gnu11 -O2 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -DPSM_HAVE_TOWN -I<mesh dir> -I<sky dir> -Iinclude \
+      demo/psm/test/psm_ao_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm -o psm_ao_test */
 
 #include <math.h>
 #include <stdio.h>
@@ -26,13 +26,13 @@ static uint32_t ref_m[PSM_MV_MAX], ref_g[PSM_GV_MAX], tab_m[PSM_MV_MAX];
 static unsigned ticks;
 static void tick(void) { ticks++; }
 
-/* The bytes' checksum (FNV-1a 64). The plain C path pins it: the bake's bytes do not move on a refactor. The SH4ZAM path
-   prints it and, with argv[1], writes the raw bytes (vertices, then ground); with argv[2] (a file of those bytes from the
-   plain path) it prints the largest difference. */
+/* The bytes' checksum (FNV-1a 64). The pin is the FNV-1a of the town bake on SH4ZAM's software backend. With argv[1] the test
+   writes the raw bytes (vertices, then ground); with argv[2] (a file of those bytes from another build) it prints the
+   largest difference. */
 /* The pin is for the town's mesh from the Fantasy-kit zip (demo/psm/assets/_dl/modular_village_collection.zip), the mesh
    with PIN_MESH_VERT static vertices and PIN_MESH_TRI static triangles. Any other mesh (no zip: the stand-in; SQUARE=square:
    the walled square) prints "pin NOT RUN" and passes: the pin is not its bytes. */
-#define PIN_VERT_FNV   0x6b3016ac8abc6a74ull   /* retaken 2026-11-26 for the edge tests on the numerators (was 0x7f1f04588085b50f: 3 bytes moved) */
+#define PIN_VERT_FNV   0x9c58acff172844baull
 #define PIN_GROUND_FNV 0x9eacf14eb738d88full
 #define PIN_MESH_VERT  8697u
 #define PIN_MESH_TRI   5320u
@@ -101,14 +101,12 @@ int main(int argc, char **argv) {
 
         printf("bytes: %u vertices fnv1a64 %016llx; ground %u x %u fnv1a64 %016llx\n", scene.mdyn0, (unsigned long long)hv,
                ao.gw, ao.gh, (unsigned long long)hg);
-#ifdef SH4DER_CORE_NO_SH4ZAM
         if (scene.mdyn0 == PIN_MESH_VERT && scene.tdyn0 == PIN_MESH_TRI) {
             CHECK(hv == PIN_VERT_FNV && hg == PIN_GROUND_FNV);
             printf("pin checked: the town's kit mesh (%u vertices, %u triangles)\n", scene.mdyn0, scene.tdyn0);
         } else {
             printf("pin NOT RUN: not the town's kit mesh (%u vertices)\n", scene.mdyn0);
         }
-#endif
         if (argc > 1) {                                                  /* dump: vertices, then the ground */
             FILE *f = fopen(argv[1], "wb");
 
@@ -140,7 +138,7 @@ int main(int argc, char **argv) {
     /* the colours: off is what it always was; all open is the same colours; baked is darker or equal, never brighter; the
        table's form agrees with the per-vertex one */
     psm_state_town(&st);
-    CHECK(st.ao == 1 && st.hide == 0);                                   /* AO is on by default */
+    CHECK(st.ao == 1u + SH4DER_AOLOOK_STRONG && st.hide == 0);          /* AO is on by default, the look STRONG */
     lit(&st);
     psm_ao_frame(&frame, NULL);
     CHECK(frame.mao == NULL && frame.gao_on == 0);
@@ -196,15 +194,17 @@ int main(int argc, char **argv) {
         char buf[64];
 
         CHECK(psm_row_def[PSM_ROW_AO].group == PSM_GRP_VIEW && strcmp(psm_row_name[PSM_ROW_AO], "AO") == 0);
-        CHECK(strncmp(psm_row_value(&st, PSM_ROW_AO, buf, sizeof buf), "ON", 2) == 0 && psm_row_int(&st, PSM_ROW_AO) == 1);
+        CHECK(strncmp(psm_row_value(&st, PSM_ROW_AO, buf, sizeof buf), "STRONG", 6) == 0 && psm_row_int(&st, PSM_ROW_AO) == 2);
         st.ao_ms = 2340u;
         CHECK(strstr(psm_row_value(&st, PSM_ROW_AO, buf, sizeof buf), "2.3 s") != NULL);
         st.ao_none = 1;
         CHECK(strstr(psm_row_value(&st, PSM_ROW_AO, buf, sizeof buf), "not baked") != NULL);
+        psm_row_change(&st, PSM_ROW_AO, 1);                              /* STRONG -> DEEP -> off */
+        CHECK(st.ao == 1u + SH4DER_AOLOOK_DEEP);
         psm_row_change(&st, PSM_ROW_AO, 1);
         CHECK(st.ao == 0 && strcmp(psm_row_value(&st, PSM_ROW_AO, buf, sizeof buf), "off") == 0 && psm_row_int(&st, PSM_ROW_AO) == 0);
         psm_row_change(&st, PSM_ROW_AO, -1);
-        CHECK(st.ao == 1);
+        CHECK(st.ao == 1u + SH4DER_AOLOOK_DEEP);
     }
 
     /* the hide: Y + A together, panel closed, on and off; a step forward or back alone does nothing to it; START shows

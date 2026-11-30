@@ -1,4 +1,4 @@
-/* SH4DER-PVR: ao4, ambient occlusion side by side on simple scenes, Dreamcast demo and test program
+/* SH4DER-PVR: ambient occlusion side by side on simple scenes, Dreamcast demo and test program
 
    demo/psm/ao/ao4_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
@@ -51,7 +51,7 @@
    in front of KallistiOS's); no wait is longer than LIMIT_NS. The text texture is uploaded only after a render is
    done. Only PVR registers and video memory are written. The fault catcher (include/sh4der_fault.h) is in.
    Every number comes from the run that prints it; only a real console's run is evidence.
-   ANY BUTTON OR TRIGGER DURING THE RUN (ao4-i) ends the run there and opens the live view at once, as that stage; the
+   ANY BUTTON OR TRIGGER DURING THE RUN ends the run there and opens the live view at once, as that stage; the
    pages after it say the run was stopped. The stick moves the eye in the run too, as it always did.
    Build: python demo/psm/ao/build.py --spike ao4 --tag <new tag>. */
 
@@ -101,13 +101,13 @@ static void beat(void) { sh4der_fault_beat(&crumbs); }
 
 #define LIMIT_NS 200000000ull
 
-/* KallistiOS's ns clock steps 2,502,400 ns ahead at each reload of TMU2 (MEASURED, image ray2 CLOCK.4): taken out. */
+/* KallistiOS's ns clock steps 2,502,400 ns ahead at each reload of TMU2 (MEASURED, one console): taken out. */
 static inline uint64_t ns(void) { const uint64_t n = timer_ns_gettime64(); return n - n / 1000000000ull * 2502400ull; }
 static unsigned us_of(uint64_t t) { return (unsigned)((t + 500u) / 1000u); }
 
 /* ---- memory, headers ----------------------------------------------------------------- */
 
-#define MAP_ROWS (AO4_SIZE + 8u)            /* rows allocated for a target; AO4_SIZE + 2 are drawn, as c4's map */
+#define MAP_ROWS (AO4_SIZE + 8u)            /* rows allocated for a target; AO4_SIZE + 2 are drawn, as the earlier map */
 #define RUN 256u
 #define TEXT_W 512u
 #define TEXT_H 128u

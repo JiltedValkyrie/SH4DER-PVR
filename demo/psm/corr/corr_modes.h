@@ -1,4 +1,4 @@
-/* SH4DER-PVR: corr-a's filter modes, the bias selector, the header guard, the ramp hook and the effect labels
+/* SH4DER-PVR: the filter modes, the bias selector, the header guard, the ramp hook and the effect labels
 
    demo/psm/corr/corr_modes.h
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
@@ -13,11 +13,11 @@
      3 BIAS       bilinear, mip mapped, each polygon's mip bias (the header's D adjust, 0.25 .. 3.75) from the
                   selector: by its slope to the eye (sh4der_fakeaf.h's faf_bias_code) or one fixed code for all
      4 RAMP       a hook for the ramp blend (a sharp pass, a destination-alpha ramp, the blurred copy by DESTALPHA):
-                  not written (corr_ramp_draw returns 0), skipped in the cycle. Senior writes it after mip-a.
+                  not written (corr_ramp_draw returns 0), skipped in the cycle. It is written after the mip test.
    Every statement about what the PVR does in these modes is OPEN until a console run.
 
    THE GUARD (a): a header with a filter other than point sampling is refused on a texture that is not twiddled or
-   is a bump map (CORE 26, PVR-071, REPORTED skmp; errata E3). All of corr-a's textures are twiddled and mip mapped,
+   is a bump map (CORE 26, REPORTED skmp). All of this test's textures are twiddled and mip mapped,
    so nothing should be refused: the count is on the page.
 
    Plain C, no KallistiOS. */

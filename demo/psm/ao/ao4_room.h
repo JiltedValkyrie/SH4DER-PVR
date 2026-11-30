@@ -1,9 +1,9 @@
-/* SH4DER-PVR: ao4's scene C, the room (demo/psm/ao)
+/* SH4DER-PVR: scene C, the room (demo/psm/ao)
 
    demo/psm/ao/ao4_room.h
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   The room of room_data.h (the living room's OBJ files, or the importer's placeholder room) as an ao4 scene: the floor
+   The room of room_data.h (the living room's OBJ files, or the importer's placeholder room) as an AO scene: the floor
    first (it is the ground: the PVR map method's receiver), then the walls (each a grid, a strip a row), then the furniture, every
    triangle of it a strip of three. The AO bytes are the importer's bake (tools/room_bake.c), not ao4_bake's. The sun shades by N.L and casts
    nothing here: the room is an AO picture.

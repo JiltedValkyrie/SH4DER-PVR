@@ -96,6 +96,5 @@ All of these are v0.10. Host tests run through `third_party/sh4zam-dce/tests/run
 ## What I did not check
 
 - The README effect table's other columns, and whether every row matches its header's line. I checked water (no header line) and film ("v0.1").
-- `sh4dow-dc/` (its own project; no "Version:" line found in its headers).
 - Whether the owner has run the street demo or Match Light on a console. No record says so; if they have, a photo turns several "no change" rows into proposals.
 - Code completeness and test coverage. That is Cortana's half.

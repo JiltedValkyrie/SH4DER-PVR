@@ -1,7 +1,8 @@
 /* SH4DER-PVR: camera depth map, SH-4 raster against a PVR-drawn map (host model)
 
    demo/psm/recipes/depthmap_model.c
-   Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
+   Needs: SH4ZAM
 
    The camera depth map several recipes need (RECIPES_NOTES.md R9; wiki depth-shading ideas D1, D2, D5, C1, C4) is
    OPEN: nobody has drawn one. Two ways to make it, 128 x 96, one 8-bit code a pixel (linear in 1/z between near
@@ -10,15 +11,14 @@
    CPU  the SH-4 transforms the scene, clips at near, culls backs, rasterises by edge functions with an 8-bit
         depth test into a 12 KB buffer (it fits the 16 KB operand cache), then sends it to video memory as a
         16-bit bump texture (128 x 128, 32 KB; the compare byte low).
-   PVR  the SH-4 transforms and sends the scene to the TA once more; the PVR draws the codes through c4's ramp
+   PVR  the SH-4 transforms and sends the scene to the TA once more; the PVR draws the codes through the chain's ramp
         lookup into a target cut to its tiles. Nothing comes back to the SH-4.
 
    This program checks the CPU raster against a ray cast (double) on synthetic scenes of 98 to 12,002 triangles,
    counts the work each route does, and prices it from the ledger. Every price is an ESTIMATE built from the rows
    named next to it; MEASURED rows are one console, one run, 2026-11-25. Prints PASS and FAIL counts.
 
-   Build (plain C):  gcc -O2 -std=c99 -DSH4DER_CORE_NO_SH4ZAM -I../../../include depthmap_model.c -lm
-   SH4ZAM path: as the Makefile's test-shz line.
+   Build:  gcc -O2 -std=gnu11 -I../../../include -I../../../third_party/sh4zam/include ../../../third_party/sh4zam/source/sw/shz_xmtrx_sw.c depthmap_model.c -lm
 */
 
 #include <math.h>
@@ -82,7 +82,7 @@ static uint8_t code_of(float q) {                /* q = 1/z; nearest = 255 */
 }
 
 /* One screen triangle (x, y, q = 1/z). Pixel centres at +0.5; a pixel is drawn when its centre is inside all three
-   edges, with a top-left rule for centres on an edge (the rule the PVR is reported to use, PVR-082). */
+   edges, with a top-left rule for centres on an edge (the rule the PVR is reported to use). */
 static void raster(const cam_t *c, const float s[3][3], work_t *w) {
     float area = (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[2][0] - s[0][0]) * (s[1][1] - s[0][1]);
     float minx, maxx, miny, maxy, inv, qa, qb, qc;
@@ -195,7 +195,7 @@ static unsigned ref_code(const cam_t *c, unsigned x, unsigned y) {
 
 /* ---- the prices ---------------------------------------------------------------------------------- */
 
-#define CYC_PER_US 200.186                       /* SH4-001: 1 ms = 200,176 to 200,186 cycles (MEASURED) */
+#define CYC_PER_US 200.186                       /* 1 ms = 200,176 to 200,186 cycles (MEASURED) */
 
 typedef struct { double cpu_lo, cpu_hi, pvr_sh4_lo, pvr_sh4_hi, pvr_gpu; } price_t;
 
@@ -203,17 +203,17 @@ static price_t price(const cam_t *c, const work_t *w) {
     price_t p;
     const double lines = (double)c->w * c->h / 32.0;
     /* Both routes transform every vertex: mat_transform 13.16 cycles a vertex in the cache, 43.77 out of it
-       (SH4-020, SH4-022, MEASURED, h2). */
+       (MEASURED). */
     const double xf_lo = 13.16 * w->verts, xf_hi = 43.77 * w->verts;
     /* CPU route.
-       clear: MOVCA, 16.24 cycles a line (SH4-004, MEASURED).
+       clear: MOVCA, 16.24 cycles a line (MEASURED).
        setup a drawn triangle: ESTIMATE 80 cycles (3 edges and the q plane: about 30 multiply-adds, one FSRRA, the box;
          an instruction count, not measured). Clipping is in the same count.
        per pixel, low: ESTIMATE 3 cycles a box pixel tested, 3 more a covered one (incremental edges, dual issue).
        per pixel, high: the MODEL of this repo's depth raster kernel, 12 cycles a rejected texel and 43 a covered one
          (THESIS F14: sh4zam-dce KERNEL_GUIDE, tri_row; a pipeline model, cache hits assumed).
        the buffer is 12 KB at 128 x 96, under the 16 KB operand cache (FACT, Sega SysArc Table 2-4): hits.
-       send: 128 x 128 x 2 = 32 KB by store queue, 146 MB/s at 32 KB (BUS-010, MEASURED): 224 us; the widening of each
+       send: 128 x 128 x 2 = 32 KB by store queue, 146 MB/s at 32 KB (MEASURED): 224 us; the widening of each
          byte to a 16-bit texel rides in the same loop (ESTIMATE: no extra cost counted). */
     const double clear = 16.24 * lines;
     const double setup = 80.0 * w->tris_drawn;
@@ -224,12 +224,12 @@ static price_t price(const cam_t *c, const work_t *w) {
     p.cpu_lo = (xf_lo + clear + setup + px_lo) / CYC_PER_US + send_us;
     p.cpu_hi = (xf_hi + clear + setup + px_hi) / CYC_PER_US + send_us;
     /* PVR route.
-       SH-4: the transform, then the TA: 142 ns a vertex in one store-queue run (BUS-003), 260 ns one at a time
-         (BUS-001), MEASURED. Vertices sent: 3 a triangle drawn (no strips; ESTIMATE, an upper bound for boxes).
-       PVR: the map pass cut to its tiles took 375 us for c4's 128 x 128 map of 68 vertices (PVR-092, MEASURED);
-         4,080 opaque triangles spread over a screen took 588 us (PVR-009, MEASURED), 0.144 us a triangle, added
+       SH-4: the transform, then the TA: 142 ns a vertex in one store-queue run, 260 ns one at a time
+         MEASURED. Vertices sent: 3 a triangle drawn (no strips; ESTIMATE, an upper bound for boxes).
+       PVR: the map pass cut to its tiles took 375 us for the chain's 128 x 128 map of 68 vertices (MEASURED);
+         4,080 opaque triangles spread over a screen took 588 us (MEASURED), 0.144 us a triangle, added
          here per triangle (ESTIMATE: the map is smaller than a screen, so this is high). Not counted: the waits a
-         separate render adds to the frame (PVR-094, OPEN; c4's frames moved in 10 ms steps). */
+         separate render adds to the frame (OPEN; the chain's frames moved in 10 ms steps). */
     ta_verts = 3ull * w->tris_drawn;
     p.pvr_sh4_lo = xf_lo / CYC_PER_US + 0.142 * (double)ta_verts;
     p.pvr_sh4_hi = xf_hi / CYC_PER_US + 0.260 * (double)ta_verts;

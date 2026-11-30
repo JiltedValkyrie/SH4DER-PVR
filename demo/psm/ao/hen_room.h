@@ -13,7 +13,7 @@
 
    THE WALK is the town's (../psm_town.h's psm_hen_step without the run from a walker, as ao4_hens.h has it), kept in
    the ROOM's metres here: x, z, and a bearing from +z clockwise, forward (sin b, cos b), which is what hen_eyes.h
-   works in. The first four hens are ao4's: the town's homes, bounds and seeds through ao4_hens.h's mapping
+   works in. The first four hens are the AO scene's: the town's homes, bounds and seeds through ao4_hens.h's mapping
    (room x = story z + AO4_HEN_DX, room z = story x - AO4_HEN_DZ, room bearing = pi / 2 - story bearing), so two keep
    to the pen and two roam. Hens five and on start at places from a fixed seed inside the roamers' bounds and roam
    them. The walk goes in steps of HENR_DT whatever a frame takes, so a run is the same run every time, in every mode

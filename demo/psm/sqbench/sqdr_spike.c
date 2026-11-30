@@ -1,9 +1,9 @@
-/* SH4DER-PVR: KOS pvr_dr vs shz_dce_sqsend vs FSCHG FMOV.D pairwise SQ bench (sqb5).
+/* SH4DER-PVR: KOS pvr_dr against shz_dce_sqsend and an FSCHG FMOV.D pairwise store-queue bench, 11,000 vertices a frame.
    demo/psm/sqbench/sqdr_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Dreamcast math & SQ submit: SH4ZAM (MIT, Falco Girgis) & SH4ZAM-DCE (shz_dce_sqsend.h).
+   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_sqsend.h).
 
-   Answers Falco Girgis's hardware question on the exact same 11,000-vertex/frame workload as sqb1:
+   Answers a hardware question from Falco Girgis on the same 11,000-vertex frame as the other store-queue runs:
      (f) KOS DR SoA      pvr_dr_target() / pvr_dr_commit() per vertex, SoA inputs (naive KOS DR)
      (g) KOS DR AoS+PF   pvr_dr_target() / pvr_dr_commit() per vertex, 32B/16B AoS + SHZ_PREFETCH
                          (best possible use of KOS DR API — fair fight)
@@ -11,7 +11,8 @@
      (h) FSCHG FMOV.D    inline SH-4 asm (fschg + 64-bit fmov.d pair loads & pre-dec SQ stores)
      (e) bus floor       pre-packed 32B pvr_vertex_t via pvr_prim (sq_fast_cpy hardware floor)
 
-   Also prints individual TA error event counters (ISP, FIFO, OPB, PARAM) to diagnose sqb1's 160/stage.
+   Also prints individual TA error event counters (ISP, FIFO, OPB, PARAM) to diagnose the 160 per stage seen in
+   the first store-queue run.
    KOS <dc/pvr.h>:1015: pvr_dr_target() = __builtin_assume_aligned((void *)(pvr_dr_addr ^= 32), 32)
    (loads, xors, and stores global extern uint32_t pvr_dr_addr every vertex); pvr_dr_commit = sq_flush.
 */
@@ -49,7 +50,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 
 static sh4der_fault_crumbs_t crumbs;
 
-/* Identical 11,000-vertex/frame topology to sqb1 (6,000 ground + 5,000 model strips). */
+/* Identical 11,000-vertex/frame topology to the other store-queue runs (6,000 ground + 5,000 model strips). */
 #define G_ROWS    31u
 #define G_COLS    100u
 #define G_VERTS   (G_ROWS * G_COLS)

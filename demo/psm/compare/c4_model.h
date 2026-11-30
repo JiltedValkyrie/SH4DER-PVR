@@ -1,9 +1,9 @@
-/* SH4DER-PVR: the chain spike (c4), the scene and the model of the chain
+/* SH4DER-PVR: the compare chain: the scene and the model of the chain
 
    demo/psm/compare/c4_model.h
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   Spike c3b showed, on a console: the PVR's bump unit gives 128 + 127 cos(texel - Q) in alpha, Q one value a
+   A console test showed: the PVR's bump unit gives 128 + 127 cos(texel - Q) in alpha, Q one value a
    polygon; a render target can be the bump texture; a target written as ARGB1555 turns alpha into one bit by a
    threshold. This file is the chain built from those: the scene, the light's fit, the depth code, the window, the
    bands, the bias, and a MODEL of what each pass should hold. A model, not a measurement.
@@ -27,18 +27,17 @@
 
    The compare is cyclic: a caster more than 256 - 2 w + b codes nearer the light than the receiver reads lit again.
 
-   After the first console run (image c4, live view, read from photos): the chain works; at b0 1.5 with half a
+   After the first console run (live view, read from photos): the chain works; at b0 1.5 with half a
    texel in the bias the ground was covered in a grid of false shadow dots, and with the sun square to the boxes thin
    false shadows ran from the faces nearly edge-on to it. The second is this model's own (the growing); the first
    needs about two codes of error this model does not have. Hence the whole texel, C4_B0 and STEEP.
 
    After the second run (all result pages): the console's compare differs from the cosine table in 443 of 40,960
-   pairs at window 32 (2.8 codes a Q value); the window's edges are not where the cosine puts them. So (c4b) the
+   pairs at window 32 (2.8 codes a Q value); the window's edges are not where the cosine puts them. So the
    window's lower edge can be MEASURED at boot from test 1's strips and Q made from it (c4_edges, c4_q_set), and the
    model can take the console's own table of which differences read shadow (c4_set_t.dtab).
 
-   Maths: every root, reciprocal, sine, dot and cross goes through sh4der_core.h's helpers: SH4ZAM on the Dreamcast,
-   plain C with SH4DER_CORE_NO_SH4ZAM (the host test). No libm call and no divide instruction is written here.
+   Maths: every root, reciprocal, sine, dot and cross goes through sh4der_core.h's helpers (SH4ZAM; the host test runs on its software back end). No libm call and no divide instruction is written here.
 */
 
 #ifndef C4_MODEL_H

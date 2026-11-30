@@ -27,9 +27,9 @@
                       the bulb toward the eye; 0 is at the bulb, where the shade's near side hides its middle.
      ao4_lamp_pattern the slots' texture, ARGB1555, AO4_LAMP_TEX square: alpha 0 in a slot. One slot a segment.
 
-   Cost, MEASURED in suite s7 (one console, one run, 2026-11-25; ledger SH4-083): the shade 187 us for its 65 vertices
+   Cost, MEASURED (one console, one run, 2026-11-25): the shade 187 us for its 65 vertices
    (a normalise for the view, one for the light, sh4der_sss_rgb: three exp), the halo 205 us for its 129 (the planes'
-   dots). Sent: 96 + 240 triangles (PVR-157). That halo number is the fade as it was then, written out here; since
+   dots). Sent: 96 + 240 triangles. That halo number is the fade as it was then, written out here; since
    2026-11-26 the halo's fade is sh4der_softfade.h's (one reciprocal a halo, not one a vertex): the same levels on the
    host (ao4_lamp_test), so its time is not known. */
 

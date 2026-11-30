@@ -34,10 +34,9 @@
 
    COST. hen_stats_t counts what was done (rays, box tests, triangle tests, circle tests, pushes): exact. hen_cost_t
    turns the counts into cycles: the triangle test at the console's measured 62.49 cycles (any direction, early outs,
-   triangles in the cache: SH4-066), the rest ESTIMATES until this module is timed on a console. The kernel here keeps
+   triangles in the cache), the rest ESTIMATES until this module is timed on a console. The kernel here keeps
    the nearest hit, where the measured one answered any hit: one more compare a hit, and one reciprocal when a hit is
-   nearer than the last. No divide in a loop. Maths through sh4der_core.h: SH4ZAM on the Dreamcast, plain C with
-   SH4DER_CORE_NO_SH4ZAM.
+   nearer than the last. No divide in a loop. Maths through sh4der_core.h (SH4ZAM).
 
    Host tested: test/hen_eyes_test.c. Nothing here has run on a Dreamcast. */
 
@@ -117,15 +116,15 @@ typedef struct hen_stats {
     unsigned long near;                     /* another agent's distance looked at, once a tick, to leave the far ones out */
 } hen_stats_t;
 
-/* Cycles for each counted thing. tri is MEASURED (SH4-066: any direction, early outs, in the cache); every other
-   figure is an ESTIMATE, to be replaced by this module's own console row. pair borrows SH4-055 (a receiver against
-   a character proxy, 137.87 cycles): a ray against a circle is less work. mix is what a ray cost more when cast
-   between other work in place of in one batch (SH4-053, SH4-062: 89 to 164 cycles a ray); 0 for a batch. */
+/* Cycles for each counted thing. tri is MEASURED (any direction, early outs, in the cache); every other
+   figure is an ESTIMATE, to be replaced by this module's own console row. pair borrows the figure for a receiver against
+   a character proxy, 137.87 cycles: a ray against a circle is less work. mix is what a ray cost more when cast
+   between other work in place of in one batch (89 to 164 cycles a ray); 0 for a batch. */
 typedef struct hen_cost {
     float tri, box, ray, pair, near, push, sep, steer, frame, mix;
 } hen_cost_t;
 
-#define HEN_CYCLES_PER_MS 200006.0f          /* 200.006 MHz, MEASURED (bench s2) */
+#define HEN_CYCLES_PER_MS 200006.0f          /* 200.006 MHz, MEASURED */
 
 static inline void hen_cost_default(hen_cost_t *c) {
     c->tri = 62.49f; c->box = 30.0f; c->ray = 74.0f; c->pair = 137.87f; c->near = 20.0f; c->push = 25.0f; c->sep = 20.0f; c->steer = 150.0f; c->frame = 40.0f; c->mix = 0.0f;

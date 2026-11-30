@@ -18,3 +18,8 @@ The town's and the walled square's kit pieces are cut in the build folder by `th
 The technique is from "Perspective Shadow Maps: Care and Feeding", GPU Gems (NVIDIA, 2004), chapter 14. The equations in `include/sh4der_psm.h` were checked against the chapter's printed text (https://download.nvidia.com/developer/GPU_Gems_2/CD/Resources/PSMs_Care_and_Feeding.pdf) and written in this library's own code and row form, not copied: see its header for where it differs.
 
 The QR reading test (`demo/psm/qr`, image `psm-qr-q1`) makes its codes with the **QR Code generator library (C)** by **Project Nayuki**, MIT License ("Copyright (c) Project Nayuki. (MIT License)", https://www.nayuki.io/page/qr-code-generator-library, source https://github.com/nayuki/QR-Code-generator at commit 9a217d443937f60cc56c1458c39a211d7f2d3af5). It is used as a library through its public calls. Its two files (`qrcodegen.c`, `qrcodegen.h`) are not in this repository: `tools/fetch.py` downloads them by `fetch_table.json`, sha256 checked, into `assets/_dl`, and `qr/build.py` compiles them from there. Its copyright and permission notice stay in its files; a disc image built with it holds its compiled code, so anything that passes such an image on keeps this credit with it. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+
+## Libraries the program is built with
+
+- **SH4DER-PVR**, Copyright (c) 2026 Jilted Valkyrie: under the terms of its `LICENSE` file (this repository).
+- **SH4ZAM**, Copyright (c) 2025, 2026 Falco Girgis and SH4ZAM Contributors: the SH-4 maths (`shz_*`), MIT License. It is used as a library, a separate project that SH4DER-PVR depends on; none of its files are in this repository. Its notice is on the disc's CREDITS screen.

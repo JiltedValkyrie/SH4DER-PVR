@@ -1,4 +1,4 @@
-/* SH4DER-PVR: ao4, what goes into the shadow target (demo/psm/ao)
+/* SH4DER-PVR: what goes into the shadow target (demo/psm/ao)
 
    demo/psm/ao/ao4_draw.h
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
@@ -23,7 +23,7 @@ typedef sh4der_aosky_emit_t ao4_emit_t;
 static inline float ao4_ground_u(float x) { return 0.5f * (x * (1.0f / AO4_SPAN)) + 0.5f; }
 static inline float ao4_ground_v(float z) { return 0.5f * (z * (1.0f / AO4_SPAN)) + 0.5f; }
 
-/* this demo's scratch for sh4der_aosky_dir (the library keeps none): the ao4 scenes' vertices, at most AO4_CV_MAX */
+/* this demo's scratch for sh4der_aosky_dir (the library keeps none): the scenes' vertices, at most AO4_CV_MAX */
 static float ao4_xy_[AO4_CV_MAX][2];
 static uint8_t ao4_ok_[AO4_CV_MAX];
 

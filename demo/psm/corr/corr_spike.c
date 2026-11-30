@@ -1,4 +1,4 @@
-/* SH4DER-PVR: corr-a, an endless corridor for the PVR's texture filters at grazing angles, Dreamcast demo and test program
+/* SH4DER-PVR: an endless corridor for the PVR's texture filters at grazing angles, Dreamcast demo and test program
 
    demo/psm/corr/corr_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
@@ -25,7 +25,7 @@
      stick  turn     LT / RT  step left / right
 
    The counters (count-only, nothing is dropped for them): the most filtered opaque (and translucent) polygons whose
-   screen boxes cover one 32 x 32 bin, for CORE 26 (PVR-071: the 8th filtered opaque polygon in a tile, REPORTED from
+   screen boxes cover one 32 x 32 bin, for CORE 26 (the 8th filtered opaque polygon in a tile, REPORTED from
    skmp's model, for non-twiddled bump textures; nothing here is one). The guards: a filtered header on a non-twiddled
    or bump texture is refused (a); every header is checked by sh4der_poly_hdr_ok before it is sent (b); every triangle by
    sh4der_tri_area_ok (c); every wait on the PVR is polled on the timer and given up after LIMIT_NS (d), counted.
@@ -68,7 +68,7 @@ static sh4der_fault_crumbs_t crumbs;
 static void step(const char *name) { sh4der_fault_beat(&crumbs); sh4der_fault_stage(&crumbs, name); crumbs.frame++; }
 
 #define LIMIT_NS 200000000ull
-static inline uint64_t ns(void) { const uint64_t n = timer_ns_gettime64(); return n - n / 1000000000ull * 2502400ull; }   /* ao4: the TMU2 reload step out */
+static inline uint64_t ns(void) { const uint64_t n = timer_ns_gettime64(); return n - n / 1000000000ull * 2502400ull; }   /* the TMU2 reload step out, as the AO spike has it */
 static unsigned us_of(uint64_t t) { return (unsigned)((t + 500u) / 1000u); }
 
 /* ---- memory, headers, the vertex run --------------------------------------------------------------------------------- */
@@ -166,7 +166,7 @@ static void headers(void) {
     pvr_poly_compile(&h_dim, &c);
 }
 
-/* The user clip rectangle in tiles (ao4's): a polygon that does not matter goes first and takes the early change
+/* The user clip rectangle in tiles (as in the AO scenes): a polygon that does not matter goes first and takes the early change
    (CORE 18: a change of clip takes effect one polygon too soon). */
 static void user_clip(const pvr_poly_hdr_t *dummy, unsigned tx0, unsigned ty0, unsigned tx1, unsigned ty1) {
     static uint32_t cmd[8] __attribute__((aligned(32)));
@@ -182,7 +182,7 @@ static void user_clip(const pvr_poly_hdr_t *dummy, unsigned tx0, unsigned ty0, u
     pvr_prim(cmd, sizeof cmd);
 }
 
-/* ---- the text (hero1's) --------------------------------------------------------------------------------------------- */
+/* ---- the text (as in the hero spike) --------------------------------------------------------------------------------------------- */
 
 static void text_set(unsigned line, const char *fmt, ...) {
     char s[65];
@@ -217,7 +217,7 @@ static void text_line(unsigned line, float y) {
     hdr(&h_text); rect(16.0f, y, 16.0f + 512.0f, y + 16.0f, 11.0f, 0.0f, v0, 1.0f, v1, 0xffffffffu);
 }
 
-/* ---- scenes on the PVR (hero1's polled waits) ----------------------------------------------------------------------- */
+/* ---- scenes on the PVR (the hero spike's polled waits) ----------------------------------------------------------------------- */
 
 static asic_evt_handler_entry_t rd_prev;
 static volatile uint32_t rd_seen;
@@ -403,7 +403,7 @@ static int frame(view_t *v, cost_t *c, float dt) {
     c->bin_op = corr_bins_max(&bins_op); c->bin_tr = corr_bins_max(&bins_tr);
     c->bins = ns() - t2;
     c->sh4 = (t1 - t0) - tw;
-    if (!wait_ready() || !wait_render()) return 0;            /* hero1's order: ready, then render done */
+    if (!wait_ready() || !wait_render()) return 0;            /* The hero spike's order: ready, then render done */
     if (pvr_get_stats(&st) < 0) return 0;
     c->pvr = st.rnd_last_time; c->ta = (unsigned)st.vtx_buffer_used;
     c->polys = list.n; c->tris = tris_sent; c->hdrs = hdr_sent; c->hdr_bad = hdr_bad; c->dropped = list.dropped;

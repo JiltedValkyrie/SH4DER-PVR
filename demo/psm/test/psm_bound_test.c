@@ -172,7 +172,7 @@ int main(void) {
             psm_frame_setup(&fr, &scene, &st); psm_place_geo(&fr, &scene);
             psm_frame_setup(&fk, &scene, &st); psm_place_geo(&fk, &scene);
             fn.keep_opt = 0u; fn.world_opt = PSM_WORLD_BOUND;
-            psm_frame_setup(&fn, &scene, &st);            /* the fit built every frame: PSM_KEEP_SUN's kept fit is the same map (t13) */
+            psm_frame_setup(&fn, &scene, &st);            /* the fit built every frame: PSM_KEEP_SUN's kept fit is the same map */
             if (fn.built != fk.built || memcmp(&fn.map, &fk.map, sizeof fn.map)) bad_fit++;
             fit_kept += fk.fit_ok && fn.built;
             CHECK(fr.gbound && fk.gbound);

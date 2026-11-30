@@ -21,7 +21,7 @@
 
    Every wait is bounded (LIMIT_NS); nothing is drawn; only PVR-DMA's registers and video memory are written. The
    fault catcher (include/sh4der_fault.h) is in. Every number comes from the run that prints it.
-   The sequence is c4's test 7 and bench_h1's (pd_start), run on one console before; include/sh4der_pvrx.h holds the
+   The sequence is that of an earlier console test (pd_start), run on one console before; include/sh4der_pvrx.h holds the
    same sequence as a library call. Build: python demo/psm/ao/build.py --spike pd --tag <new tag>. */
 
 #include <kos.h>
@@ -41,7 +41,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define PD_STR(x) PD_STR_(x)
 #define PD_RUNS 3u
 #define PD_BYTES 524288u
-#define CYC_PER_MS 200006ull                /* 200.006 MHz, MEASURED (bench s2) */
+#define CYC_PER_MS 200006ull                /* 200.006 MHz, MEASURED */
 
 #define PG_PREFIX "pvr-dma"
 #define PG_LINES_MAX 60u

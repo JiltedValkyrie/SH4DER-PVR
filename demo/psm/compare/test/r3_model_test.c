@@ -1,4 +1,4 @@
-/* SH4DER-PVR: the R3 page's host test (a model, not a measurement)
+/* SH4DER-PVR: the punch-through page's host test (a model, not a measurement)
 
    demo/psm/compare/test/r3_model_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
@@ -53,7 +53,7 @@ int main(void) {
     CHECK(r3_rule(9u, 5u, 0u) == RCP_PT_N);                        /* a result no candidate gives */
     CHECK(r3_rule(11u, 4u, 1u) == RCP_PT_N);
 
-    {   /* a picture that is not a clean step, and a run whose A is not c4's, are void */
+    {   /* a picture that is not a clean step, and a run whose A is not the count of c4_spike.c, are void */
         r3_line_t l[R3_LINES];
 
         for (k = 0; k < R3_LINES; k++) { draw(r3_alpha[k], r3_ref[k], RCP_PT_ROUND); r3_derive(px, &l[k]); }

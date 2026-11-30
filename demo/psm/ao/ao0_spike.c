@@ -1,4 +1,4 @@
-/* SH4DER-PVR: ao0, the hardware questions of AO method 2 (sky directions into the shadow target), Dreamcast test program
+/* SH4DER-PVR: the hardware questions of AO method 2 (sky directions into the shadow target), Dreamcast test program
 
    demo/psm/ao/ao0_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
@@ -65,14 +65,14 @@ static void step(const char *name) {
 
 #define LIMIT_NS 200000000ull               /* no wait in this file is longer */
 
-/* KallistiOS's ns clock steps 2,502,400 ns ahead at each reload of TMU2 (MEASURED 2026-11-25, one console, image
-   ray2 CLOCK.4); this takes the step out, as c4g does. */
+/* KallistiOS's ns clock steps 2,502,400 ns ahead at each reload of TMU2 (MEASURED 2026-11-25, one console);
+   this takes the step out. */
 static inline uint64_t ns(void) { const uint64_t n = timer_ns_gettime64(); return n - n / 1000000000ull * 2502400ull; }
 static unsigned us_of(uint64_t t) { return (unsigned)((t + 500u) / 1000u); }
 
 /* ---- memory, headers ----------------------------------------------------------------- */
 
-#define MAP_ROWS (AO0_SIZE + 8u)            /* rows allocated for the target; AO0_SIZE + 2 are drawn, as c4's map */
+#define MAP_ROWS (AO0_SIZE + 8u)            /* rows allocated for the target; AO0_SIZE + 2 are drawn, as the earlier map */
 #define RUN 256u                            /* vertices a store-queue run: 8 KB */
 
 static pvr_ptr_t map_mem;

@@ -7,9 +7,9 @@
    against an exact answer. Nothing here is timed; a cycle figure printed here is the model's count of work times an
    assumed cost a unit, marked ESTIMATE.
 
-     1 CAMERA DEPTH MAP at 128 x 96 of c4's scene (../compare/c4_model.h: the ground, a house, a wall with an eave, a
-       hen, a post), seen by c4's camera. The truth is a ray a pixel centre. Two ways to make the map:
-         PVR   the c4 MAP pass drawn from the camera: each pixel gets its own depth code (MEASURED in c4 test 0 from the
+     1 CAMERA DEPTH MAP at 128 x 96 of the chain's scene (../compare/c4_model.h: the ground, a house, a wall with an eave, a
+       hen, a post), seen by the chain's camera. The truth is a ray a pixel centre. Two ways to make the map:
+         PVR   the chain's MAP pass drawn from the camera: each pixel gets its own depth code (MEASURED in the chain's test 0 from the
                light: within 1 code; 2,303 / 348 of 16,384 one code off, plain ramp / 8 sub-steps). Modelled as the
                truth rounded, with the measured error rates quoted, not simulated.
          CPU   a raster on the SH-4: the faces clipped at the near plane, cut into triangles, filled by edge functions
@@ -20,13 +20,13 @@
        8 texels holding 4 tone bands. A unit sphere, orthographic view, cut into slices x stacks; the truth is the
        sphere's own normal at each pixel. Counted: pixels whose band differs from the truth's, for
          RAMP     u interpolated across the triangle, then the ramp (what the PVR does per pixel)
-         RAMP10   the same with u held to 10 bits (the texture-coordinate path, PVR-023)
+         RAMP10   the same with u held to 10 bits (the texture-coordinate path)
          GOURAUD  the band's tone worked out per vertex and the TONE interpolated (no ramp): pixels whose tone is
                   more than half a band step from the truth's
        at tessellations 8 x 6, 16 x 12 and 32 x 24.
 
    Build (from the repository's root):
-     gcc -std=c99 -O2 -Wall -Wextra -DSH4DER_CORE_NO_SH4ZAM -Iinclude demo/psm/depthtricks/dt_model_test.c -lm -o build/dt_model_test
+     gcc -std=gnu11 -O2 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude demo/psm/depthtricks/dt_model_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm -o build/dt_model_test
 */
 
 #include <math.h>

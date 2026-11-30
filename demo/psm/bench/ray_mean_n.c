@@ -10,7 +10,7 @@
    console's numbers passed on the command line or the P1.4 fit by default) gives for that mean.
 
    Build (from the repository's root):
-     gcc -std=c11 -O2 -Wall -Wextra -I third_party/sh4zam/include demo/psm/bench/ray_mean_n.c -lm -o build/ray_mean_n
+     gcc -std=gnu11 -O2 -Wall -Wextra -I third_party/sh4zam/include demo/psm/bench/ray_mean_n.c -lm -o build/ray_mean_n
 */
 
 #include <stdio.h>

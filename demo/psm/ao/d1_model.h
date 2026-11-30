@@ -13,7 +13,7 @@
    perspective-correct interpolation gives each pixel u of its OWN depth (it interpolates u z, a constant times 1
    here, and z, and divides), so the lookup is linear in depth and the repeat makes the turn.
 
-   THE LEVEL. The bump unit read as a compare (wiki PVR-045; c4_model.h's table): level = K1 + K3 cos(2 pi d / 256),
+   THE LEVEL. The bump unit read as a compare (c4_model.h's table): level = K1 + K3 cos(2 pi d / 256),
    d = (M - Q) & 255, M the map's code and Q one value a polygon. With K1 0, K3 255 and Q = the halo's own code + 64,
    that is 255 sin(2 pi (M - halo) / 256): 0 where the scene is at the halo's depth, full a quarter turn (D1_FADE)
    behind it. Negative levels are taken as 0 here; what the PVR does with them is the console's to say (test T1).

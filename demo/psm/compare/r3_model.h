@@ -1,4 +1,4 @@
-/* SH4DER-PVR: the R3 page (the punch-through product), what the page works out from its pixels
+/* SH4DER-PVR: the punch-through page, what the page works out from its pixels
 
    demo/psm/compare/r3_model.h
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
@@ -73,7 +73,7 @@ static inline const char *r3_rule_name(unsigned rule) {
     return name[rule <= RCP_PT_N ? rule : RCP_PT_N];
 }
 
-/* 1 when the run counts: A and B repeat c4 (16,384 and 2,048 pixels), every line is a clean step, C2 and D2 repeat
+/* 1 when the run counts: A and B repeat the earlier test (16,384 and 2,048 pixels), every line is a clean step, C2 and D2 repeat
    C and D. */
 static inline int r3_valid(const r3_line_t l[R3_LINES]) {
     unsigned k;

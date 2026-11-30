@@ -1,4 +1,4 @@
-/* SH4DER-PVR: host test of demo/psm/ao/ao0_model.h (the ao0 image's scenes and its model of the target)
+/* SH4DER-PVR: host test of demo/psm/ao/ao0_model.h (the scenes of that image and its model of the target)
 
    demo/psm/ao/test/ao0_model_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
@@ -7,7 +7,7 @@
    (every texel must read right, either way up), one drawn as plain blending would (it must read wrong). It tests the
    program's reading of a target; it says nothing of what the PVR draws.
 
-   Build: gcc -O2 -std=c99 -Wall -Wextra -Werror -DSH4DER_CORE_NO_SH4ZAM demo/psm/ao/test/ao0_model_test.c */
+   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include demo/psm/ao/test/ao0_model_test.c */
 
 #include <stdio.h>
 #include "../ao0_model.h"

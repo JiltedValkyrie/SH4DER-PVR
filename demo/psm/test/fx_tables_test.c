@@ -59,7 +59,7 @@ static void tables(void) {
     unsigned ml, mr, sun, mov, nl, nr;
     char what[96];
 
-    /* ao4: scenes A, B have methods 0 .. 2 with and without the sun's shadow; the room 0 .. 4, never a sun shadow */
+    /* AO scenes A, B have methods 0 .. 2 with and without the sun's shadow; the room 0 .. 4, never a sun shadow */
     for (sun = 0; sun < 2u; sun++)
         for (ml = 0; ml < 5u; ml++)
             for (mr = 0; mr < 5u; mr++)

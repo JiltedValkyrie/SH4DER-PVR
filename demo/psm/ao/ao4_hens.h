@@ -1,4 +1,4 @@
-/* SH4DER-PVR: ao4's hens, movers in the room (demo/psm/ao)
+/* SH4DER-PVR: the hens, movers in the room (demo/psm/ao)
 
    demo/psm/ao/ao4_hens.h
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.

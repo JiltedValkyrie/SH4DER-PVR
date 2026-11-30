@@ -73,7 +73,7 @@ static sh4der_fault_crumbs_t crumbs;
 static void step(const char *name) { sh4der_fault_beat(&crumbs); sh4der_fault_stage(&crumbs, name); crumbs.frame++; }
 
 #define LIMIT_NS 200000000ull
-static inline uint64_t ns(void) { const uint64_t n = timer_ns_gettime64(); return n - n / 1000000000ull * 2502400ull; }   /* ao4: the TMU2 reload step out */
+static inline uint64_t ns(void) { const uint64_t n = timer_ns_gettime64(); return n - n / 1000000000ull * 2502400ull; }   /* the TMU2 reload step out */
 static unsigned us_of(uint64_t t) { return (unsigned)((t + 500u) / 1000u); }
 
 /* ---- memory, headers, the vertex run --------------------------------------------------------------------------------- */
@@ -156,7 +156,7 @@ static void headers(void) {
     pvr_poly_compile(&h_blob, &c);
 }
 
-/* ---- the text (ao4's: four lines of 64 characters in a texture) --------------------------------------------------- */
+/* ---- the text (four lines of 64 characters in a texture) --------------------------------------------------- */
 
 static void text_set(unsigned line, const char *fmt, ...) {
     char s[65];
@@ -191,7 +191,7 @@ static void text_line(unsigned line, float y) {
     hdr(&h_text); rect(16.0f, y, 16.0f + 512.0f, y + 16.0f, 11.0f, 0.0f, v0, 1.0f, v1, 0xffffffffu);
 }
 
-/* ---- scenes on the PVR (ao4's polled waits) ------------------------------------------------------------------------ */
+/* ---- scenes on the PVR (polled waits) ------------------------------------------------------------------------ */
 
 static uint64_t last_render_ns;
 static uint32_t last_vbuf;
@@ -335,25 +335,16 @@ static void send_strips(unsigned s0, unsigned s1, const float (*scr)[3], int uv_
 static void set_place(const hero_cam_t *cam, float hz, int uv, cost_t *c) {
     unsigned k, i;
 
-#ifndef SH4DER_CORE_NO_SH4ZAM
     shz_xmtrx_load_4x4((const shz_mat4x4_t *)cam->vp);             /* strip_seen does not use XMTRX */
-#endif
     for (k = 0; k < STRIP_OBJS; k++) {
         const strip_obj_t *o = &strip_obj[k];
 
         oseen[k] = (uint8_t)strip_seen(cam, o->c, o->r);
         if (!oseen[k]) { c->obj_out++; continue; }
         for (i = o->v0; i < (unsigned)o->v0 + o->vn; i++) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
             const shz_vec4_t q = shz_xmtrx_transform_vec4(shz_vec4_init(strip_v[i][0], strip_v[i][1], strip_v[i][2], 1.0f));
 
             sxw[i][0] = q.x; sxw[i][1] = q.y; sxw[i][2] = q.w;
-#else
-            float q[4];
-
-            hero_xf_(cam->vp, strip_v[i], q);
-            sxw[i][0] = q[0]; sxw[i][1] = q[1]; sxw[i][2] = q[3];
-#endif
             sok[i] = sxw[i][2] >= HERO_NEAR;
             if (sok[i]) {
                 const float iw = sh4der_recip_pos_(sxw[i][2]);
@@ -424,20 +415,12 @@ static void hen_place(const hero_cam_t *cam, float t) {
         strip_hen_place(cs[0], cs[2], bearing, tilt, m);
         lr[0] = sh4der_dot3_(strip_sun, &m[0]); lr[1] = sh4der_dot3_(strip_sun, &m[4]); lr[2] = sh4der_dot3_(strip_sun, &m[8]);   /* the sun in the hen's axes */
         strip_mul(vpm, cam->vp, m);
-#ifndef SH4DER_CORE_NO_SH4ZAM
         shz_xmtrx_load_4x4((const shz_mat4x4_t *)vpm);
-#endif
         for (i = 0; i < PSM_TOWN_HEN_V; i++) {
             const float d = ((float)psm_town_hen_n[i][0] * lr[0] + (float)psm_town_hen_n[i][1] * lr[1] + (float)psm_town_hen_n[i][2] * lr[2]) * (1.0f / 127.0f);
             const float *col = hero_hen_pal[psm_town_hen_c[i] - HERO_HEN_PAL0], k = STRIP_AMB + STRIP_SUNK * (d > 0.0f ? d : 0.0f);
-#ifndef SH4DER_CORE_NO_SH4ZAM
             const shz_vec4_t q = shz_xmtrx_transform_vec4(shz_vec4_init(psm_town_hen_v[i][0], psm_town_hen_v[i][1], psm_town_hen_v[i][2], 1.0f));
             const float qx = q.x, qy = q.y, qw = q.w;
-#else
-            float q[4], qx, qy, qw;
-
-            hero_xf_(vpm, psm_town_hen_v[i], q); qx = q[0]; qy = q[1]; qw = q[3];
-#endif
             hen_ok[h][i] = qw >= HERO_NEAR;
             if (hen_ok[h][i]) { const float iw = sh4der_recip_pos_(qw); hen_scr[h][i][0] = qx * iw; hen_scr[h][i][1] = qy * iw; hen_scr[h][i][2] = iw; }
             hen_col[h][i] = 0xff000000u | ((unsigned)(sh4der_sat_(col[0] * k) * 255.0f) << 16) | ((unsigned)(sh4der_sat_(col[1] * k) * 255.0f) << 8) | (unsigned)(sh4der_sat_(col[2] * k) * 255.0f);

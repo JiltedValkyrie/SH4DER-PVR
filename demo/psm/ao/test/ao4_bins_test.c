@@ -1,12 +1,12 @@
-/* SH4DER-PVR: host ESTIMATE of the tile bins ao4's passes fill (the object lists a tile, and their overflow blocks)
+/* SH4DER-PVR: host ESTIMATE of the tile bins the split-screen demo's passes fill (the object lists a tile, and their overflow blocks)
 
    demo/psm/ao/test/ao4_bins_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   ao4-d's console run counted 4,948 "tile bins out of memory" events (wiki PVR-143) and did not say in which pass.
+   The split-screen demo's console run counted 4,948 "tile bins out of memory" events and did not say in which pass.
    This puts every pass's polygons into 32-pixel tiles the way the program sends them and counts, a tile and a list,
    the entries its object list would hold and the overflow blocks that needs, against the room KallistiOS was given
-   (ao4's pvr_init: 16-word bins for the opaque and the translucent list, opb_overflow_count 4).
+   (the demo's pvr_init: 16-word bins for the opaque and the translucent list, opb_overflow_count 4).
 
    THE MODEL, all of it an ESTIMATE of what the TA does (read from documents, not measured here):
      - a strip is cut into pieces of up to six triangles; a piece is one entry in every tile that the bounding box of
@@ -17,7 +17,7 @@
    It answers "which pass needs more blocks than the pool has", not "how many events": the console's count a split
    comes from the program itself.
 
-   Compile with -DSH4DER_CORE_NO_SH4ZAM, the library's include folders and the room's folder (build.py --room-only). */
+   Compile with the library's and SH4ZAM's include folders and the room's folder (build.py --room-only). */
 
 #include <math.h>
 #include <stdint.h>

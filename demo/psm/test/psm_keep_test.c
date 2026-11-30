@@ -4,7 +4,7 @@
    map coordinates. The steps: the camera still, then turning, the sun stepped a clock minute at a time, the movers
    walking, route A, B and A again, AO on and off, and the light's colours changed. The keeps must also be hit: on a still
    step with the same sun the static N.L, the ground tables and the coordinates are not made again. The kept frame also has
-   PSM_KEEP_COLOUR (t12): on a still camera the lit ground's and the static models' colours are not made again, and are
+   PSM_KEEP_COLOUR: on a still camera the lit ground's and the static models' colours are not made again, and are
    the same bytes. Plain C. */
 
 #include <math.h>
@@ -58,7 +58,7 @@ int main(void) {
     st.sun_step = PSM_SUN_STEP_H;
     st.tspeed = 3u;                                                    /* a faster clock: the sun steps within the run */
     yaw0 = st.yaw;
-    ref.keep_opt = vis.keep_opt = 0u; kept.keep_opt = PSM_KEEP_SUN | PSM_KEEP_COLOUR;   /* and the colours on a still camera (t12) */
+    ref.keep_opt = vis.keep_opt = 0u; kept.keep_opt = PSM_KEEP_SUN | PSM_KEEP_COLOUR;   /* and the colours on a still camera */
     ref.place_opt = kept.place_opt = 7u; vis.place_opt = 7u | PSM_PLACE_VIS;
     ref.colour_opt = kept.colour_opt = vis.colour_opt = PSM_COLOUR_TABLE | PSM_COLOUR_SEEN;
     for (step = 0; step < 240u; step++) {

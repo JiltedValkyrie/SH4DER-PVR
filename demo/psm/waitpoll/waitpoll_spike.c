@@ -10,7 +10,7 @@
    render runs: the shape where the sleeping wait stalls (route A).
 
      T1 tex/1 light   rewrite a 128 x 128 texture every frame (the ocean, cloud and torch walk programs' shape)
-     T2 tex/6 light   the same one frame in six (matchlight, the town: PVR-136 says polling gains nothing here)
+     T2 tex/6 light   the same one frame in six (matchlight, the town: polling gains nothing here)
      T3 tex/1 heavy   T1 with 4 full-screen translucent layers added (a scene the PVR takes longer over)
      T4 tex/6 heavy   T2 with the same heavy scene
      T5 rtt/1 light   a render target pass every frame through the library's pl4nar target, then the screen samples it

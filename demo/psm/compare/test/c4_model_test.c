@@ -1,11 +1,10 @@
-/* SH4DER-PVR: the chain spike (c4), host test of the model
+/* SH4DER-PVR: the compare chain, host test of the model
 
    demo/psm/compare/test/c4_model_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
    Checks ../c4_model.h and prints what the MODEL of the chain gives for the spike's scene. A model in plain C, not a
-   measurement: the map and the mask here are made by rays, the way the PVR is expected to fill them. Built twice:
-   plain C (SH4DER_CORE_NO_SH4ZAM) and on SH4ZAM's software back end.
+   measurement: the map and the mask here are made by rays, the way the PVR is expected to fill them. Built on SH4ZAM's software back end.
 
      - the tables: every level is the cosine in real arithmetic rounded to a byte, every threshold its whole part
      - the window: lit exactly while the map's code is inside it, for every pair of codes
@@ -27,10 +26,10 @@
        acne must be 0 with the bias rule as it stands, and rim must be 0 where the faces are grown. The faces are
        grown in the map pass by 0 and by 0.75 pixel.
      - the same two counts at every sun: azimuth 0 to 357 by 3 degrees at elevations 13, 26.5 and 45
-     - c4b, the measured window (fix 4): Q from the window's lower edge equals the old Q for the cosine's edge; the
+     - the measured window (fix 4): Q from the window's lower edge equals the old Q for the cosine's edge; the
        edges found from a picture of known pairs are the table's own; on a "chip" whose window is 3 codes narrower at
        each end (the size a third party's reading gives, REPORTED) the edges found are the narrowed ones, and the
-       chain with Q from them has no acne where Q from the cosine's edge has some (both at b0 1.5, c4's first value)
+       chain with Q from them has no acne where Q from the cosine's edge has some (both at b0 1.5, the chain's first value)
 */
 
 #include <math.h>
@@ -295,7 +294,7 @@ static void kinds(void) {
     CHECK(equal == 0);
 }
 
-/* c4b: the window measured from a picture of known pairs, and Q made from it. */
+/* The window measured from a picture of known pairs, and Q made from it. */
 static uint16_t e_sh[256], e_n[256];
 static uint8_t e_tab[256], chip[256];
 
@@ -350,7 +349,7 @@ static void edges(void) {
     }
 }
 
-/* c4c: the b0 sweep the console will run (page S), on the window the console measured in c4b (MEASURED 2026-11-25: no
+/* The b0 sweep the console will run (page S), on the window the console measured earlier (MEASURED 2026-11-25: no
    shadow pixel from difference 99 to 157, the cosine's 97 to 159). The table between is taken as the cosine's cut 2 codes
    narrower at each end: the console's own table is only on the console. An ESTIMATE of the page, not a result. */
 static void sweep(void) {

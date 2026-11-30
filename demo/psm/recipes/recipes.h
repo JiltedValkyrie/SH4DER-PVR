@@ -2,19 +2,20 @@
 
    demo/psm/recipes/recipes.h
    Copyright (c) 2026 Jilted Valkyrie
-   See ../../../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../../../LICENSE.
+   Needs: SH4ZAM
 
    The SH-4 side of four recipes of demo/psm/RECIPES_NOTES.md, as plain functions a host test can check before any
    console run. Not part of the library (nothing in include/ or src/ uses it); for review.
 
    R1 cel ramp: the texture coordinate of a vertex (its N.L), and the ramp that point sampling reads with it.
    R3 dither and dissolve by punch-through: the candidate rules for "texture alpha x vertex alpha >= reference"
-      (PVR-064: the product counts; how it rounds is open) and the vertex alpha that shows a given number of cells.
+      (the product counts; how it rounds is open) and the vertex alpha that shows a given number of cells.
    R4 depth pulse and contours by the fog table: the table's index of a scaled 1/w (16 entries an octave, linear
       inside one), the table packed as the PVR takes it, the level a pixel gets.
    R5 soft particles against a known plane: a sprite vertex's alpha by its height over the plane.
 
-   Maths through SH4ZAM (sh4der_core.h's helpers, and the few calls below); SH4DER_CORE_NO_SH4ZAM gives plain C.
+   Maths through SH4ZAM (sh4der_core.h's helpers, and the few calls below).
    Every rule here that stands for the hardware is marked with where it was read. No allocation, no globals.
 */
 
@@ -24,52 +25,27 @@
 #include <stdint.h>
 #include "sh4der_core.h"
 
-#ifdef SH4DER_CORE_NO_SH4ZAM
-#include <math.h>
-#endif
 
 /* ---- the few scalar calls sh4der_core.h has no helper for ------------------------------- */
 
 static inline float rcp_floor_(float x) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_floorf(x);
-#else
-    return floorf(x);
-#endif
 }
 
 static inline float rcp_fmax_(float a, float b) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_fmaxf(a, b);
-#else
-    return a > b ? a : b;
-#endif
 }
 
 /* 0 at or under e0, 1 at or over e1, 3t^2 - 2t^3 between (e0 < e1). */
 static inline float rcp_smooth_(float x, float e0, float e1) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_smoothstepf(x, e0, e1);
-#else
-    float t;
-    if (x <= e0) return 0.0f;
-    if (x >= e1) return 1.0f;
-    t = (x - e0) / (e1 - e0);
-    return t * t * (3.0f - 2.0f * t);
-#endif
 }
 
 /* The piecewise linear log2: the exponent plus the mantissa's fraction, (e + m - 1) for x = m 2^e, 1 <= m < 2.
    x > 0. SH4ZAM's shz_log2f is this same reading of the float's bits, less 126.94269504 where this takes 127
    (it centres its error against the true log2); so this is shz_log2f plus that difference. */
 static inline float rcp_log2lin_(float x) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_log2f(x) - 0.05730496f;
-#else
-    int e;
-    const float m = frexpf(x, &e);         /* x = m 2^e, 0.5 <= m < 1 */
-    return (float)(e - 1) + (2.0f * m - 1.0f);
-#endif
 }
 
 /* The inverse of rcp_log2lin_: (1 + f) 2^e for y = e + f, 0 <= f < 1; y >= 0 (the fog table's range). Not
@@ -77,11 +53,7 @@ static inline float rcp_log2lin_(float x) {
    exponents (host, SH4ZAM's software back end); shz_powif squares, exact for a whole power of two. */
 static inline float rcp_exp2lin_(float y) {
     const float e = rcp_floor_(y);
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return (1.0f + (y - e)) * shz_powif(2.0f, (int)e);
-#else
-    return ldexpf(1.0f + (y - e), (int)e);
-#endif
 }
 
 /* ---- R1: cel ramp ------------------------------------------------------------------------ */
@@ -95,7 +67,7 @@ static inline float rcp_cel_u(const float n[3], const float l[3], float w, float
 /* The texel a point sample reads at u from a ramp n texels wide (PVR_UVCLAMP_U holds u in 0..1). delta is the
    texel-centre convention under test: 0 reads texel floor(u n), the texel whose span holds u (texels centred at
    (k + 0.5) / n); 0.5 reads floor(u n + 0.5), as if the centres sat on k / n. Which one the PVR uses for a
-   texture coordinate is not measured; s2 / s3 put u at texel middles, where both agree (PVR-023). */
+   texture coordinate is not measured; s2 / s3 put u at texel middles, where both agree. */
 static inline unsigned rcp_cel_texel(float u, unsigned n, float delta) {
     const float k = rcp_floor_(u * (float)n + delta);
     return k < 0.0f ? 0u : k >= (float)n ? n - 1u : (unsigned)k;
@@ -115,13 +87,13 @@ static inline void rcp_cel_ramp(uint8_t *ramp, unsigned n, const float *edge, un
 
 /* ---- R3: dither and dissolve by punch-through ------------------------------------------- */
 
-/* How a 4-bit texel alpha becomes 8 bits. Not measured: c4 test 6 fits REPLICATE and rules SHIFT out (see the
+/* How a 4-bit texel alpha becomes 8 bits. Not measured: the chain's test 6 fits REPLICATE and rules SHIFT out (see the
    test). */
 enum { RCP_EXP_REPLICATE, RCP_EXP_SHIFT, RCP_EXP_N };
 
-/* How "texture alpha x vertex alpha" is rounded before the test against the reference. PVR-064 leaves it open.
+/* How "texture alpha x vertex alpha" is rounded before the test against the reference. This is left open.
    PLAIN:   (t a) >> 8
-   VTX256:  (t (a + (a >> 7))) >> 8, the vertex's 255 read as 256 (skmp's blend factor rule, PVR-041, applied here)
+   VTX256:  (t (a + (a >> 7))) >> 8, the vertex's 255 read as 256 (skmp's blend factor rule, applied here)
    BOTH256: ((t + (t >> 7)) (a + (a >> 7))) >> 8, both 255s read as 256
    ROUND:   (t a + 127) / 255, the nearest
    FLOOR:   (t a) / 255, cut */
@@ -141,7 +113,7 @@ static inline unsigned rcp_pt_product(unsigned t, unsigned a, unsigned rule) {
     }
 }
 
-/* 1 when a pixel of 4-bit texel alpha `nibble` and vertex alpha a passes the reference (alpha >= ref, PVR-060). */
+/* 1 when a pixel of 4-bit texel alpha `nibble` and vertex alpha a passes the reference (alpha >= ref). */
 static inline int rcp_pt_pass(unsigned nibble, unsigned a, unsigned ref, unsigned exp, unsigned rule) {
     return rcp_pt_product(rcp_pt_expand(nibble, exp), a, rule) >= ref;
 }
@@ -173,10 +145,10 @@ static inline void rcp_dither_table(uint16_t out[16], unsigned ref, unsigned exp
 
 /* ---- R4: depth pulse and contours by the fog table --------------------------------------- */
 
-#define RCP_FOG_N 128u                     /* entries; 16 an octave of the scaled 1/w (Sega 3.4.8.1; c3b 6a) */
+#define RCP_FOG_N 128u                     /* entries; 16 an octave of the scaled 1/w (Sega 3.4.8.1) */
 
 /* The table position of a pixel whose 1/w is iw, under the fog scale k (s = k iw): 16 rcp_log2lin_(s), the far
-   end (small s) first, held in 0..128. Read from c3b 6a (PVR-049) through the model in compare/sub_spike.c. */
+   end (small s) first, held in 0..128. Read from a console test through the model in compare/sub_spike.c. */
 static inline float rcp_fog_pos(float k, float iw) {
     const float s = k * iw;
     return s <= 1.0f ? 0.0f : sh4der_clamp_(16.0f * rcp_log2lin_(s), 0.0f, (float)RCP_FOG_N);
@@ -195,7 +167,7 @@ static inline void rcp_fog_pack(uint32_t out[RCP_FOG_N], const uint8_t t[RCP_FOG
 }
 
 /* The level 0..255 a pixel at table position p gets from the packed table: the entry's two bytes blended by p's
-   fraction (c3b 6b: one level a pixel across an octave, no step back). */
+   fraction (one level a pixel across an octave, no step back). */
 static inline float rcp_fog_level(const uint32_t w[RCP_FOG_N], float p) {
     const float pf = rcp_floor_(p);
     const unsigned i = pf >= (float)(RCP_FOG_N - 1u) ? RCP_FOG_N - 1u : (unsigned)pf;

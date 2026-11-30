@@ -1,7 +1,7 @@
-/* SH4DER-PVR: Group 2 SQ bench — demos before/after (matchlight per-vertex pvr_prim, torchwalk_ab pvr_dr).
+/* SH4DER-PVR: the demos' vertex submit, before and after shz_dce_sqsend: matchlight and torchwalk_ab.
    demo/psm/sqbench/sqg2_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Dreamcast math & SQ submit: SH4ZAM (MIT, Falco Girgis) & SH4ZAM-DCE (shz_dce_sqsend.h).
+   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_sqsend.h).
 
    Compares real demo vertex submit paths against shz_dce_sqsend on identical frames (20 warm-up + 250 counted):
      1A/1B  matchlight   4,800 verts (snow grid + trail + props)  per-vertex pvr_prim vs shz_dce_sqsend_ground_aos

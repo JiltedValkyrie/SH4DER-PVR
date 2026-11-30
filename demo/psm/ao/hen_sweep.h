@@ -21,7 +21,7 @@
    That is less work than a 3D swept sphere, so the baseline is not made dearer than it need be.
 
    COST. hen_sweep_stats_t counts the work: exact. hen_sweep_cost_t is ALL ESTIMATE: no capsule-triangle test has been
-   timed on the console (the nearest measured row is a point against a character's capsule, 137.87 cycles: SH4-055).
+   timed on the console (the nearest measured row is a point against a character's capsule, 137.87 cycles).
    A console run of this code counts its own cycles.
 
    Host tested with hen_eyes.h: test/hen_eyes_test.c. Nothing here has run on a Dreamcast. */
@@ -54,7 +54,7 @@ typedef struct hen_sweep_cost {
     float tri, reject, box, cell, pair, steer, frame;
 } hen_sweep_cost_t;
 
-static inline void hen_sweep_cost_default(hen_sweep_cost_t *c) {       /* every figure an ESTIMATE; pair borrows SH4-055 */
+static inline void hen_sweep_cost_default(hen_sweep_cost_t *c) {       /* every figure an ESTIMATE; pair borrows a measured row */
     c->tri = 220.0f; c->reject = 20.0f; c->box = 25.0f; c->cell = 15.0f; c->pair = 137.87f; c->steer = 60.0f; c->frame = 40.0f;
 }
 

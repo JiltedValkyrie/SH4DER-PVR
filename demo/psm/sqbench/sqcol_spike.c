@@ -1,12 +1,12 @@
-/* SH4DER-PVR: Step 1 SH-4 colour step benchmark (sqcol1: ground & model vertex colour).
+/* SH4DER-PVR: the SH-4 colour step, ground and model vertex colour, timed in isolation.
    demo/psm/sqbench/sqcol_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Dreamcast math & cache helpers: SH4ZAM (MIT, Falco Girgis) & SH4ZAM-DCE (shz_dce_colour.h).
+   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_colour.h).
 
-   Measures the town's `co` step (~7,000 vertices/frame: 3,000 ground + 4,000 models) in isolation:
+   Measures the town's `co` step (about 7,000 vertices a frame: 3,000 ground + 4,000 models) in isolation:
      (a) gnd base     glut_a[gao] + glut_s[glit] (no PREF, no MOVCA) — 3,000 verts
      (b) gnd dce      shz_dce_colour_ground (SWAR + SHZ_PREFETCH + MOVCA) — 3,000 verts
-     (c) mod LUT 0pad mlut_a[64][256] + mlut_s[64][256] 64 KB apart (0 mod 16 KB collision!) — 4,000 verts
+     (c) mod LUT 0pad mlut_a[64][256] + mlut_s[64][256] 64 KB apart (0 mod 16 KB collision) — 4,000 verts
      (d) mod LUT pad  same 128 KB LUT with 256 B pad + SHZ_PREFETCH + MOVCA — 4,000 verts
      (e) mod dce 512B shz_dce_colour_models (512 B L1-resident palette + PREF + MOVCA) — 4,000 verts
 */

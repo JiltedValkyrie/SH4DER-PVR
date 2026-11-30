@@ -1,7 +1,8 @@
 /* SH4DER-PVR: repro for SH4ZAM_NOTES.md (shz_ldexpf / shz_pow2f with whole exponents; shz_log2f's offset)
 
    demo/psm/recipes/shz_notes_repro.c
-   Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE. SH4ZAM: Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
+   Needs: SH4ZAM
 
    Host, SH4ZAM's software back end. Build from this folder:
      gcc -O2 -std=gnu11 -I../../../third_party/sh4zam/include shz_notes_repro.c \

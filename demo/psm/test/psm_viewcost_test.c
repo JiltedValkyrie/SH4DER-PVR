@@ -188,10 +188,10 @@ int main(void) {
     show = 0;
     CHECK(widest <= 64u);                       /* psm_page.h's PG_COLS: no line is wrapped */
 #if VC_PART == 9
-    CHECK(lines == 7u + (VC_SHIP_OPT ? 1u : 0u) + VC_STAGES + 4u + VC_STAGES + 4u * (3u + VC_STAGES) && breaks == 5u);       /* and the shadow parts' page (t12), the worst frames' (t13) */
+    CHECK(lines == 7u + (VC_SHIP_OPT ? 1u : 0u) + VC_T14_LINE_ + VC_STAGES + 4u + VC_STAGES + 4u * (3u + VC_STAGES) && breaks == 5u);       /* and the shadow parts' page, the worst frames' page */
     CHECK(8u + VC_STAGES <= 2u * 22u && 4u + VC_STAGES <= 2u * 22u);
 #elif VC_PART == 8
-    CHECK(lines == 7u + (VC_SHIP_OPT ? 1u : 0u) + VC_STAGES + 4u + VC_STAGES + 2u * (3u + VC_STAGES) && breaks == 3u);       /* the times (two pages, a line a stage), then the counts from a page of their own */
+    CHECK(lines == 7u + (VC_SHIP_OPT ? 1u : 0u) + VC_T14_LINE_ + VC_STAGES + 4u + VC_STAGES + 2u * (3u + VC_STAGES) && breaks == 3u);       /* the times (two pages, a line a stage), then the counts from a page of their own */
     CHECK(8u + VC_STAGES <= 2u * 22u && 4u + VC_STAGES <= 2u * 22u);
 #else
     CHECK(lines == 22u + 7u * VC_STAGES && breaks == 1u + VC_STAGES / 3u);
@@ -208,14 +208,14 @@ int main(void) {
     lines = widest = breaks = 0;
     vc_report(&r, say, NULL, 512u, 1, 1, 60u, 2, 1024u);
 #if VC_PART == 9
-    CHECK(widest <= 64u && lines == 7u + (VC_SHIP_OPT ? 1u : 0u) + VC_STAGES + 4u + VC_STAGES + 4u * (3u + VC_STAGES));
+    CHECK(widest <= 64u && lines == 7u + (VC_SHIP_OPT ? 1u : 0u) + VC_T14_LINE_ + VC_STAGES + 4u + VC_STAGES + 4u * (3u + VC_STAGES));
 #elif VC_PART == 8
-    CHECK(widest <= 64u && lines == 7u + (VC_SHIP_OPT ? 1u : 0u) + VC_STAGES + 4u + VC_STAGES + 2u * (3u + VC_STAGES));
+    CHECK(widest <= 64u && lines == 7u + (VC_SHIP_OPT ? 1u : 0u) + VC_T14_LINE_ + VC_STAGES + 4u + VC_STAGES + 2u * (3u + VC_STAGES));
 #else
     CHECK(widest <= 64u && lines == 22u + 7u * VC_STAGES);
 #endif
 
-    {   /* the worst frames (t13): the worst counted frame, its frame in the stage and flags; the worst with no flag but P */
+    {   /* the worst frames: the worst counted frame, its frame in the stage and flags; the worst with no flag but P */
         static vc_run_t w;
         const float base0 = 8000.0f + 2000.0f + 6000.0f + 4000.0f + (vc_script[0].route == 0 ? 500.0f : 9000.0f) + 28000.0f + 250.0f;
         char b[VC_FL_N + 1u];

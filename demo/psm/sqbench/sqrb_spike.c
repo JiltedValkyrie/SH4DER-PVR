@@ -1,9 +1,9 @@
-/* SH4DER-PVR: Step 3 Route B depth compare & mover triangle raster benchmark (sqrb1).
+/* SH4DER-PVR: the Route B depth compare and the mover triangle raster, timed in isolation.
    demo/psm/sqbench/sqrb_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Dreamcast math & batch kernels: SH4ZAM (MIT, Falco Girgis) & SH4ZAM-DCE (shz_dce_shadow.h).
+   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_shadow.h).
 
-   Isolates where Route B spends its time on 4,000 receiver compares and 320 mover triangles (~16 texels/tri):
+   Isolates where Route B spends its time on 4,000 receiver compares and 320 mover triangles (about 16 texels a triangle):
      (a) lit scalar (4k)   per-vertex sh4der_psm_raster_lit (3 FTRV/pt)
      (b) lit batch (4k)    sh4der_psm_raster_lit_n -> shz_dce_shadow_compare_batch (1 FTRV/pt)
      (c) tri full (320)    sh4der_psm_raster_tri (world xform + homogeneous clip + ___udivsi3 + fill)

@@ -1,20 +1,20 @@
-/* SH4DER-PVR: the R3 page (the punch-through product), the Dreamcast test program
+/* SH4DER-PVR: the punch-through page, the Dreamcast test program
 
    demo/psm/compare/r3_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   A test program for a real console, written to ../recipes/R3_PAGE_SPEC.md. It settles one open point (PVR-064): how
-   the PVR rounds "texture alpha x vertex alpha" before the punch-through test against the reference. c4's test 6
+   A test program for a real console, written to ../recipes/R3_PAGE_SPEC.md. It settles one open point: how
+   the PVR rounds "texture alpha x vertex alpha" before the punch-through test against the reference. An earlier console test
    showed the tested alpha is that product; four rounding rules are left (../recipes/recipes.h: VTX256, BOTH256, ROUND,
    FLOOR), and three renders tell them apart.
 
-   Every line is one quad of 256 x 128 pixels in the punch-through list, through c4's texture (ARGB4444, 256 x 8, not
+   Every line is one quad of 256 x 128 pixels in the punch-through list, through the earlier test's texture (ARGB4444, 256 x 8, not
    twiddled, alpha nibble = column / 16, white), KallistiOS's own header for the list (never blend ONE / ZERO, which
-   writes the failing pixels too: PVR-061), one vertex alpha and one reference a line. The corner of the frame is read
-   back through the uncached frame buffer and counted (c4's punch_pass).
+   writes the failing pixels too), one vertex alpha and one reference a line. The corner of the frame is read
+   back through the uncached frame buffer and counted (punch_pass, as in c4_spike.c).
 
      page 1   the deciding lines A, B, C, D, F, then C and D again: n (nibbles drawn), lo (the first drawn nibble),
-              px (pixels drawn), s (1: a clean step). A and B repeat c4's two counts (16,384 and 2,048): anything
+              px (pixels drawn), s (1: a clean step). A and B repeat the earlier test's two counts (16,384 and 2,048): anything
               else and the run is void. The last line is the rule the lines name, worked out by this program.
      page 2+  the fade curve at reference 16: vertex alpha 0, 8 .. 248, 255, the nibbles drawn at each, and which of
               the four rules fit all 33 rows.
@@ -58,7 +58,7 @@ static void step(const char *name) {
     crumbs.frame++;
 }
 
-/* ---- the pass (c4's punch_pass) ----------------------------------------------------- */
+/* ---- the pass (punch_pass, as in c4_spike.c) ----------------------------------------------------- */
 
 static pvr_ptr_t a4_mem;
 static pvr_poly_hdr_t h_pt;

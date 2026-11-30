@@ -3,7 +3,7 @@
    demo/psm/ao/test/ao_layer_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   What it checks, on the host, of the maths alone (the PVR's part is the ao0 image's):
+   What it checks, on the host, of the maths alone (the PVR's part is the image's):
      1 the directions, the alphas and the depths;
      2 the slide matrix against a ray to the ground plane, and "slide then map" against the two steps apart;
      3 that a ground point is under a slid triangle exactly when a ray from it toward the sky direction hits the
@@ -14,8 +14,8 @@
    With -DAO_TEST_TOWN (and the town's include paths) it also runs psm_ao2_send over a small scene through a counting
    sink.
 
-   Build: gcc -O2 -std=c99 -Wall -Wextra -Werror -DSH4DER_CORE_NO_SH4ZAM -Iinclude
-          demo/psm/ao/test/ao_layer_test.c -lm */
+   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude
+          demo/psm/ao/test/ao_layer_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
 
 #include <math.h>
 #include <stdio.h>

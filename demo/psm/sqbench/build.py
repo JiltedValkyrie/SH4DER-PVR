@@ -86,11 +86,11 @@ def main():
         raise SystemExit("refuse existing image or note: %s (pick a new --tag)" % image)
 
     exe = ".exe" if os.name == "nt" else ""
-    host = [a.host_cc, "-O2", "-std=c99", "-Wall", "-Wextra", "-Werror",
-            "-DSH4DER_CORE_NO_SH4ZAM", "-I" + os.path.join(ROOT, "include")]
-    for name in ("sqsend_test", "pvrx_test", "page_test"):
+    host_shz = [a.host_cc, "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I" + os.path.join(ROOT, "include"),
+                "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "sh4zam-dce", "include")]
+    for name, cc in (("sqsend_test", host_shz), ("pvrx_test", host_shz), ("page_test", host_shz)):
         test = os.path.join(out, name + exe)
-        run("1 host test %s (compile)" % name, host + [os.path.join(ROOT, "test", name + ".c"), "-o", test, "-lm"])
+        run("1 host test %s (compile)" % name, cc + [os.path.join(ROOT, "test", name + ".c"), os.path.join(a.sh4zam, "source", "sw", "shz_xmtrx_sw.c"), "-o", test, "-lm"])
         run("1 host test %s (run)" % name, [test])
     if a.host_only:
         return 0

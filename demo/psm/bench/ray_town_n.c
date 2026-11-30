@@ -3,21 +3,21 @@
    demo/psm/bench/ray_town_n.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   ray_mean_n.c counts P2's 1,024 stand-ins; THESIS 5.9's 16:00 row needs the town's own receivers. This loads the town as
+   ray_mean_n.c counts 1,024 stand-ins; THESIS 5.9's 16:00 row needs the town's own receivers. This loads the town as
    the demo does (psm_scene_init_town, plain C path) and walks the bench's grid (ray_walk_ref, the reference the console
    kernel matches byte for byte) from:
      models  every static model vertex that faces the sun (N . s > 0; a vertex facing away needs no ray, 5.3), started
-             off along its normal by [normal offset] and toward the sun by [sun offset] (TOWN-061, TOWN-065);
+             off along its normal by [normal offset] and toward the sun by [sun offset];
      ground  one ray a texel centre of a [side] x [side] map over the grid's 96 m square at y = 0.02 (5.3's world map;
              town_bake.c's layout).
    For each it prints the mean n, split lit / shadowed, a histogram, and the line C_setup + n C_step (default the
-   console's 72 + 22.1 n, SH4-052) as the mean cost a ray and as k for a 2 ms slice. Host ESTIMATE: no console.
+   console's 72 + 22.1 n) as the mean cost a ray and as k for a 2 ms slice. Host ESTIMATE: no console.
 
    Build (from the repository's root; the town mesh header from tools/bake_town.py in <BUILD>/psm_town, the sky in
    <BUILD>/psm_sky, as town_bake.c):
-     cc -O2 -std=gnu11 -DSH4DER_CORE_NO_SH4ZAM -DPSM_HAVE_TOWN -Idemo/psm -Iinclude
-        -Ithird_party/sh4zam/include -I<BUILD>/psm_town -I<BUILD>/psm_sky demo/psm/bench/ray_town_n.c src/sh4der_core.c
-        -lm -o ray_town_n
+     cc -O2 -std=gnu11 -DPSM_HAVE_TOWN -Idemo/psm -Iinclude
+        -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -I<BUILD>/psm_town -I<BUILD>/psm_sky
+        demo/psm/bench/ray_town_n.c src/sh4der_core.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm -o ray_town_n
    Run: ray_town_n [normal offset m, 0.05] [sun offset m, 0] [ground side, 192] [C_setup, 72] [C_step, 22.1]
 */
 
@@ -27,7 +27,7 @@
 #include "psm_scene.h"
 #include "ray_kernels.h"
 
-#define SLICE_CYCLES 400012.0          /* 2 ms at 200.006 MHz (SH4-001) */
+#define SLICE_CYCLES 400012.0          /* 2 ms at 200.006 MHz */
 
 static psm_scene_t S;
 

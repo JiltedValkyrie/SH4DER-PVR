@@ -14,7 +14,7 @@
    are sorted by bone pair at build, so a matrix is loaded once a group). The light is taken into each bone's own space
    once a frame (hero_bone_dirs), so a vertex's light is one dot with its rest normal, no normal transform.
 
-   Header only. SH4ZAM for the matrix work on the Dreamcast; SH4DER_CORE_NO_SH4ZAM: the same steps in plain C (host). */
+   Header only. SH4ZAM for the matrix work. */
 
 #ifndef HERO_MODEL_H
 #define HERO_MODEL_H
@@ -54,14 +54,6 @@ typedef struct hero {
 } hero_t;
 
 /* ---- small matrix helpers: 4 x 4 column-major (SH4ZAM's layout), 3 x 4 row-major for the clips ---------------------- */
-
-static inline void hero_m4_mul_(float o[16], const float a[16], const float b[16]) {   /* o = a b (plain C) */
-    unsigned c, r;
-
-    for (c = 0; c < 4u; c++)
-        for (r = 0; r < 4u; r++)
-            o[c * 4u + r] = a[r] * b[c * 4u] + a[4u + r] * b[c * 4u + 1u] + a[8u + r] * b[c * 4u + 2u] + a[12u + r] * b[c * 4u + 3u];
-}
 
 static inline void hero_m4_of34_(float o[16], const float m[12]) {   /* a 3 x 4 row-major matrix as a 4 x 4 column-major one */
     o[0] = m[0]; o[4] = m[1]; o[8] = m[2];  o[12] = m[3];
@@ -432,13 +424,9 @@ static inline void hero_palette(const float vp[16], const float pose[HERO_BONES]
         float m[16] __attribute__((aligned(8)));
 
         hero_m4_of34_(m, pose[b]);
-#ifndef SH4DER_CORE_NO_SH4ZAM
         shz_xmtrx_load_4x4((const shz_mat4x4_t *)vp);   /* inline: load_apply_store is SH4ZAM's library, not linked here */
         shz_xmtrx_apply_4x4((const shz_mat4x4_t *)m);
         shz_xmtrx_store_4x4((shz_mat4x4_t *)pal[b]);
-#else
-        hero_m4_mul_(pal[b], vp, m);
-#endif
     }
 }
 
@@ -473,7 +461,6 @@ static inline unsigned hero_skin(const hero_t *h, const float pal[HERO_BONES][16
         unsigned j = i, k;
 
         while (j < h->vn && h->b0[j] == a && (blend ? h->b1[j] : a) == c) j++;
-#ifndef SH4DER_CORE_NO_SH4ZAM
         shz_xmtrx_load_4x4((const shz_mat4x4_t *)pal[a]); loads++;
         for (k = i; k < j; k++) {
             const shz_vec4_t v = shz_xmtrx_transform_vec4(shz_vec4_init(h->p[k][0], h->p[k][1], h->p[k][2], 1.0f));
@@ -490,21 +477,6 @@ static inline unsigned hero_skin(const hero_t *h, const float pal[HERO_BONES][16
                 tmp[k][2] = sh4der_lerp_(v.z, tmp[k][2], w); tmp[k][3] = sh4der_lerp_(v.w, tmp[k][3], w);
             }
         }
-#else
-        loads++;
-        for (k = i; k < j; k++) hero_xf_(pal[a], h->p[k], tmp[k]);
-        if (c != a) {
-            loads++;
-            for (k = i; k < j; k++) {
-                float v[4];
-                const float w = (float)h->w0[k] * (1.0f / 255.0f);
-                unsigned e;
-
-                hero_xf_(pal[c], h->p[k], v);
-                for (e = 0; e < 4u; e++) tmp[k][e] = sh4der_lerp_(v[e], tmp[k][e], w);
-            }
-        }
-#endif
         for (k = i; k < j; k++) {
             if (tmp[k][3] < near) { out[k][0] = out[k][1] = out[k][2] = 0.0f; continue; }
             {

@@ -3,10 +3,10 @@
    demo/psm/ao/test/hen_eyes_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   Build (from the repository's root), plain C:
-     cc -O2 -std=gnu11 -Wall -Wextra -DSH4DER_CORE_NO_SH4ZAM -Iinclude -Idemo/psm/ao
-        demo/psm/ao/test/hen_eyes_test.c -lm -o hen_eyes_test
-   SH4ZAM's host path: drop -DSH4DER_CORE_NO_SH4ZAM and add -Ithird_party/sh4zam/include.
+   Build (from the repository's root):
+     cc -O2 -std=gnu11 -Wall -Wextra -Iinclude -Idemo/psm/ao
+        -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include demo/psm/ao/test/hen_eyes_test.c
+        third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm -o hen_eyes_test
    With -DHEN_TEST_ROOM -I<dir of room_mesh.h> the room is room_data.h's in place of the scripted one.
    Run: hen_eyes_test            the checks; exit 1 when one fails
         hen_eyes_test --report   the checks, then the tables (markdown)

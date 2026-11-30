@@ -57,7 +57,7 @@
 #define PSM_AO2_GROUND_Y 0.0f
 #endif
 
-static int psm_ao2_unite __attribute__((unused)) = 0;             /* 0: plain blending (the ledger's runs); 1: the depth union, which FAILS on the PVR (PVR-127) */
+static int psm_ao2_unite __attribute__((unused)) = 0;             /* 0: plain blending; 1: the depth union, which FAILS on the PVR */
 static int psm_ao2_cull __attribute__((unused));                   /* 0 both sides; 1 or -1: one sign of area only */
 static float psm_ao2_strength = 1.0f;         /* 0 .. 1 of the darkening */
 static float psm_ao2_xy_[PSM_CV_MAX][2];

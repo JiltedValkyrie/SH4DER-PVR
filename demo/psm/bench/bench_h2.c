@@ -2,7 +2,7 @@
 
    demo/psm/bench/bench_h2.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Dreamcast maths and copies under test: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT), used as a library.
+   Needs: SH4ZAM.
 
    A test program for a real console, after bench_h1.c. Many small tests, one number a line, each in its own stage so
    a hang names the test it was in (the fault catcher, include/sh4der_fault.h, shows it). Every line goes to the serial line
@@ -187,7 +187,7 @@ static float rmat[16] __attribute__((aligned(32))) = {
     31.25f, -17.5f, 0.642f, 1.0f };
 static quad_t rpts[RN] __attribute__((aligned(32))), rout[3][RN] __attribute__((aligned(32)));
 
-/* The sum as include/sh4der_psm.h's plain path writes it (what the header was on the console before FIPR). */
+/* The row sum in plain C, the same sums as sh4der_psm.h's FIPR row (the bench compares the two). */
 static void __attribute__((noinline)) row_plain(const float m[16], const quad_t *p, quad_t *o, unsigned n) {
     unsigned i, c;
 

@@ -1,8 +1,8 @@
 /* SH4DER-PVR: hero1's space stretch, host test: the autorun replayed; it fails if the hero or his shadow is ever hidden.
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   cc -O2 -std=gnu11 -Wall -Wextra -DSH4DER_CORE_NO_SH4ZAM -Iinclude -Idemo/psm/hero -I<dir of hero_strip_data.h> -I<dir of hero_hens.h> \
-      demo/psm/hero/test/hero_strip_test.c -lm -o hero_strip_test && ./hero_strip_test
+   cc -O2 -std=gnu11 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude -Idemo/psm/hero -I<dir of hero_strip_data.h> -I<dir of hero_hens.h> \
+      demo/psm/hero/test/hero_strip_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm -o hero_strip_test && ./hero_strip_test
 
    Every stage of the autorun (hero_strip.h's table and camera), 30 frames a second. In every frame:
      - the eye is in the street (strip_eye_ok);

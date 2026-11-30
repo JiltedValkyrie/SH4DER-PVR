@@ -14,10 +14,6 @@
 #include <stdio.h>
 #include "recipes.h"
 
-#ifndef SH4DER_TEST_TOL
-#define SH4DER_TEST_TOL 0.00002f
-#endif
-
 static unsigned passes, fails;
 #define CHECK(c) do { if (c) passes++; else { fails++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
@@ -29,7 +25,7 @@ static double log2lin_ref(double x) {
 
 /* 1, 2. The index against the reference, and its inverse. SH4ZAM's float reading of the bits keeps 24 of 30 bits. */
 static void t_index(void) {
-    const float tol = SH4DER_TEST_TOL > 0.0001f ? 0.0002f : 1e-6f;
+    const float tol = 0.0002f;
     float worst = 0.0f, worst_inv = 0.0f;
     unsigned i;
     for (i = 0; i < 8192u; i++) {

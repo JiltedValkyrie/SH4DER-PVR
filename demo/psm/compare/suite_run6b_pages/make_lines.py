@@ -1,6 +1,6 @@
-"""Suite s6b: the values typed from the photos, put through each program's own page formats (the say() calls named
+"""The values typed from the photos, put through each program's own page formats (the say() calls named
 below), so tools/page_crc.py's line cut and CRC can check them. Writes <entry>.lines here (one logical line a say()).
-Scholar, 2026-11-25. Photos: logs/benchmarks/suite_run6b (the owner's drive)."""
+Photos: logs/benchmarks/suite_run6b (the owner's drive)."""
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 REV = 'HOLLY REV 0011 SB 0B'
@@ -11,7 +11,7 @@ def out(name, lines):
         f.write('\n'.join(lines) + '\n')
 
 
-# hero1, hero/hero_spike.c:738-768. Photos 175011514 (p1, CRC 9a95f13e), 175015334 (p2, CRC 9eb3d683)
+# The hero page, hero/hero_spike.c:738-768. Photos 175011514 (p1, CRC 9a95f13e), 175015334 (p2, CRC 9eb3d683)
 L = ["hero1 h1c: a skinned hero, each pass's cost. This run's numbers.",
      "%s. %u s a stage, the first 0.5 s not counted; ms unless said" % (REV, 5),
      "hero: built-in (original), 1465 vertices, 1660 triangles, 515 strips, 33 bones, clips 60+24 frames"]
@@ -40,7 +40,7 @@ L += ["  hero, opaque (stage 3 - 7): SH-4 +3.44 PVR +0.76 TA +2617 v",
       "culling off on the hero (closed tubes): a back-face cull is not tried here"]
 out('hero1', L)
 
-# hens-eyes, ao/hen_spike.c:501-519. Photos 175141056 (p1, CRC 0a760cfb), 175143700 (p2, CRC 4f62a4b9)
+# The hens page, ao/hen_spike.c:501-519. Photos 175141056 (p1, CRC 0a760cfb), 175143700 (p2, CRC 4f62a4b9)
 L = ["hens a: rays against a sweep, the same hens and room.",
      "%s. Cycles a step of 1/60 s, all hens (PRFC1)." % REV,
      "pre: the eyes or the sweep. post+sep: the push, hens apart.",
@@ -63,7 +63,7 @@ for n, mode, pre, worst, post, cnt, model, steps, frames, ms, pvr in T:
     L.append("  model %u; %u steps %u frames %s ms, PVR %u us" % (model, steps, frames, ms, pvr))
 out('hens_eyes', L)
 
-# The town autorun pages, demo/psm/psm_dc.c auto_pages() (ao1c: Junior's ao1c_src, PSM_AO_DEMO; hud1c-3: hud1c_src, no
+# The town autorun pages, demo/psm/psm_dc.c auto_pages() (the AO page: ao1c_src, PSM_AO_DEMO; the HUD page: hud1c_src, no
 # revision line and no AO lines).
 EV = "  events ISP 0 strip 0 PARAM %u OPB %u in-err 0 in-ovf 0%s"
 
@@ -85,7 +85,7 @@ AOH = ["TOWN AUTORUN ao1: 1350 frames counted, sim step 1/30 s",
        "ms unless said. SH-4 = setup+map+casters+compare. PVR = last done render",
        "AO1 baked: walls+ground, 0 PVR. AO2 PVR map: ground only, K 4, union",
        "map = route A's map pass alone (in TAv); screen = TAv - map"]
-# ao1c, first run. Photos 175338338 (p1, CRC bd80c910), 175340403 (p2, 837cfa1f), 175342282 (p3, 5667072b)
+# The first AO run. Photos 175338338 (p1, CRC bd80c910), 175340403 (p2, 837cfa1f), 175342282 (p3, 5667072b)
 town('ao1c_run1', AOH, [
     ("OFF still", 150, "", "51.2/53.3/87.0", "13.2/13.8/27.2", "2.6 7.6 3.7 0.0", "3.3/3.9/14.6", "27746/27802/27903", ("3215/3220/3242", "63/63/63"), "63/604/976", "699/701", 975, 0, 0, 150),
     ("OFF turn", 300, "", "51.4/68.2/100.6", "13.3/29.9/43.2", "19.1 7.1 3.7 0.0", "3.3/4.0/15.9", "24084/26068/28021", ("2702/2923/3218", "53/57/63"), "53/665/996", "674/710", 996, 0, 0, 300),
@@ -93,7 +93,7 @@ town('ao1c_run1', AOH, [
     ("AO1 turn", 300, "", "54.8/69.1/110.9", "13.3/29.9/42.4", "19.1 7.1 3.6 0.0", "3.3/4.1/16.2", "24233/25989/27981", ("2609/2903/3227", "51/57/63"), "51/614/994", "673/709", 996, 0, 0, 300),
     ("AO2 still", 150, "", "60.7/63.3/94.2", "22.8/23.6/41.0", "2.7 17.3 3.7 0.0", "4.7/5.3/14.1", "39333/39366/39411", ("14750/14775/14816", "288/289/289"), "288/741/975", "699/699", 996, 0, 0, 150),
     ("AO2 turn", 300, "", "60.9/77.8/110.2", "23.0/39.3/52.8", "19.1 16.5 3.7 0.0", "4.3/5.2/15.9", "35073/37023/39540", ("12635/13892/15209", "247/271/297"), "247/740/996", "674/709", 996, 0, 0, 300)])
-# ao1c, second run. Photos 180547346 (p1, 5db8773e), 180550348 (p2, 160d537d), 180551698 (p3, 7a55b89e)
+# The second AO run. Photos 180547346 (p1, 5db8773e), 180550348 (p2, 160d537d), 180551698 (p3, 7a55b89e)
 town('ao1c_run2', AOH, [
     ("OFF still", 150, "", "51.2/53.3/87.1", "13.2/13.8/27.3", "2.5 7.6 3.7 0.0", "3.3/3.9/14.6", "27746/27802/27903", ("3215/3220/3242", "63/63/63"), "63/604/976", "699/701", 975, 0, 0, 150),
     ("OFF turn", 300, "", "51.3/68.1/100.3", "13.2/29.9/43.0", "19.1 7.1 3.7 0.0", "3.3/4.0/15.6", "24084/26068/28021", ("2702/2923/3218", "53/57/63"), "53/640/996", "674/710", 996, 0, 0, 300),
@@ -101,7 +101,7 @@ town('ao1c_run2', AOH, [
     ("AO1 turn", 300, "", "54.1/69.1/100.7", "13.3/29.9/43.4", "19.1 7.2 3.7 0.0", "3.3/4.1/17.0", "24233/25989/27981", ("2609/2903/3227", "51/57/63"), "51/640/994", "673/709", 996, 0, 0, 300),
     ("AO2 still", 150, "", "60.7/63.3/92.7", "22.8/23.6/40.9", "2.7 17.3 3.7 0.0", "4.7/5.3/14.2", "39333/39366/39411", ("14750/14775/14816", "288/289/289"), "288/728/975", "699/699", 996, 0, 0, 150),
     ("AO2 turn", 300, "", "60.8/77.7/110.1", "22.8/39.3/52.7", "19.1 16.5 3.7 0.0", "4.3/5.2/16.5", "35073/37023/39540", ("12635/13892/15209", "247/271/297"), "247/717/996", "674/709", 996, 0, 0, 300)])
-# hud1c-3. Photos 180348161 (p1, de11a326), 180351495 (p2, 35a651c3)
+# The HUD page. Photos 180348161 (p1, de11a326), 180351495 (p2, 35a651c3)
 town('hud1c3', ["TOWN AUTORUN hud1c-3: 1350 frames counted, sim step 1/30 s",
                 "vertex buffer 1024 KB x2; one console; per segment min/mean/max",
                 "ms unless said. SH-4 = setup+map+casters+compare. PVR = last done render"], [

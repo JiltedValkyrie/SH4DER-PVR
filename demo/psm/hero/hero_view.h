@@ -43,13 +43,9 @@ static inline void hero_cam_make(hero_cam_t *c, float yaw, float pitch, float di
     memset(p, 0, sizeof p);                     /* X = 320 f / aspect x - 320 z, Y = -240 f y - 240 z, Z = 1, W = -z */
     p[0] = 320.0f * HERO_FOCAL * 0.75f; p[5] = -240.0f * HERO_FOCAL;
     p[8] = -320.0f; p[9] = -240.0f; p[11] = -1.0f; p[14] = 1.0f;
-#ifndef SH4DER_CORE_NO_SH4ZAM
     shz_xmtrx_load_4x4((const shz_mat4x4_t *)p);
     shz_xmtrx_apply_4x4((const shz_mat4x4_t *)v);
     shz_xmtrx_store_4x4((shz_mat4x4_t *)c->vp);
-#else
-    hero_m4_mul_(c->vp, p, v);
-#endif
 }
 
 /* The sun's shadow: a world point slid along the unit direction toward the sun (sun[1] > 0) down to y 0, then into

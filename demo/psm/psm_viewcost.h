@@ -40,11 +40,11 @@
 #elif VC_PART == 3
 #define VC_TAG        "vc-c1"           /* the placement's options (psm_scene.h, PSM_PLACE_*) on route B */
 #elif VC_PART == 7
-#define VC_TAG        "vc-f"            /* the model colours from a table (c1), and only the sent vertices' (c3) */
+#define VC_TAG        "vc-f"            /* the model colours from a table, and only the sent vertices' */
 #elif VC_PART == 6
-#define VC_TAG        "vc-e"            /* the send's dry count left out (f8), beside the placement's options */
+#define VC_TAG        "vc-e"            /* the send's dry count left out, beside the placement's options */
 #elif VC_PART == 5
-#define VC_TAG        "vc-d"            /* the stage that froze in vc-a, ten times over: build it with VC_VBUF 1,024 KB and with 1,536 KB */
+#define VC_TAG        "vc-d"            /* the stage that froze in an earlier run, ten times over: build it with VC_VBUF 1,024 KB and with 1,536 KB */
 #elif VC_PART == 4
 #define VC_TAG        "vc-c2"           /* and on route A's turns: the sky first, the town last, the plain placement last of all */
 #elif VC_PART == 8
@@ -113,6 +113,8 @@ typedef struct vc_stage {
 #define VC_G(n)       ((unsigned)(n) << VC_G_SHIFT)
 #define VC_GTEX       65536u            /* and route B's ground shadow as a picture (PSM_GTEX_B, with VC_CAST and VC_BOUND) */
 #define VC_CKEEP      131072u           /* and the colours kept on a still camera (PSM_KEEP_COLOUR, with VC_KEEP) */
+#define VC_SPHERE     262144u           /* and the placement's blocks tested as spheres in one batch (PSM_PLACE_SPHERE) */
+#define VC_CGROUND    524288u           /* and the ground's colours through sh4der_colour_ground (PSM_COLOUR_GROUND) */
 
 /* The ground sizes as psm_frame_t's g_rk (rings) and g_ck (spokes), and their names. Triangles sent at the boot view on the
    closed square (host count, psm_gsize_test; DERIVED): 4,612, 2,386, 1,226, 424. */
@@ -136,7 +138,7 @@ static const vc_stage_t vc_script[] = {
 #elif VC_PART == 8
     /* st still, fp still with the placement made again every frame, tn turning; f0 the plain placement, f7 all three options.
        fp against st is what the placement costs; tn against fp is what the turn adds on top (the ground positions, the caches).
-       Route B first, and route A's two turns over the town last, as vc-b */
+       Route B first, and route A's two turns over the town last */
     { "B sky st f0",  1, VC_PITCH_SKY,  0, 0, 0u },  { "B sky fp f0",  1, VC_PITCH_SKY,  0, 0, VC_FORCE },  { "B sky tn f0",  1, VC_PITCH_SKY,  1, 0, 0u },
     { "B sky st f7",  1, VC_PITCH_SKY,  0, 0, 7u },  { "B sky fp f7",  1, VC_PITCH_SKY,  0, 0, VC_FORCE | 7u }, { "B sky tn f7",  1, VC_PITCH_SKY,  1, 0, 7u },
     { "B boot st f0", 1, VC_PITCH_BOOT, 0, 0, 0u },  { "B boot fp f0", 1, VC_PITCH_BOOT, 0, 0, VC_FORCE },  { "B boot tn f0", 1, VC_PITCH_BOOT, 1, 0, 0u },
@@ -194,7 +196,7 @@ static const vc_stage_t vc_script[] = {
     { "A boot tn f1", 0, VC_PITCH_BOOT, 1, 0, 1u },
     { "A boot tn f0", 0, VC_PITCH_BOOT, 1, 0, 0u },
 #else
-    /* route B first, and route A's two turns over the town last: vc-a froze in "A boot turn" (the run's video, 2026-11-25) */
+    /* route B first, and route A's two turns over the town last: a run froze in "A boot turn" (the run's video, 2026-11-25) */
 #if VC_PART != 2
     { "B sky still",  1, VC_PITCH_SKY,  0, 0, 0u },
     { "B boot still", 1, VC_PITCH_BOOT, 0, 0, 0u },
@@ -272,7 +274,7 @@ typedef struct vc_frame {
     int b_hit;                      /* route B: the static map was kept (psm_frame_t.ck_hit_now) */
     uint64_t b_rst_us, b_mov_us, b_gt_us;   /* and its restore, its movers (transform, boxes, raster), its ground picture */
     unsigned b_gtx;                 /* texels of the picture written */
-    unsigned flags;                 /* VC_FL_*: what this frame did once in a while (the worst frames' page, t13) */
+    unsigned flags;                 /* VC_FL_*: what this frame did once in a while (the worst frames' page) */
 } vc_frame_t;
 
 /* flags as letters, "-" for none */
@@ -419,6 +421,33 @@ static inline int vc_stage_at(unsigned s, int route, const char *view) {
 #ifndef PSM_SINK_INLINE
 #define PSM_SINK_INLINE 0               /* psm_send.h's: the sink's hot path inline (step 2 b) */
 #endif
+#ifndef PSM_PAD_MV
+#define PSM_PAD_MV 0u                   /* psm_scene.h's other pads, PSM_ALIGN_16K (psm_dc.c) and the raster's split */
+#endif
+#ifndef PSM_PAD_MKIND
+#define PSM_PAD_MKIND 0u
+#endif
+#ifndef PSM_PAD_MT
+#define PSM_PAD_MT 0u
+#endif
+#ifndef PSM_PAD_MSCR
+#define PSM_PAD_MSCR 0u
+#endif
+#ifndef PSM_PAD_MCOL
+#define PSM_PAD_MCOL 0u
+#endif
+#ifndef PSM_ALIGN_16K
+#define PSM_ALIGN_16K 0
+#endif
+#ifndef SH4DER_PSM_RASTER_SPLIT
+#define SH4DER_PSM_RASTER_SPLIT 0
+#endif
+#ifndef SH4DER_PSM_RASTER_UNIFORM
+#define SH4DER_PSM_RASTER_UNIFORM 0
+#endif
+/* 1 in a build with any of the cache-layout switches (its line on the first page) */
+#define VC_T14_LINE_ ((PSM_PAD_MV || PSM_PAD_MKIND || PSM_PAD_MT || PSM_PAD_MSCR || PSM_PAD_MCOL || PSM_ALIGN_16K || SH4DER_PSM_RASTER_SPLIT || SH4DER_PSM_RASTER_UNIFORM \
+                       || (VC_SHIP_OPT & (VC_SPHERE | VC_CGROUND))) ? 1u : 0u)
 #ifdef PSM_TOWN_CLOSED
 #define VC_CLOSED_ 1                    /* the closed square's mesh (bake_square.py --closed): page 1 says so */
 #else
@@ -435,6 +464,10 @@ static inline void vc_report_turn(const vc_run_t *r, void (*say)(const char *fmt
     say("TURN COST " VC_TAG "%s: pads clip %u mn %u lut %u B%s%s", VC_SHIP_OPT ? " +opt" : "", (unsigned)PSM_PAD_MCLIP, (unsigned)PSM_PAD_MN,
         (unsigned)PSM_PAD_LUT, PSM_SINK_INLINE ? " sink-in" : "", VC_CLOSED_ ? " closed" : "");
     if (VC_SHIP_OPT) say("+opt %u: 56s 128g 256k 512b 1kv 2kc 4kf 8ksq 64kgt 128kck", (unsigned)VC_SHIP_OPT);
+    if (VC_T14_LINE_)                                        /* one line, only in a build that has any of them */
+        say("t14 mv%u mk%u mt%u ms%u mc%u 16K%u sp%u sph%u cg%u un%u", (unsigned)PSM_PAD_MV, (unsigned)PSM_PAD_MKIND, (unsigned)PSM_PAD_MT,
+            (unsigned)PSM_PAD_MSCR, (unsigned)PSM_PAD_MCOL, (unsigned)PSM_ALIGN_16K, (unsigned)SH4DER_PSM_RASTER_SPLIT,
+            (VC_SHIP_OPT & VC_SPHERE) ? 1u : 0u, (VC_SHIP_OPT & VC_CGROUND) ? 1u : 0u, (unsigned)SH4DER_PSM_RASTER_UNIFORM);
     say("map %u %s, 1/30 s, fr %u+%u st %u+%u tn, buf %u KB", map_size, warp ? "PSM" : "UNIFORM", VC_SKIP, VC_STILL, VC_SKIP, VC_TURNING, vbuf_kb);
 #ifdef VC_TURN_FRAMES
     say("st still; tn turning 90 deg every %u frames. f7 all three", (unsigned)VC_TURN_FRAMES);

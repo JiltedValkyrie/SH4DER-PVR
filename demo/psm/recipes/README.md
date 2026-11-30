@@ -4,7 +4,7 @@ Host reference models and tests for four recipes of `demo/psm/RECIPES_NOTES.md`.
 
 | File | Recipe | What it checks |
 |---|---|---|
-| `recipes.h` | R1, R3, R4, R5 | the SH-4 side as inline functions: SH4ZAM calls, or plain C under `SH4DER_CORE_NO_SH4ZAM` |
+| `recipes.h` | R1, R3, R4, R5 | the SH-4 side as inline functions: SH4ZAM calls |
 | `recipe_cel_test.c` | R1 cel ramp | u against a reference; band edges under both texel-centre conventions; perspective-correct u is the world-space interpolation; mesh error against ramp error on a sphere |
 | `recipe_dither_test.c` | R3 dither and dissolve | the punch-through rounding rules against the c3b and c4 counts; the console lines that split the rules still standing; the fade table per rule; the dither index |
 | `recipe_fogpulse_test.c` | R4 fog pulse and contours | the table index against an exact reference and c3b's two fog lines; pack and read back; pulse peak, loss and width in metres; contours |
@@ -18,8 +18,7 @@ Host reference models and tests for four recipes of `demo/psm/RECIPES_NOTES.md`.
 
 From this folder:
 
-    make test                         # plain C
-    make test-shz SH4ZAM=<checkout>   # SH4ZAM's software back end (default ../../../third_party/sh4zam)
+    make test                         # SH4ZAM's software back end; SH4ZAM=<checkout>, default ../../../third_party/sh4zam
 
 Each test prints `PASS n FAIL m` and exits non-zero on a failure. On Windows with MSYS2, set `TMP` and `TEMP` to a folder you can write to, or gcc stops with "Cannot create temporary file in C:\WINDOWS\".
 

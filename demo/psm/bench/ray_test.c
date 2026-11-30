@@ -10,7 +10,7 @@
    Numbers here are the host's: they size the console's pages, they are not timings and not evidence of the console.
 
    Build (from the repository's root):
-     gcc -std=c11 -O2 -Wall -Wextra -I third_party/sh4zam/include demo/psm/bench/ray_test.c -lm -o build/ray_test
+     gcc -std=gnu11 -O2 -Wall -Wextra -I third_party/sh4zam/include demo/psm/bench/ray_test.c -lm -o build/ray_test
 */
 
 #include <math.h>
