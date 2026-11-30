@@ -36,7 +36,17 @@ A small bright map of the frame: the frame read's 80 × 60 grid, in a 128 × 64 
 
 `src/sh4der_glow.c` is KallistiOS PVR drawing, Dreamcast only. The header holds the maths and a RAM staging struct.
 
-Version: v0.50, runs on screen on the demo disc (glow.h:46).
+Version and maturity: [maturity](../status/maturity.md).
+
+## Setup guide: god rays
+
+God rays are copies of the small bright map, each scaled about the sun's place on the screen, drawn one over another. Halo: Dreamcast Evolved uses them this way; the owner reports it, and the game is not part of this repository. For anyone setting the effect up:
+
+1. Set up the bloom first and get it looking right with no rays (the starting set in the header).
+2. Find the sun's screen point `(su, sv)`, 0 to 1 across the screen, from the sun's direction through your camera.
+3. Call `sh4der_glow_draw_rays` over the screen rectangle with that point, `share` for how much of the sun is lit (0 to 1), and `rays` 3 to 6 (default `SH4DER_GLOW_RAYS` 4).
+4. Draw rays only while the sun is in front of the camera. When it is more than `SH4DER_GLOW_SUN_EDGE` (0.25 screen heights) off screen, draw none.
+5. Count your full-screen layers: each ray copy is up to one more (ESTIMATE, below). Cut `rays` before cutting anything else.
 
 ## Call order
 
