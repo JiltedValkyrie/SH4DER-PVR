@@ -31,7 +31,7 @@ sources: [README.md effect table, README.md:119 versions, include/*.h version li
 | [Exposure and grade [look]](look.md) | Eye adaptation, a grade as full-screen layers, fog glare | v0.50 | no |
 | [Frame read [frame]](frame.md) | Reads the frame back on a grid; stamps each frame with a number | v0.50 | no (the bus rates it rests on are measured) |
 | [Smooth edges over time [taa]](taa.md) | Jitter, history weight and pan shift for temporal AA | v1.00 | no |
-| [Screen bloom [glow]](glow.md) | Screen bloom from a small bright map; halo, darken layer, god rays | v0.50 | no |
+| [Screen bloom [glow]](glow.md) | Screen bloom from a small bright map; halo, darken layer, god rays | v1.00 | no |
 | [Screen warp [warp]](warp.md) | The frame through a mesh: shockwave, heat haze, wobble, blur, pixelate, dither | v0.50 | **yes**: h2, one console, 2026-11-25 |
 | [Motion blur [trail]](trail.md) | The frame before over this one: motion blur and the TAA blend | v0.10 | no |
 | [Screen overlays [lens]](lens.md) | Vignette, film grain, hit wedges, flash | v0.50 | no |
@@ -77,7 +77,7 @@ sources: [README.md effect table, README.md:119 versions, include/*.h version li
 | [Sky shading [aosky]](aosky.md) | Occlusion of the sky drawn into the sun's shadow target (AO method 2) | v0.50 | no: the start settings ran in Room shading, four ways (PVR-140, one console); this library copy has not |
 | [Bake tool [ao-bake]](ao-bake.md) | Host build tool: baked occlusion over any triangle list (not a console effect) | v0.10 | no |
 | [Colour fringe [ca]](ca.md) | The frame texture and chromatic aberration | v0.50 | no |
-| [Dark shafts of light [shafts]](shafts.md) | Dark shapes cast away from a light | v0.50 | no |
+| [Dark shafts of light [shafts]](shafts.md) | Dark shapes cast away from a light | v1.00 | no |
 | [Soft character shadows [sh4dow]](sh4dow.md) | Soft character shadows by limb columns, foot cones and a heightfield sun, in this library | v0.50 | no: the shade's numbers are REPORTED (one run); the foot cones and packed loops are NOT MEASURED |
 | [Dented ground [deform]](deform.md) | Ground that keeps a dent: footprints and tracks, plus decal prints | v0.50 | no |
 | [Mist bank [mist]](mist.md) | A fog bank with a shape, as upright translucent sheets | v0.50 | no |
