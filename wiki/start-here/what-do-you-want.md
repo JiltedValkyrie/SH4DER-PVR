@@ -15,6 +15,7 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 |---|---|---|
 | A glowing sword, a power cable, a rim of light | Glowing tubes [blade], and the glow round it, Mesh bloom [bloom] | [Light and glow](genre-light-and-glow.md) |
 | A lamp, a sun or a neon sign that glows | Screen bloom [glow], Light pools [pool] | [Light and glow](genre-light-and-glow.md) |
+| Beams of light from a sun, a window or a lamp (god rays) | Screen bloom [glow], Dark shafts of light [shafts], Frame read [frame] | [God rays tutorial](../guides/god-rays.md) |
 | A torch walk through a dark corridor | Screen spotlight [torch] | [Light and glow](genre-light-and-glow.md) |
 | Sparks, muzzle flashes, tracers | Sparks and tracers [spark] | [Light and glow](genre-light-and-glow.md) |
 | Lightning or an electric arc | Lightning [bolt] | [Light and glow](genre-light-and-glow.md) |
