@@ -2,7 +2,8 @@
 
    sh4der_look.h
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 */
 
 /** \file    sh4der_look.h
@@ -133,9 +134,8 @@ typedef struct sh4der_look_bins {
 /* ------------------------------------------------------------------------ */
 /* The look's steps (inline: the client calls them only where it uses them). */
 
-/* Log and exp by short series, the same on both paths. Not shz_logf / shz_expf: their fast forms read log(1) = 0.040 and
-   exp(-0.012) = 0.963 (host run of SH4ZAM's software path, 2026-11-10), a 3 % grey cast on a neutral frame and a drift where the
-   eye divides its own gain back out. Hand loops because SH4ZAM has no exact form; the range is small. */
+/* Log and exp by short series, the same on both paths. Not shz_logf / shz_expf: their fast forms are not exact near 1 (a grey cast
+   on a neutral frame, and a drift where the eye divides its own gain back out). Hand loops because SH4ZAM has no exact form; the range is small. */
 static inline float sh4der_look_ln_(float x) {   /* x > 0: x = m 2^k with m in [0.75, 1.5), then 2 atanh((m - 1) / (m + 1)) */
     float k = 0.0f, z, z2;
     if (!(x > 0.0f))

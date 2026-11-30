@@ -10,7 +10,8 @@
      direction markers in a shooter, lightning or a flash grenade.
 
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 */
 
 /* The maths is sh4der_lens.h (host tested). This file is the PVR side: the first form's grain tile (8 KB VRAM, the only

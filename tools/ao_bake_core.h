@@ -8,7 +8,7 @@
                10 m at a scale of AOB_R / 10), AOB_PUSH 0.02 m, AOB_INSIDE 0.25
    Cost:       host seconds: not measured for this core (no demo README or log states one). The console cost is the
                baked bytes the program keeps (one byte a vertex, the client's); the load-time bake of demo/psm/ao
-               (sh4der_aobake_bytes, include/sh4der_aobake.h, SH4-076: 254 ms and 393 ms on the console) is a
+               (sh4der_aobake_bytes, include/sh4der_aobake.h: 254 ms and 393 ms on the console) is a
                different routine, not this one
    Status:     ADVISED; to prove: the room's bytes against room_ao_v to 2 (test/ao_bake_test.c, the room data built
                by demo/psm/ao/build.py --room-only)

@@ -2,13 +2,14 @@
 
    sh4der_bump.h
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 
    STATIC LIGHT: the light moves the highlight passes: each cell's direction to the light, its half vector, the passes'
-   weights and k are made again when the light moves (a still light and a still eye keep them). A shadow light's step costs
-   about 1 to 2 ms on route A, about 45 ms on route B (DERIVED; route B 58.6 -> 18.2 ms with the kept map, MEASURED, one
-   console, runs b9 and b12, with other changes). Keep light sources STATIC, fixed at build time; a moving light (the torch
-   is one, by design): ask the owner first. wiki/methods/static-lights.md
+   weights and k are made again when the light moves (a still light and a still eye keep them). Keep light sources STATIC,
+   fixed at build time; a moving light (the torch is one, by design): ask the owner first.
+   wiki/methods/static-lights.md
+   Measurements and recommended settings: wiki/effects/bump.md
 */
 
 /** \file    sh4der_bump.h
@@ -40,13 +41,13 @@
     No allocation, no globals. The twiddled output is a uint16_t array the caller owns (a uint16_t array is 2-byte aligned;
     give it 32 bytes to upload it with pvr_txr_load). The Dreamcast part reads and writes through KallistiOS's own
     vertex target (32-byte aligned) and copies the header through memcpy for the header check: no byte pointer is cast to a
-    wider one. SH4ZAM does the maths (shz_atan2f, shz_sqrtf, shz_clampf); define SH4DER_CORE_NO_SH4ZAM for the plain C path.
+    wider one. SH4ZAM does the maths (shz_atan2f, shz_sqrtf, shz_clampf).
 
     The submit: one header per list run, then one strip per cell: sh4der_bump_send_header once, sh4der_bump_send_fan per cell (32 B and a header check
     less per cell than sh4der_bump_submit_fan, which does both). All through KallistiOS direct render (pvr_dr_target / pvr_dr_commit, the store queues),
     the fast path for small polygons.
 
-    Version: v0.14 (the PVR bump unit passes and the hot passes of v0.13 are gone: the highlight power 2 passes are the method)
+    Version: v0.14
     The effect: the grooves and ribs of a flat texture lit by a moving light, per pixel, at the cost of a few add passes over the surface.
     Developed for: Dreamcast clients that want relief on a large flat surface (a floor, a wall) lit by a torch.
     Use it for: any surface where the light moves and the relief is worth the passes.
@@ -90,38 +91,21 @@ typedef struct sh4der_bump_frame {
     x = +u, y = -v, z = n is right handed: the floor t = +x, b = +z, n = +y), 1 when t x b = +n (the picture is mirrored on that surface, so is
     its relief). b is always the world direction +v grows, up a wall or down it. A map whose y runs down the image wants the other value. */
 static inline int sh4der_bump_frame_flip(const float t[3], const float b[3], const float n[3]) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_vec3_dot(shz_vec3_cross(shz_vec3_init(t[0], t[1], t[2]), shz_vec3_init(b[0], b[1], b[2])), shz_vec3_init(n[0], n[1], n[2])) > 0.0f;
-#else
-    const float c[3] = { t[1] * b[2] - t[2] * b[1], t[2] * b[0] - t[0] * b[2], t[0] * b[1] - t[1] * b[0] };
-    return c[0] * n[0] + c[1] * n[1] + c[2] * n[2] > 0.0f;
-#endif
 }
 
 /* Helpers (inline; a trailing underscore: not for callers). */
 
 static inline float sh4der_bump_atan2_(float y, float x) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_atan2f(y, x);
-#else
-    return atan2f(y, x);
-#endif
 }
 
 static inline float sh4der_bump_sqrt_(float x) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_sqrtf(x);
-#else
-    return sqrtf(x);
-#endif
 }
 
 static inline float sh4der_bump_clamp_(float x, float lo, float hi) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_clampf(x, lo, hi);
-#else
-    return x < lo ? lo : x > hi ? hi : x;
-#endif
 }
 
 /* Round a 0..255 float to a byte. */
@@ -188,12 +172,7 @@ static inline void sh4der_bump_toward(const float point[3], const float light_po
 
 static inline float sh4der_bump_pow16_(float x) {   /* x^16 of x clamped to 0..1: four squarings (shz_powif, exact) */
     x = sh4der_bump_clamp_(x, 0.0f, 1.0f);
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_powif(x, 16);
-#else
-    x *= x; x *= x; x *= x;
-    return x * x;
-#endif
 }
 
 /** \brief Decode a normal map texture (twiddled, side x side) into normals: row-major from the top, 3 int8 a texel (x along +u, y up the image, z out of the surface),

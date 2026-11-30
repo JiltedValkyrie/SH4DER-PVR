@@ -1,24 +1,17 @@
 /* SH4DER-PVR: a few moving shadows, the PVR draws the map (route A): the pass's accounting and maths
 
    include/sh4der_psm_a.h, src/sh4der_psm_a.c
-   Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
+   Needs: SH4ZAM
 
-   RECOMMENDED (from the wiki ledger, one console; wiki/limits/header-recommended.md)
-   Start with: SH4DER_PSM_A_SIZE = 128 (a 128 x 128 map, 32 KB, over an 8 m square: SH4DER_PSM_A_SQUARE_M); at most
+   Measurements and recommended settings: wiki/effects/psm-route-a.md
+   Start with: SH4DER_PSM_A_SIZE = 128 (a 128 x 128 map, over an 8 m square: SH4DER_PSM_A_SQUARE_M); at most
                SH4DER_PSM_A_CASTERS = 4 casters and SH4DER_PSM_A_TRIS = 2,200 triangles a pass; the pass cut to its own
                tiles (4 x 4 for 128); the receiver one non-overlapping piece, a few centimetres above the floor
-   Cost:       ra2 (one console, MEASURED): map pass PVR 3.2 ms uncut -> 0.2 ms cut at 128 and 0.8 ms at 256, same
-               picture; frame 16.6 ms uncut -> 20.0 ms cut (worst 25 ms, pass total 19.9 ms). DERIVED from reading
-               KallistiOS's source (to be tested by ra5): the 20.0 ms stall comes from two sleeping
-               pvr_wait_render_done waits on 10 ms scheduler ticks (same loss as PVR-117). Polled waits via
-               pvrx (SH4DER_PSM_A_CUT_PASS + sh4der_pvrx_wait_hook(1)) and held single-table cut (SH4DER_PSM_A_CUT_HOLD):
-               NOT RUN on a console yet. Town route: SH-4 13.3 to 13.6 ms against 40.2 to 43.9 ms for the SH-4 depth map
-               (PVR-108 to PVR-113, PVR-197). ESTIMATE: TA 3 vertices (96 B) a clipped caster triangle, at most 211 KB
-   Status:     PROTOTYPE v0.2. Maths and accounting host tested (test/psm_a_test.c); per-table tile cut host tested
-               (test/tilecut_test.c). Per-pass cut with sleeping waits ran on one console (ra2: PVR fell, frame stalled).
-               Polled waits via pvrx and held single-table cut (SH4DER_PSM_A_CUT_HOLD) are NOT RUN on a console yet;
-               compacted table with row 0 left out is NOT RUN on a console yet
-   Do:         for SH4DER_PSM_A_CUT_PASS without the 20 ms tick stall, call sh4der_pvrx_wait_hook(1) after every pvr_init,
+   Status:     ADVISED for the start settings. The maths and accounting are host tested (test/psm_a_test.c), and the
+               per-table tile cut (test/tilecut_test.c). The per-pass cut with sleeping waits ran on a console. Polled waits
+               via pvrx, the held single-table cut (SH4DER_PSM_A_CUT_HOLD) and a compacted table with row 0 left out are NOT RUN on a console yet.
+   Do:         for SH4DER_PSM_A_CUT_PASS without the scheduler tick stall, call sh4der_pvrx_wait_hook(1) after every pvr_init,
                sh4der_pvrx_scene_finish for every screen scene, and sh4der_pvrx_wait_hook(0) before pvr_shutdown;
                for SH4DER_PSM_A_CUT_HOLD, call sh4der_psm_a_release before any frame without a pass, before another
                scene that would use the pass's table, at exit, and before pvr_shutdown; keep the receiver's geometry
@@ -28,9 +21,7 @@
                itself (no depth compare: use sh4der_psm_raster.h); run the pass in a menu screen (RGB888P); send a
                caster the accounting refused
    Static light: the casters are drawn every pass whatever the light does; a light that moves turns the held fit and every
-               receiver's map coordinates (sh4der_psm_a_uv). A light step about 1 to 2 ms on route A, about 45 ms on route B
-               (DERIVED; route B 58.6 -> 18.2 ms with its kept map, MEASURED, one console, runs b9 and b12, with other
-               changes). Keep light sources STATIC, the direction fixed at build time; if a moving light is truly needed, ask
+               receiver's map coordinates (sh4der_psm_a_uv). Keep light sources STATIC, the direction fixed at build time; if a moving light is truly needed, ask
                the owner first. Which route: a moving light or a time of day: HIGHLY RECOMMEND route A (this pass); no time of
                day: route B (sh4der_psm_raster.h, the self-shadow path, a static light). wiki/methods/static-lights.md
    Maturity:   PROTOTYPE v0.2
@@ -45,8 +36,7 @@
    THE MAP is the library's uniform map (sh4der_psm.h) for a directional light, fitted to a square patch of ground and
    held still (sh4der_psm_build_uniform_held): the fit's extents are kept and its centre moves by whole texels, so a
    moving camera or patch moves no texel and an edge does not crawl. sh4der_psm_a_fit takes the patch's centre and half
-   side. The fit is a square on a plane perpendicular to the light, so it takes the patch's diagonal: an 8 m patch with a
-   sun 64 degrees up gives a texel of 9.8 cm (HOST, test/psm_a_test.c) on 128 texels. Read the map's size from
+   side. The fit is a square on a plane perpendicular to the light, so it takes the patch's diagonal. Read the map's size from
    sh4der_psm_a_texel_m.
 
    THE PASS (src/sh4der_psm_a.c, Dreamcast only), once a frame, before the screen's scene:

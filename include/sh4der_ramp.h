@@ -18,8 +18,7 @@
    with the two distances (one reciprocal a call), and a prepared ramp for a loop (the reciprocal taken once, a
    multiply a point). No divide either way.
 
-   The maths is SH4ZAM through sh4der_core.h (the reciprocal is FSRRA, the saturate is shz_saturatef); define
-   SH4DER_CORE_NO_SH4ZAM for the plain C path. Host test: test/ramp_test.c.
+   The maths is SH4ZAM through sh4der_core.h (the reciprocal is FSRRA, the saturate is shz_saturatef). Host test: test/ramp_test.c.
 
    Version: v0.10
    The effect: a strength that eases in or out between two distances (a fade by camera distance, a range weight).

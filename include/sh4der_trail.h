@@ -2,7 +2,8 @@
 
    sh4der_trail.h
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 */
 
 /** \file    sh4der_trail.h
@@ -33,7 +34,7 @@
     spread from no shift to the camera's motion, so a turn streaks. A cut
     (sh4der_trail_step) clears it.
 
-    The maths is the host side (inline, both SH4ZAM and plain C). The KOS side
+    The maths is the host side (inline). The KOS side
     is under _arch_dreamcast.
 
     Version: v0.10

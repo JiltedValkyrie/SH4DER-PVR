@@ -11,7 +11,8 @@
      signs, lava, head lamps at night, a white-hot explosion.
 
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 */
 
 #include <string.h>

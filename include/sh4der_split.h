@@ -8,7 +8,7 @@
    Start with: SH4DER_SPLIT_TILE 32, SH4DER_SPLIT_COLS 20, SH4DER_SPLIT_ROWS 15 (a 640 x 480 screen),
                SH4DER_SPLIT_REPEAT 6 (the whole way in 2 s); the divider at sh4der_split_middle(SH4DER_SPLIT_COLS)
    Cost:       not measured. The maths is integer compares a frame; the cost is the two halves' own sends
-   Status:     ADVISED. The middle position works on a console (PVR-144, PVR-161: the split's user clip); a
+   Status:     ADVISED. The middle position works on a console (the split's user clip); a
                divider that moves has no console run (wiki/status/maturity.md "split divider": OPEN)
    Do:         set each half's clip every frame, with the dummy polygon before each change of clip
    Do not:     send a hidden half at all, or give it a clip rectangle (a rectangle cannot be empty)
@@ -25,7 +25,7 @@
    its send, and any pass that only it used.
 
    This header is the maths and the held-trigger stepping. It sends nothing: the clip itself is the program's call
-   (ao4_spike.c's user_clip, or sh4der_pvrx_clip_set once that layer has its console row), with the dummy polygon
+   (ao4_spike.c's user_clip, or sh4der_pvrx_clip_set once that layer has run on a console), with the dummy polygon
    before each change of clip (the core takes a new clip one polygon early). A divider that moves needs nothing more:
    the clip is a parameter sent into the list, and a program sets it for each half every frame already.
    Status: host tested (test/split_test.c). A divider that moves has not run on a console.

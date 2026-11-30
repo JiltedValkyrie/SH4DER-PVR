@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Fail, with how to get it, when there is no usable SH4ZAM checkout.
 
-SH4ZAM (the maths: https://github.com/gyrovorbis/sh4zam, MIT, Falco Girgis) is not shipped
+SH4ZAM (the maths: https://github.com/gyrovorbis/sh4zam) is not shipped
 with this repository; third_party/sh4zam is ignored by git. It is a git clone of SH4ZAM's
 master, kept current with git pull: this library follows its latest. The Dreamcast targets and
-the host test of the SH4ZAM path (make test-shz) need 0.10 or later, and master at or after the
-commits in NEEDED (checked by name: master still says 0.10.0). The plain C path
-(make test) does not need it.
+the host tests (make test, which runs on SH4ZAM's software back end) need 0.10 or later with the
+names in NEEDED (checked by name: the 0.10.0 tag lacks them, 0.11.0 has them).
 
 usage: check_sh4zam.py [checkout]       (default: $SH4ZAM, else third_party/sh4zam next to this repo)
        check_sh4zam.py --self-test      the checks of this script, against made-up checkouts
@@ -38,9 +37,9 @@ NEEDED = [
 def fix_text(path):
     rel = path
     return (
-        "SH4ZAM is not shipped with this repository, and KallistiOS already includes it: for a Dreamcast build use\n"
-        "KallistiOS's copy (update KallistiOS if its SH4ZAM is older than %d.%d). Host tests only: point SH4ZAM= at the\n"
-        "SH4ZAM tree in your KallistiOS, or get a checkout (master) into third_party:\n"
+        "SH4ZAM is not shipped with this repository. For a Dreamcast build, build and install SH4ZAM's kos-ports port\n"
+        "(make install clean in $(KOS_PORTS)/sh4zam, then link -lsh4zam; if its SH4ZAM is older than %d.%d, update that port).\n"
+        "Host tests only: point SH4ZAM= at a SH4ZAM checkout, or get one into third_party with the clone below:\n"
         "    git clone %s third_party/sh4zam\n"
         "and keep it current with:  git -C third_party/sh4zam pull\n"
         "(git ignores that folder; never commit it, and do not copy its files into this library).\n"

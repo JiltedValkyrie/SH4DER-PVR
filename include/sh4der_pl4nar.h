@@ -2,23 +2,19 @@
 
    sh4der_pl4nar.h
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 
-   RECOMMENDED (from the wiki ledger, one console; wiki/limits/header-recommended.md)
-   Start with: a 256 x 128 target (64 KB with HAVE_RTT), and go down before anything else;
+   Measurements and recommended settings: wiki/effects/pl4nar.md
+   Start with: a 256 x 128 target, and go down before anything else;
                SH4DER_PL4NAR_FOV_SCALE = 1.55 for a body (1 for a flat surface); SH4DER_PL4NAR_F0_PAINT = 0.06,
                SH4DER_PL4NAR_F0_GLASS = 0.10, SH4DER_PL4NAR_REACH = 18.0, SH4DER_PL4NAR_GROUND_KEEP = 0.55
-   Cost:       street demo c7: lookups 0.59 to 0.65 ms of SH-4 (PVR-174, MEASURED); a vertex about 2.0 us if the
-               car body has 320 looked-up vertices (PVR-160's count; DERIVED, not checked in c7). Mirror pass 3.0
-               to 3.3 ms of PVR at three sizes (PVR-174, PVR-175), MEASURED; its SH-4 not isolated
    Status:     ADVISED; to prove: the demo's size stages with no key pressed, PVR and SH-4 apart
    Do:         look up only the reflecting body (the per-vertex cost is DERIVED); cut the mirror pass to its
-               own tiles (it costs about 3.2 ms whatever its size; the cut is ADVISED here, Q97)
+               own tiles (the cut is ADVISED here)
    Do not:     allocate the target every frame; draw the layer before the opaque surface or write depth from it
    Static light: the reflected view draws the world a second time with the screen's light, so a light that moves makes every
-               lit colour and shadow again for both views, the mirror's too. A shadow light's step about 1 to 2 ms on route A,
-               about 45 ms on route B (DERIVED; route B 58.6 -> 18.2 ms with the kept map, MEASURED, one console, runs b9 and
-               b12, with other changes). Keep light sources STATIC, fixed at build time; a moving light: ask the owner first
+               lit colour and shadow again for both views, the mirror's too. Keep light sources STATIC, fixed at build time; a moving light: ask the owner first
                (wiki/methods/static-lights.md)
    Maturity:   ALPHA v0.5
 */
@@ -78,15 +74,15 @@
     of kilometres, build the rows about the eye (pass eye - eye = 0 and
     target - eye) and give the lookups positions less the eye.
 
-    Memory: the target is w x h x 2 B of video memory (256 x 128: 64 KB), the
-    only memory the effect holds. Main memory: a view (104 B) and a material
-    (24 B), the caller's. Sound RAM (AICA): 0.
+    Memory: the target is w x h x 2 B of video memory, the
+    only memory the effect holds. Main memory: a view and a material,
+    the caller's. Sound RAM (AICA): 0.
 
     No allocation, no globals in the header. Floats in arrays the caller owns
     (4-byte aligned); a stride is a multiple of 4; nothing casts a byte pointer.
     The maths is SH4ZAM through sh4der_core.h (normalise, cross, dot, lerp, fused
     multiply-add, sine and cosine, divide, reciprocal) and XMTRX (load rows,
-    FTRV); define SH4DER_CORE_NO_SH4ZAM for the plain C path. By hand (no SH4ZAM
+    FTRV). By hand (no SH4ZAM
     equivalent): the four view rows and the mirror step are a few products each,
     marked "hand" below; the edge search of the split is compares.
 
@@ -131,12 +127,8 @@ extern "C" {
 /** \brief A plane: unit normal n toward the side the camera is on, points x with dot(n, x) = d. */
 typedef struct sh4der_pl4nar_plane { float n[3]; float d; } sh4der_pl4nar_plane_t;
 
-/** \brief One matrix row: SH4ZAM's vector, or four floats on the plain C path. */
-#ifndef SH4DER_CORE_NO_SH4ZAM
+/** \brief One matrix row: SH4ZAM's vector. */
 typedef shz_vec4_t sh4der_pl4nar_row_t;
-#else
-typedef struct sh4der_pl4nar_row { float x, y, z, w; } sh4der_pl4nar_row_t;
-#endif
 
 /** \brief The reflection view of one frame. Keep it while its target is on screen (a target drawn every other frame
     is looked up with the view it was drawn with). */
@@ -273,13 +265,9 @@ static inline int sh4der_pl4nar_viewproj_rows(sh4der_pl4nar_row_t row[4], const 
 
 /** \brief Put the view in XMTRX: before the mirrored world is drawn with it, and before a run of single
     sh4der_pl4nar_shade or sh4der_pl4nar_flat calls. From here to the last of them, nothing else may touch XMTRX;
-    afterwards the caller loads its own matrix again. Nothing on the plain C path. */
+    afterwards the caller loads its own matrix again. */
 static inline void sh4der_pl4nar_begin(const sh4der_pl4nar_view_t *v) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     shz_xmtrx_load_rows_4x4(&v->row[0], &v->row[1], &v->row[2], &v->row[3]);
-#else
-    (void)v;
-#endif
 }
 
 /** \brief Build the reflection view and leave it in XMTRX.
@@ -305,20 +293,10 @@ static inline int sh4der_pl4nar_view_build(sh4der_pl4nar_view_t *v, const sh4der
     return 1;
 }
 
-/* A world point through the view: FTRV on XMTRX (the view is loaded), or the four row sums in plain C. */
+/* A world point through the view: FTRV on XMTRX (the view is loaded). */
 static inline __attribute__((always_inline)) sh4der_pl4nar_row_t sh4der_pl4nar_xform_(const sh4der_pl4nar_view_t *v, float x, float y, float z) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     (void)v;
     return shz_xmtrx_transform_vec4(shz_vec4_init(x, y, z, 1.0f));
-#else
-    sh4der_pl4nar_row_t o;
-
-    o.x = v->row[0].x * x + v->row[0].y * y + v->row[0].z * z + v->row[0].w;
-    o.y = v->row[1].x * x + v->row[1].y * y + v->row[1].z * z + v->row[1].w;
-    o.z = v->row[2].x * x + v->row[2].y * y + v->row[2].z * z + v->row[2].w;
-    o.w = v->row[3].x * x + v->row[3].y * y + v->row[3].z * z + v->row[3].w;
-    return o;
-#endif
 }
 
 /** \brief Schlick Fresnel with any F0: F0 + (1 - F0) (1 - n.v)^5. At F0 = SH4DER_PL4NAR_F0_WATER it is
@@ -477,7 +455,7 @@ static inline uint32_t sh4der_pl4nar_argb(const sh4der_pl4nar_sample_t *s, const
 /** \brief The render target: RGB565, not twiddled, a picture of w x h pixels in a texture pitch pixels wide:
     pitch x h x 2 B of video memory. Built with SH4DER_PL4NAR_HAVE_RTT (a KallistiOS that has pvr_scene_begin_rtt,
     a sized render-to-texture scene) pitch is w. Without it the scene is pvr_scene_begin_txr, whose rows are 1024
-    pixels apart: pitch is 1024, the picture is the left w pixels, and 256 x 128 costs 256 KB, not 64 KB. */
+    pixels apart: pitch is 1024, the picture is the left w pixels, and the target takes the whole pitch in video memory. */
 typedef struct sh4der_pl4nar_target {
     void *tex;                /**< \brief The texture (a pvr_ptr_t), or NULL. */
     uint32_t w, h, bytes;

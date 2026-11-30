@@ -3,44 +3,29 @@
    include/sh4der_tilecut.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   RECOMMENDED (from the wiki ledger, one console; wiki/limits/header-recommended.md)
+   Measurements and recommended settings: wiki/effects/tilecut.md
    Start with: one target pass cut to its own tiles (cw x ch), timed cut and uncut; SH4DER_TILECUT_TRIES = 3
-   Cost:       PVR: 3,256 -> 344 us (ao4-h), 3,312 -> 375 us (c4), 5,075 -> 1,425 us (d1-d): MEASURED
-               (PVR-156, PVR-092, PVR-205). SH-4 a pass: begin 126 us, end 130 us; the frame 1,869 us faster
-               (d1-d): MEASURED (PVR-205). The first form's begin cost 3,930 us (d1-c, PVR-192)
-   Status:     the PVR saving PROVEN (four runs, three programs; also ra2 at 128 and 256); the frame gain PROVEN
-               in d1 alone (one run, held at 60 Hz); ADVISED elsewhere: the street demo lost 3.05 ms with one
-               table of two cut (PVR-200), and route A's ra2 stalled from 16.6 to 20.0 ms (MEASURED); the cause —
-               two sleeping pvr_wait_render_done ticks — is DERIVED from reading KallistiOS's source (to be tested
-               by ra5). Single-table per-table state (sh4der_tilecut_begin_one_at, _end_one, _other, _active) is host
-               tested (test/tilecut_test.c) and NOT RUN on a console. The need = 2 refusal has not run on a console
+   Status:     the PVR saving PROVEN; the frame gain PROVEN for one test only; ADVISED where one table of two was cut
+               (the street demo). The per-table state (sh4der_tilecut_begin_one_at, _end_one, _other, _active) is host
+               tested (test/tilecut_test.c) and NOT RUN on a console. The need = 2 refusal has not run on a console.
    Do:         wait for render done after every all-tables cut pass (use sh4der_pvrx_wait_render_done_poll to avoid
-               the 10 ms sleep tick); cut only with every tile table found (PVR-200); when holding one table cut
+               the scheduler's sleep tick); cut only with every tile table found; when holding one table cut
                on a pass's own table, restore it before any frame without a pass, exit, or pvr_shutdown
    Do not:     cut a table while a render reads that table; carry on if sh4der_tilecut_end or _end_one returns bad
                (shut the PVR down and pvr_init again)
    Maturity:   ALPHA v0.5
 
    KallistiOS renders a target through the screen's whole tile table, 20 x 15 tiles whatever the target's size, and
-   the PVR's ISP visits every one: about 3.2 ms a pass (wiki PVR-004). This makes the table end after the target's
-   own tiles for the length of one pass and puts it back (demo/psm/TILE_CUT_SCOPE.md; PVR-092: 3,312 -> 375 us for a 20-tile
-   target, MEASURED once, as a single last stage of the c4 image).
+   the PVR's ISP visits every one. This makes the table end after the target's own tiles for the length of one pass and
+   puts it back (demo/psm/TILE_CUT_SCOPE.md).
 
-   STATUS: the table logic below is host tested (test/tilecut_test.c, run by make test). The
-   per-pass use (rewrite before every target pass, restore after it) ran in ao4-h (PVR-156) and the single stage in
-   c4 (PVR-092), one console each, in this file's FIRST form, which read both whole tables from video memory before
-   every cut (the layout check), read the entries to save them and read them again to move them: about 5,500 uncached
-   reads and 960 writes a pass at 10 x 8 tiles, and 960 writes and 960 reads to put them back. d1-c MEASURED that:
-   +3.9 ms of SH-4 for the begin alone, more than the 3.7 ms of PVR it saved (PVR-192). THIS form (v0.5) keeps a copy
-   of each table in RAM from the moment it is taken and only WRITES video memory in a cut: 438 words a table at
-   10 x 8, as many to restore, two reads a table as a light check, and a read-back of the restore on the first
-   SH4DER_TILECUT_VERIFY ends only. d1-d ran it, one console (PVR-205, MEASURED): begin 126 us, end 130 us a pass, the
-   map's PVR time 5,075 -> 1,425 us, the frame 1,869 us shorter (it came to rest on the 16.6 ms of the display, so
-   the gain may be larger).
+   STATUS: the table logic below is host tested (test/tilecut_test.c, run by make test). The per-pass use
+   (rewrite before every target pass, restore after it) has run on a console. This form keeps a copy of each table
+   in RAM from the moment it is taken and only WRITES video memory in a cut: two reads a table as a light check,
+   and a read-back of the restore on the first SH4DER_TILECUT_VERIFY ends only.
    sh4der_tilecut_begin_cols is the cheapest cut: the first cw whole columns of the screen (cw x 15 tiles, more than the
-   target needs), ONE word written a table and one to restore. d1-d, the same run (PVR-205, MEASURED): begin 5 us,
-   end 3 us, the map's PVR time 5,075 -> 2,756 us, the frame 1,904 us shorter.
-   Both ran BEFORE the rule that a cut wants every table found (need); that rule has not run on a console.
+   target needs), ONE word written a table and one to restore.
+   The rule that a cut wants every table found (need) has not run on a console.
 
    THE TABLE, as KallistiOS builds it at pvr_init (pvr_buffers.c pvr_init_tile_matrix, read at commit 568c3404; the
    lines want a new check against the current master before anything is offered upstream): a first entry of six words
@@ -57,7 +42,7 @@
                                              still different
 
    sh4der_tilecut_begin refuses (returns 0, nothing written) when not every table was found yet (c->need of them: two, as
-   KallistiOS has; with one of two the passes through the other table ran uncut, every second frame: PVR-200. A
+   KallistiOS has; with one of two the passes through the other table ran uncut on some frames. A
    program that knows it has one table sets need to 1 after sh4der_tilecut_init), a table's first or last entry no longer
    reads as laid out (two words read a table: all it looks at; sh4der_tilecut_check reads everything, for a load or a pause),
    the cut is larger than the screen or than SH4DER_TILECUT_MAX tiles, or a cut is on already. A table that is refused is

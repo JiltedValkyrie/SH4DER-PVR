@@ -38,7 +38,12 @@ def main():
         print("usage: check_credits.py --root DIR")
         return 2
     with open(os.path.join(ROOT, "fetch_table.json"), encoding="utf-8") as fh:
-        packs = {p["name"]: p for p in json.load(fh)["packs"]}
+        table = json.load(fh)
+    if "packs" not in table:
+        print("NOT CHECKED: %s has no 'packs' key (this table lists 'files'; its CREDITS.md has a File table, not '## Art')"
+              % os.path.join(ROOT, "fetch_table.json"))
+        return 2
+    packs = {p["name"]: p for p in table["packs"]}
     with open(os.path.join(ROOT, "CREDITS.md"), encoding="utf-8") as fh:
         rows = art_rows(fh.read())
     bad = []

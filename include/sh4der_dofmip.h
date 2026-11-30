@@ -3,16 +3,15 @@
    include/sh4der_dofmip.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   RECOMMENDED (from the wiki ledger, one console; wiki/limits/header-recommended.md)
+   Measurements and recommended settings: wiki/effects/dofmip.md
    Start with: SH4DER_DOFMIP_REACH = 1.0 and SH4DER_DOFMIP_CURVE = 1.0 (a straight ramp); a near and a far strength of
                1.0 .. 2.0 levels; range = the sharp zone's half depth in metres; one polygon header a code (12 codes,
                4 .. 15), the codes batched, never a header a polygon
    Cost:       not measured. ESTIMATE: prepare, once a frame, 22 thresholds of about 14 square roots and a few multiplies
                each (a straight ramp: none); a polygon or an object, one reciprocal (FSRRA), a few multiplies and a
-               search of 4 compares; no pass, no video memory, no copy. The PVR's own cost of a blurrier bias is not
-               measured (a SHARPER bias cost +1.0 to +1.5 ms over bilinear in the corridor, PVR-180, why OPEN)
+               search of 4 compares; no pass, no video memory, no copy. The PVR's own cost of a blurrier bias is not measured.
    Status:     ADVISED. Nothing here has run on a console, and the level the PVR picks for a given bias code has
-               never been read back (fakeaf's open item, PVR-180). To prove it: a textured plane in depth, the focus
+               never been read back (fakeaf's open item). To prove it: a textured plane in depth, the focus
                swept, the mip level read back, the PVR time with the codes against bilinear
    Do:         batch the polygons by code; combine with fakeaf's floor bias through sh4der_dofmip_combine
    Do not:     expect a soft silhouette or soft flat colour: only a texture can blur by mip level; do not call a
@@ -37,8 +36,8 @@
    back near the zone and then rises (a late, sharp onset), under 1.0 gives most of the blur early. It is a real
    power, held to SH4DER_DOFMIP_CURVE_MIN .. SH4DER_DOFMIP_CURVE_MAX.
 
-   THE POWER. SH4ZAM's shz_powf, shz_expf and shz_logf are coarse near 1 (shz_powf(0.99, 50) is 3.6, the true value is
-   0.605: measured on the host, 2026-11-27), so this header does not use them. The power is taken as the exponent's
+   THE POWER. SH4ZAM's shz_powf, shz_expf and shz_logf are coarse near 1 (the host check is in the wiki page), so this header
+   does not use them. The power is taken as the exponent's
    whole part by repeated multiplication and its fraction, to 14 bits, by a chain of square roots (shz_sqrtf is
    exact): the exponent is off by at most 2 to the -15, so the result is within about 0.0006 of the true power at
    worst (for the smallest exponent taken, 1 / 50). A POLYGON does no power at all: prepare turns each of the 11 code steps of each side into the
@@ -56,7 +55,7 @@
 
    The depth is the distance along the view (the dot of the point's offset from the eye with the eye's forward), the
    same z the PVR's 1 / w carries; sh4der_dofmip_depth gives it. All maths through sh4der_core.h (SH4ZAM on the
-   console, plain C with SH4DER_CORE_NO_SH4ZAM). Host test: test/dofmip_test.c.
+   console). Host test: test/dofmip_test.c.
 
    Version: v0.2
    The effect: a texture that softens with distance from a focus plane.
@@ -71,7 +70,7 @@
 
 #include <stdint.h>
 
-#include "sh4der_core.h"                    /* the library's maths switch: SH4ZAM on the console, plain C on a host */
+#include "sh4der_core.h"                    /* the library's maths: SH4ZAM */
 
 #define SH4DER_DOFMIP_CODE_NONE  4u         /* the PVR's code for a bias of 1.00: none (the same as FAF_BIAS_NONE) */
 #define SH4DER_DOFMIP_CODE_MAX   15u        /* 3.75: the blurriest the field has, 2.75 levels past none */

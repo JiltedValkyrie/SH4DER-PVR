@@ -1,6 +1,9 @@
 /** \file    sh4der_ca.h
     \brief   SH4DER-PVR: the frame texture, and chromatic aberration through it.
 
+    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
+    Needs: SH4ZAM
+
     The PVR cannot read the frame it is drawing, but it can draw a frame into
     a texture and then draw that texture. This module holds the texture and
     the first effect made with it:
@@ -60,9 +63,6 @@
 
 #include <stdint.h>
 #include "sh4der_core.h"
-#ifdef SH4DER_CORE_NO_SH4ZAM
-#include <math.h>
-#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -109,11 +109,7 @@ static inline unsigned sh4der_ca_bytes(const sh4der_ca_size_t *s) { return s->w 
 static inline unsigned sh4der_ca_short_kb(unsigned need, unsigned have) { return need > have ? (need - have + 1023u) / 1024u : 0u; }
 
 static inline float sh4der_ca_sqrt_(float x) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_sqrtf(x);
-#else
-    return sqrtf(x);
-#endif
 }
 
 /** \brief A channel's push for a screen of w x h pixels at `strength` (1 = the shipped split): the k in scale = 1 - k x r2.

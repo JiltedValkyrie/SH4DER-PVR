@@ -1,22 +1,23 @@
 /* SH4DER-PVR: view cull of boxes, and of a grid of points a block at a time, before they are placed on the screen
 
    sh4der_viewcull.h
-   Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
+   Needs: SH4ZAM
 
-   RECOMMENDED (from the wiki ledger; wiki/limits/header-recommended.md)
+   Measurements and recommended settings: wiki/effects/viewcull.md
    Start with: SH4DER_VIEWCULL_BLOCK = 4 (4 x 4 cells a block of a grid); prepare once a frame with the camera's
                world-to-clip rows, the near plane and the draw distance (0 for none)
    Cost:       not measured. ESTIMATE: 12 FIPR a box (two a plane, six planes), and a pass over the grid's points
                for the blocks' boxes; a block out of view saves its points' transforms and its cells' tests
    Status:     ADVISED; to prove: the walled square's turning stages with PSM_PLACE_GROUND on and off (the view cost
-               test, vc-g's script with opt 128), p0 and the frame, on a console
+               test script with opt 128), the first pose and the frame, on a console
    Do:         cull before placing: a box out of view costs 12 FIPR, its points cost a transform each
    Do not:     read a placed value (clip, screen) of a point in a block the cull left out: it was not written
    Spheres:    v0.2, sh4der_viewcull_sph_prepare once a frame, then sh4der_viewcull_sph_test (a batch of spheres) or
                sh4der_viewcull_grid_sph (a grid's blocks): SH4ZAM-DCE's shz_dce_planes6_cull_batch, one FTRV and two FIPR a
-               sphere (Tanaka-san's disassembly of t12: 148 B of code, against 1,476 B and no FIPR for the box test as built,
-               SHZ_SH4_DOT_FIPR off). Looser than the box: it keeps every block the box keeps, and some more (the host count
-               is in test/viewcull_test.c). It loads XMTRX: load your own matrix again after it. NOT RUN on a console
+               sphere (the box test as built uses no FIPR, with SHZ_SH4_DOT_FIPR off). Looser than the box: it keeps every block the box
+               keeps, and some more (the host count is in test/viewcull_test.c). It loads XMTRX: load your own matrix again after it.
+               NOT RUN on a console
    Maturity:   PROTOTYPE v0.2, host tested (test/viewcull_test.c); NOT RUN on a console
 
    Two jobs. sh4der_viewcull_box: is an axis-aligned world box wholly outside the view (behind the near plane, past one
@@ -35,10 +36,10 @@
    The rows: m is the world-to-clip matrix in column order, m[4 c + r]: clip X = m[0] x + m[4] y + m[8] z + m[12], Y the
    row r = 1, W (the view depth) r = 3; clip Z is not read. That is the form sh4der_psm_cam_rows writes.
 
-   The maths is SH4ZAM's shz_dot8f (FIPR) and shz_fabsf; define SH4DER_CORE_NO_SH4ZAM for the plain C path. It does not
+   The maths is SH4ZAM's shz_dot8f (FIPR) and shz_fabsf. It does not
    load or read XMTRX, so a caller's matrix stays loaded. No allocation, no globals: the caller owns the seen bytes.
 
-   Version: v0.2 (v0.2: the sphere form, sh4der_viewcull_sph_*)
+   Version: v0.2
    The effect: nothing on screen; less SH-4 work when the camera moves.
    Developed for: the walled square's ground window in the shadow demo (demo/psm/psm_scene.h, PSM_PLACE_GROUND), where
                   a turning camera placed every point of the window each frame (the turn plan, cause 1).
@@ -53,9 +54,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "sh4der_core.h"
-#ifndef SH4DER_CORE_NO_SH4ZAM
 #include <sh4zam_dce/shz_dce_planes.h>   /* SH4ZAM-DCE: six planes against a batch of spheres, FTRV + 2 FIPR (sh4der_viewcull_sph_*) */
-#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -82,11 +81,7 @@ typedef struct sh4der_viewcull {
 
 /* a . b over four floats: FIPR on the SH-4 */
 static inline float sh4der_viewcull_dot4_(const float a[4], float x, float y, float z, float w) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_dot8f(a[0], a[1], a[2], a[3], x, y, z, w);
-#else
-    return a[0] * x + a[1] * y + a[2] * z + a[3] * w;
-#endif
 }
 
 /** \brief The view's planes from the world-to-clip rows m (column order, see the top), the near plane znear (> 0) and a
@@ -189,16 +184,12 @@ static inline unsigned sh4der_viewcull_grid(const sh4der_viewcull_t *vc, const f
     return n;
 }
 
-/* ---- the same view against spheres (v0.2): six planes in one FTRV and two FIPR a sphere ------------------------------------- */
+/* ---- the same view against spheres: six planes in one FTRV and two FIPR a sphere ------------------------------------- */
 
 /** \brief A prepared view's planes with unit normals, for spheres (sh4der_viewcull_sph_prepare). A sphere's bound is looser
     than its box: it keeps everything the box test keeps, and some more. */
 typedef struct sh4der_viewcull_sph {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     shz_dce_planes6_t six;          /**< \brief planes 0 .. 3 for FTRV (XMTRX), 4 and 5 for FIPR; on 8 bytes */
-#else
-    float pl[SH4DER_VIEWCULL_PLANES][4];
-#endif
     float tol;                      /**< \brief added to each radius: rounding of the inner products, kept on the inside */
     int ok;                         /**< \brief 0: no view (everything kept) */
 } sh4der_viewcull_sph_t;
@@ -217,28 +208,18 @@ static inline int sh4der_viewcull_sph_prepare(sh4der_viewcull_sph_t *s, const sh
         p[i][0] = p[i][1] = p[i][2] = 0.0f; p[i][3] = 1.0f;      /* 1 at every point: never behind */
         if (l2 > 1e-24f && sh4der_finite_(l2)) {
             const float inv = sh4der_recip_pos_(sh4der_sqrt_(l2));
-#ifndef SH4DER_CORE_NO_SH4ZAM
             const shz_vec4_t q = shz_vec4_scale(shz_vec4_init(vc->pl[i][0], vc->pl[i][1], vc->pl[i][2], vc->pl[i][3]), inv);
 
             p[i][0] = q.x; p[i][1] = q.y; p[i][2] = q.z; p[i][3] = q.w;
-#else
-            unsigned k;
-
-            for (k = 0; k < 4u; k++) p[i][k] = vc->pl[i][k] * inv;
-#endif
             if (sh4der_abs_(p[i][3]) > dmax) dmax = sh4der_abs_(p[i][3]);
         }
     }
-#ifndef SH4DER_CORE_NO_SH4ZAM
     {
         shz_vec4_t v[SH4DER_VIEWCULL_PLANES];
 
         for (i = 0; i < SH4DER_VIEWCULL_PLANES; i++) v[i] = shz_vec4_init(p[i][0], p[i][1], p[i][2], p[i][3]);
         shz_dce_planes6_set(&s->six, v);
     }
-#else
-    memcpy(s->pl, p, sizeof p);
-#endif
     s->tol = 1e-5f * dmax + 1e-6f;   /* the inner product's bound (shz_dce_planes.h): about 2^-21 of its largest term */
     s->ok = 1;
     return 1;
@@ -253,20 +234,9 @@ static inline unsigned sh4der_viewcull_sph_test(const sh4der_viewcull_sph_t *s, 
 
     if (!n) return 0u;
     if (!s->ok) { memset(seen, 1, n); return n; }
-#ifndef SH4DER_CORE_NO_SH4ZAM
     shz_dce_planes6_load(&s->six);
     shz_dce_planes6_cull_batch(seen, &s->six, &sph[0][0], 4u * sizeof(float), n);
     for (i = 0; i < n; i++) { seen[i] = (uint8_t)!seen[i]; m += seen[i]; }
-#else
-    for (i = 0; i < n; i++) {
-        unsigned k, out = 0u;
-
-        for (k = 0; k < SH4DER_VIEWCULL_PLANES; k++)
-            out |= s->pl[k][0] * sph[i][0] + s->pl[k][1] * sph[i][1] + s->pl[k][2] * sph[i][2] + s->pl[k][3] < -sph[i][3];
-        seen[i] = (uint8_t)!out;
-        m += seen[i];
-    }
-#endif
     return m;
 }
 

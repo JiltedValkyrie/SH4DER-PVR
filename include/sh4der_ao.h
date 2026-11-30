@@ -2,7 +2,8 @@
 
    sh4der_ao.h
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 */
 
 /** \file    sh4der_ao.h
@@ -24,7 +25,7 @@
       tell a crease from an edge in the texture: it is a cue, not AO.
 
     The divisions and clamps are SH4ZAM (through the core), the luma sums are
-    integer. Define SH4DER_CORE_NO_SH4ZAM for the plain C path.
+    integer.
 
     Version: v0.10
     The effect: darkens the creases where surfaces meet and the places where

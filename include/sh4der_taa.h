@@ -2,7 +2,8 @@
 
    sh4der_taa.h
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 */
 
 /** \file    sh4der_taa.h
@@ -148,7 +149,7 @@ static inline int sh4der_taa_whole_px(float s) {
     return s < 0.0f ? -(int)(0.5f - s) : (int)(s + 0.5f);
 }
 
-/** \brief tan of an angle: sin / cos from the SH4ZAM sincos (the plain C path on the host). */
+/** \brief tan of an angle: sin / cos from the SH4ZAM sincos ). */
 static inline float sh4der_taa_tan_(float x) {
     float s, c;
     sh4der_sincos_(x, &s, &c);

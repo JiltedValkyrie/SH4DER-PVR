@@ -1,6 +1,9 @@
 /** \file    sh4der_shafts.h
     \brief   SH4DER-PVR: shadow shafts, the dark shapes of the frame cast away from a light.
 
+    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
+    Needs: SH4ZAM
+
     The glow's god rays are the frame's bright parts stretched away from the
     sun. These are the other half: the frame's DARK parts cast a darker copy
     of themselves, pushed away from the light, so things standing between
@@ -23,12 +26,12 @@
       map and the draw; the draw's scale is sh4der_shafts_scale(strength).
     - No light in view: the client clears the map once and draws nothing.
 
-    Cost: the map and its texture are the glow's size, 128 x 64 RGB565 =
-    16 KB of video memory and 16 KB of RAM; 4800 cells a frame on the SH-4
-    (a luma, a distance, a smooth step); one mesh of 8 x 6 cells on the PVR.
+    Cost: the map and its texture are the glow's size; per cell on the SH-4 a luma, a distance and a smooth step;
+    one mesh of 8 x 6 cells on the PVR.
+    Measurements and recommended settings: wiki/effects/shafts.md
 
     The square root is SH4ZAM's (shz_sqrtf_fsrra: the argument is never 0);
-    the smooth step is SH4DOW-DC's sh4dow_smooth01, the one the shadows and
+    the smooth step is the library's sh4dow_smooth01, the one the shadows and
     the effects share.
 
     Version: v0.50
@@ -59,9 +62,6 @@
 #include <stdint.h>
 #include "sh4der_core.h"
 #include "sh4der_glow.h"
-#ifdef SH4DER_CORE_NO_SH4ZAM
-#include <math.h>
-#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -81,11 +81,7 @@ extern "C" {
 /** @} */
 
 static inline float sh4der_shafts_sqrt_pos_(float x) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
     return shz_sqrtf_fsrra(x);
-#else
-    return sqrtf(x);
-#endif
 }
 
 /** \brief How far the camera has turned to the light, 0..1, from the cosine between the view axis and the light. */

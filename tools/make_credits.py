@@ -8,7 +8,6 @@ Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 Every third-party notice on the disc's CREDITS screen is taken from its source's own file, word for word, and only
 re-wrapped to the screen's 64 columns:
   SH4ZAM       <sh4zam>/LICENSE, the whole file (MIT)
-  SH4ZAM-DCE   third_party/sh4zam-dce/LICENSE must begin with the same text (checked), so it is named with the same notice
   KallistiOS   <kos>/doc/license/LICENSE.KOS from "All of the documentation" to the end (the KOS License), and the
                contributors' names of <kos>/AUTHORS (their years are left out and the text says so)
 What this script writes itself (our own notice, the list of what is linked in, the art of the street demo) is in
@@ -59,11 +58,8 @@ def read(path):
         return f.read().replace("\r\n", "\n")
 
 
-def build(kos, sh4zam, dce=None):
+def build(kos, sh4zam):
     mit = read(os.path.join(sh4zam, "LICENSE"))
-    dce = dce or os.path.join(ROOT, "third_party", "sh4zam-dce", "LICENSE")
-    if os.path.isfile(dce) and not " ".join(read(dce).split()).startswith(" ".join(mit.split())):   # it goes on with a note of its own
-        raise SystemExit("third_party/sh4zam-dce/LICENSE does not begin with SH4ZAM's text any more: give it its own section")
     m = re.match(r"MIT License\s+(Copyright \(c\) [^\n]+)\n(.*)", mit, re.S)
     if not m:
         raise SystemExit("SH4ZAM's LICENSE does not start as expected")
@@ -83,12 +79,13 @@ def build(kos, sh4zam, dce=None):
     t += ["SH4DER-PVR", "Copyright (c) 2026 Jilted Valkyrie", ""]
     t += wrap("Every program on this disc is part of SH4DER-PVR and is under the licence in the LICENSE file of its source. "
               "Wherever SH4DER-PVR is used, attribution to its author is required in a credits or notices section such as this one.")
+    t += [""] + wrap("SH4DER-PVR, Copyright (c) 2026 Jilted Valkyrie, under the terms of its LICENSE file. "
+                     "Dreamcast math: SH4ZAM, by Falco Girgis (MIT License), a separate project that SH4DER-PVR depends on.")
     t += ["", "THIRD-PARTY SOFTWARE IN THE PROGRAMS", ""]
-    t += ["SH4ZAM (the SH-4 maths), MIT License", mit_notice, ""]
-    t += wrap("SH4ZAM-DCE (a layer over SH4ZAM, used by some programs) carries the same notice and the same license.")
-    t += wrap("SH4ZAM-DCE is based on SH4ZAM but is not affiliated with, endorsed by or maintained by Falco Girgis or the SH4ZAM project; "
-              "report its problems to SH4DER-PVR, not to them.")
-    t += [PAGE, "SH4ZAM (and SH4ZAM-DCE, with the same notice): MIT License", mit_notice]              # no blank lines to spare: the terms fill the page
+    t += ["SH4ZAM (the SH-4 maths), by Falco Girgis, MIT License", mit_notice, ""]
+    t += wrap("SH4ZAM, by Falco Girgis, is a separate project that SH4DER-PVR depends on. The SH4ZAM-DCE layer is part of "
+              "SH4DER-PVR under its LICENSE, and is not affiliated with or maintained by SH4ZAM or Falco Girgis.")
+    t += [PAGE, "SH4ZAM: MIT License", mit_notice]              # no blank lines to spare: the terms fill the page
     t += wrap(mit_terms)
     cut = kos_terms.find("THIS SOFTWARE IS PROVIDED")
     if cut < 0:
@@ -187,12 +184,11 @@ def self_test():
                     "THIS SOFTWARE IS PROVIDED BY THE AUTHORS AS IS.\n")
         with open(os.path.join(kos, "AUTHORS"), "w", encoding="utf-8", newline="\n") as f:
             f.write("Header\n\nContributors list\n-----------------\n" + "".join("Name %02d: 2001-2020\n" % i for i in range(22)))
-        no_dce = os.path.join(d, "no-dce", "LICENSE")
-        text = render(*build(kos, sh, dce=no_dce))
-        check("SH4ZAM (the SH-4 maths), MIT License" in text, "render names SH4ZAM")
+        text = render(*build(kos, sh))
+        check("SH4ZAM (the SH-4 maths), by Falco Girgis, MIT License" in text, "render names SH4ZAM")
         check("Name 21" in text, "render lists the contributors")
         check(text.count("\\f") >= 5, "page breaks present (written as the escape \\f in the C text)")
-        check(text == render(*build(kos, sh, dce=no_dce)), "render is deterministic")
+        check(text == render(*build(kos, sh)), "render is deterministic")
     if fails:
         print("make_credits --self-test: FAILED: " + "; ".join(fails))
         return 1

@@ -13,19 +13,15 @@
    suite_rev_text, suite_present = 0 and suite_chained = 0 on a host build) compiles and runs on the host; the
    start, the return and the page timer are Dreamcast only.
 
-   RECOMMENDED (nothing here is measured by this file's own start, return or chain; the arch_exec
-   facts below are read from KallistiOS's source, NOT MEASURED. The console facts are the suite NOTES and the ledger rows
-   named in wiki/effects/suite.md)
-   Cost:       at suite_init, one read of the menu's binary into RAM, kept until the program leaves (its size is the
-               menu's file size: NOT MEASURED here); a chained page turn is one timer read. VRAM 0. No frame cost.
+   Measurements and recommended settings: wiki/effects/suite.md
+   Cost:       at suite_init, one read of the menu's binary into RAM, kept until the program leaves; a chained page turn is
+               one timer read. VRAM 0. No frame cost.
    Start with: suite_init() first in main, after <kos.h> (and after sh4der_fault.h when the test has it); suite_tick in
                the result-page loop; one suite list for the disc (demo/psm/suite/build.py --list)
    Status:     suite_page, the hold of A and the place in the spare word are v0.5: host tested (test/suite_test.c),
-               NOT RUN on a console. The rest:
-               ALPHA v0.4 (wiki/status/maturity.md, "suite menu"). A start from the menu repeated Shadow chain with
-               measured edges (PVR-116, one test, not the same binary as its own disc). Every started test's result pages
-               carry "ABXY menu" (MEASURED, demo/psm/suite/NOTES.md, the first run of s1). OPEN: the four-button return,
-               the 5 s countdown, a chained test going back by itself, and the fault page's return (no photo; NOTES)
+               NOT RUN on a console. The rest: ALPHA v0.4 (wiki/status/maturity.md, "suite menu"). A start from the menu
+               and a chained start have run on a console. OPEN: the four-button return, the countdown, a chained test going
+               back by itself, and the fault page's return.
    Do:         keep one suite_mail_t in the program (the mark is 16 bytes, the words 16 more); call suite_tick once per
                pass of the result-page loop
    Do not:     expect RAM outside the new program's image and .bss to be what the last program left (the heap holds what

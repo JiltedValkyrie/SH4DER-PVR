@@ -7,7 +7,8 @@
    Use it for: people, animals, props that move; not a body shadowing itself, not two lights.
 
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 */
 
 /* The maths and the accounting are sh4der_psm_a.h (host tested). This file is the PVR side, Dreamcast only: video memory for

@@ -2,7 +2,8 @@
 
    sh4der_bloom.h
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 */
 
 /** \file    sh4der_bloom.h
@@ -10,7 +11,7 @@
              feathered polygons: the Dreamcast's cheap bloom.
 
     The PVR has no post-process blur; a few untextured polygons added over the
-    frame are its bloom. Their soft edge is SH4DOW-DC's feather, sampled at the
+    frame are its bloom. Their soft edge is the library's feather, sampled at the
     vertices and spread by Gouraud shading.
 
     - The ribbon: one strip along the blade, facing the camera about the blade's

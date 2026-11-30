@@ -3,11 +3,11 @@
    include/sh4der_waitrun.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   RECOMMENDED
-   Cost:       one call a frame: a clock read and one store (4 bytes a frame, SH4DER_WAITRUN_MAX frames = 6 KB of RAM). The pages
+   Measurements and recommended settings: wiki/effects/waitrun.md
+   Cost:       one call a frame: a clock read and one store. The pages
                are drawn once, after the PVR is shut down.
-   Start with: SH4DER_WAITRUN_SECONDS 20, SH4DER_WAITRUN_SKIP 20 frames of left out of the figures.
-   Status:     PROTOTYPE. The statistics are plain C and host tested (test/waitrun_test.c); the results pages are NOT RUN on a
+   Start with: SH4DER_WAITRUN_SECONDS 20, SH4DER_WAITRUN_SKIP 20 frames left out of the statistics.
+   Status:     The statistics are plain C and host tested (test/waitrun_test.c); the results pages are NOT RUN on a
                console.
    Do:         call sh4der_waitrun_frame at the same place every frame (the top of the frame loop) and only when the program
                was started from the test suite's menu (suite_present()); a disc of the program's own keeps its live behaviour.
@@ -17,10 +17,9 @@
 
    Why: a live demo run from the suite disc has no result, so a console run of it says nothing a person can photograph.
    This gives every such program the same ending: it runs the program once, SH4DER_WAITRUN_SECONDS each, with
-   the woken wait (the pvrx hook, PROTOTYPE), records every
-   frame's time (start to start), shuts the PVR down and shows a text page (frames, mean, best, worst, frames over 20 ms of
-   each mode) and two graphs (the mean and the worst frame of each of 64 slices of a run, one
-   line a mode). A and B turn the pages, A held 2 s on the last page or A+B+X+Y goes back to the suite's menu.
+   the woken wait (the pvrx hook), records every frame's time (start to start), shuts the PVR down and shows a text page
+   (frames, mean, best, worst, the frames over the slow limit of each mode) and two graphs (the mean and the worst frame of
+   each slice of a run, one line a mode). A and B turn the pages, A held 2 s on the last page or A+B+X+Y goes back to the suite's menu.
 
      static sh4der_waitrun_t wr;
      ...

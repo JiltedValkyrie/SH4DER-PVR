@@ -2,7 +2,8 @@
 
    sh4der_rise.h
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 */
 
 /** \file    sh4der_rise.h
@@ -39,8 +40,7 @@
     the brightness in alpha.
 
     No allocation, no globals. Floats and integers in structs the caller owns (4-byte aligned). The maths is
-    SH4ZAM through sh4der_core.h (fused multiply-add, lerp, saturate, divide, fraction, sine-cosine); define
-    SH4DER_CORE_NO_SH4ZAM for the plain C path. By hand: the integer hash and the colour byte packing.
+    SH4ZAM through sh4der_core.h (fused multiply-add, lerp, saturate, divide, fraction, sine-cosine). By hand: the integer hash and the colour byte packing.
 
     Version: v0.10
     The effect: lights sitting on their sources lift off one by one and become stars.
