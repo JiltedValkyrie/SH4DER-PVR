@@ -35,7 +35,7 @@
     sh4der_look_solve for the grade layers, then the draws for the parts the
     mode uses (a fade of 0 skips them).
 
-    Version: v0.10
+    Version and maturity: wiki/status/maturity.md
     The effect: shows the world as through a device: green night vision,
       amber, or a heat picture, with grain and scanlines, fading in and out.
     Developed for: a first-person shooter.

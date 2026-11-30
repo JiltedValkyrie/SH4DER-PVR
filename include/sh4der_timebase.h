@@ -96,7 +96,7 @@
     and the noise positions (commented where they stand; a 64-bit division
     twice a field, none a line).
 
-    Version: v0.1
+    Version and maturity: wiki/status/maturity.md
     The effect: the sideways tearing, weaving and hooking of a picture played
       from video tape.
     Typical use: a tape look for a cutscene, a security monitor, a flashback, a

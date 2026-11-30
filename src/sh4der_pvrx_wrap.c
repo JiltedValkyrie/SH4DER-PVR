@@ -1,7 +1,7 @@
 /* SH4DER-PVR: pvrx, the optional link-time wrap of pvr_scene_finish
 
    src/sh4der_pvrx_wrap.c
-   Version: v0.1 PROTOTYPE, NOT RUN on a console
+   Version and maturity: wiki/status/maturity.md
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
    Why: the polled render-done wait (sh4der_pvrx_wait_render_done_poll) waits for one render-done event a scene that

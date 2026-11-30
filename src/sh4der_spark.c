@@ -1,7 +1,7 @@
 /* SH4DER-PVR: pooled additive sparks, the KallistiOS draw
 
    sh4der_spark.c
-   Version: v0.10
+   Version and maturity: wiki/status/maturity.md
    The effect: a gun flashes, a tracer draws to its hit and is gone, sparks fly
      off a wall and fall.
    Developed for: a third-person shooter's weapon effects.

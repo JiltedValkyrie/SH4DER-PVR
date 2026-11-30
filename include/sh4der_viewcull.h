@@ -39,7 +39,7 @@
    The maths is SH4ZAM's shz_dot8f (FIPR) and shz_fabsf. It does not
    load or read XMTRX, so a caller's matrix stays loaded. No allocation, no globals: the caller owns the seen bytes.
 
-   Version: v0.2
+   Version and maturity: wiki/status/maturity.md
    The effect: nothing on screen; less SH-4 work when the camera moves.
    Developed for: the walled square's ground window in the shadow demo (demo/psm/psm_scene.h, PSM_PLACE_GROUND), where
                   a turning camera placed every point of the window each frame (the turn plan, cause 1).

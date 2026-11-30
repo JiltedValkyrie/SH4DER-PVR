@@ -51,7 +51,7 @@
     sh4der_core.h (fused multiply-add, blend, clamp, divide). By hand: cell indices (integer
     arithmetic) and the byte rounding.
 
-    Version: v0.10
+    Version and maturity: wiki/status/maturity.md
     The effect: footprints and trails stay in the ground; a low sun or a lamp fills
       them with shade; with a refill rate the ground closes again behind the walker.
     Typical use: walkers and vehicles leaving tracks in snow.

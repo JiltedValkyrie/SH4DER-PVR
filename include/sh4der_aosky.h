@@ -60,7 +60,7 @@
    Maths: SH4ZAM (the matrix row load and the transform of sh4der_aosky_dir).
    Header only, all static inline. The caller owns every array.
 
-   Version: v0.1.
+   Version and maturity: wiki/status/maturity.md
 */
 
 /** \file    sh4der_aosky.h

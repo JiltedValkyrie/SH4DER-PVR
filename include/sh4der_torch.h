@@ -46,7 +46,7 @@
     scale already holds the factor must not be scaled again: twice puts the
     circle's centre on the right edge, twice as wide as tall.
 
-    Version: v0.50
+    Version and maturity: wiki/status/maturity.md
     The effect: a flashlight with no light source to pay for. A round lit
       patch with a hot centre lies ahead of the player, the dark stays dark
       round it, and the beam fades with distance.

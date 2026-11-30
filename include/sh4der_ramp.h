@@ -20,7 +20,7 @@
 
    The maths is SH4ZAM through sh4der_core.h (the reciprocal is FSRRA, the saturate is shz_saturatef). Host test: test/ramp_test.c.
 
-   Version: v0.10
+   Version and maturity: wiki/status/maturity.md
    The effect: a strength that eases in or out between two distances (a fade by camera distance, a range weight).
    Developed for: shadow tiles and a fake anisotropic filter in the shadow demo.
    Use it for: distance fades of a shadow, a fog, a range of detail, a light's reach.

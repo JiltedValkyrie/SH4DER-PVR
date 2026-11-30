@@ -1,7 +1,7 @@
 /* SH4DER-PVR: a few moving shadows, the PVR draws the map (route A), the KallistiOS pass
 
    src/sh4der_psm_a.c
-   Version: v0.2
+   Version and maturity: wiki/status/maturity.md
    The effect: up to four characters cast a soft-edged-by-filtering shadow on a patch of ground, from one light.
    Developed for: a third-person game's characters on a floor (no self-shadow).
    Use it for: people, animals, props that move; not a body shadowing itself, not two lights.

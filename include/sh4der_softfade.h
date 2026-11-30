@@ -48,7 +48,7 @@
     No allocation, no globals, no PVR calls: maths only, it builds on the host. The maths is SH4ZAM through
     sh4der_core.h (the dot is shz_vec3_dot, the reciprocal FSRRA, taken once in sh4der_softfade_make). Host test: test/softfade_test.c.
 
-    Version: v0.10
+    Version and maturity: wiki/status/maturity.md
     The effect: a lamp's glow, a pool of light or a headlight's beam that dies softly at a wall, not on a line.
     Developed for: a lamp's halo in a room's corner, and headlights on a street with walls.
     Use it for: halos near walls and floors, pools and beams that run into a kerb, a barrier or a building front,

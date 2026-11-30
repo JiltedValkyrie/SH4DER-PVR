@@ -42,7 +42,7 @@
     revision table) is plain C with no KallistiOS in it: test/pvrx_test.c checks it on a
     host. The rest is src/sh4der_pvrx.c, Dreamcast only.
 
-    Version: v0.05
+    Version and maturity: wiki/status/maturity.md
     The effect: nothing on screen. Shorter frames where a render target pass is waited
       for, a copy of video memory in RAM, a flag when the tile accelerator ran out.
     Developed for: this library's own render target passes and console tests.

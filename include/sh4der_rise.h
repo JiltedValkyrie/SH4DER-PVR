@@ -42,7 +42,7 @@
     No allocation, no globals. Floats and integers in structs the caller owns (4-byte aligned). The maths is
     SH4ZAM through sh4der_core.h (fused multiply-add, lerp, saturate, divide, fraction, sine-cosine). By hand: the integer hash and the colour byte packing.
 
-    Version: v0.10
+    Version and maturity: wiki/status/maturity.md
     The effect: lights sitting on their sources lift off one by one and become stars.
     Typical use: a field of small lights that leave a surface and settle in the sky.
     Use it for: lanterns released into the sky, fireflies leaving a bush, souls rising, campfire sparks that

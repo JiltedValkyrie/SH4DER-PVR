@@ -34,7 +34,7 @@
     the smooth step is the library's sh4dow_smooth01, the one the shadows and
     the effects share.
 
-    Version: v0.50
+    Version and maturity: wiki/status/maturity.md
     The effect: makes things that stand between the camera and a light seem to
       throw shade toward the viewer. The picture's dark shapes cast a darker
       copy of themselves, pushed away from the light.

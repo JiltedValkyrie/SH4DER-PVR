@@ -47,7 +47,7 @@
     sh4der_ramp.h's). The Dreamcast part (sh4der_distfade_cxt) is under
     _arch_dreamcast. Host test: test/distfade_test.c, on SH4ZAM's software backend.
 
-    Version: v0.1
+    Version and maturity: wiki/status/maturity.md
     The effect: a shadow layer that thins out to nothing over the last few metres of a reach round the eye.
     Developed for: route A's ground shadow in the shadow demo (demo/psm), and the shadow fade test that picks its reach.
     Use it for: any multiply layer over a ground (a shadow, a light map, a dirt or wet layer) whose far part costs fill

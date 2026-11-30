@@ -57,7 +57,7 @@
    same z the PVR's 1 / w carries; sh4der_dofmip_depth gives it. All maths through sh4der_core.h (SH4ZAM on the
    console). Host test: test/dofmip_test.c.
 
-   Version: v0.2
+   Version and maturity: wiki/status/maturity.md
    The effect: a texture that softens with distance from a focus plane.
    Developed for: a cutscene camera that keys a focus distance, a sharp range, a near and a far blur and a falloff.
    Use it for: close-ups with a soft background, a rack focus, a soft foreground, a tilt look at no cost.

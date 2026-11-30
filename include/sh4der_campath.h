@@ -41,7 +41,7 @@
     No allocation, no globals. This header needs SH4ZAM, through sh4der_core.h (the sine and cosine are FSCA's).
     Host test: test/campath_test.c, on SH4ZAM's software backend.
 
-    Version: v0.1
+    Version and maturity: wiki/status/maturity.md
     The effect: none; a test's camera.
     Developed for: the shadow fade test (demo/psm, build.py --fade): the cells entering and leaving a fade ring round the
       camera change as it walks, which a still camera hides.

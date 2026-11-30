@@ -40,7 +40,7 @@
       form, twice (the part with w > 0, and the part with w < 0 negated), as the
       raster does. The PVR cannot take a vertex with w <= 0.
 
-    No allocation, no globals. The caller owns the arrays. Version: v0.10
+    No allocation, no globals. The caller owns the arrays.
 
     \author Jilted Valkyrie
 */

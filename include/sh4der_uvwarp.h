@@ -45,7 +45,7 @@
     Accuracy: the offset is exact at a texel centre and linear between (a bilinear read of bytes).
     Measurements and recommended settings: wiki/effects/uvwarp.md
 
-    Version: v0.10
+    Version and maturity: wiki/status/maturity.md
     The effect: an arc crawls, a banner ripples, a water strip shimmers, from one
       small table and one weight a vertex.
     Developed for: an electric arc in a cutscene.

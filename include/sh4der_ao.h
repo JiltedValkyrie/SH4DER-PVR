@@ -27,7 +27,7 @@
     The divisions and clamps are SH4ZAM (through the core), the luma sums are
     integer.
 
-    Version: v0.10
+    Version and maturity: wiki/status/maturity.md
     The effect: darkens the creases where surfaces meet and the places where
       things touch, so shapes read as solid instead of flat.
     Developed for: a first-person shooter's levels.

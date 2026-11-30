@@ -35,7 +35,7 @@
     params 136 B; one emitter 16 B. VRAM: 512 B (the mask, optional). Sound RAM 0. SH4ZAM through sh4der_core.h.
     Floats and integers live in structs the caller owns, 4-byte aligned; nothing casts a byte pointer.
 
-    Version: v0.10
+    Version and maturity: wiki/status/maturity.md
     The effect: a steady drift of embers, dust or ash fixed in the world, hard and small.
     Developed for: embers over a burning deck.
     Use it for: embers, dust in a shaft, pollen, snow, ash, falling sparks, floating seeds.
