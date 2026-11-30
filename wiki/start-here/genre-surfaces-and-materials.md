@@ -2,7 +2,7 @@
 title: "Genre guide: surfaces and materials"
 tags: [start, guide, genre, surfaces, materials]
 updated: 2026-11-29
-sources: ["wiki/STRUCTURE.md", "wiki/effects/names.md", "wiki/start-here/what-do-you-want.md", "wiki/glossary.md", "wiki/limits/header-recommended.md", "wiki/limits/recommended-limits.md", "wiki/effects/bump.md", "wiki/effects/pl4nar.md", "wiki/effects/uvwarp.md", "wiki/effects/sss.md", "wiki/effects/holo.md", "wiki/effects/water.md", "wiki/effects/README.md", "wiki/status/maturity.md", "wiki/hardware/ledger-sh4.md", "wiki/hardware/ledger-pvr.md", "wiki/open-questions.md", "wiki/start-here/call-orders.md", "include/sh4der_bump.h", "include/sh4der_pl4nar.h", "include/sh4der_uvwarp.h", "include/sh4der_sss.h", "include/sh4der_holo.h", "README.md (sections on normal map, pl4nar, uvwarp, sss, holo)", "AGENTS.md (starting points per material)"]
+sources: ["wiki/STRUCTURE.md", "wiki/effects/names.md", "wiki/start-here/what-do-you-want.md", "wiki/glossary.md", "wiki/limits/header-recommended.md", "wiki/limits/recommended-limits.md", "wiki/effects/normalmap.md", "wiki/effects/pl4nar.md", "wiki/effects/uvwarp.md", "wiki/effects/sss.md", "wiki/effects/holo.md", "wiki/effects/water.md", "wiki/effects/README.md", "wiki/status/maturity.md", "wiki/hardware/ledger-sh4.md", "wiki/hardware/ledger-pvr.md", "wiki/open-questions.md", "wiki/start-here/call-orders.md", "include/sh4der_normalmap.h", "include/sh4der_pl4nar.h", "include/sh4der_uvwarp.h", "include/sh4der_sss.h", "include/sh4der_holo.h", "README.md (sections on normal map, pl4nar, uvwarp, sss, holo)", "AGENTS.md (starting points per material)"]
 ---
 # Genre guide: surfaces and materials
 
@@ -18,19 +18,19 @@ A floor or a wall can show grooves and ribs that catch a moving torch, with no b
 
 ## The effects
 
-### Normal map [bump]
+### Normal map [normalmap]
 
 **What it looks like:** a flat surface shows grooves and ribs that catch a moving light, drawn with blend passes of grey textures instead of the PowerVR's [bump unit](../glossary.md).
 
 **Use it when:** a large flat surface, such as a floor or a wall, is lit by a torch or another light that moves.
 
-**Where it is:** [header](../../include/sh4der_bump.h) and [effect page](../effects/bump.md).
+**Where it is:** [header](../../include/sh4der_normalmap.h) and [effect page](../effects/normalmap.md).
 
 **Starting settings:**
-- `SH4DER_BUMP_STRENGTH` = 0.65 (include/sh4der_bump.h:67; README "Normal map tuning"): the highlight at full light. ADVISED. Run on a console by the owner in Torch walk (her test; no measured numbers recorded yet); no ledger row judges it.
-- `SH4DER_BUMP_MAX_FAN` = 12 (include/sh4der_bump.h:70): the most corners one sent polygon may have. The code refuses more (bump.h:272). ADVISED: no console number backs it.
-- Map side: a power of two up to 256 (include/sh4der_bump.h:152). The README's cost line uses 64 × 64 (README "The normal map effect"). ADVISED.
-- The torch walk's vertex light uses kd 1.3 and ks 2.5 (a comment at include/sh4der_bump.h:227; not macros). ADVISED.
+- `SH4DER_NORMALMAP_STRENGTH` = 0.65 (include/sh4der_normalmap.h:67; README "Normal map tuning"): the highlight at full light. ADVISED. Run on a console by the owner in Torch walk (her test; no measured numbers recorded yet); no ledger row judges it.
+- `SH4DER_NORMALMAP_MAX_FAN` = 12 (include/sh4der_normalmap.h:70): the most corners one sent polygon may have. The code refuses more (normalmap.h:272). ADVISED: no console number backs it.
+- Map side: a power of two up to 256 (include/sh4der_normalmap.h:152). The README's cost line uses 64 × 64 (README "The normal map effect"). ADVISED.
+- The torch walk's vertex light uses kd 1.3 and ks 2.5 (a comment at include/sh4der_normalmap.h:227; not macros). ADVISED.
 
 ### Planar reflection [pl4nar]
 
@@ -89,7 +89,7 @@ A floor or a wall can show grooves and ribs that catch a moving torch, with no b
 
 | Effect | Video memory | Triangles or vertices | SH-4 time | Status |
 |---|---|---|---|---|
-| Normal map [bump] | Nine grey maps, 4 KB each at 64 × 64 (ESTIMATE, arithmetic) | Up to 8 draws a lit cell; fans of up to 12 corners (ESTIMATE, from the pass list) | Not measured (OPEN). Test: the cost label of the [torch walk](../../demo/torchwalk_ab.c) on a console | PROTOTYPE v0.1; no ledger row; two looks OPEN (Q42) |
+| Normal map [normalmap] | Nine grey maps, 4 KB each at 64 × 64 (ESTIMATE, arithmetic) | Up to 8 draws a lit cell; fans of up to 12 corners (ESTIMATE, from the pass list) | Not measured (OPEN). Test: the cost label of the [torch walk](../../demo/torchwalk_ab.c) on a console | PROTOTYPE v0.1; no ledger row; two looks OPEN (Q42) |
 | Planar reflection [pl4nar], lookup | 64 KB at 256 × 128 (FACT, include/sh4der_pl4nar.h:76-78) | 320 looked-up vertices on the car body (FACT, host count) | 0.92 to 0.97 ms (MEASURED, 1 console, 1 run, PVR-160) | ALPHA v0.5 |
 | Planar reflection [pl4nar], mirror pass | The same target | Not counted for a fixed scene (OPEN) | About 41 ms of frame added (ESTIMATE, a difference of two frame times, PVR-160) | ALPHA v0.5 |
 | Texture ripple [uvwarp] | None (FACT: the header allocates nothing) | Per vertex; no count | Not measured (OPEN). Test: time a loop of `sh4der_uvwarp_offset_p` with the cycle counter, as in [benchmarking](../methods/benchmarking.md) | PROTOTYPE v0.1; no figures |
@@ -104,7 +104,7 @@ The effect pages lag the ledger in two places, and the table follows the ledger:
 - **Planar reflection.** The effect page lists one console run for the lookup. The ledger adds 0.59 to 0.65 ms (PVR-174) and 0.96 to 0.97 ms (PVR-199), both MEASURED. The mirror pass's PVR time, about 3.2 ms at all three target sizes, is MEASURED (PVR-175). The effect page still marks it OPEN (Q97). The layer's PVR time is ESTIMATE, under 0.5 ms.
 - **Light through thin parts.** The effect index says no console cost exists, but SH4-083 times the lamp program's shade loop, which calls the sss maths; it does not time the library call alone. The header's cost line names SH4ZAM's `shz_expf` (include/sh4der_sss.h:33-34); the code uses its own exponential (lines 71-84). A sea demo's wave crests use the same maths through the water module: see the [water effect page](../effects/water.md).
 
-Open items, each with its test, are in [open questions](../open-questions.md): Q42 (bump) and Q43 (planar reflection).
+Open items, each with its test, are in [open questions](../open-questions.md): Q42 (normal map) and Q43 (planar reflection).
 
 ## Try this first
 

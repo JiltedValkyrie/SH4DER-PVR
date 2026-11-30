@@ -43,7 +43,7 @@ wiki/
                              settings to start with, what to cut first and common mistakes (racing-game.md first)
   effects/
     <effect>.md              one page an effect: blade, holo, bloom, water, look, frame, taa, glow, warp, trail,
-                             lens, focus, visor, torch, guard, bump, sss, uvwarp, spark, bolt, motes, pl4nar,
+                             lens, focus, visor, torch, guard, normalmap, sss, uvwarp, spark, bolt, motes, pl4nar,
                              pool, psm, ao, ca, shafts, sh4dow, deform, mist, rise, film, cloudvolume, core
     names.md                 what each module and demo actually is (the technique), other names, the proposed plain names and how old names keep working
   limits/

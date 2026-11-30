@@ -13,7 +13,7 @@
  * The floor comes in two forms, to compare them (row FLOOR):
  *   baked  the relief painted into the picture, as the game draws it today; the torch lights it per vertex and the screen
  *          carve + boost shape the beam (the SH4DER torch, nothing else).
- *   clean  the picture without relief, and the relief put back by the normal map (sh4der_bump.h), the light being the torch:
+ *   clean  the picture without relief, and the relief put back by the normal map (sh4der_normalmap.h), the light being the torch:
  *          each 0.5 world unit cell gets its own light direction.
  * Row METHOD picks who makes the relief: the normal map's grey passes, TESS VERTEX (the cells in the beam cut small, each vertex lit by the normal map's normal), or
  * TESS EXTRUDE (the same cut, each vertex pushed in by a height map, row EXTRUDE DEPTH, and lit by the slope of the mesh it makes).
@@ -31,7 +31,7 @@
 #include <kos.h>
 #include <dc/minifont.h>
 #include "sh4der_torch.h"
-#include "sh4der_bump.h"
+#include "sh4der_normalmap.h"
 #include "sh4der_guard.h"
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
@@ -49,9 +49,9 @@ static sh4der_waitrun_t wr_run;
 #define NEAR_Z 0.05f           /* wu */
 #define GUARD 1.25f            /* polygons are cut to this share of the screen: the PVR does not like points far outside it */
 #define EYE_H 0.55f            /* wu above the floor */
-#define CELL 0.5f              /* wu: one floor cell, one bump light */
+#define CELL 0.5f              /* wu: one floor cell, one normalmap light */
 #define TILE 1.0f              /* wu: one repeat of the floor picture (two cells) */
-#define ROOM_HALF 4.0f         /* wu: the room is 8 wu = 24 m square, so a 12 m bump range reaches the middle of the far wall */
+#define ROOM_HALF 4.0f         /* wu: the room is 8 wu = 24 m square, so a 12 m normalmap range reaches the middle of the far wall */
 #define ROOM_H 1.5f            /* wu: the walls are 4.5 m high, open at the top (the sky) */
 #define WALK_RADIUS 0.12f      /* wu: the walking camera stops this far from a wall */
 #define MAX_CELLS 512          /* the floor's 16 x 16 and the walls' 4 x 16 x 3 */
@@ -70,22 +70,22 @@ static const float SKY_ZENITH[3] = { 0.015f, 0.025f, 0.060f };
 static const float SKY_HORIZON[3] = { 0.090f, 0.115f, 0.175f };
 #define TORCH_NEAR_GAIN 2.0f   /* the library's near add is gentle (0.425 at the eye); the demo takes it twice */
 #define TORCH_INNER_RATIO 0.64f     /* the torch's full-strength cone as a share of its edge angle (14 of 22 degrees) */
-#define BUMP_SKY_STRENGTH 0.20f     /* the bump with the torch off: the sky light from straight above */
+#define NORMALMAP_SKY_STRENGTH 0.20f     /* the normalmap with the torch off: the sky light from straight above */
 #define WU_M 3.0f                   /* metres in a world unit (the game's: 1 wu is about 3 m); a floor cell is CELL x WU_M = 1.5 m */
-#define BUMP_RANGE_FADE 0.75f       /* the bump starts to fade at this share of its range (12 m: from 9 m), to nothing at the range */
+#define NORMALMAP_RANGE_FADE 0.75f       /* the normalmap starts to fade at this share of its range (12 m: from 9 m), to nothing at the range */
 #define TORCH_Z 432.0f
 #define PROMPT_FADE_S 0.325f
 
 /* ---- the controls ---- */
-enum { ROW_BUMP, ROW_TORCH, ROW_FLOOR, ROW_AZIMUTH, ROW_GRAIN, ROW_VIGNETTE, ROW_EDGE, ROW_REACH, ROW_HOT, ROW_BAREA, ROW_BFADE, ROW_BRANGE, ROW_WALLS, ROW_SOFT, ROW_BFILTER, ROW_WIRE, ROW_SCHEME, ROW_INVY, ROW_METHOD, ROW_TLEVELS, ROW_TSPACE, ROW_TCAP, ROW_NSTR, ROW_HSTR, ROW_DEPTH, ROWS };
+enum { ROW_NORMALMAP, ROW_TORCH, ROW_FLOOR, ROW_AZIMUTH, ROW_GRAIN, ROW_VIGNETTE, ROW_EDGE, ROW_REACH, ROW_HOT, ROW_BAREA, ROW_BFADE, ROW_BRANGE, ROW_WALLS, ROW_SOFT, ROW_BFILTER, ROW_WIRE, ROW_SCHEME, ROW_INVY, ROW_METHOD, ROW_TLEVELS, ROW_TSPACE, ROW_TCAP, ROW_NSTR, ROW_HSTR, ROW_DEPTH, ROWS };
 static const char *const row_name[ROWS] = { "NORMAL MAP", "TORCH", "FLOOR", "AZIMUTH", "GRAIN", "VIGNETTE", "TORCH EDGE", "TORCH REACH", "TORCH CORE", "NORMAL MAP AREA", "NORMAL MAP FADE", "NORMAL MAP RANGE", "WALLS NORMAL MAP", "NORMAL MAP EDGE SOFT", "NORMAL MAP FILTER", "WIREFRAME", "CONTROLS", "INVERT Y", "METHOD", "TESS LEVELS", "MIN SPACING", "TRI CAP", "NORMAL STRENGTH", "HOT STRENGTH", "EXTRUDE DEPTH" };
 static const unsigned row_count[ROWS] = { 2, 2, 3, 2, 2, 2, 6, 4, 4, 4, 3, 21, 2, 2, 2, 3, 2, 2, 3, 5, 5, 5, 5, 5, 5 };   /* values a row cycles through */
 static const float edge_deg[6] = { 18.0f, 22.0f, 26.0f, 31.0f, 36.0f, 42.0f };   /* the beam's half angle: 22 degrees is a 129 px disc, 31 a 194 px one (1.5 x the radius) */
 static const float reach_wu[4] = { 5.0f, 7.0f, 10.0f, 12.0f };                     /* the torch's reach in world units */
 static const float hot_scale[4] = { 0.5f, 1.0f, 1.5f, 2.0f };                      /* the hot centre's size */
-static const float barea_scale[4] = { 0.75f, 1.0f, 1.25f, 1.5f };                  /* the bump's cone edge as a share of the torch's */
-static const float bfade_ratio[3] = { 0.50f, 0.65f, 0.80f };                       /* the bump's full-strength cone as a share of its edge: lower = a longer, softer fade */
-static float torch_cos2_outer, torch_cos2_inner, bump_cos2_outer, bump_cos2_inner;  /* set each frame by cones_update */
+static const float barea_scale[4] = { 0.75f, 1.0f, 1.25f, 1.5f };                  /* the normalmap's cone edge as a share of the torch's */
+static const float bfade_ratio[3] = { 0.50f, 0.65f, 0.80f };                       /* the normalmap's full-strength cone as a share of its edge: lower = a longer, softer fade */
+static float torch_cos2_outer, torch_cos2_inner, normalmap_cos2_outer, normalmap_cos2_inner;  /* set each frame by cones_update */
 /* The defaults: FLOOR 1 = clean + normal map (0 baked diffuse, 2 combined), AZIMUTH 1 = the frame flipped (the texel's y runs down the image), torch edge 31 deg (index 3 of edge_deg),
    reach 5 wu, core 200 %, normal map area 150 %, fade 65 %, normal map range 5 m (index 1: 4 + 1 m, in 1 m steps to 24 m), walls on, edge soft on (strength per vertex),
    filter bilinear, METHOD the grey passes, single stick, invert Y on.
@@ -95,19 +95,19 @@ static const unsigned tcap_v[5] = { 1000u, 2000u, 4000u, 8000u, 12000u };       
 static const float strength_v[5] = { 0.0f, 0.5f, 1.0f, 1.5f, 2.0f };             /* NORMAL STRENGTH and HOT STRENGTH: 0 .. 200 % */
 static const float depth_cm[5] = { 0.5f, 1.0f, 2.0f, 3.0f, 5.0f };               /* EXTRUDE DEPTH: from the top of the relief to its lowest point */
 static int opt[ROWS] = {  1,   0,    1,       1,     1,   1,  3,   0,    3,   3,   1,    1,    1,   1,     1,   0,   0,   1,   0,   4,   0,   3,   2,   2,   2 };
-static int row_pick = ROW_BUMP, hud_show = 0;   /* hud_show: the menu (the rows and the readout) is open; it starts closed */
+static int row_pick = ROW_NORMALMAP, hud_show = 0;   /* hud_show: the menu (the rows and the readout) is open; it starts closed */
 
 /* ---- the textures ---- */
 #define BASE_SIDE 256
 #define HUD_H 128   /* readout texture height: eight 9 px lines of the 5 x 7 font */
-#define BUMP_SIDE 64
+#define NORMALMAP_SIDE 64
 #define PRIVATE_FILE "/cd/TWTEX.BIN"
 typedef struct { pvr_ptr_t mem; uint32_t fmt, side, mips, kb, bytes; } tex_t;   /* bytes: what was allocated */
 static tex_t tex_baked, tex_clean, tex_wall;   /* the walls: a base of their own; the normal maps are not textures: only their normals are kept, in RAM */
 static uint16_t pic_buf[BASE_SIDE * BASE_SIDE] __attribute__((aligned(32)));
-static uint16_t bump_buf[BUMP_SIDE * BUMP_SIDE] __attribute__((aligned(32)));
+static uint16_t normalmap_buf[NORMALMAP_SIDE * NORMALMAP_SIDE] __attribute__((aligned(32)));
 static uint8_t height_big[BASE_SIDE * BASE_SIDE];
-static uint8_t height_small[BUMP_SIDE * BUMP_SIDE];
+static uint8_t height_small[NORMALMAP_SIDE * NORMALMAP_SIDE];
 static unsigned tex_kb_total;
 static int private_textures;
 /* The normal maps' normals kept in RAM (the grey maps and the vertex method read them): int8 x, y, z (x 127) per texel, row-major, the map's own side (128 x 128 = 48 KB, 64 x 64 = 12 KB). */
@@ -154,9 +154,9 @@ static float prompt_t;
 #define AB_PASS_MAX 6          /* the most grey passes a cell takes: three squares, three products */
 /* ---- one floor cell, ready to send ---- */
 typedef struct {
-    sh4der_bump_vert_t v[9];   /* a quad cut by five planes has up to nine corners */
+    sh4der_normalmap_vert_t v[9];   /* a quad cut by five planes has up to nine corners */
     uint8_t n;
-    uint8_t bump;              /* the normal map is drawn on this cell */
+    uint8_t normalmap;              /* the normal map is drawn on this cell */
     uint8_t wall;              /* 1: a wall cell (the wall's picture and normal map), 0: the floor's */
     float sv[9];               /* the strength at each corner */
     float ab_w[AB_PASS_MAX];   /* each grey pass's weight at full strength */
@@ -179,7 +179,7 @@ static uint32_t ta_bytes;          /* what this frame sent to the TA: every head
 static unsigned ta_counted_kb;     /* the last frame's, in KB */
 static int ab_state;               /* START: 0 idle, 1 measuring with the effect off, 2 with it on */
 static float ab_t;
-static int ab_saved_bump, ab_saved_torch, ab_reset_request;
+static int ab_saved_normalmap, ab_saved_torch, ab_reset_request;
 
 /* ---- the normal map: the grey maps, the gunfire ---- */
 /* The grey maps of one surface (8-bit paletted, the normal map's own side): the squares Nx^2, Ny^2, Nz^2; the products NxNy, NxNz, NyNz biased, a + and a - copy. */
@@ -216,7 +216,7 @@ static uint16_t pack565(float r, float g, float b) {
 
 /* ------------------------------------------------------------------------ */
 /* The placeholder floor: octagon panels 128 texels across on a 256 texel tile, a groove round each, vent slits in the panel, a rib. Every
-   feature is at least 4 texels, so it survives the 64 x 64 bump map. Public-safe: made here, from nothing. */
+   feature is at least 4 texels, so it survives the 64 x 64 normalmap map. Public-safe: made here, from nothing. */
 static uint8_t pattern_height(unsigned x, unsigned y) {
     const int cx = (int)(x & 127u) - 64, cy = (int)(y & 127u) - 64;
     const int ax = cx < 0 ? -cx : cx, ay = cy < 0 ? -cy : cy;
@@ -258,34 +258,34 @@ static void make_pictures(uint16_t *clean, uint16_t *baked) {
             const float emboss = shz_clampf(((float)height_big[ym * BASE_SIDE + xm] - (float)height_big[yp * BASE_SIDE + xp]) * (1.0f / 255.0f) * 2.5f, -0.6f, 0.6f);
             const float ao = height_big[y * BASE_SIDE + x] < 150 ? 0.70f : 1.0f;
             const float k = (1.0f + emboss) * ao;
-            const unsigned t = sh4der_bump_twiddle(x, y);
+            const unsigned t = sh4der_normalmap_twiddle(x, y);
             clean[t] = pack565(r, g, b);
             baked[t] = pack565(r * k, g * k, b * k);
         }
     }
 }
 
-static void make_bump(uint16_t *out) {
+static void make_normalmap(uint16_t *out) {
     unsigned x, y;
-    for (y = 0; y < BUMP_SIDE; y++) {
-        for (x = 0; x < BUMP_SIDE; x++) {
+    for (y = 0; y < NORMALMAP_SIDE; y++) {
+        for (x = 0; x < NORMALMAP_SIDE; x++) {
             unsigned sum = 0, i, j;
             for (j = 0; j < 4; j++)
                 for (i = 0; i < 4; i++)
                     sum += height_big[(y * 4 + j) * BASE_SIDE + x * 4 + i];
-            height_small[y * BUMP_SIDE + x] = (uint8_t)(sum >> 4);
+            height_small[y * NORMALMAP_SIDE + x] = (uint8_t)(sum >> 4);
         }
     }
-    sh4der_bump_from_height(out, height_small, BUMP_SIDE, 2.5f);
+    sh4der_normalmap_from_height(out, height_small, NORMALMAP_SIDE, 2.5f);
 }
 
 /* ------------------------------------------------------------------------ */
 /* The private textures: TWTEX.BIN on the disc, if it is there. Header (all 32-bit little endian words): 'TWTX', version 1, count;
    then count entries of 8 words: kind (0 baked, 1 clean, 2 normal map), side, fmt (0 ARGB1555, 1 RGB565, 2 ARGB4444, 3 bump), flags (1 twiddled,
    2 VQ, 4 mips), offset, size, 0, 0. Data at the offsets, 32-byte aligned. */
-/* Decode a bump texture (twiddled KallistiOS texels: S = slope byte xor 0xff, R = direction byte) into normals. Texel x along +u, y up the image, z out of the surface. */
+/* Decode a normal map texture (twiddled KallistiOS texels: S = slope byte xor 0xff, R = direction byte) into normals. Texel x along +u, y up the image, z out of the surface. */
 static void nrm_decode(int8_t *out, unsigned *side_out, const uint16_t *tw, unsigned side) {
-    sh4der_bump_normal_decode(out, tw, side);   /* the helper's: rounded, row-major, 3 bytes a texel */
+    sh4der_normalmap_normal_decode(out, tw, side);   /* the helper's: rounded, row-major, 3 bytes a texel */
     *side_out = side;
 }
 
@@ -378,7 +378,7 @@ static void upload_placeholder(tex_t *t, const uint16_t *data, unsigned bytes, u
    Hard edged, grey-blue metal with a small tone change per panel. The base and the normal map come from the same height field; the base is 128 x 128 RGB565 = 32 KB, the normal map stays in RAM. */
 #define WALL_SIDE 128
 static uint8_t wall_h[WALL_SIDE * WALL_SIDE], wall_tone[WALL_SIDE * WALL_SIDE];
-static uint16_t wall_bump_buf[WALL_SIDE * WALL_SIDE] __attribute__((aligned(32)));
+static uint16_t wall_normalmap_buf[WALL_SIDE * WALL_SIDE] __attribute__((aligned(32)));
 
 static unsigned greeble_hash(unsigned a, unsigned b) {
     unsigned h = a * 2654435761u ^ b * 40503u;
@@ -437,12 +437,12 @@ static void make_wall_placeholders(void) {
     for (y = 0; y < WALL_SIDE; y++) {
         for (x = 0; x < WALL_SIDE; x++) {
             const float t = (float)wall_tone[y * WALL_SIDE + x] * (1.0f / 255.0f), n = 0.94f + 0.06f * hash01(x, y);   /* grey-blue, a little grain */
-            pic_buf[sh4der_bump_twiddle(x, y)] = pack565(0.62f * t * n, 0.70f * t * n, 0.82f * t * n);
+            pic_buf[sh4der_normalmap_twiddle(x, y)] = pack565(0.62f * t * n, 0.70f * t * n, 0.82f * t * n);
         }
     }
     upload_placeholder(&tex_wall, pic_buf, WALL_SIDE * WALL_SIDE * 2u, PVR_TXRFMT_RGB565 | PVR_TXRFMT_TWIDDLED, WALL_SIDE);
-    sh4der_bump_from_height(wall_bump_buf, wall_h, WALL_SIDE, 3.0f);
-    nrm_decode(nrm_wall, &nrm_wall_side, wall_bump_buf, WALL_SIDE);
+    sh4der_normalmap_from_height(wall_normalmap_buf, wall_h, WALL_SIDE, 3.0f);
+    nrm_decode(nrm_wall, &nrm_wall_side, wall_normalmap_buf, WALL_SIDE);
     memcpy(hgt_wall, wall_h, sizeof(wall_h));
     hgt_wall_side = WALL_SIDE;
 }
@@ -464,10 +464,10 @@ static void make_textures(void) {
     make_pictures(clean, pic_buf);
     upload_placeholder(&tex_baked, pic_buf, sizeof(pic_buf), PVR_TXRFMT_RGB565 | PVR_TXRFMT_TWIDDLED, BASE_SIDE);
     upload_placeholder(&tex_clean, clean, sizeof(clean), PVR_TXRFMT_RGB565 | PVR_TXRFMT_TWIDDLED, BASE_SIDE);
-    make_bump(bump_buf);   /* the normal map, made in RAM: its normals are all that is kept */
-    nrm_decode(nrm_floor, &nrm_floor_side, bump_buf, BUMP_SIDE);
+    make_normalmap(normalmap_buf);   /* the normal map, made in RAM: its normals are all that is kept */
+    nrm_decode(nrm_floor, &nrm_floor_side, normalmap_buf, NORMALMAP_SIDE);
     memcpy(hgt_floor, height_small, sizeof(height_small));
-    hgt_floor_side = BUMP_SIDE;
+    hgt_floor_side = NORMALMAP_SIDE;
     make_wall_placeholders();
 }
 
@@ -490,7 +490,7 @@ static float ab_map_value(unsigned g, const float n[3], const float *m) {
 
 static void ab_make_maps(void) {
     unsigned s, g, x, y, k;
-    sh4der_bump_grey_palette(AB_PAL_BANK);   /* the grey ramp (RGB565: 32 to 64 levels) */
+    sh4der_normalmap_grey_palette(AB_PAL_BANK);   /* the grey ramp (RGB565: 32 to 64 levels) */
     for (s = 0; s < 2u; s++) {
         const int8_t *nrm = s ? nrm_wall : nrm_floor;
         const unsigned side = s ? nrm_wall_side : nrm_floor_side;
@@ -517,7 +517,7 @@ static void ab_make_maps(void) {
                 for (x = 0; x < side; x++) {
                     const int8_t *p = nrm + 3u * (y * side + x);
                     const float n[3] = { (float)p[0] * (1.0f / 127.0f), (float)p[1] * (1.0f / 127.0f), (float)p[2] * (1.0f / 127.0f) };
-                    g_buf[sh4der_bump_twiddle(x, y)] = (uint8_t)sh4der_bump_byte_(ab_map_value(g, n, m) * 255.0f);
+                    g_buf[sh4der_normalmap_twiddle(x, y)] = (uint8_t)sh4der_normalmap_byte_(ab_map_value(g, n, m) * 255.0f);
                 }
             }
             pvr_txr_load(g_buf, g_mem[s][g], side * side);
@@ -760,13 +760,13 @@ static float cone_cos2(float deg) {
     return cs * cs;
 }
 
-/* The two cones, once a frame: the torch's (its edge, its full-strength core), and the bump's, which follows the torch's by BUMP AREA and fades over BUMP FADE. */
+/* The two cones, once a frame: the torch's (its edge, its full-strength core), and the normalmap's, which follows the torch's by NORMALMAP AREA and fades over NORMALMAP FADE. */
 static void cones_update(void) {
-    const float edge = edge_deg[opt[ROW_EDGE]], bump_edge = edge * barea_scale[opt[ROW_BAREA]];
+    const float edge = edge_deg[opt[ROW_EDGE]], normalmap_edge = edge * barea_scale[opt[ROW_BAREA]];
     torch_cos2_outer = cone_cos2(edge);
     torch_cos2_inner = cone_cos2(edge * TORCH_INNER_RATIO);
-    bump_cos2_outer = cone_cos2(bump_edge);
-    bump_cos2_inner = cone_cos2(bump_edge * bfade_ratio[opt[ROW_BFADE]]);
+    normalmap_cos2_outer = cone_cos2(normalmap_edge);
+    normalmap_cos2_inner = cone_cos2(normalmap_edge * bfade_ratio[opt[ROW_BFADE]]);
 }
 
 /* The room: surface 0 is the floor, 1..4 the walls (north, south, east, west). Corner (a, c) of a surface is origin + t a CELL + b c CELL; picture u grows
@@ -796,7 +796,7 @@ static void room_init(void) {
         }
         sf->nu = (int)(2.0f * H / CELL);
         sf->nv = k == 0 ? sf->nu : (int)(UPV / CELL);
-        sf->flip = sh4der_bump_frame_flip(sf->t, sf->b, sf->n);   /* once per surface: the frame's handedness decides it, not the frame */
+        sf->flip = sh4der_normalmap_frame_flip(sf->t, sf->b, sf->n);   /* once per surface: the frame's handedness decides it, not the frame */
         sf->first = first;
         first += (unsigned)((sf->nu + 1) * (sf->nv + 1));
     }
@@ -816,8 +816,8 @@ static poly_t polys[MAX_CELLS];
 static unsigned poly_count;
 
 /* ---- where the CPU time goes: microseconds summed over a second, by slice. The waits for the PVR are not in any of them.
-   The effect's own sections (bump light, bump submit, torch draw) are summed as "effect". ---- */
-enum { SL_INPUT, SL_CORNERS, SL_CLIP, SL_PROJECT, SL_BUMPLIGHT, SL_HUD, SL_SUBMIT, SL_BUMPSUB, SL_TORCH, SL_LENS, SL_WIRE, SL_TESS, SL_TPLAN, SL_TSHADE, SL_TEMIT, SL_TSEND, SL_COUNT };   /* PLAN, SHADE and EMIT are inside SL_TESS; SEND is in the submit */
+   The effect's own sections (normalmap light, normalmap submit, torch draw) are summed as "effect". ---- */
+enum { SL_INPUT, SL_CORNERS, SL_CLIP, SL_PROJECT, SL_NORMALMAPLIGHT, SL_HUD, SL_SUBMIT, SL_NORMALMAPSUB, SL_TORCH, SL_LENS, SL_WIRE, SL_TESS, SL_TPLAN, SL_TSHADE, SL_TEMIT, SL_TSEND, SL_COUNT };   /* PLAN, SHADE and EMIT are inside SL_TESS; SEND is in the submit */
 static uint32_t slice_us[SL_COUNT], slice_hud_max;
 
 /* Clip outcode of a corner: bit 0 behind the near plane, 1 left, 2 right, 3 below, 4 above of the guard band. A cell whose four corners share a bit is
@@ -840,21 +840,21 @@ static void corner_make_lit(const surf_t *sf, int a, int c, float inv_r2) {
 
 /* 1 when the normal map is drawn on the cell: it takes the effect and its surface has grey maps. */
 static int cell_has_map(const cell_t *cl) {
-    return cl->bump && g_side[cl->wall];
+    return cl->normalmap && g_side[cl->wall];
 }
 
 /* The grey passes of one cell for its light (unit, world), at full strength; the corners' strengths scale them at the send.
    The level is 1 + s k ((N.H)^2 - Hz^2), H the half vector of the light and the eye (the torch sits at the eye: H is the light), kept at half level so it can pass 1:
    (N.H)^2 = sum Ni^2 Hi^2 + sum 2 Hi Hj Ni Nj: three square maps, three products biased (a + and a - copy, the one the sign asks for).
    A pass whose weight would not change a byte is left out, its bias with it. */
-static void ab_cell(cell_t *cl, const sh4der_bump_frame_t *f, const float light[3], const float centre[3]) {
+static void ab_cell(cell_t *cl, const sh4der_normalmap_frame_t *f, const float light[3], const float centre[3]) {
     static const uint8_t sq_map[3] = { G_XX, G_YY, G_ZZ }, cr_map[3] = { G_XYP, G_XZP, G_YZP }, cr_a[3] = { 0, 0, 1 }, cr_b[3] = { 1, 2, 2 };
     const float *m = g_m[cl->wall];
-    const float S = SH4DER_BUMP_STRENGTH * AB_SPEC;
+    const float S = SH4DER_NORMALMAP_STRENGTH * AB_SPEC;
     const float sq_m[3] = { m[M_XX], m[M_YY], 1.0f }, cr_m[3] = { m[M_XY], m[M_XZ], m[M_YZ] };
     float d[3], h[3], k;
     unsigned n = 0, i;
-    sh4der_bump_toward(centre, cam, h);   /* toward the eye */
+    sh4der_normalmap_toward(centre, cam, h);   /* toward the eye */
     h[0] += light[0]; h[1] += light[1]; h[2] += light[2];
     sh4der_norm3_(h);
     d[0] = sh4der_dot3_(h, f->t);
@@ -880,14 +880,14 @@ static void ab_cell(cell_t *cl, const sh4der_bump_frame_t *f, const float light[
 }
 
 /* Build every visible cell of the room for this frame in four timed steps: the corners (each transformed once), the cut (outcode reject, light, clip,
-   prune), the projection, and the bump light with the distance cut. */
-static void tess_cells(const sh4der_bump_frame_t *frame, float inv_r2, float range_m);
+   prune), the projection, and the normalmap light with the distance cut. */
+static void tess_cells(const sh4der_normalmap_frame_t *frame, float inv_r2, float range_m);
 
 static void build_cells(void) {
-    sh4der_bump_frame_t frame[SURFS];
+    sh4der_normalmap_frame_t frame[SURFS];
     const float reach = reach_wu[opt[ROW_REACH]];
     const float inv_r2 = shz_invf(reach * reach);
-    const float range_m = (float)(4 + opt[ROW_BRANGE]);   /* the bump's range in metres */
+    const float range_m = (float)(4 + opt[ROW_BRANGE]);   /* the normalmap's range in metres */
     const float gx = GUARD * (SCR_W * 0.5f) / FOCAL, gy = GUARD * (SCR_H * 0.5f) / FOCAL;
     const float near_plane[3] = { 0.0f, 0.0f, 1.0f };
     const float side_plane[4][3] = { { 1.0f, 0.0f, gx }, { -1.0f, 0.0f, gx }, { 0.0f, 1.0f, gy }, { 0.0f, -1.0f, gy } };   /* x > -gx z, x < gx z, y > -gy z, y < gy z */
@@ -970,7 +970,7 @@ static void build_cells(void) {
         const unsigned n = pl->n;
         cell_t *cl = &cells[cell_count++];
         cl->n = (uint8_t)n;
-        cl->bump = 0;
+        cl->normalmap = 0;
         cl->wall = pl->surf != 0;
         for (k = 0; k < n; k++) {
             const float iz_ = shz_invf(pv[k].p[2]);
@@ -989,9 +989,9 @@ static void build_cells(void) {
         const poly_t *pl = &polys[q];
         const surf_t *sf = &surf[pl->surf];
         cell_t *cl = &cells[q];
-        float centre[3], dv[3], light[3] = { 0.0f, 1.0f, 0.0f }, strength = BUMP_SKY_STRENGTH;
+        float centre[3], dv[3], light[3] = { 0.0f, 1.0f, 0.0f }, strength = NORMALMAP_SKY_STRENGTH;
         float dist2, dist_m;
-        if (opt[ROW_METHOD] || !(opt[ROW_BUMP] && (pl->surf == 0 ? opt[ROW_FLOOR] : opt[ROW_WALLS])))
+        if (opt[ROW_METHOD] || !(opt[ROW_NORMALMAP] && (pl->surf == 0 ? opt[ROW_FLOOR] : opt[ROW_WALLS])))
             continue;   /* this surface's normal map is off, or the vertex method is in use (no grey passes) */
         surf_point(sf, (float)pl->a + 0.5f, (float)pl->c + 0.5f, centre);
         dv[0] = centre[0] - cam[0]; dv[1] = centre[1] - cam[1]; dv[2] = centre[2] - cam[2];
@@ -1003,16 +1003,16 @@ static void build_cells(void) {
         if (torch_power > 0.0f) {
             const float cosa = sh4der_dot3_(dv, fwd) * shz_inv_sqrtf(dist2 + 1.0e-12f);
             const float c2 = cosa > 0.0f ? cosa * cosa : 0.0f;
-            const float spot = shz_smoothstepf(c2, bump_cos2_outer, bump_cos2_inner);
-            sh4der_bump_toward(centre, cam, light);
-            strength = shz_fmaxf(BUMP_SKY_STRENGTH * (1.0f - torch_power), torch_power * spot);
+            const float spot = shz_smoothstepf(c2, normalmap_cos2_outer, normalmap_cos2_inner);
+            sh4der_normalmap_toward(centre, cam, light);
+            strength = shz_fmaxf(NORMALMAP_SKY_STRENGTH * (1.0f - torch_power), torch_power * spot);
         }
         if (gun_power > 0.0f) {   /* the gunfire: the cell's one light direction leans to the muzzle by its share of the light, the strength is the stronger of the two */
             const float g = gun_at(centre);
             if (g > 0.0f) {
                 const float a = torch_power > 0.0f ? strength : 0.0f;   /* torch off: the sky gives way to the flash */
                 float lg[3];
-                sh4der_bump_toward(centre, gun_pos, lg);
+                sh4der_normalmap_toward(centre, gun_pos, lg);
                 light[0] = a * light[0] + g * lg[0];
                 light[1] = a * light[1] + g * lg[1];
                 light[2] = a * light[2] + g * lg[2];
@@ -1020,8 +1020,8 @@ static void build_cells(void) {
                 strength = shz_fmaxf(strength, g);
             }
         }
-        strength *= 1.0f - shz_smoothstepf(dist_m, range_m * BUMP_RANGE_FADE, range_m);   /* an ease to nothing over the last quarter of the range */
-        cl->bump = strength > 0.004f;
+        strength *= 1.0f - shz_smoothstepf(dist_m, range_m * NORMALMAP_RANGE_FADE, range_m);   /* an ease to nothing over the last quarter of the range */
+        cl->normalmap = strength > 0.004f;
         for (k = 0; k < pl->n; k++)
             cl->sv[k] = strength;
         if (opt[ROW_SOFT]) {   /* the same strength, at each corner of the cut cell: the pool's edge and the range cut dissolve instead of stepping a cell at a time */
@@ -1030,24 +1030,24 @@ static void build_cells(void) {
             for (k = 0; k < pl->n; k++) {
                 const float r2 = shz_vec3_magnitude_sqr(shz_vec3_init(pv[k].p[0], pv[k].p[1], pv[k].p[2]));
                 const float dm = shz_sqrtf(r2) * WU_M;
-                float sv = BUMP_SKY_STRENGTH;
+                float sv = NORMALMAP_SKY_STRENGTH;
                 if (torch_power > 0.0f) {
                     const float cz = pv[k].p[2];
                     const float c2v = cz > 0.0f ? cz * cz * shz_invf(r2 + 1.0e-12f) : 0.0f;   /* cos^2 of the angle off the view axis */
-                    sv = shz_fmaxf(BUMP_SKY_STRENGTH * (1.0f - torch_power), torch_power * shz_smoothstepf(c2v, bump_cos2_outer, bump_cos2_inner));
+                    sv = shz_fmaxf(NORMALMAP_SKY_STRENGTH * (1.0f - torch_power), torch_power * shz_smoothstepf(c2v, normalmap_cos2_outer, normalmap_cos2_inner));
                 }
                 if (gun_power > 0.0f)
                     sv = shz_fmaxf(sv, gun_at_view(pv[k].p));
-                sv *= 1.0f - shz_smoothstepf(dm, range_m * BUMP_RANGE_FADE, range_m);
+                sv *= 1.0f - shz_smoothstepf(dm, range_m * NORMALMAP_RANGE_FADE, range_m);
                 cl->sv[k] = sv;
                 vmax = shz_fmaxf(vmax, sv);
             }
-            cl->bump = vmax > 0.004f;
+            cl->normalmap = vmax > 0.004f;
         }
         if (cell_has_map(cl))
             ab_cell(cl, &frame[pl->surf], light, centre);
     }
-        slice_us[SL_BUMPLIGHT] += (uint32_t)(timer_us_gettime64() - t3);
+        slice_us[SL_NORMALMAPLIGHT] += (uint32_t)(timer_us_gettime64() - t3);
     tess_cells_n = tess_prims = tess_tris = tess_vb = 0;
     tess_vn = tess_runs = tess_drop = 0;
     if (opt[ROW_METHOD]) {   /* the vertex method: subdivide the cells in the torch's cone and range */
@@ -1059,7 +1059,7 @@ static void build_cells(void) {
 
 /* ============================ THE VERTEX METHOD: TESS VERTEX ============================
    No PVR bump pass. The cells inside the torch's cone and range are cut into sub-quads (2^L x 2^L of the 1.5 m cell, L = 1..5: 75, 37, 19, 9, 4.7 cm), finest where
-   the torch is strongest. Each vertex gets a normal from the bump map kept in RAM, lit by the torch (a diffuse change against the flat surface and a hot lobe), and the
+   the torch is strongest. Each vertex gets a normal from the normalmap map kept in RAM, lit by the torch (a diffuse change against the flat surface and a hot lobe), and the
    result goes into the Gouraud vertex colour over the plain textured surface: no extra pass, no extra video memory. Detail can only be as fine as the vertex spacing.
    The grid is anchored to the world (a sub-vertex's place depends on the cell and L only), so nothing swims as the beam moves. Neighbouring cells differ by at most one
    level; where a finer cell meets a coarser one, the finer edge's midpoints are put into the coarser polygon, which is then cut into triangles from its centre: the
@@ -1112,11 +1112,11 @@ static float tess_depth_wu;    /* EXTRUDE DEPTH in world units */
 
 /* One vertex: the surface point (a + fa, c + fc) of cell (a, c): its view-space place, picture coordinates (the cell's own, so the cell's texture is continuous
    across it), and its colour: the plain light plus the torch term.
-   TESS VERTEX: the place is the flat surface's, the torch term uses the bump map's normal there.
+   TESS VERTEX: the place is the flat surface's, the torch term uses the normalmap map's normal there.
    TESS EXTRUDE: the place is moved along the surface normal by (height - the map's median) x depth (the plate stays on the surface), eased out with the torch's
    strength; the torch term uses the slope of the height field over one vertex spacing each way: the normal of the mesh the push makes, so the light agrees with
    the shape. The spacing is taken from the torch's strength at the point (not from the cell's level), so two cells give a shared vertex the same colour. */
-static void tess_vertex(const surf_t *sf, const sh4der_bump_frame_t *fr, int a, int c, float fa, float fc, float inv_r2, float range_m, cv_t *o) {
+static void tess_vertex(const surf_t *sf, const sh4der_normalmap_frame_t *fr, int a, int c, float fa, float fc, float inv_r2, float range_m, cv_t *o) {
     float pw[3], d[3], rgb[3];
     float r2, dist_m, env = 0.0f, pz;
     const int wall = sf != &surf[0], extrude = opt[ROW_METHOD] == 2;
@@ -1129,9 +1129,9 @@ static void tess_vertex(const surf_t *sf, const sh4der_bump_frame_t *fr, int a, 
     pz = sh4der_dot3_(d, fwd);
     r2 = shz_vec3_magnitude_sqr(shz_vec3_init(d[0], d[1], d[2]));
     dist_m = shz_sqrtf(r2) * WU_M;
-    if (torch_power > 0.0f && pz > 0.0f) {   /* the envelope: the torch's cone (not the bump's) x the range cut x the torch's power */
+    if (torch_power > 0.0f && pz > 0.0f) {   /* the envelope: the torch's cone (not the normalmap's) x the range cut x the torch's power */
         const float c2 = pz * pz * shz_invf(r2 + 1.0e-12f);
-        env = torch_power * shz_smoothstepf(c2, torch_cos2_outer, torch_cos2_inner) * (1.0f - shz_smoothstepf(dist_m, range_m * BUMP_RANGE_FADE, range_m));
+        env = torch_power * shz_smoothstepf(c2, torch_cos2_outer, torch_cos2_inner) * (1.0f - shz_smoothstepf(dist_m, range_m * NORMALMAP_RANGE_FADE, range_m));
     }
     if (extrude && hside && env > 0.002f) {
         const float wgt = sh4der_lerp_(sh4der_lerp_(tess_w[0], tess_w[1], fa), sh4der_lerp_(tess_w[3], tess_w[2], fa), fc);
@@ -1162,7 +1162,7 @@ static void tess_vertex(const surf_t *sf, const sh4der_bump_frame_t *fr, int a, 
                 const float il = shz_inv_sqrtf(gu * gu + gv * gv + 1.0f);
                 const float tl = sh4der_dot3_(l, fr->t), bl = sh4der_dot3_(l, fr->b), nl = sh4der_dot3_(l, fr->n);
                 const float dn = (nl - gu * tl - gv * bl) * il;   /* the mesh normal (-gu, -gv, 1) in the surface's own t, b, n: no texture convention in it */
-                const float h = sh4der_bump_pow16_(dn) - sh4der_bump_pow16_(nl);
+                const float h = sh4der_normalmap_pow16_(dn) - sh4der_normalmap_pow16_(nl);
                 delta = dn - nl;
                 hot = h > 0.0f ? h : 0.0f;
             }
@@ -1170,8 +1170,8 @@ static void tess_vertex(const surf_t *sf, const sh4der_bump_frame_t *fr, int a, 
             const unsigned side = wall ? nrm_wall_side : nrm_floor_side;
             if (side) {
                 float nrm[3];
-                sh4der_bump_normal_at(wall ? nrm_wall : nrm_floor, side, tu, tv, nrm);   /* bilinear, wraps, renormalised */
-                delta = sh4der_bump_vertex_light(nrm, fr, l, &hot);   /* N.L against the flat surface n.L (0 on flat texels), and the hot lobe (already >= 0) */
+                sh4der_normalmap_normal_at(wall ? nrm_wall : nrm_floor, side, tu, tv, nrm);   /* bilinear, wraps, renormalised */
+                delta = sh4der_normalmap_vertex_light(nrm, fr, l, &hot);   /* N.L against the flat surface n.L (0 on flat texels), and the hot lobe (already >= 0) */
                 kd *= strength_v[opt[ROW_NSTR]];
             }
         }
@@ -1276,7 +1276,7 @@ static unsigned tess_plan(unsigned lv_eff, float thr) {
 
 /* One cell cut into its sub-quads (level L) with the stitching to finer neighbours. A cell wholly inside the guard band (the usual case) is projected once a
    vertex and sent as one strip a row; a row that stitches to a finer neighbour, and every row of a cell that crosses a plane, goes piece by piece. */
-static void tess_patch(unsigned q, const sh4der_bump_frame_t *fr, float inv_r2, float range_m) {
+static void tess_patch(unsigned q, const sh4der_normalmap_frame_t *fr, float inv_r2, float range_m) {
     static cv_t gv[33 * 33];
     static pvr_vertex_t gs[33 * 33] __attribute__((aligned(32)));
     const poly_t *pl = &polys[q];
@@ -1360,7 +1360,7 @@ static void tess_patch(unsigned q, const sh4der_bump_frame_t *fr, float inv_r2, 
     slice_us[SL_TEMIT] += (uint32_t)(timer_us_gettime64() - t1);
 }
 
-static void tess_cells(const sh4der_bump_frame_t *frame, float inv_r2, float range_m) {
+static void tess_cells(const sh4der_normalmap_frame_t *frame, float inv_r2, float range_m) {
     const unsigned lv_user = (unsigned)opt[ROW_TLEVELS] + 1u;
     const unsigned cap = tcap_v[opt[ROW_TCAP]];
     unsigned lv_max = lv_user, q, lv, total = 0;
@@ -1383,7 +1383,7 @@ static void tess_cells(const sh4der_bump_frame_t *frame, float inv_r2, float ran
         dist_m = shz_sqrtf(dist2) * WU_M;
         if (torch_power > 0.0f && sh4der_dot3_(dv, fwd) > 0.0f)
             c2 = sh4der_dot3_(dv, fwd) * sh4der_dot3_(dv, fwd) * shz_invf(dist2 + 1.0e-12f);
-        tess_env[q] = torch_power * shz_smoothstepf(c2, torch_cos2_outer, torch_cos2_inner) * (1.0f - shz_smoothstepf(dist_m, range_m * BUMP_RANGE_FADE, range_m));
+        tess_env[q] = torch_power * shz_smoothstepf(c2, torch_cos2_outer, torch_cos2_inner) * (1.0f - shz_smoothstepf(dist_m, range_m * NORMALMAP_RANGE_FADE, range_m));
     }
     for (lv = lv_max; lv >= 1u; lv--) {   /* the finest level that fits the cap */
         total = tess_plan(lv, 0.03f);
@@ -1420,16 +1420,16 @@ static void tess_cells(const sh4der_bump_frame_t *frame, float inv_r2, float ran
 
 /* The wireframe: the cut cells' edges. The PVR has no line mode, so an edge is a quad 1 px wide (half a pixel each side of the edge) in screen space. Opaque,
    drawn over the scene. ALL CELLS: each shared edge drawn once (a cell owns its first and last edge of the surface, the next cell's neighbours own the rest),
-   cyan, and a cell that takes the bump pass in orange. BUMP CELLS: only those, every one of their edges. Edges the cut made (the screen's or the near plane's)
+   cyan, and a cell that takes the normalmap pass in orange. NORMALMAP CELLS: only those, every one of their edges. Edges the cut made (the screen's or the near plane's)
    are not drawn. The data is counted in wire_bytes, not in the effect's TA figure. */
-static void wire_quad(const sh4der_bump_vert_t *p0, const sh4der_bump_vert_t *p1, uint32_t col) {
+static void wire_quad(const sh4der_normalmap_vert_t *p0, const sh4der_normalmap_vert_t *p1, uint32_t col) {
     const float dx = p1->x - p0->x, dy = p1->y - p0->y, len2 = dx * dx + dy * dy;
     const float nx = -dy * shz_inv_sqrtf(len2 + 1.0e-9f) * 0.5f, ny = dx * shz_inv_sqrtf(len2 + 1.0e-9f) * 0.5f;
     unsigned c;
     if (len2 < 0.25f)
         return;
     for (c = 0; c < 4u; c++) {
-        const sh4der_bump_vert_t *src = (c & 2u) ? p1 : p0;
+        const sh4der_normalmap_vert_t *src = (c & 2u) ? p1 : p0;
         const float sgn = (c & 1u) ? -1.0f : 1.0f;
         pvr_vertex_t *out = pvr_dr_target();
         out->flags = c == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
@@ -1449,20 +1449,20 @@ static void wire_draw(void) {
     const int mode = opt[ROW_WIRE];
     unsigned q, k;
     wire_bytes = 0;
-    if (!mode || !sh4der_bump_send_header(&hdr_wire))
+    if (!mode || !sh4der_normalmap_send_header(&hdr_wire))
         return;
     wire_bytes += 32u;
     {   /* the vertex method's strips: green; each triangle draws the two edges its last vertex adds, a strip's first edge once */
         unsigned i0 = 0, i;
         for (i = 0; i < tess_vn; i++) {
             const pvr_vertex_t *t = &tess_vbuf[i];
-            const sh4der_bump_vert_t p2 = { t->x, t->y, t->z, 0.0f, 0.0f, 0u };
+            const sh4der_normalmap_vert_t p2 = { t->x, t->y, t->z, 0.0f, 0.0f, 0u };
             if (i > i0) {
-                const sh4der_bump_vert_t p1 = { t[-1].x, t[-1].y, t[-1].z, 0.0f, 0.0f, 0u };
+                const sh4der_normalmap_vert_t p1 = { t[-1].x, t[-1].y, t[-1].z, 0.0f, 0.0f, 0u };
                 wire_quad(&p1, &p2, 0xff58ff3au);
             }
             if (i > i0 + 1u) {
-                const sh4der_bump_vert_t p0 = { t[-2].x, t[-2].y, t[-2].z, 0.0f, 0.0f, 0u };
+                const sh4der_normalmap_vert_t p0 = { t[-2].x, t[-2].y, t[-2].z, 0.0f, 0.0f, 0u };
                 wire_quad(&p0, &p2, 0xff58ff3au);
             }
             if (t->flags == PVR_CMD_VERTEX_EOL)
@@ -1473,8 +1473,8 @@ static void wire_draw(void) {
         const poly_t *pl = &polys[q];
         const cell_t *cl = &cells[q];
         const surf_t *sf = &surf[pl->surf];
-        const uint32_t col = cl->bump ? 0xffff9a1au : 0xff20d8f0u;   /* orange: a bump cell; cyan: a cell */
-        if (mode == 2 && !cl->bump)
+        const uint32_t col = cl->normalmap ? 0xffff9a1au : 0xff20d8f0u;   /* orange: a normalmap cell; cyan: a cell */
+        if (mode == 2 && !cl->normalmap)
             continue;
         for (k = 0; k < cl->n; k++) {
             const unsigned e = pl->v[k].e, k1 = k + 1u == cl->n ? 0u : k + 1u;
@@ -1488,7 +1488,7 @@ static void wire_draw(void) {
             nx = -dy * shz_inv_sqrtf(len2) * 0.5f;
             ny = dx * shz_inv_sqrtf(len2) * 0.5f;
             for (c = 0; c < 4u; c++) {
-                const sh4der_bump_vert_t *src = (c & 2u) ? &cl->v[k1] : &cl->v[k];
+                const sh4der_normalmap_vert_t *src = (c & 2u) ? &cl->v[k1] : &cl->v[k];
                 const float sgn = (c & 1u) ? -1.0f : 1.0f;
                 pvr_vertex_t *out = pvr_dr_target();
                 out->flags = c == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
@@ -1514,13 +1514,13 @@ static void sky_draw(void) {
     hy = shz_clampf(SCR_H * 0.5f + FOCAL * sh4der_div_(sp, shz_fmaxf(cp, 0.05f)), 1.0f, SCR_H - 1.0f);
     {
         const uint32_t top = pack_argb(SKY_ZENITH[0], SKY_ZENITH[1], SKY_ZENITH[2]), hor = pack_argb(SKY_HORIZON[0], SKY_HORIZON[1], SKY_HORIZON[2]);
-        const sh4der_bump_vert_t sky[4] = { { 0.0f, 0.0f, 0.0001f, 0, 0, top }, { SCR_W, 0.0f, 0.0001f, 0, 0, top },
+        const sh4der_normalmap_vert_t sky[4] = { { 0.0f, 0.0f, 0.0001f, 0, 0, top }, { SCR_W, 0.0f, 0.0001f, 0, 0, top },
                                             { 0.0f, hy, 0.0001f, 0, 0, hor }, { SCR_W, hy, 0.0001f, 0, 0, hor } };
-        const sh4der_bump_vert_t ground[4] = { { 0.0f, hy, 0.0001f, 0, 0, hor }, { SCR_W, hy, 0.0001f, 0, 0, hor },
+        const sh4der_normalmap_vert_t ground[4] = { { 0.0f, hy, 0.0001f, 0, 0, hor }, { SCR_W, hy, 0.0001f, 0, 0, hor },
                                                { 0.0f, SCR_H, 0.0001f, 0, 0, hor }, { SCR_W, SCR_H, 0.0001f, 0, 0, hor } };
         /* four corners as a fan: 0, 1, 3, 2 round the edge */
-        const sh4der_bump_vert_t q1[4] = { sky[0], sky[1], sky[3], sky[2] }, q2[4] = { ground[0], ground[1], ground[3], ground[2] };
-        ta_bytes += 64u + 32u * (sh4der_bump_submit_fan(&hdr_sky, q1, 4) + sh4der_bump_submit_fan(&hdr_sky, q2, 4));
+        const sh4der_normalmap_vert_t q1[4] = { sky[0], sky[1], sky[3], sky[2] }, q2[4] = { ground[0], ground[1], ground[3], ground[2] };
+        ta_bytes += 64u + 32u * (sh4der_normalmap_submit_fan(&hdr_sky, q1, 4) + sh4der_normalmap_submit_fan(&hdr_sky, q2, 4));
     }
 }
 
@@ -1531,7 +1531,7 @@ static int hdr_cur_ok;
 static int hdr_use(const pvr_poly_hdr_t *h) {
     if (h != hdr_cur) {
         hdr_cur = h;
-        hdr_cur_ok = sh4der_bump_send_header(h);
+        hdr_cur_ok = sh4der_normalmap_send_header(h);
         if (hdr_cur_ok)
             ta_bytes += 32u;
     }
@@ -1559,7 +1559,7 @@ static void tess_send(int clean) {
 static void floor_op(void) {
     unsigned i;
     const int clean = opt[ROW_FLOOR] == 1;   /* clean + normal map draws on the clean base; baked and combined on the baked */
-    sh4der_bump_vert_t tmp[9];
+    sh4der_normalmap_vert_t tmp[9];
     hdr_cur = NULL;
     for (i = 0; i < cell_count; i++) {
         const cell_t *cl = &cells[i];
@@ -1573,9 +1573,9 @@ static void floor_op(void) {
                 tmp[k].argb = pack_argb(g, g, g);
             }
             if (hdr_use(&hdr_sky))
-                ta_bytes += 32u * sh4der_bump_send_fan(tmp, cl->n);
+                ta_bytes += 32u * sh4der_normalmap_send_fan(tmp, cl->n);
         } else if (hdr_use(cl->wall ? &hdr_op_wall : clean ? &hdr_op_clean : &hdr_op_baked)) {
-            ta_bytes += 32u * sh4der_bump_send_fan(cl->v, cl->n);
+            ta_bytes += 32u * sh4der_normalmap_send_fan(cl->v, cl->n);
         }
     }
     if (opt[ROW_METHOD])
@@ -1585,15 +1585,15 @@ static void floor_op(void) {
 /* The normal map's translucent passes, after the base (the list draws in the order sent; the cells do not cover each other): map by map (a header a map and a surface),
    then the picture, lit per vertex as the base is, multiplied on twice (DESTCOLOR x the source colour). */
 static void floor_tr(void) {
-    sh4der_bump_vert_t tmp[9];
+    sh4der_normalmap_vert_t tmp[9];
     const int filt = opt[ROW_BFILTER] ? 1 : 0;
     unsigned i, k, t, p;
     hdr_cur = NULL;
     ab_lit = 0;
-    if (!opt[ROW_BUMP])
+    if (!opt[ROW_NORMALMAP])
         return;
     for (i = 0; i < cell_count; i++)
-        ab_lit += cells[i].bump ? 1u : 0u;
+        ab_lit += cells[i].normalmap ? 1u : 0u;
     for (t = 0; t < G_COUNT; t++) {
         for (i = 0; i < cell_count; i++) {
             const cell_t *cl = &cells[i];
@@ -1608,13 +1608,13 @@ static void floor_tr(void) {
                 tmp[k] = cl->v[k];
                 tmp[k].argb = pack_argb(g, g, g);
             }
-            ta_bytes += 32u * sh4der_bump_send_fan(tmp, cl->n);
+            ta_bytes += 32u * sh4der_normalmap_send_fan(tmp, cl->n);
         }
     }
     for (i = 0; i < cell_count; i++) {
         const cell_t *cl = &cells[i];
         if (cell_has_map(cl) && hdr_use(&hdr_apply2[cl->wall ? 2 : opt[ROW_FLOOR] == 2]))
-            ta_bytes += 32u * sh4der_bump_send_fan(cl->v, cl->n);
+            ta_bytes += 32u * sh4der_normalmap_send_fan(cl->v, cl->n);
     }
 }
 
@@ -1675,7 +1675,7 @@ static void make_prompt(void) {
 
 static const char *row_value(int row, char *buf, size_t cap) {
     switch (row) {
-    case ROW_BUMP: return opt[ROW_BUMP] ? "on" : "off";
+    case ROW_NORMALMAP: return opt[ROW_NORMALMAP] ? "on" : "off";
     case ROW_TORCH: return opt[ROW_TORCH] ? "on" : "off";
     case ROW_FLOOR: return opt[ROW_FLOOR] == 0 ? "baked diffuse (DCE today)" : opt[ROW_FLOOR] == 1 ? "clean + normal map" : "combined: baked + normal map";
     case ROW_AZIMUTH: return opt[ROW_AZIMUTH] ? "y down" : "y up (pvrtex)";
@@ -1686,7 +1686,7 @@ static const char *row_value(int row, char *buf, size_t cap) {
     case ROW_HOT: snprintf(buf, cap, "%d %%", (int)(hot_scale[opt[ROW_HOT]] * 100.0f)); return buf;
     case ROW_BAREA: snprintf(buf, cap, "%d %% of the torch edge", (int)(barea_scale[opt[ROW_BAREA]] * 100.0f)); return buf;
     case ROW_BFADE: snprintf(buf, cap, "full strength to %d %% of the edge", (int)(bfade_ratio[opt[ROW_BFADE]] * 100.0f)); return buf;
-    case ROW_BRANGE: snprintf(buf, cap, "%d m (fades from %d m)", 4 + opt[ROW_BRANGE], (int)((float)(4 + opt[ROW_BRANGE]) * BUMP_RANGE_FADE)); return buf;
+    case ROW_BRANGE: snprintf(buf, cap, "%d m (fades from %d m)", 4 + opt[ROW_BRANGE], (int)((float)(4 + opt[ROW_BRANGE]) * NORMALMAP_RANGE_FADE)); return buf;
     case ROW_WALLS: return opt[ROW_WALLS] ? "on" : "off";
     case ROW_SOFT: return opt[ROW_SOFT] ? "on: strength per vertex" : "off: one strength per cell";
     case ROW_BFILTER: return opt[ROW_BFILTER] ? "bilinear" : "nearest";
@@ -1841,13 +1841,13 @@ static void ab_tick(float dt) {
     if (ab_t > 0.0f)
         return;
     if (ab_state == 1) {
-        const int none = !ab_saved_bump && !ab_saved_torch;   /* it was off to begin with: the on phase turns it on */
-        opt[ROW_BUMP] = ab_saved_bump || none;
+        const int none = !ab_saved_normalmap && !ab_saved_torch;   /* it was off to begin with: the on phase turns it on */
+        opt[ROW_NORMALMAP] = ab_saved_normalmap || none;
         opt[ROW_TORCH] = ab_saved_torch || none;
         ab_state = 2;
         ab_t = 3.5f;
     } else {
-        opt[ROW_BUMP] = ab_saved_bump;
+        opt[ROW_NORMALMAP] = ab_saved_normalmap;
         opt[ROW_TORCH] = ab_saved_torch;
         ab_state = 0;
     }
@@ -1865,9 +1865,9 @@ static void torch_toggle(void) {
 static void measure_start(void) {   /* START: the effect off, then on (ab_tick) */
     if (ab_state != 0)
         return;
-    ab_saved_bump = opt[ROW_BUMP];
+    ab_saved_normalmap = opt[ROW_NORMALMAP];
     ab_saved_torch = opt[ROW_TORCH];
-    opt[ROW_BUMP] = 0;
+    opt[ROW_NORMALMAP] = 0;
     opt[ROW_TORCH] = 0;
     ab_state = 1;
     ab_t = 3.2f;
@@ -2115,7 +2115,7 @@ int main(void) {
             const uint64_t all = timer_us_gettime64() - t_scene;
             slice_us[SL_SUBMIT] += (uint32_t)(all - t_tr - t_torch - t_lens - t_wire);
             slice_us[SL_WIRE] += (uint32_t)t_wire;
-            slice_us[SL_BUMPSUB] += (uint32_t)t_tr;
+            slice_us[SL_NORMALMAPSUB] += (uint32_t)t_tr;
             slice_us[SL_TORCH] += (uint32_t)t_torch;
             slice_us[SL_LENS] += (uint32_t)t_lens;
         }
@@ -2128,9 +2128,9 @@ int main(void) {
         win_rnd_ns += stats.rnd_last_time;
         win_ta_b += ta_bytes;   /* the on / off comparison uses what we counted */
         win_frames++;
-        /* the effect (bump + torch) is on when the floor shows a bump or the torch is on; a window counts for the on / off comparison
+        /* the effect (normalmap + torch) is on when the floor shows a normalmap or the torch is on; a window counts for the on / off comparison
            only when that stayed the same, and steady (the torch ramp finished), the whole second */
-        eff_state = ((opt[ROW_BUMP] && opt[ROW_FLOOR]) || opt[ROW_TORCH]) ? 1 : 0;
+        eff_state = ((opt[ROW_NORMALMAP] && opt[ROW_FLOOR]) || opt[ROW_TORCH]) ? 1 : 0;
         if (torch_power > 0.0f && torch_power < 1.0f)
             win_state = 2;
         else if (win_state == -1)
@@ -2143,7 +2143,7 @@ int main(void) {
             cpu_ms = (float)win_cpu_us * 1.0e-3f / fr;
             frame_ms = (float)win_frame_us * 1.0e-3f / fr;
             render_ms = (float)win_rnd_ns * 1.0e-6f / fr;
-            eff_own_ms = (float)((opt[ROW_METHOD] ? slice_us[SL_TESS] + slice_us[SL_TSEND] : slice_us[SL_BUMPLIGHT] + slice_us[SL_BUMPSUB]) + slice_us[SL_TORCH]) * 1.0e-3f / fr;
+            eff_own_ms = (float)((opt[ROW_METHOD] ? slice_us[SL_TESS] + slice_us[SL_TSEND] : slice_us[SL_NORMALMAPLIGHT] + slice_us[SL_NORMALMAPSUB]) + slice_us[SL_TORCH]) * 1.0e-3f / fr;
             tess_ms = (float)slice_us[SL_TESS] * 1.0e-3f / fr;
             tplan_ms = (float)slice_us[SL_TPLAN] * 1.0e-3f / fr;
             tshade_ms = (float)slice_us[SL_TSHADE] * 1.0e-3f / fr;
@@ -2159,14 +2159,14 @@ int main(void) {
             }
             if (serial_lines < 60u) {   /* capped: serial is 115200 baud */
                 serial_lines++;
-                printf("torchwalk: cpu %lu us (in %lu corners %lu clip %lu proj %lu bumplight %lu hud %lu max %lu submit %lu bumpsub %lu torch %lu lens %lu wire %lu) frm %lu rnd %lu us "
+                printf("torchwalk: cpu %lu us (in %lu corners %lu clip %lu proj %lu normalmaplight %lu hud %lu max %lu submit %lu normalmapsub %lu torch %lu lens %lu wire %lu) frm %lu rnd %lu us "
                        "TA reg %u/%u counted %u KB cells %u effect %lu us | lit %u normal map TA %lu B\n",
                        (unsigned long)(win_cpu_us / win_frames), (unsigned long)(slice_us[SL_INPUT] / win_frames), (unsigned long)(slice_us[SL_CORNERS] / win_frames),
-                       (unsigned long)(slice_us[SL_CLIP] / win_frames), (unsigned long)(slice_us[SL_PROJECT] / win_frames), (unsigned long)(slice_us[SL_BUMPLIGHT] / win_frames),
+                       (unsigned long)(slice_us[SL_CLIP] / win_frames), (unsigned long)(slice_us[SL_PROJECT] / win_frames), (unsigned long)(slice_us[SL_NORMALMAPLIGHT] / win_frames),
                        (unsigned long)(slice_us[SL_HUD] / win_frames), (unsigned long)slice_hud_max, (unsigned long)(slice_us[SL_SUBMIT] / win_frames),
-                       (unsigned long)(slice_us[SL_BUMPSUB] / win_frames), (unsigned long)(slice_us[SL_TORCH] / win_frames), (unsigned long)(slice_us[SL_LENS] / win_frames), (unsigned long)(slice_us[SL_WIRE] / win_frames),
+                       (unsigned long)(slice_us[SL_NORMALMAPSUB] / win_frames), (unsigned long)(slice_us[SL_TORCH] / win_frames), (unsigned long)(slice_us[SL_LENS] / win_frames), (unsigned long)(slice_us[SL_WIRE] / win_frames),
                        (unsigned long)(win_frame_us / win_frames), (unsigned long)(win_rnd_ns / 1000u / win_frames), ta_kb, ta_max_kb, ta_counted_kb, cell_count,
-                       (unsigned long)(((opt[ROW_METHOD] ? slice_us[SL_TESS] + slice_us[SL_TSEND] : slice_us[SL_BUMPLIGHT] + slice_us[SL_BUMPSUB]) + slice_us[SL_TORCH]) / win_frames),
+                       (unsigned long)(((opt[ROW_METHOD] ? slice_us[SL_TESS] + slice_us[SL_TSEND] : slice_us[SL_NORMALMAPLIGHT] + slice_us[SL_NORMALMAPSUB]) + slice_us[SL_TORCH]) / win_frames),
                        ab_lit, (unsigned long)ab_ta);
             }
             memset(slice_us, 0, sizeof(slice_us));

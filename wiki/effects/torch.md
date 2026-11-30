@@ -73,4 +73,4 @@ See `README.md` "Torch tuning" (README:660-687).
 
 ## Related
 
-- [Exposure and grade](look.md) (hold the eye while the torch is lit), [Send checks](guard.md), [Normal map](bump.md) (relief lit by the torch)
+- [Exposure and grade](look.md) (hold the eye while the torch is lit), [Send checks](guard.md), [Normal map](normalmap.md) (relief lit by the torch)

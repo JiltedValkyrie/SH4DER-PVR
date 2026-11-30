@@ -36,7 +36,7 @@ The steps themselves live in [`AGENTS.md`](../../AGENTS.md) and [`README.md`](..
 | Sparks and tracers [spark] | `AGENTS.md` "Call order: spark" |
 | Planar reflection [pl4nar] | `AGENTS.md` "Call order: pl4nar"; for an engine with no normals, "pl4nar in an engine that has no normals" and `demo/pl4nar/AGENT_WORKFLOW.md` |
 | Light pools [pool] | `AGENTS.md` "Call order: pool" |
-| bump (normal map) | `AGENTS.md` "Call order: normal map (highlight power 2)" |
+| normalmap (normal map) | `AGENTS.md` "Call order: normal map (highlight power 2)" |
 | Light through thin parts [sss] | `AGENTS.md` "Call order: sss (transmission)", with starting values per material |
 | Fast vertex sending [sqsend] | `AGENTS.md` "Call order: sqsend"; `example/sqsend.c` runs on a PC; [guide](../methods/sq-vertex-submit.md) |
 | The maths library [SH4ZAM 0.11.0] | `AGENTS.md` "Call order: SH4ZAM 0.11.0"; [Setup](setup.md#what-sh4zam-0110-changes) |

@@ -183,7 +183,7 @@ Items already above (warp mesh Q9, psm Q2/Q5/Q6, soft character shadows Q1) are 
 | Q39 | Glow: is the "GPU path" (render small, multiply with itself) built or tested? And its console cost | Read glow.h:~30 and the tests; time it | [Screen bloom [glow]](effects/glow.md) |
 | Q40 | Trail: its "measured constants" (trail.c:143-144) have no data in the repo; and its console cost (about 19 ms PVR for two copies, ESTIMATE) | Find or redo the measurement; time it | [Motion blur [trail]](effects/trail.md) |
 | Q41 | Visor: the thermal ramp's fit error | Read the host test's print | [Screen filters [visor]](effects/visor.md) |
-| Q42 | Bump: the azimuth's turn against v, the axis signs, 565 palette banding | Console checks (README:1200) | [Normal map [bump]](effects/bump.md) |
+| Q42 | Normal map: the azimuth's turn against v, the axis signs, 565 palette banding | Console checks (README:1200) | [Normal map [normalmap]](effects/normalmap.md) |
 | Q43 | pl4nar: every console time, and the render-target path on a console | Fill `demo/pl4nar/AGENT_WORKFLOW.md:60-71` | [Planar reflection [pl4nar]](effects/pl4nar.md) |
 | Q44 | pl4nar: the cause of the matrix-chain wrong-camera bug | Isolate on a console (README:860) | [Planar reflection](effects/pl4nar.md) |
 | Q45 | Pool: PVR fill of a fan | `pvr_get_stats` with pools on and off | [Light pools [pool]](effects/pool.md) |

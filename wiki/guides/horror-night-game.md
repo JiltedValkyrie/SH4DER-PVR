@@ -2,7 +2,7 @@
 title: "Horror and night: a recipe for the dark, the torch and the bad picture"
 tags: [guide, horror, night, game-type, recipe, effect]
 updated: 2026-11-29
-sources: [wiki/guides/racing-game.md, wiki/effects/names.md, wiki/effects/torch.md, wiki/effects/look.md, wiki/effects/lens.md, wiki/effects/film.md, wiki/effects/timebase.md, wiki/effects/visor.md, wiki/effects/mist.md, wiki/effects/bolt.md, wiki/effects/motes.md, wiki/effects/warp.md, wiki/effects/aobake.md, wiki/effects/pool.md, wiki/effects/fault.md, wiki/effects/frame.md, wiki/effects/bump.md, wiki/limits/frame-budget.md, wiki/limits/budgets.md, wiki/limits/header-recommended.md, wiki/start-here/call-orders.md, wiki/start-here/genre-camera-and-screen.md, wiki/start-here/genre-light-and-glow.md, wiki/start-here/license-and-credit.md, wiki/glossary.md, wiki/hardware/ledger-pvr.md, wiki/hardware/ledger-sh4.md, wiki/hardware/ledger-bus-dma.md, wiki/hardware/ledger-video.md, wiki/status/maturity.md, include/sh4der_torch.h, include/sh4der_look.h, include/sh4der_lens.h, include/sh4der_film.h, include/sh4der_visor.h, include/sh4der_mist.h, include/sh4der_bolt.h, include/sh4der_fault.h, include/sh4der_timebase.h, include/sh4der_aobake.h, include/sh4der_pool.h, src/sh4der_torch.c, src/sh4der_lens.c, README.md, AGENTS.md]
+sources: [wiki/guides/racing-game.md, wiki/effects/names.md, wiki/effects/torch.md, wiki/effects/look.md, wiki/effects/lens.md, wiki/effects/film.md, wiki/effects/timebase.md, wiki/effects/visor.md, wiki/effects/mist.md, wiki/effects/bolt.md, wiki/effects/motes.md, wiki/effects/warp.md, wiki/effects/aobake.md, wiki/effects/pool.md, wiki/effects/fault.md, wiki/effects/frame.md, wiki/effects/normalmap.md, wiki/limits/frame-budget.md, wiki/limits/budgets.md, wiki/limits/header-recommended.md, wiki/start-here/call-orders.md, wiki/start-here/genre-camera-and-screen.md, wiki/start-here/genre-light-and-glow.md, wiki/start-here/license-and-credit.md, wiki/glossary.md, wiki/hardware/ledger-pvr.md, wiki/hardware/ledger-sh4.md, wiki/hardware/ledger-bus-dma.md, wiki/hardware/ledger-video.md, wiki/status/maturity.md, include/sh4der_torch.h, include/sh4der_look.h, include/sh4der_lens.h, include/sh4der_film.h, include/sh4der_visor.h, include/sh4der_mist.h, include/sh4der_bolt.h, include/sh4der_fault.h, include/sh4der_timebase.h, include/sh4der_aobake.h, include/sh4der_pool.h, src/sh4der_torch.c, src/sh4der_lens.c, README.md, AGENTS.md]
 ---
 # Horror and night: a recipe for the dark, the torch and the bad picture
 
@@ -47,7 +47,7 @@ sources: [wiki/guides/racing-game.md, wiki/effects/names.md, wiki/effects/torch.
 
 **Left out.** Screen bloom and dark shafts read the picture back, a second frame read with no console time yet. Sun shadows need a sun. Motion blur shares the PVR's one stride register with the frame texture the tape uses (VID-003; `include/sh4der_ca.h:174`; our reading).
 
-**Also fits.** Normal map ([bump](../effects/bump.md)) gives relief on a torch-lit floor; it has no console time. Match Light (`demo/matchlight`) uses film, lens, mist and motes; its costs are host counts.
+**Also fits.** Normal map ([normalmap](../effects/normalmap.md)) gives relief on a torch-lit floor; it has no console time. Match Light (`demo/matchlight`) uses film, lens, mist and motes; its costs are host counts.
 
 **Pick one camera feel per scene.** Our advice, not tested. Two of them cost twice.
 

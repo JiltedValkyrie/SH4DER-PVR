@@ -34,7 +34,7 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | Corner shading baked into the scenery at load | Baked corner shading [aobake] | [Shadows and depth](genre-shadows.md) |
 | Light glowing through a thin ear, a leaf or wax | Light through thin parts [sss] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A mirror-like floor, car paint or a wet road | Planar reflection [pl4nar] | [Surfaces and materials](genre-surfaces-and-materials.md) |
-| Bumps that catch a moving light | Normal map [bump] | [Surfaces and materials](genre-surfaces-and-materials.md) |
+| Bumps that catch a moving light | Normal map [normalmap] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A flag or a force field with a scrolling ripple | Texture ripple [uvwarp] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A soft light inside a translucent body | Inner light [holo] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | Exposure that adapts as you walk into a bright doorway | Exposure and grade [look] | [Camera and screen](genre-camera-and-screen.md) |

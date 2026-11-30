@@ -31,7 +31,7 @@ The notes stay where they are; this page indexes them. Measured numbers from the
 | `demo/psm/DC_MOCKUP.md` | — | The field scene's disc layout, cost label and controls. |
 | `demo/psm/CREDITS.md` | — | Credits for CC0 art and the technique sources. |
 | `demo/psm/RECIPES_NOTES.md` | 2026-11-25 | Pass recipes for crude programmable shading from the PVR's fixed units: settings, SH-4 maths, evidence and a host test for each. Builds on the two idea pages below. Nothing built or run. |
-| `demo/psm/BUMP_REVIEW_NOTES.md` | 2026-11-25 | Could `sh4der_bump.h` use Bump unit as a subtract and Full compare chain's measured level table? Not directly: since v0.14 that header does not use the bump unit. |
+| `demo/psm/BUMP_REVIEW_NOTES.md` | 2026-11-25 | Could `sh4der_normalmap.h` use Bump unit as a subtract and Full compare chain's measured level table? Not directly: since v0.14 that header does not use the bump unit. |
 | `demo/psm/town_ray_data.h` (made by `demo/psm/tools/town_ray_data.c`) | 2026-11-25 | Generated data for the thesis's ray bench (P1, P2, P9): the static town's 64 × 64 height grid of 1.5 m cells, block maxima, overhangs, and the twelve movers with their shadow runs at 14:00 and 16:00. Host tool; changes nothing in the town. |
 
 Pages written here (research ideas, nothing built):

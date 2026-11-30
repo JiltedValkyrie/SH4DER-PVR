@@ -81,7 +81,7 @@ Each row: what the PVR does today, what this library already does per vertex (he
 ### Normal
 
 - **Today:** the bump unit (a hardware normal map, its light set per polygon); per-vertex normals for SH-4 lighting.
-- **Library:** `sh4der_bump.h` (normal map by blend passes, no bump unit), `sh4der_water.h` (ripple normals), `sh4der_sss.h` (normals for transmission).
+- **Library:** `sh4der_normalmap.h` (normal map by blend passes, no bump unit), `sh4der_water.h` (ripple normals), `sh4der_sss.h` (normals for transmission).
 - **Depth fills:** none needed. Note that the bump unit cannot be a normal map and a depth compare in the same pass.
 
 ### Emissive
@@ -130,8 +130,8 @@ A function's maths is per vertex here unless a PVR unit can carry it per pixel. 
 | Opacity | **Dither fade** (screen door) | Pixels cut by a threshold pattern instead of blended | `sh4der_warp.h` (`sh4der_warp_dither_threshold`, ordered dither for pixelate) | per pixel (pattern) | C6: a pattern's alpha × vertex alpha against the punch-through reference (PVR-064) | ESTIMATE |
 | Subsurface | **Thickness / transmission** | Light through thin parts, tinted by absorption over a path | `sh4der_sss.h` (baked thickness, wrap, distortion), `sh4der_water.h` (crest) | per vertex | M4: thickness per pixel from two depth maps (front and back faces) | **OPEN**; crazy |
 | Diffuse | **Wrap lighting** | N·L shifted so light wraps past the terminator | `sh4der_sss.h` (`wrap` in the back term) | per vertex | the bump unit's own K terms set an ambient floor per polygon (PVR-047, REPORTED) | ESTIMATE |
-| Specular | **Half-vector highlight** | (N·H)^n | `sh4der_bump.h` (power 2 by grey add passes, H per cell) | per pixel (power 2), per cell (H) | as the library does it | ESTIMATE (the client's passes; console checks Q42) |
-| Normal | **Normal map** | Per-pixel normal for light | `sh4der_bump.h` (blend passes); the bump unit (hardware) | per pixel | already per pixel | FACT (unit), ESTIMATE (passes) |
+| Specular | **Half-vector highlight** | (N·H)^n | `sh4der_normalmap.h` (power 2 by grey add passes, H per cell) | per pixel (power 2), per cell (H) | as the library does it | ESTIMATE (the client's passes; console checks Q42) |
+| Normal | **Normal map** | Per-pixel normal for light | `sh4der_normalmap.h` (blend passes); the bump unit (hardware) | per pixel | already per pixel | FACT (unit), ESTIMATE (passes) |
 | Normal, UV | **Parallax** | Texture shifted by view angle × height, so flat surfaces look deep | `sh4der_uvwarp.h` (a UV offset per vertex from a table; not view-driven) | per vertex | per pixel parallax needs a texture read that depends on another texture: the PVR has none. M3 gives depth by layers instead | per vertex: ESTIMATE; per pixel: not possible |
 | Opacity, WPO | **Shells** (fur, grass, moss) | N copies of the mesh pushed out along the normals, each cut by a noise alpha | `sh4der_holo.h` names a translucent shell, but not stacked shells | — | C5 (punch-through, per-shell cut-off by vertex alpha) | ESTIMATE |
 | Base colour | **Detail texture** | A small tiling texture multiplied over the base up close | none; `LATEGEN_NOTES.md` lists it | per pixel (second pass) | a multiply pass (DESTCOLOR blend), faded out by vertex alpha with distance | ESTIMATE |

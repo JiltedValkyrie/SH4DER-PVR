@@ -47,6 +47,9 @@ EXEMPT = [
         SH4DER_CAMPATH_LINE SH4DER_CAMPATH_SPIN SH4DER_CAMPATH_CIRCLE
         SH4DER_AOLOOK_PLAIN SH4DER_AOLOOK_STRONG SH4DER_AOLOOK_DEEP SH4DER_AOLOOK_N
      """),
+    ("the old normal map header's names: each forwards to a SH4DER_NORMALMAP_ macro that has the row", """
+        SH4DER_BUMP_HALF_PI SH4DER_BUMP_TWO_PI SH4DER_BUMP_MAX_FAN SH4DER_BUMP_STRENGTH
+     """),
     ("derived counts: worked out from macros that have a row, or fixed by the shape", """
         SH4DER_BLOOM_RINGS_VERTS SH4DER_BLOOM_RINGS_TRIS
         SH4DER_FOCUS_TEX_BYTES SH4DER_FOCUS_ROW_VERTS SH4DER_FOCUS_VERTS SH4DER_FOCUS_TRIS
