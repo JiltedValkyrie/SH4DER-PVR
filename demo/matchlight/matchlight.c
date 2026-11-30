@@ -1,5 +1,6 @@
 /* SH4DER-PVR demo: "The Little Match Girl" (a 120 second short film for a narrator), the Dreamcast program.
- * Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+ * Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
+ * Needs: SH4ZAM
  *
  * It plays a title card, the twelve shots in order, then the end credits, and loops. Every shape of the film is built
  * from numbers (matchlight_scene.h); from the disc it reads only sound, the subtitle and credit type with their timing,
@@ -262,7 +263,7 @@ static const float star_field[STAR_FIELD][3] = {
 /* State. */
 
 /* Keeps a function out of main: the SH compiler of this toolchain hit an internal error (register reload) when everything
- * was inlined into the main loop. */
+ * is inlined into the main loop. */
 #define NOINLINE __attribute__((noinline))
 
 /* A vertex after the view transform: the view-space position (for the area guard), the screen position and depth key,
@@ -852,7 +853,7 @@ static void seam_point(float x, float z, float *h, uint32_t *argb) {
 
 /* Draws the aprons of the trail patch: narrow strips of snow a little under the surface, along the four sides of the
  * patch, in the ground's own colours. The patch and the ground grid share no vertices, so along the join single pixels
- * can fall between the two meshes; a ray through such a gap now meets snow just beneath instead of the far background.
+ * can fall between the two meshes; a ray through such a gap meets snow just beneath, not the far background.
  * Two long strips of one quad per ground row, and one quad at each end. Uses the ground's vertices of this frame. */
 static void trail_aprons_draw(void) {
     static vert_t apron[4];                               /* one quad at a time */
@@ -2798,7 +2799,7 @@ int main(void) {
         return 1;
     }
 #ifndef WAIT_SLEEP
-    sh4der_pvrx_wait_hook(1);   /* polled render-done wait (PVR-117): every scene ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
+    sh4der_pvrx_wait_hook(1);   /* polled render-done wait: every scene ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
 #endif
     PVR_SET(PVR_PT_ALPHA_REF, PT_ALPHA_REF);             /* the falling snow goes down the punch-through list */
     boot_stage(2, 224, 96, 0, "pvr_init");

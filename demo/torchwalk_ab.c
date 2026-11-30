@@ -1712,7 +1712,7 @@ static void floor_prompt_update(void) {
     if (opt[ROW_SCHEME] == fprompt_shown)
         return;
     fprompt_shown = opt[ROW_SCHEME];
-    sh4der_pvrx_wait_idle();   /* no frame in flight reads the textures while they are rewritten: runs when the scheme row changes, rare (PVR-136: no gain) */
+    sh4der_pvrx_wait_idle();   /* no frame in flight reads the textures while they are rewritten: runs when the scheme row changes, rare (no gain) */
     memset(fprompt_pixels, 0, sizeof(fprompt_pixels));
     text_to_texture(fprompt_pixels, 256, 0, text);
     for (i = 0; i < 256u * 8u; i++)
@@ -1955,7 +1955,7 @@ int main(void) {
         return 1;
     }
 #ifndef WAIT_SLEEP
-    sh4der_pvrx_wait_hook(1);   /* polled render-done wait (PVR-117): every scene ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
+    sh4der_pvrx_wait_hook(1);   /* polled render-done wait: every scene ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
 #endif
     pvr_set_bg_color(0.0f, 0.0f, 0.0f);
     hud_mem = pvr_mem_malloc(sizeof(hud_pixels));
@@ -2037,7 +2037,7 @@ int main(void) {
         if (++hud_tick >= 20u) {   /* the readout text, every 20 frames: after the last render, so the upload does not tear */
             const uint64_t w0 = timer_us_gettime64();
             hud_tick = 0;
-            sh4der_pvrx_wait_idle();   /* the readout upload, one frame in twenty (PVR-136: no gain, same wait as the rest) */
+            sh4der_pvrx_wait_idle();   /* the readout upload, one frame in twenty (no gain, same wait as the rest) */
             waited += timer_us_gettime64() - w0;
             ab_label_update();
             if (hud_show) {

@@ -658,7 +658,7 @@ int main(void) {
     if (pvr_init(&init) < 0) { printf("cloudvolume: pvr_init FAIL\n"); return 1; }
 
 #ifndef WAIT_SLEEP
-    sh4der_pvrx_wait_hook(1);   /* polled render-done wait (PVR-117): every scene below ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
+    sh4der_pvrx_wait_hook(1);   /* polled render-done wait: every scene below ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
 #endif
     pvr_set_bg_color(0.47f, 0.57f, 0.66f);
     vblank_handler_add(cv_vblank, NULL);
@@ -752,7 +752,7 @@ int main(void) {
         else if (auto_n > 2 && work + 5000u < (uint64_t)(auto_n - 1) * CV_VBL_US) { if (++auto_calm > 120 / auto_n) { auto_n--; auto_calm = 0; } }
         else auto_calm = 0;
 
-        ready = sh4der_pvrx_wait_idle();      /* textures change only after the PVR has used them: every frame, so the polled wait (PVR-117) */
+        ready = sh4der_pvrx_wait_idle();      /* textures change only after the PVR has used them: every frame, so the polled wait */
         if (pvr_get_stats(&stats) == 0) render_total += stats.rnd_last_time / 1000u;
         if (val[ROW_OUTPUT] == OUTP_PAL8) pvr_txr_load(tex8, tex8_vram, (size_t)(buf_tex() * buf_tex()));
         else pvr_txr_load(tex16, tex16_vram, (size_t)(buf_tex() * buf_tex() * 2));

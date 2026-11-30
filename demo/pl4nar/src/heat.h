@@ -5,7 +5,7 @@
  * RECOMMENDED (every number an ESTIMATE; wiki/limits/header-recommended.md)
  * Cost:       video memory 16 KB, RAM 16 KB; SH-4 a frame: 8,192 uncached reads (0.4 to 0.8 ms) and 16 KB by store
  *             queue (about 0.1 ms); TA 8.5 KB; PVR one translucent layer of 256 x 32 px (about 0.1 to 0.2 ms: under
- *             3 % of the screen, scaled from full-screen translucent bilinear layers, PVR-006): all ESTIMATE. Off: 0
+ *             3 % of the screen, scaled from full-screen translucent bilinear layers): all ESTIMATE. Off: 0
  * Start with: the values USED IN THE DEMO (seen as host pictures, not proven on a console):
  *             amplitude  HEAT_AMP_Y = 0.7 px up and down, HEAT_AMP_X = 0.35 px sideways
  *             share      HEAT_ALPHA = 0.5 at the middle: the demo's STRONG (gate 1); LIGHT is gate 0.5, a share of 0.25

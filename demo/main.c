@@ -2,7 +2,8 @@
 
    demo/main.c
    Copyright (c) 2026 Jilted Valkyrie
-   See ../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../LICENSE.
+   Needs: SH4ZAM
 
    One program that shows the library's effects on a small scene of its own: a dark hall that opens on a sunlit yard, and a few box-built
    models (tools/make_models.py) as actors. Every effect is a row on the read-out, switched and tuned live.
@@ -28,10 +29,10 @@
      TAAMODE  -              DYNAMIC: less of the old frame while the camera moves; MANUAL: a fixed share
      CA       sh4der_ca      chromatic aberration through the frame texture
      RES      sh4der_ca      the frame texture at 640 x 480 or 320 x 240
-     SH4DOW   SH4DOW-DC      soft self-shadow on the four nearest actors, foot cones under the two-legged ones
+     SH4DOW   soft character shadows      soft self-shadow on the four nearest actors, foot cones under the two-legged ones
      DR       -              the world's vertices by KOS direct render (on) or one pvr_prim call each (off)
 
-   The models have no skeleton: SH4DOW-DC's limbs are made at start from the vertices (shadow_models). A game passes its posed bones.
+   The models have no skeleton: the soft shadows' limbs are made at start from the vertices (shadow_models). A game passes its posed bones.
    All maths is SH4ZAM (the view transform: XMTRX, one FTRV a vertex); all drawing is KallistiOS PVR. A serial line every two seconds
    carries the numbers. */
 #include <kos.h>
@@ -42,7 +43,7 @@
 #include "sh4der_look.h"
 #include "sh4der_glow.h"
 #include "sh4der_torch.h"
-#include "sh4dow_dc.h"       /* SH4DOW-DC: the soft self-shadow and the foot cones */
+#include "sh4dow_dc.h"       /* soft character shadows: the soft self-shadow and the foot cones */
 #include "sh4der_trail.h"
 #include "sh4der_ca.h"       /* the frame texture, chromatic aberration */
 #include "sh4der_shafts.h"   /* shadow shafts */   /* the front buffer copy and, with it, sh4der_taa.h */
@@ -133,8 +134,8 @@ static sh4der_glow_t bloom;
 static int bloom_ok, bloom_have;
 static uint32_t read_us, tris_drawn;
 /* Which frame the read saw: every frame carries a 3-bit stamp (a 4 x 4 pixel block at the top left, each channel full or none), and the gain and the glow that frame was
- * drawn with are kept by stamp. The frame on screen is one or two frames old and that changes from frame to frame: taking "last frame's" off the read made the eye and
- * the bloom pulse (the gain swung between 0.50 and 2.00 at a strong eye). */
+ * drawn with are kept by stamp. The frame on screen is one or two frames old and that changes from frame to frame: the eye and the bloom would pulse if the read used last frame's values
+ * (the gain swings between 0.50 and 2.00 at a strong eye). */
 static unsigned frame_id, read_id;
 static float hist_gain_ln[8], hist_glow[8], hist_gain[8] = { 1, 1, 1, 1, 1, 1, 1, 1 };   /* by stamp: the eye's log gain laid over that frame, the bloom strength drawn on it */
 static pvr_poly_hdr_t hdr_stamp, hdr_probe, hdr_probe_map, hdr_black;
@@ -328,7 +329,7 @@ static pvr_ptr_t vram(size_t bytes) {
     return t;
 }
 
-/* ---------- SH4DOW-DC: the soft self-shadow on the nearest four actors, foot cones under every biped ---------- */
+/* ---------- soft character shadows: the soft self-shadow on the nearest four actors, foot cones under every biped ---------- */
 
 #define SHADOW_ACTORS 4
 #define BLOB_MAX 12
@@ -421,7 +422,7 @@ static void shadow_init(void) {
     c.depth.write = PVR_DEPTHWRITE_DISABLE;
     c.txr.env = PVR_TXRENV_MODULATE;
     c.txr.uv_clamp = PVR_UVCLAMP_UV;
-    c.blend.src = PVR_BLEND_ZERO; c.blend.dst = PVR_BLEND_INVDESTCOLOR;   /* the floor keeps 1 - texel x strength (SH4DOW-DC's README: zero / inverse source colour) */
+    c.blend.src = PVR_BLEND_ZERO; c.blend.dst = PVR_BLEND_INVDESTCOLOR;   /* the floor keeps 1 - texel x strength (the soft shadows' notes: zero / inverse source colour) */
     pvr_poly_compile(&hdr_foot, &c);
 }
 
@@ -556,7 +557,7 @@ static void draw_actor(const actor_t *a) {
 /* The sun: a round disc far along its direction, facing the eye, white core to a warm rim. Returns its screen position (0..1) and whether it is in front. */
 static int draw_sun(float *su, float *sv) {
     const float p[3] = { cam_x + sun_dir[0] * 40.0f, cam_y + sun_dir[1] * 40.0f, EYE_Z + sun_dir[2] * 40.0f };
-    static shz_sincos_t rim[17];   /* the disc's 16 directions, made once (was 64 sine / cosine pairs a frame) */
+    static shz_sincos_t rim[17];   /* the disc's 16 directions, made once */
     static int rim_ok;
     vv_t c, v[3];
     if (!rim_ok) { for (int t = 0; t < 17; t++) rim[t] = shz_sincosf((float)t * 0.3926991f); rim_ok = 1; }
@@ -656,7 +657,7 @@ static void headers(void) {
     pvr_poly_compile(&hdr_hud, &c);
 }
 
-static void hud_set(const char *const l[6]) {   /* KOS minifont, 8 x 16 (the BIOS font before was 12 x 24) */
+static void hud_set(const char *const l[6]) {   /* KOS minifont, 8 x 16 */
     int same = 1;
     for (int i = 0; i < 6; i++) same &= !strcmp(l[i], hud_text[i]);
     if (same) return;

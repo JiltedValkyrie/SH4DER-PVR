@@ -2,7 +2,8 @@
 
    demo/probe/probe.c
    Copyright (c) 2026 Jilted Valkyrie
-   See ../../LICENSE. Dreamcast math: SH4ZAM, Copyright (C) 2025, 2026 Falco Girgis (MIT).
+   See ../../LICENSE.
+   Needs: SH4ZAM
 
    What this is: a small test disc that answers one question per screen: "does this PowerVR2 hardware mode do, on a real
    Dreamcast, what the emulator and the headers say it does?". Effects that depend on a mode are only written after its

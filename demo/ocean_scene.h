@@ -7,10 +7,8 @@
 #include "sh4der_water.h"
 #include "sh4der_warp.h"
 #include "sh4dow_heightfield.h"
-#ifndef SH4DER_CORE_NO_SH4ZAM
 /* SH4ZAM-DCE: fused transform + projection, FSRRA normalize. Include path: SH4ZAM_DCE. */
 #include <sh4zam_dce/shz_dce.h>
-#endif
 #define OCEAN_X 120
 #define OCEAN_Z 96
 #define OCEAN_ENV 512
@@ -103,7 +101,6 @@ static float ocean_rows[OCEAN_Z+1];
 static float ocean_cols[OCEAN_X+1]; /* screen-side factor per column, x f gives metres */
 /* Crest transmission (sh4der_sss): sun-coloured light, water absorption / m. */
 static sh4der_sss_t ocean_sss;
-#ifndef SH4DER_CORE_NO_SH4ZAM
 /* One water row through shz_dce_project_vertices: 24 B source (side, dy, f + 3
  * unused words), 32 B records out. Row-sized: 7.4 KB, stays in cache. */
 static float ocean_proj_in[(OCEAN_X+1)*6] __attribute__((aligned(32)));
@@ -113,7 +110,6 @@ static uint8_t ocean_proj_codes[OCEAN_X+1] __attribute__((aligned(32)));
 /* Clip off (clip=0): every water vertex has depth >= ~3 m by construction
  * (rows start at 3.2 m, pitch clamped to -0.20..0.08). sz = 1/z'. */
 static const shz_dce_view4_t ocean_view = {1.0f,-1.0f,1.0f,-1.0f,0.0f,240.0f,320.0f,0.01f,OCEAN_FOCAL,1.0f};
-#endif
 #ifdef _arch_dreamcast
 static float ocean_cpu_us, ocean_frame_us, ocean_worst_us;
 static unsigned ocean_over;
@@ -124,14 +120,10 @@ static uint32_t ocean_rgb(float r,float g,float b) {
         ((uint32_t)sh4der_fma_(sh4der_sat_(g),255,0.5f)<<8) | (uint32_t)sh4der_fma_(sh4der_sat_(b),255,0.5f);
 }
 static float ocean_dot(const float a[3],const float b[3]) { return sh4der_dot3_(a,b); }
-/* Unit or zero: SH4ZAM-DCE FSRRA normalize on SH4ZAM builds. */
+/* Unit or zero: SH4ZAM's FSRRA normalize. */
 static void ocean_norm3(float v[3]) {
-#ifndef SH4DER_CORE_NO_SH4ZAM
-    const shz_vec3_t n=shz_dce_vec3_normalize_safe(shz_vec3_init(v[0],v[1],v[2]));
+    const shz_vec3_t n=shz_vec3_normalize_safe(shz_vec3_init(v[0],v[1],v[2]));
     v[0]=n.x; v[1]=n.y; v[2]=n.z;
-#else
-    sh4der_norm3_(v);
-#endif
 }
 /* Sun direction (toward the sun; x right, y up, z along the view axis) for an azimuth and an elevation step. The original pair gives the original
  * vector bit for bit; any other pair: (cos el sin az, sin el, cos el cos az), normalized. */
@@ -270,14 +262,8 @@ static void ocean_scene_update(const ocean_settings_t *s) {
             float n[3],view[3],r[3],rgb[3],trans[3];
             float ndv,fresnel,shadow,visibility,crest,light,texweight,base;
             ocean_vertex_t *v=&ocean_water[z*(mw+1)+x];
-#ifndef SH4DER_CORE_NO_SH4ZAM
             /* Camera-yaw frame position; pitch + projection after the row, one DCE pass. */
             ocean_proj_in[x*6+0]=side; ocean_proj_in[x*6+1]=dy; ocean_proj_in[x*6+2]=f;
-#else
-            { /* hand: host mirror only (plain build has no SH4ZAM): pitch + divide */
-              const float depth=f*cp+dy*sp, up=dy*cp-f*sp;
-              v->x=320+OCEAN_FOCAL*side/depth; v->y=240-OCEAN_FOCAL*up/depth; v->z=1/depth; }
-#endif
             sh4der_water_normal(surf,n);
             view[0]=-wx; view[1]=-dy; view[2]=-wz; ocean_norm3(view);
             ndv=sh4der_sat_(ocean_dot(n,view)); fresnel=sh4der_water_fresnel(ndv);
@@ -299,32 +285,24 @@ static void ocean_scene_update(const ocean_settings_t *s) {
             v->flags=0;
             v->argb=ocean_rgb(texweight,texweight,texweight); v->oargb=ocean_rgb(rgb[0],rgb[1],rgb[2])&0x00ffffffu;
         }
-#ifndef SH4DER_CORE_NO_SH4ZAM
-        /* XMTRX = pitch rotation (SH4ZAM), set per row right before use. Then
+        /* XMTRX = pitch rotation from the sine and cosine held above, set per row right before use. Then
          * FTRV + FSRRA + FMAC screen point (SH4ZAM-DCE), 24 B in -> 32 B out. */
-        shz_xmtrx_init_rotation_x(s->pitch);
+        shz_xmtrx_init_rotation_x_yz(-sp,cp);
         shz_dce_project_vertices(ocean_proj_out,ocean_proj_codes,ocean_proj_words,ocean_proj_in,24,mw+1,&ocean_view,0,0);
         for(x=0;x<=mw;++x) { /* copy only: record floats 5..7 = sx, sy, 1/z */
             ocean_vertex_t *v=&ocean_water[z*(mw+1)+x];
             v->x=ocean_proj_out[x*8+5]; v->y=ocean_proj_out[x*8+6]; v->z=ocean_proj_out[x*8+7];
         }
-#endif
     }
-#ifndef SH4DER_CORE_NO_SH4ZAM
     /* Sky ray = Ry(yaw) Rx(-pitch) (cx, cu, 1): SH4ZAM XMTRX, one FTRV a vertex. */
-    shz_xmtrx_init_rotation_y(s->yaw); shz_xmtrx_rotate_x(-s->pitch);
-#endif
+    shz_xmtrx_init_rotation_y_xz(sy,cy); shz_xmtrx_rotate_x_yz(sp,cp);
     for(z=0;z<=OCEAN_SKY_Y;++z) for(x=0;x<=OCEAN_SKY_X;++x) {
         ocean_vertex_t *v=&ocean_sky[z*(OCEAN_SKY_X+1)+x];
         const float sx=(float)x*(640.0f/OCEAN_SKY_X), py=(float)z*(480.0f/OCEAN_SKY_Y); /* hand: exact grid scale */
         const float cx=sh4der_fma_(sx,1.0f/OCEAN_FOCAL,-320.0f/OCEAN_FOCAL), cu=sh4der_fma_(py,-1.0f/OCEAN_FOCAL,240.0f/OCEAN_FOCAL);
         float d[3];
-#ifndef SH4DER_CORE_NO_SH4ZAM
         { const shz_vec3_t ray=shz_xmtrx_transform_vec3(shz_vec3_init(cx,cu,1.0f));
           d[0]=ray.x; d[1]=ray.y; d[2]=ray.z; }
-#else
-        d[0]=cy*cx+sy*(cp-sp*cu); d[1]=sp+cp*cu; d[2]=-sy*cx+cy*(cp-sp*cu); /* hand: host mirror only */
-#endif
         ocean_norm3(d);
         ocean_env_uv(d,&v->u,&v->v);
         v->flags=0; v->x=sx;v->y=py;v->z=OCEAN_SKY_DEPTH;v->argb=0xffffffffu;v->oargb=0;

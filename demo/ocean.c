@@ -257,7 +257,7 @@ int main(void) {
     if(pvr_init(&init)<0){printf("ocean: pvr_init FAIL\n");return 1;}
 
 #ifndef WAIT_SLEEP
-    sh4der_pvrx_wait_hook(1);   /* polled render-done wait (PVR-117): every scene below ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
+    sh4der_pvrx_wait_hook(1);   /* polled render-done wait: every scene below ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
 #endif
     pvr_set_bg_color(0.1f,0.1f,0.2f);
     ocean_stage(2,224,96,0,"pvr_init");
@@ -290,7 +290,7 @@ int main(void) {
         /* One elapsed-time clock drives all waves and shadows. */
         cpu_start=timer_us_gettime64();ocean_scene_update(&s);
         work=timer_us_gettime64()-cpu_start;
-        ready=sh4der_pvrx_wait_idle(); /* texture update only after use: every frame, so the polled wait (PVR-117) */
+        ready=sh4der_pvrx_wait_idle(); /* texture update only after use: every frame, so the polled wait */
         if(pvr_get_stats(&stats)==0)render_total+=stats.rnd_last_time/1000u; /* ns of the frame just rendered, as us */
         if(sky_upload){pvr_txr_load(ocean_environment,env_texture,sizeof(ocean_environment));sky_upload=0;}
         /* KOS times each wait out at 100 ms. Twenty in a row = the PVR never

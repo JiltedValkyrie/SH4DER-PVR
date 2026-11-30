@@ -14,7 +14,7 @@
 #include "sh4der_pl4nar.h"
 #include "sh4der_spark.h"
 #include "sh4der_pool.h"
-#include "heat_hex.h"                             /* the heat shimmer over the road's far end (Senior: day, dry): the layer
+#include "heat_hex.h"                             /* the heat shimmer over the road's far end (day, dry): the layer
                                                       (heat.h) and the hexagons (sh4der_hexheat.h, a band of the target) */
 #include "sh4der_split.h"                   /* the divider's tile columns and stepping */
 #ifdef PL4NAR_MAP
@@ -203,7 +203,7 @@ static float    s_sun_ph;                         /* 0 .. 1: the sweep's loop */
 static uint32_t s_light = 0xffffffffu, s_sunc = 0xfffffcecu, s_sun_sky = 0xff6e9cccu, s_road_col = 0xffffffffu;
 static float    s_night, s_lamp;                  /* 0 day .. 1 night; the lamps' ramp */
 static unsigned s_lamp_k;                         /* s_lamp as 0 .. 256 */
-#ifdef PL4NAR_MAP                                  /* the look the owner chose (pictures_v2c): a short reach, more F0 and gain */
+#ifdef PL4NAR_MAP                                  /* the look the owner chose: a short reach, more F0 and gain */
 static float    s_lamp_gain = 3.0f;               /* reflection layer gain at night (the lamps on the paint) */
 static float    s_day_gain = 0.9f, s_reach = 9.0f;
 #else
@@ -351,7 +351,7 @@ static float s_tb_y, s_tb_p, s_tb_r;               /* tile_box(): the car's base
 static float s_tile_s[TILE_N], s_tile_y[TILE_N];   /* each tile's car: s on the loop, its ground height */
 /* The tiles as a list of slots, each its own place and size in the tiles' region (32 px units from the region's top
    left, the mirror's right edge) and a kind, so a 64 or 32 px tile for a small caster can join the list later. The
-   default: four of 128 x 128, the player and the three nearest cars. The small set (8 of 32 px at 128 x 64, the c8
+   default: four of 128 x 128, the player and the three nearest cars. The small set (8 of 32 px at 128 x 64, in the small
    layout: its units scale with the mirror's height / 64) is the cost stage's (demo_auto_tile_set, -DPL4NAR_TILES8). */
 typedef struct tile_slot { uint8_t x, y, w, h, kind; } tile_slot_t;
 #define TILE_KIND_CAR 0u
@@ -578,7 +578,7 @@ void demo_init(void) {
 #ifdef PL4NAR_HEAT_HEX
     s_size = 0u;                                   /* 256 x 128: the one size here with room for the hexagons' band (hex_band_at) */
 #else
-    s_size = 1u;                                   /* 128 x 64 from c9 on (the owner's choice); B+A still cycles */
+    s_size = 1u;                                   /* 128 x 64 (the owner's choice); B+A still cycles */
 #endif
     {
         unsigned i;
@@ -1154,7 +1154,7 @@ static void draw_model(const mdl_t *m, float x, float z, float yaw) {
     }
     VP_LOAD();
     shz_xmtrx_translate(x, MODEL_Y, z);
-    shz_xmtrx_rotate_y(yaw);
+    shz_xmtrx_rotate_y_xz(sc.sin, sc.cos);
 #ifdef PL4NAR_HILLS
     if (s_mp != 0.0f || s_mr != 0.0f) { shz_xmtrx_rotate_x(-s_mp); shz_xmtrx_rotate_z(s_mr); }   /* the slope: small angles, rise = angle */
 #endif
@@ -1261,7 +1261,7 @@ static void draw_box(unsigned mi, float x, float z, float yaw) {
     unsigned f, k;
     VP_LOAD();
     shz_xmtrx_translate(x, MODEL_Y, z);
-    shz_xmtrx_rotate_y(yaw);
+    shz_xmtrx_rotate_y_xz(sc.sin, sc.cos);
 #ifdef PL4NAR_HILLS
     if (s_mp != 0.0f || s_mr != 0.0f) { shz_xmtrx_rotate_x(-s_mp); shz_xmtrx_rotate_z(s_mr); }
 #endif

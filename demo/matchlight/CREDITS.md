@@ -23,7 +23,8 @@ are fetched at build time (`audio_public.json`); the disc carries a picture of t
 which uses neither font's name) and the licence texts (`LICENSES/`).
 
 Libraries in the program: KallistiOS (KOS License), SH4ZAM (MIT License, Copyright (c) 2025, 2026 Falco Girgis and SH4ZAM
-Contributors), SH4DER-PVR (this repository). Their licence texts go onto the disc with `tools/credits.py --licence`.
+Contributors), SH4DER-PVR (Copyright (c) 2026 Jilted Valkyrie, under the terms of its LICENSE file). Their licence texts go onto the
+disc with `tools/credits.py --licence`.
 
 Subtitle type: Aldrich, Copyright (c) Matthew Desmond, 2011, SIL Open Font License 1.1. The font file is fetched at build time
 (`audio_public.json`); the disc carries a 16 pixel picture of its glyphs (`font.bin`, which does not use the font's name)

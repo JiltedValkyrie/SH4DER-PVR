@@ -23,7 +23,7 @@ The list (JSON, {"demos": [...]}) names the demos the owner has approved, and no
 What it does, each step refusing to go on when it fails:
   1 the list     read and checked (lengths, 8.3 names, the order, no name used twice on the disc, no private file)
   2 the tools    KOS_BASE is set, kos-cc and sh-elf-objcopy are on the PATH, mkdcdisc is found: each missing one is
-                 named in a line of its own. (SH4ZAM is the one KallistiOS carries: nothing is cloned.)
+                 named in a line of its own. (SH4ZAM is not cloned: build and install its kos-ports port, or point SH4ZAM= at a checkout for host tests.)
   3 the builds   each entry's "build" command
   4 the disc     demo/psm/suite/build.py does the rest with this list: the menu, each ELF's checks (an SH-4 ELF at
                  0x8c010000, its end below the stack's room, one mail mark: it comes back to the menu), the manifest
