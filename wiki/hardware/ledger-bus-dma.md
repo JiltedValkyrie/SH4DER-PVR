@@ -24,6 +24,18 @@ The [TA](../glossary.md) takes 32-byte vertices from the SH-4.
 | BUS-005 | 28,699 vertices would take 4.1 ms in one store-queue run against 7.5 ms one at a time. | ESTIMATE (arithmetic on BUS-001 and BUS-003) | — | NOTES.md:138-139 | bench B0 (town view, both ways) | budgets |
 | BUS-006 | The TA's own DMA vertex mode. | OPEN | never measured | NOTES.md h2 "Not measured" | — | — |
 
+### The direct store-queue senders (spike runs, 11,000 vertices a frame)
+
+One console (Holly 2.42), one run each, `demo/psm/sqbench/`; 11,000 vertices = 6,000 textured ground + 5,000 untextured model strip vertices in 530 strips. All three ran the v0.12 senders: the v0.13 senders (`shz_dce_sqsend.h`, the FPSCR entry, the flags check, the record-type alignment) are NOT RUN on a console. Figures are from the head comment of `shz_dce_sqsend.h`; the `sqb11` byte check (`demo/psm/sqbench/sqb11_spike.c`) is NOT RUN, and its rows are not here. 168 ns is the fastest path measured, not a proven bus floor.
+
+| ID | Claim | Status | Evidence | Source | Test | Used by |
+|---|---|---|---|---|---|---|
+| BUS-054 | With the PVR rendering during the send, an 8 KB `ta_run` staging buffer (`MOVCA` + out-of-line sink + `pvr_prim` + `OCBI`) costs 655 ns a vertex; the C senders `shz_dce_sqsend_ground_aos` / `_model_aos` 246; `pvr_prim` of pre-packed records 245. | MEASURED (2026-11-28, one console, one run) | result pages of tag sqb1 | `shz_dce_sqsend.h` head, "Console runs" | `demo/psm/sqbench/sqbench_spike.c` (sqb1) | [direct store-queue submit](../methods/sq-vertex-submit.md); `include/sh4der_sqsend.h` |
+| BUS-055 | With the PVR idle, KallistiOS `pvr_dr` costs 231 to 232 ns a vertex; the C senders 195; `shz_dce_sqsend_ground_fmovd` / `_model_fmovd` 183; `pvr_prim` of pre-packed records 168. | MEASURED (2026-11-28, one console, one run) | result pages of tag sqb5 | `shz_dce_sqsend.h` head, "Console runs" | `demo/psm/sqbench/` (sqb5) | [direct store-queue submit](../methods/sq-vertex-submit.md) |
+| BUS-056 | Cold (352 KB of records) / warm (under 14 KB), ns a vertex: KallistiOS `pvr_dr` 228 / 191; the C senders 194 / 180; `_ground_fmovd` + `_model_fmovd` 182 / 159; `_ground_fmovd_swp_xmtrx` + `_model_batch_fmovd_swp` 162 / 159; `_ground_16b_swp` + `_model_batch_16b_swp_pf2` 162 / 159; `shz_sq_memcpy32` and `sq_fast_cpy` of pre-ordered records 168 / 159. The ground kernel was the back-bank `_swp_xmtrx`, not today's default `_swp`: the default ground has no console figure of its own. | MEASURED (2026-11-29, one console, one run) | result pages of tag sqb8 | `shz_dce_sqsend.h` head, "Console runs" | `demo/psm/sqbench/sqb8_spike.c` (suite bench 17) | [direct store-queue submit](../methods/sq-vertex-submit.md) |
+
+`pvr_prim` of pre-packed records ranges 168 to 260 ns across runs (BUS-001, BUS-054, BUS-055): a gap smaller than that between figures of different runs is not a result; only a same-run comparison counts.
+
 ## Uploads to video memory
 
 | ID | Claim | Status | Evidence | Source | Test | Used by |

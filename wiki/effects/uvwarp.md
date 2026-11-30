@@ -1,7 +1,7 @@
 ---
 title: Texture ripple [uvwarp] (per-vertex texture offset)
 tags: [effect, uvwarp]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_uvwarp.h, README.md "The uvwarp effect"]
 ---
 # Texture ripple [uvwarp]: per-vertex texture offset
@@ -43,7 +43,8 @@ See README:1141-1143. `AGENTS.md` has no section of its own. The build tool down
 |---|---|---|
 | RAM | 2 KB for a 64 × 16 table | as-stated (README:1145) |
 | CPU per vertex | one bilinear read and a few FMACs | as-stated (README:1145) |
-| Accuracy | 1.1e-3 of the range at worst; 1.02e-3 on a 256-wide table | host test, not a console (uvwarp.h:46) |
+| Accuracy | 1.1e-3 of the table range at worst (measured 1.02e-3 on a 256-wide table); 1e-4 on a 64-wide table | measured; the header gives no machine, and this page's label is host test, not a console (uvwarp.h:46-47) |
+| Drift of the plain form | about 0.01 at 2^10, 0.08 at 2^13 and 0.36 at 2^16 on a 64-wide table, once the float sum passes 2^23 / (w x 256); wrap the time to the scroll's period | no status word in the header (uvwarp.h:39-40) |
 | VRAM, sound RAM | 0 | |
 
 ## Recommended limits

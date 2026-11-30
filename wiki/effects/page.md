@@ -1,7 +1,7 @@
 ---
 title: "page (result pages for console tests)"
 tags: [effect, page, text, graph, result]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_page.h, test/page_test.c, tools/page_crc.py, README.md "The page kit (result pages)", wiki/hardware/ledger-video.md (VID-015, VID-016), demo/psm/psm_page.h (forward)]
 ---
 # page: result pages for console tests
@@ -46,9 +46,9 @@ Settings are the kit's own macros, defined by the client before the include: `PG
 | Item | Cost | Status |
 |---|---|---|
 | Frame | none: drawn once a page, after the PVR is shut down | by construction |
-| RAM, glyphs | 12 KB (96 x 16 x 8 bytes) | FACT (arithmetic in the code) |
-| RAM, text lines | 58 KB (900 lines x 65 bytes) | FACT (arithmetic in the code) |
-| RAM, graphs | 16 records of about 2.5 KB | FACT by the layout; not measured on the console |
+| RAM, glyphs | 12 KB (96 x 16 x 8 bytes) | by the layout; not measured on the console |
+| RAM, text lines | 58 KB (900 lines x 65 bytes) | by the layout; not measured on the console |
+| RAM, graphs | 16 records of about 2.5 KB | by the layout; not measured on the console |
 | VRAM | the frame buffer only | FACT |
 | Reliability of the numbers | the ledger's own values, one run on one console (VID-015: the CRC line works; VID-016: 21 text pages and 4 graphs agree) | MEASURED (one run each, one console) |
 

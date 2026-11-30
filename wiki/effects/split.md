@@ -1,7 +1,7 @@
 ---
 title: "Split screen [split]: a movable divider for a left and a right half"
 tags: [effect, split, clip, divider]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_split.h, test/split_test.c, README.md "The split screen divider", wiki/status/maturity.md "split divider", wiki/hardware/ledger-pvr.md PVR-144, PVR-161]
 ---
 # Split screen [split]: a movable divider for a left and a right half
@@ -17,7 +17,7 @@ It moves a divider between a left half and a right half, and tells you what each
 
 1. Screen grid: `SH4DER_SPLIT_TILE` = 32 pixels, `SH4DER_SPLIT_COLS` = 20 columns and `SH4DER_SPLIT_ROWS` = 15 rows, for a 640 by 480 screen (include/sh4der_split.h:46-48, 7-8; ADVISED).
 2. Start the divider in the middle: `sh4der_split_middle(SH4DER_SPLIT_COLS)` = 10 (include/sh4der_split.h:8-9, 63; ADVISED).
-3. Each frame, move it: `d = sh4der_split_step(&step, d, SH4DER_SPLIT_COLS, lt_down, rt_down)`. A press moves it once; held, it moves every `SH4DER_SPLIT_REPEAT` = 6 frames. Both triggers or neither: no move (include/sh4der_split.h:49, 75-87; ADVISED).
+3. Each frame, move it: `d = sh4der_split_step(&step, d, SH4DER_SPLIT_COLS, lt_down, rt_down)`. A press moves it once; held, it moves every `SH4DER_SPLIT_REPEAT` = 6 frames, the whole way in 2 s (120 frames: 20 steps of 6). Both triggers or neither: no move (include/sh4der_split.h:49, 75-87; ADVISED).
 4. `sh4der_split_halves(d, SH4DER_SPLIT_COLS, SH4DER_SPLIT_ROWS, &left, &right)`. Set each half's clip and send its look when `hidden` is 0, and put the dummy polygon before each change of clip (include/sh4der_split.h:13, 24, 68-73; ADVISED).
 5. Labels: keep them inside `SH4DER_SPLIT_SAFE_X0` = 64 and `SH4DER_SPLIT_SAFE_X1` = 576 pixels with `sh4der_split_label_x(&half, width)`. -1 means no room (include/sh4der_split.h:50-51, 89-100; ADVISED).
 

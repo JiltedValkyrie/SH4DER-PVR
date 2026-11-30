@@ -1,7 +1,7 @@
 ---
 title: Dented ground [deform] (ground that keeps a dent)
 tags: [effect, deform]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_deform.h, README.md "The deform effect (ground that keeps a dent)", test/deform_test.c]
 ---
 # Dented ground [deform]: ground that keeps a dent
@@ -50,7 +50,7 @@ See README "The deform effect":
 | Item | Cost | Status |
 |---|---|---|
 | RAM | 25,600 B for a 160 × 160 window at 0.25 m (40 m); 644 B for 32 prints | as-stated (README effect table) |
-| CPU | four byte loads a ground vertex | as-stated (counts) |
+| CPU | four byte loads and three blends a ground vertex; a stamp touches 9 to 16 cells (a 0.15 m foot at 0.25 m cells); a refill pass is one add over every cell, and runs only when the refill rate is not 0 | ESTIMATE, not measured on a console (the header's words, `include/sh4der_deform.h`, lines 14 to 22) |
 | VRAM | 0 | |
 | Console time | not measured | OPEN |
 

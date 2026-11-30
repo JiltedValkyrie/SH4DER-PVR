@@ -1,8 +1,8 @@
 ---
 title: "Genre guide: tools and safety"
 tags: [start, guide, safety, tools, pvr, hardware]
-updated: 2026-11-28
-sources: [include/sh4der_guard.h, include/sh4der_fault.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, include/sh4der_ramp.h, include/sh4der_viewcull.h, include/sh4der_split.h, include/sh4der_frame.h, src/sh4der_frame.c, include/sh4der_core.h, tools/ao_bake_core.h, README.md (the tuning tables and "Real hardware notes"), AGENTS.md (Call order: pvrx), wiki/effects/names.md, wiki/effects/guard.md, fault.md, tilecut.md, ramp.md, viewcull.md, split.md, frame.md, core.md, ao-bake.md, wiki/start-here/what-do-you-want.md, call-orders.md, wiki/glossary.md, wiki/limits/header-recommended.md, recommended-limits.md, wiki/hardware/ledger-pvr.md, ledger-sh4.md, ledger-bus-dma.md, ledger-video.md, wiki/status/maturity.md, wiki/open-questions.md, wiki/methods/fault-catcher.md, Makefile]
+updated: 2026-11-29
+sources: [include/sh4der_guard.h, include/sh4der_waitrun.h, include/sh4der_fault.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, include/sh4der_ramp.h, include/sh4der_viewcull.h, include/sh4der_colour.h, include/sh4der_split.h, include/sh4der_frame.h, src/sh4der_frame.c, include/sh4der_core.h, tools/ao_bake_core.h, README.md (the tuning tables and "Real hardware notes"), AGENTS.md (Call order: pvrx), wiki/effects/names.md, wiki/effects/guard.md, fault.md, tilecut.md, ramp.md, viewcull.md, colour.md, split.md, frame.md, core.md, ao-bake.md, wiki/start-here/what-do-you-want.md, call-orders.md, wiki/glossary.md, wiki/limits/header-recommended.md, recommended-limits.md, wiki/hardware/ledger-pvr.md, ledger-sh4.md, ledger-bus-dma.md, ledger-video.md, wiki/status/maturity.md, wiki/open-questions.md, wiki/methods/fault-catcher.md, Makefile]
 ---
 # Genre guide: tools and safety
 
@@ -57,13 +57,21 @@ Console status, quoted from the header's block: "the PVR saving PROVEN (four run
 ### PVR extras [pvrx]
 **What it looks like:** nothing on screen. It adds calls over KallistiOS's PVR driver: a polled wait, a DMA copy of video memory to RAM, error counts, and a user clip (a rectangle the PVR draws inside or outside).
 **Use it when:** your program waits for the PVR every frame, reads a render target back, or must know a frame ran out of vertex memory.
-**Where it is:** [header](../../include/sh4der_pvrx.h). There is no effect page yet; its rows are in the [PVR ledger](../hardware/ledger-pvr.md).
+**Where it is:** [header](../../include/sh4der_pvrx.h) and [effect page](../effects/pvrx.md); its rows are in the [PVR ledger](../hardware/ledger-pvr.md).
 **Starting settings:** the header has no RECOMMENDED block.
 - `SH4DER_PVRX_WAIT_US` = 100000u (include/sh4der_pvrx.h:67): how long a polled wait runs. ADVISED: the town's value, and no test sets it.
 - `SH4DER_PVRX_DMA_US` = 200000u (line 68): how long a download runs. ADVISED.
 - Poll the render-done wait where it runs every frame. PROVEN for the program that waited every frame (PVR-117 and PVR-133, two runs, one console). PVR-136 (one run) found no gain where the wait ran on one frame in six.
 
 Status: the header says "nothing here has run on a console AS THIS LAYER". Its clip change is "NOT run on a console yet".
+
+### Timed run [waitrun]
+**What it looks like:** a demo runs for 20 seconds, then the screen shows a page of frame times and two graphs.
+**Use it when:** a live demo started from the suite disc's menu needs a result a person can photograph.
+**Where it is:** [header](../../include/sh4der_waitrun.h) and [effect page](../effects/waitrun.md).
+**Starting settings:** `SH4DER_WAITRUN_SECONDS` = 20 and `SH4DER_WAITRUN_SKIP` = 20 frames (include/sh4der_waitrun.h). ADVISED.
+**Cost:** 4 bytes of RAM a frame, at most 1,500 frames (6 KB), computed. VRAM 0.
+Status: PROTOTYPE. The statistics are host tested; the pages are NOT RUN on a console.
 
 ### Distance ramp [ramp]
 **What it looks like:** nothing on its own. It gives a strength from 0 to 1 that eases in between two distances.
@@ -84,8 +92,40 @@ Status: ADVISED, no figures. To prove it: the same view faded against a hard ste
 - `SH4DER_VIEWCULL_BLOCK` = 4 (README "Viewcull tuning"): 4 x 4 cells a block. ADVISED: no console run has tried another size.
 - Prepare the view once a frame with `sh4der_viewcull_prepare`, then test a grid with `sh4der_viewcull_grid` or a box with `sh4der_viewcull_box` (header block). ADVISED.
 - Never read a placed value of a point in a block that was left out (header "Do not"). ADVISED.
+- Many blocks at once (v0.2): `sh4der_viewcull_sph_prepare`, then `sh4der_viewcull_grid_sph` or `sh4der_viewcull_sph_test`, before you load your own matrix (they use XMTRX). ADVISED.
 
-Status: PROTOTYPE v0.1, host tested, NOT RUN on a console. On the host the walled square's ground window places 0 % of its points looking at the sky, 76 % at the boot view and 72 % looking down, with the same picture to the pixel (DERIVED, host counts). This part has no row on the [maturity](../status/maturity.md) page.
+Status: PROTOTYPE v0.2, host tested, NOT RUN on a console. On the host the walled square's ground window places 0 % of its points looking at the sky, 76 % at the boot view and 72 % looking down, with the same picture to the pixel; with the spheres 81 % and 75 % (DERIVED, host counts). This part has no row on the [maturity](../status/maturity.md) page.
+
+### Ground colours [colour]
+**What it looks like:** nothing on screen: the same colours to the byte. The SH-4 skips reading memory it is about to write over.
+**Use it when:** thousands of ground vertices a frame get their colour from an occlusion byte and a shadow byte.
+**Where it is:** [header](../../include/sh4der_colour.h) and [effect page](../effects/colour.md).
+**Starting settings:**
+- No tuning macros (README "The colour helper"). Keep the output on 32 bytes (header "Do"). ADVISED.
+- `sh4der_colour_ground(out, ao, lit, lut_a, lut_s, n)` each frame, the two tables made when the light changes. ADVISED.
+
+Status: PROTOTYPE v0.1, host tested, NOT RUN on a console in a client. About 9 % faster than the plain loop in Tanaka-san's spike (REPORTED by the lead, no ledger row yet). This part has no row on the [maturity](../status/maturity.md) page.
+
+### Test camera walk [campath]
+**What it looks like:** nothing on screen but the camera's walk: forward and back, a turn on the spot, a circle, the same in every stage of a test.
+**Use it when:** a cost test's cost depends on where the camera is, and its stages must be compared frame by frame.
+**Where it is:** [header](../../include/sh4der_campath.h) and [effect page](../effects/campath.md).
+**Starting settings:**
+- `SH4DER_CAMPATH_WALK` 0.12 m and `SH4DER_CAMPATH_TURN` 0.0733 rad a frame (README "Campath tuning"), the same in every stage. ADVISED.
+- `SH4DER_CAMPATH_LEAD` 15 frames held at each move's start, not counted. ADVISED.
+- Check the walk on the host with `sh4der_campath_clear` before it runs. ADVISED.
+
+Status: PROTOTYPE v0.1, host tested, NOT RUN on a console. This part has no row on the [maturity](../status/maturity.md) page.
+
+### Cost sweep [costsweep]
+**What it looks like:** two result pages: each setting's frame time and its effect's own graphics-chip time on each camera move, and the setting that stays inside the budget.
+**Use it when:** you must pick a setting (a distance, a size, a count) that keeps one effect inside a time budget.
+**Where it is:** [header](../../include/sh4der_costsweep.h) and [effect page](../effects/costsweep.md).
+**Starting settings:**
+- `SH4DER_COSTSWEEP_LO_US` 5000 and `SH4DER_COSTSWEEP_HI_US` 10000 (README "Costsweep tuning"; the owner's 5 to 10 ms). ADVISED.
+- The reference setting first, everything that moves frozen but the camera, the light fixed (header "Do"). ADVISED.
+
+Status: PROTOTYPE v0.1, host tested, NOT RUN on a console. Its first client is the shadow fade test (`demo/psm/turncost/build.py --fade`). This part has no row on the [maturity](../status/maturity.md) page.
 
 ### Small world [world bound]
 **What it looks like:** the shadow demo's square with its gates shut, a light fog on the far walls, and sharper ground shadows. The ground inside the walls is unchanged.

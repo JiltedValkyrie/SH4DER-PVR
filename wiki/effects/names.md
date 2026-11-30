@@ -1,7 +1,7 @@
 ---
 title: "Names: what each module actually is"
 tags: [effects, names, index, migration]
-updated: 2026-11-28
+updated: 2026-11-29
 sources: [include/, src/, test/, README.md "Effects", AGENTS.md "Files"]
 ---
 # Names: what each module actually is
@@ -48,7 +48,7 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 | aomesh | Mesh corner shading | Corner shading baked at load against a whole triangle mesh (walls, buildings), with a byte grid for the ground | Shadows |
 | raytri | A ray against a triangle | One ray-triangle test shared by the mesh bake and the ray bench; no divide where none is needed | Tools and safety |
 | aosky | Sky shading | Darkens flat ground under props, drawn into the sun's shadow target | Shadows |
-| sh4dow | Soft character shadows | Soft shadows on characters from limb columns, foot cones and a heightfield sun (folded into this library; it began as SH4DOW-DC) | Shadows |
+| sh4dow | Soft character shadows | Soft shadows on characters from limb columns, foot cones and a heightfield sun | Shadows |
 | bump | Normal map | Lit surface bumps with no bump unit: blend passes | Surfaces and materials |
 | pl4nar | Planar reflection | Mirror reflection of the world in a floor, car paint or a wet road | Surfaces and materials |
 | uvwarp | Texture ripple | Moves texture coordinates per vertex from a small scrolling table | Surfaces and materials |
@@ -69,6 +69,7 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 | fault | Crash and hang screen | A report on screen when a program crashes, hangs or stops | Tools and safety |
 | tilecut | Tile-cut pass | A render pass through a tile table its own size, so small targets cost less | Tools and safety |
 | pvrx | PVR extras | Extra calls over the PVR driver: waits, VRAM copy by DMA, error counters, clip | Tools and safety |
+| waitrun | Timed run | A live demo that ends on a results page after a timed run | Tools and safety |
 | page | Result page | Text with a checksum line, or a graph (lines, bars), for a console test's numbers | Tools and safety |
 | suite | Test disc menu | A menu program and every test on one disc: a test starts the menu again, the menu starts the next test; a 32-byte mail passes the words between them | Tools and safety |
 | menu | Menu logic | Menu rules with nothing drawn: a list with headings, tabs, a scrolled text, a held button, and the place in one word | Tools and safety |
@@ -76,6 +77,10 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 | qrpage | QR test set | 16 codes of known payloads, drawn on a result page, to test a photograph reader | Tools and safety |
 | ramp | Distance ramp | A 0 to 1 fade between two distances | Tools and safety |
 | viewcull | Off-screen skip | Leaves out what is wholly off the screen before the SH-4 places it | Tools and safety |
+| distfade | Shadow fade by distance | A shadow on the ground that thins out and stops past a distance, the far ground skipped | Shadows and depth |
+| aolook | Corner darkening look | A curve that makes baked corner shading show: plain, squared, fourth power | Shadows and depth |
+| campath | Test camera walk | The same camera moves, at the same speed, in every stage of a test | Tools and safety |
+| costsweep | Cost sweep | One effect's own graphics-chip time at each setting over the same walk | Tools and safety |
 | split | Split screen | A divider that cuts the screen into two halves | Tools and safety |
 | frame | Frame read | Reads the picture on screen back so other effects can use it | Tools and safety |
 | core | Shared parts | The feather, tube shape, breath tracker and glint that the others share | Tools and safety |
@@ -126,6 +131,10 @@ The "What it actually is" column is also the proposed text for a "What it is" co
 | qrpage | 16 QR codes of known payloads at four module sizes, drawn on a result page | QR test, code test page | a photograph test of the page reader | `sh4der_qrpage.h`; `test/qrpage_test.c` (make test-demo) |
 | ramp | A linear 0..1 ramp between two distances: one call, or prepared for a loop | distance fade, range weight, falloff | a shadow's fade by camera distance, a fake AF range weight | `sh4der_ramp.h`; `test/ramp_test.c` |
 | viewcull | A view cull before placement: a box against the six planes of the view (two dot products a plane), and a grid of points tested a block of cells at a time | frustum culling, view culling, box culling, terrain culling | a ground window or terrain grid while the camera turns, a list of objects with boxes | `sh4der_viewcull.h`; `test/viewcull_test.c` |
+| distfade | A multiply layer faded by its distance from the eye along the ground, a byte a vertex, the cells past the reach left out; the fade by vertex alpha (DESTCOLOR x INVSRCALPHA) | distance fade, shadow distance, shadow fade-out, LOD fade | route A's ground shadow, a light map or a dirt layer over a big ground | `sh4der_distfade.h`; `test/distfade_test.c` |
+| aolook | A curve on a baked occlusion share (plain, squared, fourth power) applied where the ambient table is made | AO strength, AO contrast, crease darkening | a scene lit mostly by sun with baked occlusion | `sh4der_aolook.h`; `test/aolook_test.c` |
+| campath | A test camera's pose as a pure function of the frame: a line out and back, a spin, a circle; lead frames held | camera path, benchmark camera, fly-through script | a cost test over a walk | `sh4der_campath.h`; `test/campath_test.c` |
+| costsweep | Settings x moves x two passes; an effect's own PVR time by a per-frame difference against a reference setting; the setting inside a budget | parameter sweep, benchmark sweep, A/B sweep | choosing a reach, a size or a count against a PVR budget | `sh4der_costsweep.h`; `test/costsweep_test.c` |
 | softfade | A per-vertex fade of a light near planes and rectangles the caller names: a near test, a fit for a quad, a smooth step a vertex | soft halo, soft light edge, wall fade (no depth is read: not the camera depth fade) | a lamp's halo in a corner, a headlight beam at a barrier | `sh4der_softfade.h`; `test/softfade_test.c` |
 | pool | Fading fan decals on a plane: a disc or a wedge of triangles whose vertex alpha fades to nothing | light pool, fake light, blob shadow, projected decal | a street lamp's pool, a headlight beam, a car's shadow | `sh4der_pool.h`; `test/pool_test.c` |
 | psm | Shadow map fitting for a directional light: a uniform map and a perspective shadow map, one world-to-map matrix, the depth key, the bias | shadow map, PSM, perspective shadow map, light space fit | any sun shadow | `sh4der_psm.h`; `test/psm_test.c` |
@@ -154,7 +163,7 @@ Two helpers that were in `demo/psm` are named by technique already: `fakeaf.h` (
 | Match Light | A scripted 120-second film of a snowy night street: a dent grid, a mist bank, rising lights, spark pools and motes | short film, matchlight | `demo/matchlight/`; `make matchlight`; `test/matchlight_scene_test.c` |
 | ocean | A sunset sea: the wave surface, crest transmission, sky reflection and soft sun shadow, with live rows | sunset ocean, water demo | `demo/ocean.c`, `demo/ocean_scene.h`; `make ocean`; `test/ocean_scene_test.c` |
 | torch walk | A first-person walk over a dark floor: a normal map lit by the screen spotlight and a fired point light, with a cost label | torchwalk, normal map walk | `demo/torchwalk_ab.c`; `make torchwalk-ab`; no tests by design |
-| demo disc | Six screen effects as live rows (exposure and grade, screen bloom, spotlight, dark rays, TAA, chromatic aberration) plus SH4DOW-DC | sh4der-demo | `demo/main.c`; `make demo` |
+| demo disc | Six screen effects as live rows (exposure and grade, screen bloom, spotlight, dark rays, TAA, chromatic aberration) plus the soft character shadows | sh4der-demo | `demo/main.c`; `make demo` |
 
 The demo folders and make targets keep their names: the ledger cites their paths.
 

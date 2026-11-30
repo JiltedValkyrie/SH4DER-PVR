@@ -1,7 +1,7 @@
 ---
 title: Call orders
 tags: [start, effect]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [AGENTS.md "Call order" sections, README.md effect sections]
 ---
 # Call orders
@@ -38,6 +38,8 @@ The steps themselves live in [`AGENTS.md`](../../AGENTS.md) and [`README.md`](..
 | Light pools [pool] | `AGENTS.md` "Call order: pool" |
 | bump (normal map) | `AGENTS.md` "Call order: normal map (highlight power 2)" |
 | Light through thin parts [sss] | `AGENTS.md` "Call order: sss (transmission)", with starting values per material |
+| Fast vertex sending [sqsend] | `AGENTS.md` "Call order: sqsend"; `example/sqsend.c` runs on a PC; [guide](../methods/sq-vertex-submit.md) |
+| The maths library [SH4ZAM 0.11.0] | `AGENTS.md` "Call order: SH4ZAM 0.11.0"; [Setup](setup.md#what-sh4zam-0110-changes) |
 | every other effect | its section in `README.md` ("The <name> effect") and its header's top comment |
 
 Each [effect page](../effects/) links its own call order again, beside its costs and limits.

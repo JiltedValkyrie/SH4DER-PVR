@@ -1,7 +1,7 @@
 ---
 title: What do you want to make?
 tags: [start, guide, effect]
-updated: 2026-11-28
+updated: 2026-11-29
 sources: [wiki/effects/names.md section 0, wiki/effects/README.md, README.md effect table, demo/psm/suite/suite_13.json]
 ---
 # What do you want to make?
@@ -28,6 +28,8 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | A sun shadow or a lamp shadow on the ground | Sun shadow map [psm] | [Shadows and depth](genre-shadows.md) |
 | A few characters' shadows on the ground, fading in and out | Moving shadows drawn by the PVR [psm_a] | [Shadows and depth](genre-shadows.md) |
 | A sun or lamp that moves (time of day) without the frame getting slow | Shadow route A for a moving light; route B with a still light | [Static lights](../methods/static-lights.md) |
+| Send thousands of vertices a frame with less SH-4 time | Fast vertex sending [sqsend] | [Direct store-queue submit](../methods/sq-vertex-submit.md) |
+| Turn models or the camera with a whole-number angle (a method, no effect; not run on a console yet) | 16-bit angles [u16] | [16-bit angles](../methods/u16-angles.md) |
 | Darker corners and creases, without a bake tool | Corner darkening [ao] | [Shadows and depth](genre-shadows.md) |
 | Corner shading baked into the scenery at load | Baked corner shading [aobake] | [Shadows and depth](genre-shadows.md) |
 | Light glowing through a thin ear, a leaf or wax | Light through thin parts [sss] | [Surfaces and materials](genre-surfaces-and-materials.md) |
@@ -46,9 +48,15 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | Smoother edges on a still or slow camera | Smooth edges over time [taa] | [Camera and screen](genre-camera-and-screen.md) |
 | A colour fringe at the lens edge | Colour fringe [ca] | [Camera and screen](genre-camera-and-screen.md) |
 | A split screen for comparing two looks | Split screen [split] | [Tools and safety](genre-tools-and-safety.md) |
+| A render-done wait that does not sleep past the picture, or a copy of video memory into RAM | PVR extras [pvrx] | [Tools and safety](genre-tools-and-safety.md) |
+| A live demo that ends on a results page after a timed run | Timed run [waitrun] | [Tools and safety](genre-tools-and-safety.md) |
 | A crash or hang screen while you develop | Crash and hang screen [fault] | [Tools and safety](genre-tools-and-safety.md) |
 | Fewer wasted triangles in a render target | Tile-cut pass [tilecut] | [Tools and safety](genre-tools-and-safety.md) |
 | Less SH-4 work when the camera turns over a big ground or terrain | Off-screen skip [viewcull] | [Tools and safety](genre-tools-and-safety.md) |
+| Baked corner darkening that actually shows in sun | Corner darkening look [aolook] | [Shadows and depth](genre-shadows.md) |
+| A ground shadow that thins out and stops past a distance, so the far ground costs no fill | Shadow fade by distance [distfade] | [Shadows and depth](genre-shadows.md) |
+| Find what one effect costs the graphics chip at each setting, over the same camera walk | Cost sweep [costsweep], Test camera walk [campath] | [Tools and safety](genre-tools-and-safety.md) |
+| Colour thousands of lit ground vertices a frame with fewer cache misses | Ground colours [colour] | [Tools and safety](genre-tools-and-safety.md) |
 | A walled place (a courtyard, an arena, a room) that draws nothing past its walls | Small world [world bound] | [Tools and safety](genre-tools-and-safety.md) |
 | A racing game: the car, its shadow, its reflection and its lights, as one recipe | Planar reflection [pl4nar], Light pools [pool], Sun shadow map [psm] | [Racing game recipe](../guides/racing-game.md) |
 

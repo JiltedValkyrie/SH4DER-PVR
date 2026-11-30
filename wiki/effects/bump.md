@@ -1,7 +1,7 @@
 ---
 title: Normal map [bump] (highlight power 2)
 tags: [effect, bump]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_bump.h, README.md "The normal map effect", AGENTS.md "Call order: normal map (highlight power 2)", demo/torchwalk_ab.c]
 ---
 # Normal map [bump]: lit surface bumps with no bump unit
@@ -52,6 +52,8 @@ As-stated counts (README:1202). There are no times; none of it is measured on a 
 | VRAM | nine grey maps per surface: 4 KB each at 64 × 64, 16 KB each at 128 × 128 |
 | RAM | normals at 3 B a texel: 12 KB at 64 × 64 |
 | Allocation | none by the header |
+
+**Static light.** Each cell's direction to the light, its half vector, the passes' weights and k are made again when the light moves. A step costs about 1 to 2 ms on route A and about 45 ms on route B (DERIVED; the method page adds NOT run on its own). Route B's kept-map gain has no ledger row yet, so no figure is given here (see [static lights](../methods/static-lights.md)). Keep light sources static, fixed at build time. A moving light (the torch is one, by design) is the owner's call.
 
 `demo/torchwalk_ab.c` shows a cost label on the console (draws, lit cells, TA, video memory, ms). It has no tests, by design (`AGENTS.md`).
 

@@ -1,7 +1,7 @@
 ---
 title: "Genre guide: water and weather"
 tags: [start, guide, effect, water, mist, motes, rise, cloudvolume, deform]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_water.h, include/sh4der_mist.h, include/sh4der_motes.h, include/sh4der_rise.h, include/sh4der_cloudvolume.h, include/sh4der_deform.h, README.md (the water, mist, motes, rise, cloudvolume and deform sections and tuning tables), AGENTS.md (call order spark), demo/OCEAN.md, wiki/effects/water.md, wiki/effects/mist.md, wiki/effects/motes.md, wiki/effects/rise.md, wiki/effects/cloudvolume.md, wiki/effects/deform.md, wiki/effects/names.md, wiki/status/maturity.md, wiki/hardware/ledger-pvr.md, wiki/limits/recommended-limits.md, wiki/start-here/what-do-you-want.md, wiki/start-here/call-orders.md, wiki/glossary.md, wiki/STRUCTURE.md]
 ---
 # Genre guide: water and weather
@@ -25,7 +25,7 @@ You can make a sea or lake with rolling waves and light that shows through the c
 - **Starting settings:** no start setting is recommended. The header has no RECOMMENDED block, and the README has no water tuning table.
   - `SH4DER_WATER_TAU` = 6.28318530718f (2 pi) is a constant, not a knob (include/sh4der_water.h:22). Status: FACT.
   - Set `footprint` to your vertex spacing, or to 0 to turn the fade off. A wave fades from full strength at 6 footprints to nothing at 2 (include/sh4der_water.h:54-57). Status: ADVISED.
-  - The sea demo's PERFORMANT preset uses a 2,016-triangle mesh with the soft shadow (SH4DOW-DC) off (demo/OCEAN.md:122-126). That is the demo's choice, not a limit. Status: ADVISED.
+  - The sea demo's PERFORMANT preset uses a 2,016-triangle mesh with the soft character shadows off (demo/OCEAN.md:122-126). That is the demo's choice, not a limit. Status: ADVISED.
 
 ### Mist bank [mist]
 

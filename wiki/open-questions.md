@@ -1,7 +1,7 @@
 ---
 title: Open questions
 tags: [open]
-updated: 2026-11-25
+updated: 2026-11-29
 sources: [every wiki page's "Open" section]
 ---
 # Open questions
@@ -28,7 +28,7 @@ The owner is away; lead made these calls. Each stands until the owner changes it
 
 | # | Question | Test | From |
 |---|---|---|---|
-| Q1 | sh4dow-dc: how many characters (N) within what distance (R) fit 3 ms of SH-4 time? | Bench request in [recommended limits](limits/recommended-limits.md#bench-request-sh4dow-dc-n-casters--r-metres) | limits |
+| Q1 | Soft character shadows: how many characters (N) within what distance (R) fit 3 ms of SH-4 time? | Bench request in [recommended limits](limits/recommended-limits.md#bench-request-soft-character-shadows-n-casters--r-metres) | limits |
 | Q2 | Town route A: why 18 fps when the SH-4 reads 13.6 ms and the PVR 15.9 ms? In the live chain of Shadow chain with measured edges [c4b] the frame was the render-done waits (PVR-104); the same may hold here | Log `pvr_get_stats` render time, both waits, and frame time each frame in that view | [scenes](limits/scenes.md) |
 | Q3 | Town route A: what are the other ~5.7 ms of PVR time beyond the shadow layer? | Route A with the map pass off, then the layer off, PVR time by `pvr_get_stats` | [scenes](limits/scenes.md) |
 | Q4 | How far must casters and draw distance be cut for 30 fps in the town? | Sweep CASTERS and DRAW DISTANCE; log SH-4, PVR, fps | [recommended limits](limits/recommended-limits.md) |
@@ -173,7 +173,7 @@ T4 in one picture:
 
 ## 7. From the effect pages
 
-Items already above (warp mesh Q9, psm Q2/Q5/Q6, sh4dow-dc Q1) are not repeated.
+Items already above (warp mesh Q9, psm Q2/Q5/Q6, soft character shadows Q1) are not repeated.
 
 | # | Question | Test | From |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Items already above (warp mesh Q9, psm Q2/Q5/Q6, sh4dow-dc Q1) are not repeated.
 | Q45 | Pool: PVR fill of a fan | `pvr_get_stats` with pools on and off | [Light pools [pool]](effects/pool.md) |
 | Q46 | psm: route A's target pass and layer as library code | Write them | [Sun shadow map [psm]](effects/psm.md) |
 | Q47 | ca: the second scene's cost on a console | Time it | [Colour fringe [ca]](effects/ca.md) |
-| Q48 | sh4dow-dc: packed lists, foot cones and shade cost on our console | Part of Q1's bench | [Soft character shadows [sh4dow-dc]](effects/sh4dow.md) |
+| Q48 | Soft character shadows: packed lists, foot cones and shade cost on our console | Part of Q1's bench | [Soft character shadows [sh4dow]](effects/sh4dow.md) |
 | Q49 | Guard: photos of the three hardware faults for the ledger | Photograph each on a console | [Send checks [guard]](effects/guard.md), PVR-080, PVR-081, VID-009 |
 | Q50 | Look and frame: the 80 × 60 frame read's time; whether a cached read pays for a sparse grid | Time both | [Exposure and grade [look]](effects/look.md), [Frame read [frame]](effects/frame.md), Q34 |
 | Q51 | mist, rise, film, deform, cloudvolume: any console time | Time each in a demo | the five pages |

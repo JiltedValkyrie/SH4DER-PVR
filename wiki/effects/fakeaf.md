@@ -1,7 +1,7 @@
 ---
 title: "fakeaf (fake anisotropic filtering)"
 tags: [effect, filter, texture, mip, bias, floor]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_fakeaf.h, test/fakeaf_test.c, demo/psm/fakeaf.h, demo/psm/corr/corr_modes.h, README.md "The fakeaf effect", wiki/hardware/ledger-pvr.md PVR-180]
 ---
 # fakeaf (fake anisotropic filtering)
@@ -27,7 +27,7 @@ Header: [include/sh4der_fakeaf.h](../../include/sh4der_fakeaf.h). Call order: [b
 
 **The ranges.** `faf_table_default` or `faf_table_from` make a table of distance ranges. Range 0 is the base texture. Each further range starts where the floor's texels a pixel along the view double, a square root of two apart, and fades in across a zone (`faf_alpha`) from the range before. `faf_stretch` makes each range's copy: the texture box-filtered and halved along the travel direction only, so it is sharp across and filtered along. A mesh with vertices on the zone edges (`faf_edges`, `faf_cuts`) draws each piece once opaque and, inside a zone, again translucent with the previous range's source.
 
-Header only, all `static inline`. Plain C with `SH4DER_CORE_NO_SH4ZAM`; the square roots and reciprocals are SH4ZAM's on the console.
+Header only, all `static inline`. The square roots and reciprocals are SH4ZAM's.
 
 ## Call order
 
@@ -39,6 +39,7 @@ Header only, all `static inline`. Plain C with `SH4DER_CORE_NO_SH4ZAM`; the squa
 
 | Item | Cost | Status |
 |---|---|---|
+| Bias stages, the corridor at 640 x 480: 7.20 to 7.71 ms of PVR against bilinear 6.17 ms | the header's figure; the parts are the rows below | MEASURED (PVR-180) |
 | Corridor at 640 x 480, bias by slope (least 0.50 and 0.25) | 7.21 and 7.20 ms PVR (PVR-180); 7.19 and 7.24 ms (PVR-207) | MEASURED, one console a run; the two runs agree within 0.04 ms |
 | Corridor, a fixed bias of 0.50 | 7.71 ms (PVR-180); 7.68 ms (PVR-207) | MEASURED |
 | Corridor, bilinear, same stages | 6.17 ms (PVR-180); 6.14 ms (PVR-207) | MEASURED |
@@ -48,7 +49,18 @@ Header only, all `static inline`. Plain C with `SH4DER_CORE_NO_SH4ZAM`; the squa
 | Three stretched copies of a 256 x 256 RGB565 texture | 114,688 bytes (112 KB) | exact, by the code |
 | Fill of the ranges, a 3 x 3 m corridor at focal 400 (3V; 3D) | 0.068 and 0.478 of a screen | ESTIMATE, a model (`faf_fill_3v`, `faf_fill_3d`), not a measurement |
 
-The bias is the cost of a sharper level on the PVR. PVR-180's stage means show that a sharper bias costs PVR time (+1.0 to +1.5 ms over bilinear); why is OPEN.
+The bias is the cost of a sharper level on the PVR. PVR-180's stage means show that a sharper bias costs PVR time: PROVEN (the header's word, from the stage means). The difference of +1.0 to +1.5 ms over bilinear is DERIVED (the header's word); why is OPEN.
+
+## What the PVR's own mip choice showed
+
+Measured on one console, one run, in the mip-map cost test of one video (2026-11-25). The rows are PVR-167 to PVR-170 in the [PVR ledger](../hardware/ledger-pvr.md); the open item is Q96 in [open questions](../open-questions.md).
+
+- The PVR chooses the mip level a pixel, not a triangle: one quad shows every level (PVR-167, MEASURED).
+- Trilinear, drawn as pass A opaque and pass B added, gives a ramp, not steps (PVR-168, MEASURED).
+- The level follows the pixel's footprint, not depth: two levels a doubling of depth down a floor, one on a wall facing the eye (PVR-169, MEASURED; the comparisons DERIVED).
+- On the floor the level read is the larger footprint axis's guess or one above it, at every depth up to 8 m. Why it is one above is OPEN (PVR-169; Q96).
+- So a floor is blurred across the view by as many levels as its squeeze. The squeeze grows with the square of the distance, so the ranges' edges are a square root of two apart, not a doubling. `faf_table_from` puts them where the floor's texels a pixel along the view are 2, 4, 8 (the header's words). PVR-169 gives the square as REPORTED from skmp's code, cite only.
+This is why the sharper bias and the stretched copies exist: one mip level cannot suit both across and along the view.
 
 ## Recommended limits
 
@@ -80,4 +92,4 @@ The default table (`faf_table_default`, an eye about 1.6 m above the floor, inve
 
 ## Maturity
 
-ALPHA v0.4 (`wiki/status/maturity.md`): the bias code has run on a console; the ranges have no figures. Host test: `test/fakeaf_test.c`, on the plain path and on SH4ZAM's software path; both pass. Byte check (MEASURED on the host, 2026-11-26): every helper's output is bit-equal between the two paths except the ranges of `faf_table_from`, where 96 of 320 range values differ, the largest by 9.5e-07 m (SH4ZAM's reciprocal and root; the console's FSRRA path NOT RUN). The default table and the bias codes are equal.
+ALPHA v0.4 (`wiki/status/maturity.md`): the bias code has run on a console; the ranges have no figures. The bias mode as a start: ADVISED (the header's word). That a sharper bias costs PVR time: PROVEN (the stage means). Host test: `test/fakeaf_test.c`, on the plain path and on SH4ZAM's software path; both pass. Byte check (MEASURED on the host, 2026-11-26): every helper's output is bit-equal between the two paths except the ranges of `faf_table_from`, where 96 of 320 range values differ, the largest by 9.5e-07 m (SH4ZAM's reciprocal and root; the console's FSRRA path NOT RUN). The default table and the bias codes are equal.

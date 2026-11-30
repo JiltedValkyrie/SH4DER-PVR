@@ -1,7 +1,7 @@
 ---
 title: Screen overlays [lens]
 tags: [effect, lens, post]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_lens.h, src/sh4der_lens.c, README.md "The lens effect"]
 ---
 # Screen overlays [lens]
@@ -61,6 +61,8 @@ The init, vignette and grain functions are at `include/sh4der_lens.h:596`, `:604
 | Grain, TA a frame | 4 vertices and 1 header; 8 and 2 with neutral on | exact (`src/sh4der_lens.c`) |
 | Grain, PVR | one translucent layer over its rectangle, two with neutral on: about 3.1 ms a full-screen layer at 640 x 480 | ESTIMATE (PVR-002 is a plain layer, MEASURED; not this layer) |
 | Vignette vertex count | 594 vertices and 288 triangles for the whole overlay set, from spokes × rings (`src/sh4der_lens.c:19`) | |
+
+The header's own word for the costs is NOT MEASURED: nothing here is timed on a console. The 3.1 ms layer figure is an ESTIMATE; its plain-layer basis (PVR-002) is MEASURED.
 
 ## Recommended limits
 

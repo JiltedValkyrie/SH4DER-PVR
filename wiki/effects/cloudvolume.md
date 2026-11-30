@@ -1,7 +1,7 @@
 ---
 title: Cloud deck [cloudvolume] (a cloud slab you fly through)
 tags: [effect, cloudvolume]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_cloudvolume.h, README.md effect table, demo/cloudvolume.c, test/cloudvolume_test.c]
 ---
 # Cloud deck [cloudvolume]: a cloud slab you fly through
@@ -19,7 +19,7 @@ What it is for: a lit cloud slab you fly through, worked out on the main process
 2. Map and noise sizes: `SH4DER_CLOUDVOLUME_MAP` = 128 and `SH4DER_CLOUDVOLUME_NOISE` = 32, both powers of two (include/sh4der_cloudvolume.h:78-79, ADVISED).
 3. Cloud cover: `SH4DER_CLOUDVOLUME_COVERAGE` = 0.60 and `SH4DER_CLOUDVOLUME_EROSION` = 0.42 (include/sh4der_cloudvolume.h:91-92, ADVISED).
 4. Density: `SH4DER_CLOUDVOLUME_DENSITY` = 0.010 a metre in full cloud (include/sh4der_cloudvolume.h:90, ADVISED). The header's note says 63 % is hidden after 100 m.
-5. Cost test: read the march's counters in `sh4der_cloudvolume_frame_t` (rays, samples, skips, hits, noise reads) with the cycle counter, in the demo, and set them against this page's 14 to 22 ms a frame (ESTIMATE, Cost). No recommended frame budget yet.
+5. Cost test: read the march's counters in `sh4der_cloudvolume_frame_t` (rays, samples, skips, hits, noise reads) with the cycle counter, in the demo, and set them against this page's 14 to 22 ms a frame (ESTIMATE, no source recorded, Cost). No recommended frame budget yet.
 
 On a console: no figures. This page says: 'ESTIMATE from instruction counts, not measured on a console'; its Open list says: 'The march's time on a console.'
 
@@ -45,8 +45,10 @@ ESTIMATE from instruction counts, not measured on a console (`include/sh4der_clo
 |---|---|---|
 | RAM | about 143 KB: maps 66,560 B, frame block 1,072 B, buffers (24 KB at 128 × 96) | as-stated |
 | VRAM | 32 KB at the default, 128 KB at the top resolution | as-stated |
-| CPU | 14-22 ms a frame at the default | ESTIMATE |
+| CPU | 14-22 ms a frame at the default | ESTIMATE (no source recorded: the header gives no millisecond figure) |
 | CPU per sample | about 16 cycles in empty air, 42 reading the cover map, 38 more in cloud, 52 a noise octave | ESTIMATE |
+| Softening pass over the marched buffer | about 30 cycles a pixel | ESTIMATE (`include/sh4der_cloudvolume.h`, the softening pass's comment) |
+| Accuracy of SH4ZAM's exp and pow | within 3 %, too coarse for a table that must start at exactly 1 (the header's words) | no status word in the header |
 
 The PVR draws one blended full-screen quad. Any such layer costs about 3.1 ms at 640 × 480 (PVR-002, MEASURED).
 

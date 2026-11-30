@@ -1,7 +1,7 @@
 ---
 title: Effects index
 tags: [effect, index]
-updated: 2026-11-28
+updated: 2026-11-29
 sources: [README.md effect table, README.md:119 versions, include/*.h version lines]
 ---
 # Effects index
@@ -51,9 +51,16 @@ sources: [README.md effect table, README.md:119 versions, include/*.h version li
 | [softfade](softfade.md) | Soft edges for light: a glow, a pool or a beam fades at a wall the SH-4 knows | v0.10 | no |
 | [page](page.md) | Result pages for the console tests: text with a CRC line, graphs, drawn after the PVR is shut down | ALPHA v0.5 | yes: VID-015 and VID-016 (one run each, one console) |
 | [fxlabel](fxlabel.md) | The effect label line: each effect by its name, who does the work and when | ALPHA v0.4 / v0.5 | yes: VID-016 (eight programs, three discs) |
+| [PVR extras [pvrx]](pvrx.md) | A woken render-done wait, a video memory copy by DMA, tile accelerator error counts, the Holly revision, a user clip change | PROTOTYPE v0.05 | **yes**, in the test programs it was lifted from (PVR-117, BUS-021); not yet as this layer |
+| [Timed run [waitrun]](waitrun.md) | A live demo that ends on a results page after a timed run | PROTOTYPE, ALPHA v0.1 | no: the pages NOT RUN on a console |
 | [qrpage](qrpage.md) | The QR test set on result pages, read back from a photograph | ALPHA v0.5 | yes: VID-014 (one run, one phone photograph set) |
 | [Distance ramp [ramp]](ramp.md) | A linear 0..1 ramp between two distances (a helper) | v0.10 | no |
-| [Off-screen skip [viewcull]](viewcull.md) | Leaves out a box or a block of ground that is wholly off the screen before it is placed (a helper) | PROTOTYPE v0.1 | no |
+| [Off-screen skip [viewcull]](viewcull.md) | Leaves out a box or a block of ground that is wholly off the screen before it is placed (a helper) | PROTOTYPE v0.2 | no |
+| [Shadow fade by distance [distfade]](distfade.md) | A ground layer faded out by distance from the eye, the cells past the fade left out | PROTOTYPE v0.1 | no |
+| [Corner darkening look [aolook]](aolook.md) | A curve that makes baked corner shading read plainly (a helper) | PROTOTYPE v0.1 | no |
+| [Test camera walk [campath]](campath.md) | A test camera's moves as a pure function of the frame (a helper) | PROTOTYPE v0.1 | no |
+| [Cost sweep [costsweep]](costsweep.md) | An effect's own PVR time at each setting over the same camera walk, and the setting inside a budget (a helper) | PROTOTYPE v0.1 | no |
+| [Ground colours [colour]](colour.md) | A vertex's colour from two small tables, the output written a whole cache line at a time (a helper) | PROTOTYPE v0.1 | no |
 | [Crash and hang screen [fault]](fault.md) | A report on the screen for an exception or a hang: registers, calls, breadcrumbs | PROTOTYPE v0.1 | no: no run has shown it catching a fault (PVR-183, PVR-208 froze with no HANG screen) |
 | [Split screen [split]](split.md) | A movable divider for a left and a right half (tile columns, held triggers) | ALPHA v0.2 | **yes**: the middle position (PVR-144, PVR-161), one console; moving it OPEN |
 | [Tile-cut pass [tilecut]](tilecut.md) | A render target pass through a tile table its own size | ALPHA v0.5 | **yes**: Full compare chain on a console [c4]; Room shading, four ways [ao4], build h; Glow that meets a wall [d1], build c; Glow that meets a wall, build d (PVR-092, PVR-156, PVR-192, PVR-205), one console |

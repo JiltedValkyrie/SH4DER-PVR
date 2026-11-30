@@ -1,7 +1,7 @@
 ---
 title: Crash and hang screen [fault] (the fault catcher)
 tags: [effect, debug, fault]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_fault.h, test/fault_test.c, demo/psm/fault/psm_fault_f1.c, wiki/methods/fault-catcher.md, wiki/limits/header-recommended.md]
 ---
 # Crash and hang screen [fault]: the fault catcher
@@ -21,7 +21,7 @@ It puts a readable report on the screen when the program crashes or freezes.
 4. `SH4DER_FAULT_HANG_VBLANKS` = 120: 120 vertical blanks (the gaps between pictures, about 2 s at 60 Hz) with no beat before the HANG report (include/sh4der_fault.h:88 and its RECOMMENDED line 8; ADVISED, README "Fault tuning").
 5. Leave `SH4DER_FAULT_TEST` undefined in any build for players. It adds forced faults and hangs for seeing the screens (include/sh4der_fault.h:72-73, 391; ADVISED).
 
-On a console: NOT RUN. The header says: "no console run has shown it catching a fault or a hang."
+On a console: NOT RUN. The header says: "no console run has shown it catching a fault or a hang." The header also says, as a FACT (no document section given): the address-error case is what the catcher is for.
 
 Header: [include/sh4der_fault.h](../../include/sh4der_fault.h). Call order: [Call order](#call-order).
 

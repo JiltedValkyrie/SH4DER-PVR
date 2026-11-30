@@ -1,7 +1,7 @@
 ---
 title: "Tile-cut pass [tilecut]: a render target through its own tiles"
 tags: [effect, tilecut, pvr, render-target]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_tilecut.h, test/tilecut_test.c, README.md "The tilecut pass", AGENTS.md Files, wiki/hardware/ledger-pvr.md]
 ---
 # Tile-cut pass [tilecut]: a render target through its own tiles
@@ -44,12 +44,14 @@ Version: ALPHA v0.5 ([maturity](../status/maturity.md)).
 
 | Item | Cost | Status |
 |---|---|---|
-| PVR, a 20-tile target | 3,312 -> 375 us (Full compare chain [c4], PVR-092) | MEASURED, one console |
+| PVR, a 20-tile target | 3,312 -> 375 us (Full compare chain [c4], PVR-092) | MEASURED, one console (the header: MEASURED once, as a single last stage of a test program) |
 | PVR, Room shading, four ways [ao4], build h's target M | 3,256 -> 344 us (PVR-156) | MEASURED, one console |
 | PVR, Glow that meets a wall [d1]'s map, 10 x 8 tiles | 5,075 -> 1,425 us (PVR-205) | MEASURED, one console |
 | SH-4 a pass, this form | begin 126 us, end 130 us (PVR-205) | MEASURED, one console |
-| SH-4 a pass, columns form | begin 5 us, end 3 us; Wall glow's map 5,075 -> 2,756 us (PVR-205) | MEASURED, one console |
-| The frame, Glow that meets a wall | 1,869 us shorter, back to 60 Hz (PVR-205) | MEASURED, one run |
+| SH-4 a pass, columns form | begin 5 us, end 3 us; Wall glow's map 5,075 -> 2,756 us, the frame 1,904 us shorter (PVR-205) | MEASURED, one console |
+| The frame, Glow that meets a wall | 1,869 us shorter, back to 60 Hz (PVR-205); it came to rest on the 16.6 ms of the display, so the gain may be larger | MEASURED, one run |
+| Status words in the header | The PVR saving PROVEN (four runs, three programs; also route A at 128 and 256). The frame gain PROVEN in one test alone (one run, held at 60 Hz). Elsewhere ADVISED: the street demo lost 3.05 ms with one table of two cut (PVR-200) | the header's words |
+| Route A's test, sleeping waits | The frame stalled from 16.6 to 20.0 ms. The cause, two sleeping render-done waits on 10 ms scheduler ticks, is from reading KallistiOS's source, to be tested | MEASURED (the stall); cause DERIVED. Run: [route A pass](psm-route-a.md) (build ra2) |
 | The first form (both tables read every cut) | begin 3,930 us, more than the PVR time it saved (PVR-192) | MEASURED; that form is gone |
 | RAM | 14,400 B in the struct (two tables' copies) | FACT (the header's arrays) |
 | VRAM | 0 (KallistiOS's tables rewritten in place) | FACT |

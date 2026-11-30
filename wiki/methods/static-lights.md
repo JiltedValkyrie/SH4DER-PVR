@@ -1,7 +1,7 @@
 ---
 title: "Static lights: keep your sun and lamps still"
 tags: [method, shadows, performance, light, psm]
-updated: 2026-11-28
+updated: 2026-11-29
 sources: [wiki/methods/small-world.md, README.md "The shadow demo's kept caster map (route B)", demo/psm/psm_scene.h (psm_frame_b_keep, PSM_KEEP_CAST), demo/psm/psm_viewcost.h (VC_CAST), AGENTS.md]
 ---
 # Static lights: keep your sun and lamps still
@@ -25,7 +25,7 @@ The sun shadow map has two main routes ([routes](../shadows/psm-routes.md)). Rou
 | What you have | Route | Why | Settings to start from |
 |---|---|---|---|
 | A moving light or a time of day | **A** (HIGHLY RECOMMENDED) | A light step costs it about 1 to 2 ms on one frame (DERIVED, NOT run on its own). No self-shadowing | README tuning table: `SH4DER_PSM_A_SIZE` 128, `SH4DER_PSM_A_SQUARE_M` 8.0, `SH4DER_PSM_A_CASTERS` 4, `SH4DER_PSM_A_TRIS` 2200, `SH4DER_PSM_A_HOLD_COS` 0.99999. Measured so far: the per-pass tile cut took the PVR from 3.2 to 0.2 / 0.8 ms but the frame went 16.6 to 20.0 ms (MEASURED, one console, run ra2). The polled and held-cut forms are PROTOTYPE, NOT RUN |
-| No time of day, and you want things to shadow themselves | **B** (RECOMMENDED) | Route B is the one with self-shadowing. It needs a still light: a light step costs about 45 ms on it, an 80 ms frame (DERIVED, NOT run on its own) | Map 256 x 256 (`PSM_MAP_STATIC` 256, 128 KB of RAM; a 512 map is not speed). Small world: `PSM_WORLD_BOUND` 1 (off by default, `PSM_WORLD_DEFAULT` 0, NOT RUN). Kept map: `PSM_KEEP_CAST` 2, `PSM_CK_RECTS` 16 (NOT RUN as its own change). Ground size: `PSM_GROUND_CK_DEFAULT` 1 and `PSM_GROUND_RK_DEFAULT` 1.0 are the full lattice, 4,488 triangles at the boot view; coarser sizes give 2,338, 1,190 and 408 (DERIVED, host count). Ground shadow as a picture: `PSM_GTEX_B` 1 (default 0, NOT RUN) |
+| No time of day, and you want things to shadow themselves | **B** (RECOMMENDED) | Route B is the one with self-shadowing. It needs a still light: a light step costs about 45 ms on it, an 80 ms frame (DERIVED, NOT run on its own) | Map 256 x 256 (`PSM_MAP_STATIC` 256, 128 KB of RAM; a 512 map is not speed). Small world: `PSM_WORLD_BOUND` 1 (off by default, `PSM_WORLD_DEFAULT` 0, NOT RUN). Kept map: `PSM_KEEP_CAST` 2, `PSM_CK_RECTS` 16 (NOT RUN as its own change). Ground size: `PSM_GROUND_CK_DEFAULT` 1 and `PSM_GROUND_RK_DEFAULT` 1.0 are the full lattice, 4,612 triangles at the closed square's boot view; coarser sizes give 2,386, 1,226 and 424 (DERIVED, host count; [small world](small-world.md)). Ground shadow as a picture: `PSM_GTEX_B` 1 (default 0, NOT RUN) |
 | A still sun for the scenery, a few movers | Bake the scenery, route A for the movers | The still sun's shadows belong in a bake; a map a frame is for the movers only (ADVISED, [frame budget](../limits/frame-budget.md)). A static-sun bake took 152 ms on a console, so run it at load, never in a frame (MEASURED, SH4-070) | The route A row above |
 
 What we measured on route B: the whole town, no limits, took 40.2 to 43.9 ms of SH-4 time (MEASURED, one view, one console), so do not draw a whole town this way. Route B with the small world and the kept map: shadow work went from 58.6 ms to 18.2 ms (runs b9 and b12, MEASURED, one console, with other changes in the same runs). Keep the world small and the light still.

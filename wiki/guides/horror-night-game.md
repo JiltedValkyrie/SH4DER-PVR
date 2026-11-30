@@ -1,7 +1,7 @@
 ---
 title: "Horror and night: a recipe for the dark, the torch and the bad picture"
 tags: [guide, horror, night, game-type, recipe, effect]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [wiki/guides/racing-game.md, wiki/effects/names.md, wiki/effects/torch.md, wiki/effects/look.md, wiki/effects/lens.md, wiki/effects/film.md, wiki/effects/timebase.md, wiki/effects/visor.md, wiki/effects/mist.md, wiki/effects/bolt.md, wiki/effects/motes.md, wiki/effects/warp.md, wiki/effects/aobake.md, wiki/effects/pool.md, wiki/effects/fault.md, wiki/effects/frame.md, wiki/effects/bump.md, wiki/limits/frame-budget.md, wiki/limits/budgets.md, wiki/limits/header-recommended.md, wiki/start-here/call-orders.md, wiki/start-here/genre-camera-and-screen.md, wiki/start-here/genre-light-and-glow.md, wiki/start-here/license-and-credit.md, wiki/glossary.md, wiki/hardware/ledger-pvr.md, wiki/hardware/ledger-sh4.md, wiki/hardware/ledger-bus-dma.md, wiki/hardware/ledger-video.md, wiki/status/maturity.md, include/sh4der_torch.h, include/sh4der_look.h, include/sh4der_lens.h, include/sh4der_film.h, include/sh4der_visor.h, include/sh4der_mist.h, include/sh4der_bolt.h, include/sh4der_fault.h, include/sh4der_timebase.h, include/sh4der_aobake.h, include/sh4der_pool.h, src/sh4der_torch.c, src/sh4der_lens.c, README.md, AGENTS.md]
 ---
 # Horror and night: a recipe for the dark, the torch and the bad picture
@@ -187,7 +187,7 @@ Our advice, not tested. Cheapest loss of picture first. Steps 3, 5, 6 and 7 carr
 
 Our recipe, not tested on a console. The calls come from the headers. It is the screen spotlight alone, with no frame read.
 
-1. **Include** `include/sh4der_torch.h` and `include/sh4der_guard.h`. Build with KallistiOS and the SH4ZAM it carries (AGENTS.md). Credit SH4DER-PVR in your game ([licence and credit](../start-here/license-and-credit.md)).
+1. **Include** `include/sh4der_torch.h` and `include/sh4der_guard.h`. Build with KallistiOS and SH4ZAM (AGENTS.md, "Where SH4ZAM comes from"). Credit SH4DER-PVR in your game ([licence and credit](../start-here/license-and-credit.md)).
 2. **At load:** `sh4der_torch_gate_reset(&gate)`, then `sh4der_torch_headers(hdr)` (`src/sh4der_torch.c:113`) for the multiply and boost headers.
 3. **Each frame:** `share = sh4der_torch_gate_step(&gate, baked, dt)`, with `baked` the baked light near the torch, not the frame. `power = sh4der_torch_power_step(power, lit, dt)`; `k = share * power`. Per near vertex, add `sh4der_torch_near(dist2, k)`.
 4. **Each frame, the meshes:** `sh4der_torch_radii` and `sh4der_torch_umax` (AA 2X rule), then `sh4der_torch_carve_mesh` and `sh4der_torch_boost_mesh`. Test each triangle with `sh4der_tri_area_ok`. Send with `sh4der_torch_draw` after the world, before the HUD.

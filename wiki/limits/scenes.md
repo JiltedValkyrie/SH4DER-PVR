@@ -1,7 +1,7 @@
 ---
 title: Test scenes and what they measured
 tags: [limits, scenes, shadows]
-updated: 2026-11-25
+updated: 2026-11-29
 sources: [demo/psm/TOWN_STORY.md, demo/psm/TOWN_MOCKUP.md, demo/psm/DC_MOCKUP.md, demo/psm/psm_scene.h, demo/OCEAN.md]
 ---
 # Test scenes and what they measured
@@ -68,11 +68,11 @@ A graded polar ground grid, ten poles 4 to 44 m ahead, a 1 m checker ground and 
 
 ## The ocean (water demo)
 
-A sunset ocean, its own program (`make ocean`). Rows switch swell, ripple, transmission, reflection, sh4dow-dc and bloom live. The water mesh runs from 400 to 23,040 triangles (`demo/OCEAN.md`).
+A sunset ocean, its own program (`make ocean`). Rows switch swell, ripple, transmission, reflection, the soft character shadows (SH4DOW) and bloom live. The water mesh runs from 400 to 23,040 triangles (`demo/OCEAN.md`).
 
 - **Status:** it runs on a real Dreamcast (`demo/OCEAN.md:5`, 2026-11-18). A stable 33.3 ms has **not** been measured.
 - **QUALITY preset:** every row on, 23,040 water triangles (11,737 vertices).
-- **PERFORMANT preset:** sh4dow-dc off, 2,016 triangles (1,073 vertices). Bloom is the first row to turn off if a frame is still over 33.3 ms.
+- **PERFORMANT preset:** the soft character shadows off, 2,016 triangles (1,073 vertices). Bloom is the first row to turn off if a frame is still over 33.3 ms.
 - **TA data per frame:** ESTIMATE only (`OCEAN.md:180-188`), from 15 KB plus 77 KB of sky at 390 triangles to 885 KB plus 77 KB at 23,040.
 - **Scene update cost:** host plain-C ratios only, not console times.
 

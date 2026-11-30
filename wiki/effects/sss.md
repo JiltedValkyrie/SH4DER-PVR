@@ -1,7 +1,7 @@
 ---
 title: Light through thin parts [sss] (back-lit transmission)
 tags: [effect, sss]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_sss.h, README.md "The sss effect", AGENTS.md "Call order: sss (transmission)"]
 ---
 # Light through thin parts [sss]: back-lit transmission
@@ -53,6 +53,8 @@ As-stated counts (README:792; sss.h:33). There are no times.
 | RAM | the 40-byte `sh4der_sss_t` per material |
 | CPU per vertex | two 3-term dots (one when distortion is 0), three `shz_expf`, about 12 multiplies or FMACs |
 | VRAM, sound RAM | 0 |
+
+**Static light.** A light that moves changes only this loop's input: the thickness bake does not follow it. A visibility term from a shadow map is made again with the map: a step costs about 1 to 2 ms on route A and about 45 ms on route B (DERIVED; the method page adds NOT run on its own). Route B's kept-map gain has no ledger row yet, so no figure is given here (see [static lights](../methods/static-lights.md)). Keep light sources static, fixed at build time; a moving light is the owner's call.
 
 ## Recommended limits
 

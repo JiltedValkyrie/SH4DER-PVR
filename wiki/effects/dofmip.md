@@ -1,7 +1,7 @@
 ---
 title: "Focus pull by texture blur [dofmip] (depth of field by mip bias)"
 tags: [effect, focus, dofmip, camera, texture, mip]
-updated: 2026-11-27
+updated: 2026-11-29
 sources: [include/sh4der_dofmip.h, test/dofmip_test.c, include/sh4der_fakeaf.h, README.md "The dofmip effect", wiki/hardware/ledger-pvr.md PVR-180]
 ---
 # Focus pull by texture blur [dofmip]: depth of field by mip bias
@@ -29,7 +29,7 @@ The PVR picks a texture's mip level from the polygon's footprint, then adds the 
 
 The sharp zone is from `focus - range` to `focus + range` metres along the view. Inside it the code is 4 (none). Outside it, the blur rises with the change in 1 / z from the zone's edge, as a thin lens's blur circle does, so a near object blurs fast and a far wall slowly. It reaches its side's strength (`near_strength` before the zone, `far_strength` past it) when that change is `reach` times 1 / focus, and no further. `curve` is the power of that ramp: above 1.0 the blur holds back near the zone and rises late, under 1.0 most of it comes early. The power is the header's own square-root chain, not SH4ZAM's `shz_powf`, which is coarse near 1 (`shz_powf(0.99, 50)` gives 3.6, the true value is 0.605; host, 2026-11-27). A polygon takes no power: prepare turns the 11 code steps of each side into shares, and a polygon's code is found in 4 compares. With `range` 0 and `reach` 1, the blur is full at infinity and full at half the focus distance. The sharp zone's near end is never closer than `SH4DER_DOFMIP_NEAR_MIN` = 0.1 m.
 
-Header only, all `static inline`; the reciprocals are SH4ZAM's on the console (`SH4DER_CORE_NO_SH4ZAM` for plain C).
+Header only, all `static inline`; the reciprocals are SH4ZAM's.
 
 ## Call order
 
@@ -45,7 +45,8 @@ Header only, all `static inline`; the reciprocals are SH4ZAM's on the console (`
 | CPU a frame (prepare) | 22 steps of about 14 square roots each; none with a straight ramp | ESTIMATE, not measured |
 | State | 116 bytes (`sh4der_dofmip_t`) | exact, by the code |
 | Extra passes, video memory | none | by design |
-| The PVR's cost of a blurrier bias | not known; a sharper one cost +1.0 to +1.5 ms over bilinear (PVR-180), why OPEN | NOT MEASURED |
+| The PVR's cost of a blurrier bias | not measured | NOT MEASURED |
+| A sharper bias over bilinear, in the corridor | +1.0 to +1.5 ms (PVR-180), why OPEN. This header gives no status word for the figure; the [fakeaf](fakeaf.md) header calls the difference DERIVED | the corridor's stage means (PVR-180), see [fakeaf](fakeaf.md) |
 
 ## Recommended limits
 

@@ -1,7 +1,7 @@
 ---
 title: "ground (paving slab texture)"
 tags: [effect, texture, procedural, load, tiling]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_ground.h, test/ground_test.c, demo/psm/psm_dc.c, README.md "The ground texture (paving slabs)"]
 ---
 # ground (paving slab texture)
@@ -37,7 +37,7 @@ Every value is an integer hash of (row, slab) or (x, y) with a seed. No float ma
 
 | Item | Cost | Status |
 |---|---|---|
-| Texels made at load | 4,096, integer maths | exact, by the code |
+| Texels made at load | 4,096, integer maths | ESTIMATE, the header's word (the count itself follows from the code) |
 | Video memory | 8 KB (64 x 64 x 2 bytes) | exact, by the code |
 | Time at load on a console | not measured | NOT MEASURED |
 | Per frame | none: an ordinary texture read | by construction |

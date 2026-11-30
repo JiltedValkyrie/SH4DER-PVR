@@ -1,7 +1,7 @@
 ---
 title: Sparks and tracers [spark] (pooled additive quads)
 tags: [effect, spark, particles]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_spark.h, src/sh4der_spark.c, README.md "The spark effect", AGENTS.md "Call order: spark"]
 ---
 # Sparks and tracers [spark]: pooled additive quads
@@ -49,7 +49,7 @@ The full steps are in `AGENTS.md` "Call order: spark" and README:806-846:
 
 ## Cost
 
-As-stated counts (README:816; spark.h:55-57). There are no times.
+As-stated counts (README:816; spark.h:55-57). No time is measured on a console.
 
 | Item | Cost |
 |---|---|
@@ -58,6 +58,8 @@ As-stated counts (README:816; spark.h:55-57). There are no times.
 | VRAM | your atlas; 3 KB for a 64 × 64 VQ RGB565 one |
 | TA per frame | at most 24 quads = 96 vertices, 3,104 B |
 | Code | `draw` is 2,776 B (SH-4, -O3) |
+
+Time: ESTIMATE, 96 vertices at 142 to 260 ns a vertex sent, under 25 us of SH-4 a frame. This is the header's own estimate: it is not measured, and no ledger row names it. The PVR's fill follows the quads' size on screen. Status ADVISED; to prove: a stage with the pool full against empty, with the PVR and the SH-4 time apart (`include/sh4der_spark.h`, lines 13 and 16).
 
 ## Recommended limits
 

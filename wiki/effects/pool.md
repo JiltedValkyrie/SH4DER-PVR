@@ -1,7 +1,7 @@
 ---
 title: Light pools [pool] (fading round or wedge-shaped light on a plane)
 tags: [effect, pool]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_pool.h, README.md "The pool effect", AGENTS.md "Call order: pool"]
 ---
 # Light pools [pool]: fading round or wedge-shaped light on a plane
@@ -55,6 +55,9 @@ The full steps are in `AGENTS.md` "Call order: pool":
 | RAM | 16 B a vertex in your array (176 B for a 10-triangle disc) | as-stated (README:955) |
 | CPU per rim vertex | one sine-cosine pair and six FMAs | as-stated (README:955) |
 | PVR fill of the fan | not measured | OPEN (README:955) |
+| PVR fill, a lamp's pool at most its share of a full-screen translucent layer | +3.1 ms of PVR at 640 x 480 (the header's figure) | ESTIMATE (the header's word; the header says the street demo's blob stage was not the pool alone) |
+| Translucent triangles packed into one tile | 256 sorted translucent triangles in one tile: 6.4 ms, against 82 us spread over the screen | PROVEN (the header's word). The ledger row PVR-009 gives MEASURED, build h1, with 6,385 us in one tile; the two words are not reconciled |
+| Static light | A pool is a fan sent every frame, so a moving lamp moves only its own fan. A light that also casts a shadow map costs about 1 to 2 ms a light step on route A and about 45 ms on route B (DERIVED, NOT run on its own). Route B's kept-map gain: no ledger row yet, so no figure here | see [static lights](../methods/static-lights.md) |
 | VRAM | 0 | |
 | `sh4der_pool_reach_make` | one FSRRA reciprocal a call | ESTIMATE (pool.h) |
 | `sh4der_pool_reach_fade` | a subtract, a multiply and a saturate a lamp | ESTIMATE (pool.h) |
@@ -89,6 +92,7 @@ See `README.md` "Pool tuning" (README:968-972).
 
 - The fade by distance and the beam on a console: the look and the cost.
 - The PVR's fill cost of a fan on a console.
+- To prove on a console (the header's list, NOT RUN): lamps driven past the reach with the fade against a hard cut, and a far car's beam with 1 row against 3.
 
 ## Related
 

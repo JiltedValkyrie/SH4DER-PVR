@@ -1,7 +1,7 @@
 ---
 title: Host test first
 tags: [method, test]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [README.md "Adding an effect", README.md build section, AGENTS.md, third_party/sh4zam-dce/KERNEL_GUIDE.md, third_party/sh4zam-dce/README.md]
 ---
 # Host test first
@@ -9,17 +9,16 @@ sources: [README.md "Adding an effect", README.md build section, AGENTS.md, thir
 **What you will learn:** how code is checked on a PC before it reaches a console, and what a host test can and cannot prove.
 **For:** anyone changing the library's maths or writing an assembly hook.
 
-## The three builds
+## The builds
 
 | Command | What it runs | Needs |
 |---|---|---|
-| `make test` | every `test/*_test.c` and `example/blade.c` on the host, plain C | nothing extra |
-| `make test-shz SH4ZAM=<checkout>` | the same tests on the SH4ZAM path, through SH4ZAM's software back end | SH4ZAM 0.10 or later in `third_party/sh4zam` |
+| `make test` | every `test/*_test.c` and `example/blade.c` on the host, on SH4ZAM's software back end (`make test-shz` is another name for it) | SH4ZAM 0.11.0 in `third_party/sh4zam`, or `SH4ZAM=<checkout>` (the checker still passes 0.10 with `shz_opaquef`) |
 | `make dc SH4ZAM=<checkout>` | the Dreamcast library, `build/libsh4der_core.a` | the KallistiOS environment |
 
-(README:1270-1273.) `tools/check_sh4zam.py` runs first for `test-shz` and `dc`, and fails with the clone line when SH4ZAM is missing. See [setup](../start-here/setup.md).
+`tools/check_sh4zam.py` runs first for `make test` and `make dc`, and fails with the clone line when SH4ZAM is missing. See [setup](../start-here/setup.md).
 
-On the host, SH4ZAM's software back end gives the same numbers as the plain C path (`AGENTS.md`, pl4nar "Checks").
+On the host, SH4ZAM's software back end runs the maths (`AGENTS.md`, pl4nar "Checks").
 
 ## Adding an effect
 
@@ -32,7 +31,7 @@ From README:1262-1265:
 
 ## Assembly hooks (the sh4zam-dce layer)
 
-`sh4zam-dce` is our layer beside SH4ZAM, not part of it; SH4ZAM itself (upstream, Falco Girgis, MIT) is never edited ([the SH4ZAM rule](sh4zam-rule.md)).
+`sh4zam-dce` is part of SH4DER-PVR (under its LICENSE), beside SH4ZAM and not part of it; SH4ZAM itself (upstream, Falco Girgis, MIT) is never edited ([the SH4ZAM rule](sh4zam-rule.md)).
 
 From `third_party/sh4zam-dce/KERNEL_GUIDE.md`:93-107:
 

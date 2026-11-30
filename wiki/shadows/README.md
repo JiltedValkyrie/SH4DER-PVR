@@ -1,7 +1,7 @@
 ---
 title: Shadows on the Dreamcast
 tags: [shadows]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [demo/psm/, README.md 'The sh4dow effect', demo/psm/PRIOR_ART.md]
 ---
 # Shadows on the Dreamcast
@@ -15,7 +15,7 @@ The PVR has no way to write its depth buffer to memory (PVR-083). So a depth [sh
 
 | Method | What it shades | Status | Page |
 |---|---|---|---|
-| Soft character shadows [sh4dow-dc] | Soft shadows on characters, from limb "columns" cast along the light, per vertex. Foot cones. A heightfield sun module (experimental). | Shipped in a released game; console times REPORTED by that game's author | [Soft character shadows](../effects/sh4dow-dc.md) |
+| Soft character shadows [sh4dow] | Soft shadows on characters, from limb "columns" cast along the light, per vertex. Foot cones. A heightfield sun module (experimental). | Shipped in a released game; console times REPORTED by that game's author | [Soft character shadows](../effects/sh4dow.md) |
 | Blob shadow | A soft dark disc under a car or a character | Header only, host tested | [Light pools [pool]](../effects/pool.md) |
 | Modifier volumes | The usual Dreamcast method (hardware shadow volumes) | Exact in our Compare by blending [c1] test (PVR-044); not used as the method here | — |
 

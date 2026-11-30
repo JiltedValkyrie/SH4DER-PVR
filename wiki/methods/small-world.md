@@ -145,8 +145,31 @@ Host check (`demo/psm/test/psm_gtex_test.c`, in `make test`, DERIVED): over 240 
 
 Host check (`demo/psm/test/psm_gtex_test.c`, DERIVED): over 240 route B steps with the people moving 3 seconds on a step in turns of 40, 484 to 556 building corners are checked again a step against 3,857 seen ones checked before, 18 to 24 change, the colours are kept on 235 steps, and 0 steps differ from checking everything. The kept map place (`psm_bound_test.c`): 0 of 240 steps differ.
 
+## The cache layout, the spheres, the raster split and the ground colour (t14)
+
+> **In plain words.** The SH-4 keeps a small copy of recent memory (16 KB) and decides where a piece goes from its address alone. When two lists the frame reads side by side start at the same place in that copy, they keep pushing each other out. Tanaka-san found several such pairs in the program. t14 moves them apart with gaps ("pads") and starts the big blocks of memory on a 16 KB boundary so the places are known. It also tries four other speed-ups, each on its own switch so the console can say which one helps: testing the hidden parts of the ground as balls in one batch, a short path for shadow triangles that need no cutting, writing the ground's colours a whole line at a time, and checking the ground against the shadow map with one sum a point (the sun's map is the same everywhere, so the division and the square root each point took are done once).
+
+**Try this first**
+
+1. Everything: `python -I demo/psm/turncost/build.py --tag <new tag> --short --t14-all --elf-only`. The first page has a t14 line that says which parts are in the build. NOT RUN on a console.
+2. One at a time, for an A/B: `--t14` (the pads and the 16 KB start), `--sphere`, `--split`, `--cground`.
+3. The one-sum shadow check: `--no-gtex --uniform` against `--no-gtex` alone. It only works where route B checks the ground point by point, and the short run's ground picture (on by default in `--short`) does that check another way, so `--no-gtex` turns the picture off in both builds. NOT RUN on a console.
+
+| Setting | Value | What it does | Status |
+|---|---|---|---|
+| `PSM_ALIGN_16K` | 1 with `--t14` (0 by default) | The frame, the scene and the occlusion start on 16 KB | DERIVED (ELF read), NOT RUN |
+| `PSM_PAD_MV`, `PSM_PAD_MN`, `PSM_PAD_MKIND`, `PSM_PAD_MT`, `PSM_PAD_MSCR`, `PSM_PAD_MCOL`, `PSM_PAD_LUT` | 2720, 4096, 4096, 2048, 4096, 2048, 256 with `--t14` (0 by default) | The gaps between the arrays that shared a place | DERIVED (ELF read), NOT RUN |
+| `PSM_PLACE_SPHERE` | 32 (`--sphere`) | The hidden-ground and model blocks tested as balls in one batch | DERIVED (host test), NOT RUN |
+| `SH4DER_PSM_RASTER_SPLIT` | 1 (`--split`) | Route B's shadow triangles: a short path when no cut is needed | DERIVED (host test), NOT RUN |
+| `PSM_COLOUR_GROUND` | 4 (`--cground`) | The ground's colours a whole cache line at a time ([colour](../effects/colour.md)) | DERIVED (host test), NOT RUN |
+| `SH4DER_PSM_RASTER_UNIFORM` | 1 (`--uniform`, with `--no-gtex`; 0 by default) | Route B's ground checked against the sun's map with one sum a point | DERIVED (host test), NOT RUN |
+
+Host checks (DERIVED): the same picture to the pixel with the balls over 432 views (`psm_place_cmp.c`), which place 4,312 ground points at the boot view against the boxes' 4,078; the same shadow map from 20,000 triangles with the short path (`test/psm_raster_split_test.c`); the same ground colours (`psm_colour_test.c`); the same shadow bytes with the one-sum check over 8,000 points (`test/psm_raster_uniform_test.c`). How many points it would touch (host count, short run, route B, DERIVED): with the ground picture off, 3,094 ground points a frame still and 1,900 turning at the full ground, 333 and 221 at the coarsest; with the picture on, none. The models' checks (about 450 to 570 kept points round the movers and 210 to 1,000 points on the movers a frame) are not changed by it. Where each array now starts is in the README's t14 table.
+
 ## Open
 
+- The t14 switches on a console, each on and off (the short run): NOT RUN.
+- The one-sum check for the models too (they are checked a point at a time, about 700 to 1,600 a frame in the short run): not written.
 - The static sun, route B's kept checks and the worst frames page on a console (the short run, t13): NOT RUN.
 - Route B's picture and the kept colours on a console (the short run, t12): NOT RUN.
 - The frame and placement times on a console (A/B above): NOT RUN.

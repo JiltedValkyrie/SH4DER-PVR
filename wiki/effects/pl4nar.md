@@ -1,7 +1,7 @@
 ---
 title: "Planar reflection [pl4nar]: the world mirrored in a floor, car paint or a wet road"
 tags: [effect, pl4nar, reflection]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_pl4nar.h, src/sh4der_pl4nar.c, README.md "The pl4nar effect", AGENTS.md "Call order: pl4nar", demo/pl4nar/AGENT_WORKFLOW.md]
 ---
 # Planar reflection [pl4nar]: real-time, through a small render target
@@ -56,19 +56,22 @@ Times (README:869-873). **Measured on a console so far: the street demo's lookup
 | Item | What is known | Status |
 |---|---|---|
 | Lookups, street demo | 0.92 to 0.97 ms a frame for the player car's body, 320 vertices; about 2.9 to 3.0 us a vertex (DERIVED) (PVR-160) | MEASURED, 1 console, 1 run |
+| Lookups, street demo, build c7 | 0.59 to 0.65 ms of SH-4 for the lookups in the player car's run; about 2.0 us a vertex if the body has 320 looked-up vertices (DERIVED; the count was not checked in c7) (PVR-174) | MEASURED, 1 console, 1 run |
 | Targets, street demo | 32 KB at 128 × 64, 128 KB at 256 × 128, 512 KB at 512 × 256, no NOVRAM in any stage (PVR-161, PVR-175). The demo's target is twice the mirror's width (the mirror and the shadow tiles side by side), so these are 2 × w × h × 2 B; the library's own target for a mirror alone is half that | MEASURED, 1 console, 2 runs |
 | Mirror pass, SH-4, street demo | about 41 ms a frame: reflection on against off, frame times MEASURED (PVR-160); the target size changes nothing | DERIVED |
 | Mirror pass and screen PVR, street demo | 3.55 to 9.43 ms in the page's columns, from a bug in our sampling (PVR-162) | ESTIMATE |
 | Lookup, body | 0.43 ms for 1,623 vertices, one run of an older version | REPORTED (emulator, not evidence). This version is estimated 15-20 % less. |
 | Lookup, flat | under the body's | ESTIMATE |
 | Mirror pass, CPU | the world pass × the mirrored share | ESTIMATE |
-| Mirror pass, PVR, street demo | 3.23, 3.31 and 3.26 ms at 256 × 128 in stages 1, 4 and 11 of PVR-174 (no key pressed); 3.20 ms at 128 × 64 in PVR-175 stage 13 (a key was pressed there, so that stage is TOUCHED). The "15 ms at 512 × 256" in the first client was emulator queue time, not pass time. | MEASURED, 1 console (PVR-174, PVR-175) |
+| Mirror pass, PVR, street demo | 3.23, 3.31 and 3.26 ms at 256 × 128 in stages 1, 4 and 11 of PVR-174 (no key pressed); 3.20 ms at 128 × 64 in PVR-175 stage 13 (a key was pressed there, so that stage is TOUCHED); 3.02 ms at 512 × 256 in PVR-175 (reflection on). The "15 ms at 512 × 256" in the first client was emulator queue time, not pass time. | MEASURED, 1 console (PVR-174, PVR-175) |
 | Layer, PVR | under 0.5 ms for a car body | ESTIMATE |
+| A light that moves (the static-light note) | about 1 to 2 ms a step on route A and about 45 ms on route B (DERIVED; the method page adds NOT run on its own). Route B's kept-map gain has no ledger row yet, so no figure is given here. The reflected view draws the world with the screen's light, so a moving light makes every lit colour and shadow again for both views, the mirror's too. Keep light sources static; a moving light is the owner's call. See [static lights](../methods/static-lights.md). | DERIVED for the steps |
 
 ## Recommended limits
 
 - One plane per target. Two planes need two targets and two passes (README:859).
 - Start the target at 256 × 128, the header's start size. In the car runs the target's size did not change the mirror pass's PVR time (PVR-174, PVR-175, MEASURED, one console), so measure the mirror before you cut size. `AGENTS.md` says to go down in size first; the ledger does not support that order. This is ADVISED; see [recommended limits](../limits/recommended-limits.md).
+- The header advises cutting the mirror pass to its own tiles, because it costs about 3.2 ms whatever its size (ADVISED; to prove on a console).
 - Nothing reflects itself. A body needs normals (README:859).
 
 ## Tuning

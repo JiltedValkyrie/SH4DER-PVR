@@ -1,7 +1,7 @@
 ---
 title: Recommended limits
 tags: [limits]
-updated: 2026-11-25
+updated: 2026-11-29
 sources: [wiki/hardware/, demo/psm/bench/NOTES.md, demo/psm/ROUTE_AB_NOTES.md, README.md 'The sh4dow effect']
 ---
 # Recommended limits
@@ -94,8 +94,8 @@ These are faults the console showed and an emulator hid. Break them and the cons
 | **Do not cast shadows to infinity.** In the town at draw distance INF with all casters, route A ran at 18 fps and route B at 13-14. Limit casters to the shadow map's square, and set a shadow draw distance. | PROVEN that INF with all casters misses 30 fps in that view (one run, one console, HUD photos; PVR-108 to PVR-113); the remedy is ADVISED | Town photos (see [scenes](scenes.md)). Test: sweep the demo's CASTERS and DRAW DISTANCE rows and log SH-4, PVR and fps. |
 | Route B (SH-4 depth map) cost 40-44 ms of SH-4 time in the town view: do not use it for a whole town at 30 fps. | PROVEN (one view, one run, one console; suite s1's autorun, at another view, ran route B at 42 to 45 ms, SH4-069) | PVR-112, PVR-113 ([scenes](scenes.md)) |
 | Shadow map at most 256 × 256 for route AB: 512 × 512 needs 13.7 ms of download alone by its interrupt (14.8 ms polled) and does not render past row 479. | PROVEN (s3 and h2: one run each, one console) | PVR-026, BUS-021 |
-| **sh4dow-dc: shade only the first N characters within R metres of the camera.** N and R are not yet known. | **OPEN** | See the bench request below. |
-| Drop sh4dow-dc's foot cones past 20 units of camera distance (they fade from 18). | ADVISED (the library's default, not measured) | `README.md`, 'The sh4dow effect' (line 1794) |
+| **Soft character shadows: shade only the first N characters within R metres of the camera.** N and R are not yet known. | **OPEN** | See the bench request below. |
+| Drop the soft character shadows' foot cones past 20 units of camera distance (they fade from 18). | ADVISED (the library's default, not measured) | `README.md`, 'The sh4dow effect' (line 1794) |
 
 The poll row in one picture:
 
@@ -103,9 +103,9 @@ The poll row in one picture:
 
 The picture places the SH-4 work between the waits (the 2.05, 0.94 and 0.13 ms gaps): that placing is **DERIVED**, not measured; the waits, the interrupt times and the frame lengths are MEASURED (PVR-117).
 
-### Bench request: sh4dow-dc N casters × R metres
+### Bench request: soft character shadows, N casters × R metres
 
-**Question:** how many characters (N), within what distance (R), can sh4dow-dc shade per frame within a budget of 3 ms of SH-4 time?
+**Question:** how many characters (N), within what distance (R), can the soft character shadows shade per frame within a budget of 3 ms of SH-4 time?
 
 **What we have:**
 

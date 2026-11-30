@@ -1,7 +1,7 @@
 ---
 title: "Test disc menu [suite]: chaining programs on one disc"
 tags: [effect, suite, disc, menu, arch_exec, return]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_suite.h, test/suite_test.c, demo/psm/psm_suite.h, demo/psm/suite/suite_menu.c, demo/psm/suite/NOTES.md, demo/psm/suite/build.py, wiki/hardware/ledger-pvr.md "PVR-116", wiki/status/maturity.md "suite menu", README.md "The suite (chaining programs on one disc)"]
 ---
 # Test disc menu [suite]: chaining programs on one disc
@@ -65,6 +65,14 @@ All on one console, and all from the suite's own notes and ledger, with the numb
 
 The autorun pages (a test that boots into itself and ends on result pages) are a different row: `wiki/status/maturity.md`, "autorun". The suite menu row is ALPHA v0.4; it moves only with a MEASURED row that shows the return and the chain, which the runs above do not yet give.
 
+## Cost
+
+From the header's cost note (no status word is given for these; the start and the menu's size are NOT MEASURED):
+
+- At `suite_init`: one read of the menu's binary into RAM, kept until the program leaves. Its size is the menu's file size: NOT MEASURED here.
+- A chained page turn is one timer read.
+- VRAM 0. No frame cost.
+
 ## Recommended limits
 
 - One menu and one list per disc (ADVISED). The build refuses a binary that does not carry one mail.
@@ -89,10 +97,15 @@ On a test's last result page, `suite_page(buttons, &page, pages)` does the page 
 
 The menu's place (tab, row and scroll, one word packed by `sh4der_menu_pack`) travels in the mail's spare word when the menu starts a test, and `suite_exit` hands it back, so the menu opens where it was left. A test built before v0.5 does not hand it back; the menu then opens on the test's row by its index, as before.
 
-Status: v0.5 for the pager, the hold and the place (host tested, `test/suite_test.c`). New, not yet on a disc: the owner will run it on her console later. The suite 14 menu itself (`demo/psm/suite/suite_view.h`: BY DEMO and BY EFFECT tabs, a card for the picked demo, look B, no skin) has no RUN ALL.
+Status: v0.5 for the pager, the hold and the place (host tested, `test/suite_test.c`); **NOT RUN on a console.** New, not yet on a disc: the owner will run it on her console later. The suite 14 menu itself (`demo/psm/suite/suite_view.h`: BY DEMO and BY EFFECT tabs, a card for the picked demo, look B, no skin) has no RUN ALL.
+
+## The current benchmark disc
+
+The benchmark disc is one file, `out/cdi/psm-suite-bench-latest.cdi`, overwritten by each build (the build kept as `out/cdi/psm-suite-bench-b27.cdi`). It has four entries: Walk the town, Shadow fade sweep, Sender byte check and 16-bit angles. All four are NOT RUN on a console. [The benchmark disc](../methods/bench-disc.md) says what each shows and what to read from it.
 
 ## Related
 
+- [The benchmark disc](../methods/bench-disc.md): the four entries on the current disc and what to read from each.
 - [Menu logic [menu]](menu.md): the rules the suite menu and the pager use (the hold, the list, the scroll).
 
 - [What do you want to make?](../start-here/what-do-you-want.md): the starter, for a picture or a goal.

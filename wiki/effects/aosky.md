@@ -1,7 +1,7 @@
 ---
 title: "Sky shading [aosky]: occlusion of the sky drawn into a shadow target"
 tags: [effect, ao, psm, pvr, shadow]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_aosky.h, test/aosky_test.c, demo/psm/ao_layer.h, demo/psm/ao/ao4_draw.h, README.md "The aosky effect", wiki/hardware/ledger-pvr.md (PVR-127, PVR-128, PVR-130, PVR-135, PVR-138, PVR-140, PVR-152, PVR-153, PVR-176, PVR-186), wiki/hardware/ledger-sh4.md (SH4-071, SH4-072, SH4-078)]
 ---
 # Sky shading [aosky]: occlusion of the sky drawn into a shadow target
@@ -44,8 +44,8 @@ The demo's version of the call sits in `demo/psm/ao/ao4_draw.h` (`ao4_draw_dir`)
 
 | Item | Cost | Status |
 |---|---|---|
-| One sky direction, PVR, scene A (target A minus target S, over K 4) | 451 us | DERIVED from PVR-140 (MEASURED target passes) |
-| The same, scene B | 347 us | DERIVED from PVR-140 |
+| One sky direction, PVR, scene A, in a 256 x 256 target (target A minus target S, over K 4) | 451 us | DERIVED from PVR-140 (MEASURED target passes) |
+| The same, scene B, in a 256 x 256 target | 347 us | DERIVED from PVR-140 |
 | One sky direction, PVR, one side, 1,164 caster triangles (Town corner shading, build 0 [ao0]) | 753 us | DERIVED from PVR-130 |
 | The depth union, both sides, 1,164 triangles (Town corner shading, build 0) | 1,213 us | MEASURED (PVR-130), not the start setting |
 | SH-4 send, scenes of Room shading | 651 to 852 ns a vertex | MEASURED per vertex, DERIVED (SH4-078) |

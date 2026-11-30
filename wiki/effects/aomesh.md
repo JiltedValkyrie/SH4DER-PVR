@@ -1,7 +1,7 @@
 ---
 title: "aomesh (baked occlusion over a triangle mesh)"
 tags: [effect, ao, bake, mesh, load]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_aomesh.h, test/aomesh_test.c, demo/psm/psm_ao.h, demo/psm/test/psm_ao_test.c, README.md "The aomesh effect", include/sh4der_aobake.h]
 ---
 # aomesh: baked occlusion over a triangle mesh
@@ -50,9 +50,11 @@ The town and square demo does this through `demo/psm/psm_ao.h`, an adapter that 
 |---|---|---|
 | Rays, the walled square's static mesh (8,697 vertices, 5,320 triangles, 70 x 103 ground grid) | 190,884 rays, 1,594,130 ray-triangle tests (8.4 a ray), 134,879 reciprocals (the edge tests are on the numerators: a reciprocal only for a triangle that passed them) | exact, counted on the host (`demo/psm/test/psm_ao_test.c`) |
 | Host time of that bake | 66 to 78 ms on the development PC | MEASURED on the host only; not a console figure |
+| Host time, the header's figure | 69 ms on a desktop (counted on the host, as the header's Cost line says) | the header gives no status word for this 69 ms; the row above is the MEASURED host range |
+| The time the edge tests save | NOT MEASURED | the header: "the time it saves is NOT MEASURED" |
 | Load-time bake on a console | NOT MEASURED | the AO row in the walled square shows it when the program runs |
 | Per ray and per vertex on the SH-4 | ESTIMATE: 12 rays times the triangles a ray's cells hold | not measured |
-| Run time | one table read a vertex (and a ground cell when the ground moved) | by construction |
+| Run time | one table read a vertex (and a ground cell when the ground moved) | ESTIMATE (the header's word); by construction |
 | RAM | one byte a vertex, one byte a ground cell; scratch during the bake: 24 B a triangle, 4 B a cell, 2 B a reference | exact, by the code |
 | VRAM | 0 | |
 

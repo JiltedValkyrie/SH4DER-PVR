@@ -1,7 +1,7 @@
 ---
 title: "Your first hour: build, run one effect, see it"
 tags: [start, learning]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [Makefile, README.md, AGENTS.md, wiki/start-here/setup.md, wiki/start-here/what-do-you-want.md, wiki/effects/names.md, wiki/glossary.md, wiki/methods/host-test-first.md, wiki/methods/benchmarking.md, wiki/guides/racing-game.md, wiki/effects/pool.md, include/sh4der_pool.h, demo/cloudvolume.c, demo/ocean.c, test/core_test.c, test/pool_test.c, tools/check_tuning.py]
 ---
 # Your first hour: build, run one effect, see it
@@ -16,7 +16,7 @@ Do the steps in order. Each one ends with something you can check. Run the comma
 - **A C compiler.** The Makefile calls `cc` by default (`Makefile:11`, `CC ?= cc`). If your compiler has another name, add `CC=<name>` to a make command.
 - **GNU make.** The Makefile is written for it. [Setup](setup.md) does not say how to install it, so this wiki does not cover that step yet.
 - **Python 3.** The Makefile runs `python3` (`Makefile:404`, `PYTHON ?= python3`). If your Python has another name, add `PYTHON=<name>` to a make command. The checks use nothing beyond its standard library (`Makefile:41`).
-- **For the console build:** a current KallistiOS with its environment sourced, and `mkdcdisc` for the disc image (`Makefile:402` and `:405`). KallistiOS carries SH4ZAM, so you do not download a second copy ([Setup](setup.md), section 2).
+- **For the console build:** a current KallistiOS with its environment sourced, and `mkdcdisc` for the disc image (`Makefile:402` and `:405`). SH4ZAM comes from a kos-ports install or a checkout: this tree has no kos-ports installed, so use a checkout for now ([Setup](setup.md), section 1).
 
 Nothing runs in this step. Step b is where the checks start.
 
@@ -77,13 +77,13 @@ Read sections 3 and 4 of [Setup](setup.md) before you start. An emulator result 
 Build the library:
 
 ```
-make dc SH4ZAM=<the SH4ZAM folder that your KallistiOS carries>
+make dc SH4ZAM=<your SH4ZAM checkout>
 ```
 
 Build the demo disc, one program that shows six effects as live rows (AGENTS.md, "Files", `demo/main.c`):
 
 ```
-make demo SH4ZAM=<the SH4ZAM folder that your KallistiOS carries>
+make demo SH4ZAM=<your SH4ZAM checkout>
 ```
 
 The disc image is `build/demo/sh4der-demo.cdi` (`Makefile:420-421`). The demo target needs `kos-cc`, `mkdcdisc` and python: the Makefile names each one (`DC_CC ?= kos-cc`, `Makefile:20`; `MKDCDISC ?= mkdcdisc`, `Makefile:405`; `PYTHON ?= python3`, `Makefile:404`). To build the library and the disc together: `make dc DEMO=1 SH4ZAM=...` (`Makefile:423-425`).

@@ -1,8 +1,8 @@
 ---
 title: "Off-screen skip [viewcull]: leave out what the camera cannot see before it is placed"
 tags: [effect, viewcull, routine, camera, prototype]
-updated: 2026-11-28
-sources: [include/sh4der_viewcull.h, test/viewcull_test.c, demo/psm/psm_scene.h (PSM_PLACE_GROUND), demo/psm/test/psm_place_cmp.c, README.md "The viewcull helper"]
+updated: 2026-11-29
+sources: [include/sh4der_viewcull.h, test/viewcull_test.c, third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_planes.h, demo/psm/psm_scene.h (PSM_PLACE_GROUND, PSM_PLACE_SPHERE), demo/psm/test/psm_place_cmp.c, README.md "The viewcull helper"]
 ---
 # Off-screen skip [viewcull]: leave out what the camera cannot see before it is placed
 
@@ -17,6 +17,7 @@ sources: [include/sh4der_viewcull.h, test/viewcull_test.c, demo/psm/psm_scene.h 
 2. Once a frame, after the camera is set: `sh4der_viewcull_prepare(&vc, rows, znear, zfar)` with the camera's world-to-clip rows, the near plane and the draw distance (0 for none). ADVISED.
 3. For a grid of points: `sh4der_viewcull_grid(&vc, pts, rows, cols, SH4DER_VIEWCULL_BLOCK, seen)`, then place only the points of blocks with `seen` 1, and set every cell of a block with `seen` 0 to "not sent". ADVISED.
 4. For one object with a box: `sh4der_viewcull_box(&vc, lo, hi)`. A 0 means skip it. ADVISED.
+5. For many blocks at once (v0.2): `sh4der_viewcull_sph_prepare(&sp, &vc)` once a frame, then `sh4der_viewcull_grid_sph` for a grid, or `sh4der_viewcull_sph_ball` for each box and one `sh4der_viewcull_sph_test` for them all. Do it before you load your own matrix: it uses XMTRX. ADVISED.
 
 On a console: NOT RUN. The host counts are below.
 
@@ -34,9 +35,11 @@ It keeps any box within rounding of an edge, and any box whose numbers are not f
 
 For a grid, it makes the box of each block from the block's own points, so the box holds every triangle drawn between them.
 
-Header only. CPU only. It does not load or read the SH-4's matrix register (XMTRX), so the caller's matrix stays loaded.
+Header only. CPU only. The box and grid tests do not load or read the SH-4's matrix register (XMTRX), so the caller's matrix stays loaded.
 
-Version: PROTOTYPE v0.1, host tested (`test/viewcull_test.c`).
+**Spheres (v0.2).** A ball drawn round each box can be tested against the six planes in one batch: SH4ZAM-DCE's `shz_dce_planes6_cull_batch` puts four planes in XMTRX and the other two in registers, so a sphere is one FTRV and two FIPR. A ball is a little bigger than its box, so it keeps every block the box keeps and a few more; the picture is the same. This one loads XMTRX: load your own matrix again afterwards.
+
+Version: PROTOTYPE v0.2, host tested (`test/viewcull_test.c`).
 
 ## Where it came from
 
@@ -61,6 +64,10 @@ Notes from the shadow demo's camera-turn deep dive (2026-11-28, ESTIMATE and DER
 | CPU, a box | 12 FIPR (two a plane, six planes) and a few compares | ESTIMATE (not measured) |
 | CPU, a grid | one pass over its points for the blocks' boxes, then a box test a block | ESTIMATE (not measured) |
 | Ground points placed, square's views, all four options | sky 0 of 5,141; boot 4,078 of 5,335 (76 %); down 4,381 of 6,111 (72 %) | DERIVED (host counts, demo/psm/test/psm_place_cmp.c) |
+| The same with the spheres (`PSM_PLACE_SPHERE`) | sky 0; boot 4,312 (81 %); down 4,561 (75 %); model blocks left out at the boot view 72 against the boxes' 77 | DERIVED (host counts, the same test) |
+| CPU, a box as a sphere in a batch | 767 -> 210 ns, one console | REPORTED (Tanaka-san's spike, b20, as the lead gives it; no ledger row yet) |
+| Sphere test, code size | 148 B of code for the sphere test (one FTRV and two FIPR a sphere), against 1,476 B and no FIPR for the box test as built, with `SHZ_SH4_DOT_FIPR` off | a disassembly of the build (the header gives no status word for these sizes) |
+| Sphere test, on a console | NOT RUN | the header's word; the run is the short run with and without `--sphere` (see below) |
 | VRAM | 0 | |
 
 No row in the ledger backs a time here.
@@ -83,12 +90,14 @@ A smaller block leaves out more and costs more boxes. A larger one costs fewer b
 - A block that is kept may still have cells off the screen. The caller's own cell tests still run on kept blocks.
 - The matrix must be the world-to-clip one with W as the view depth. A matrix in another layout culls the wrong boxes.
 - Planes only: it knows nothing of walls or hills in front of a box, so it does no occlusion culling.
+- The sphere test loads XMTRX. Load the camera's matrix again before you place a point.
 
 ## Open
 
 - What it saves on a console while the camera turns (vc-g with stage option 128, NOT RUN).
 - Whether a block of 4 is the best size on the SH-4.
+- Whether the spheres' batch saves more than the extra points they keep cost (the short run with and without `--sphere`, NOT RUN).
 
 ## Related
 
-- [Sun shadow map [psm]](psm.md) (the demo that uses it), [Send checks [guard]](guard.md), [Distance ramp [ramp]](ramp.md), [Tools and safety guide](../start-here/genre-tools-and-safety.md)
+- [Sun shadow map [psm]](psm.md) (the demo that uses it), [Ground colours [colour]](colour.md), [Send checks [guard]](guard.md), [Distance ramp [ramp]](ramp.md), [Tools and safety guide](../start-here/genre-tools-and-safety.md)

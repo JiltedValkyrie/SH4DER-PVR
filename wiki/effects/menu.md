@@ -1,7 +1,7 @@
 ---
 title: "Menu logic [menu]: a list with headings, tabs, a scrolled text, tap or hold"
 tags: [effect, routine, menu, list, scroll, input, suite, prototype]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_menu.h, test/menu_test.c, include/sh4der_suite.h, test/suite_test.c, demo/psm/suite/suite_view.h, demo/psm/suite/test/suite_view_test.c, README.md "The menu logic", AGENTS.md]
 ---
 # Menu logic [menu]: a list with headings, tabs, a scrolled text, tap or hold
@@ -69,7 +69,7 @@ The suite's use of it is checked in `test/suite_test.c` (the page loop's decisio
 
 ## Recommended limits
 
-- Status PROTOTYPE v0.1, host tested. New, not yet on a disc. The times (2 s, 300 ms, 80 ms) and the dead zone (40) are ADVISED, not measured. The owner will run it on her console later; nothing is claimed about a console run now.
+- Status PROTOTYPE v0.1, host tested. Console: **NOT RUN** (nothing here is measured on the SH-4). New, not yet on a disc. The times (2 s, 300 ms, 80 ms) and the dead zone (40) are ADVISED, not measured. The owner will run it on her console later; nothing is claimed about a console run now.
 - Give the tap the common action and the hold the rare one (leave, confirm): a hold is hard to do by accident.
 
 ## Start-here links

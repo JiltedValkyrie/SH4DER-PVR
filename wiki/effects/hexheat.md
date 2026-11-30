@@ -1,7 +1,7 @@
 ---
 title: "Heat haze hexagons [hexheat]: a honeycomb of small hexagons that shimmers over a hot far view"
 tags: [effect, hexheat, heat-haze, render-target, screen-to-world]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_hexheat.h, test/hexheat_test.c, README.md "The hexheat effect", README.md "Hexheat tuning", demo/pl4nar/src/heat_hex.h, demo/pl4nar/src/demo.c, demo/pl4nar/host/heat_hex_test.c, demo/pl4nar/README.md "The hexagons"]
 ---
 # Heat haze hexagons [hexheat]: a honeycomb of small hexagons that shimmers over a hot far view
@@ -140,7 +140,7 @@ The full steps are in `README.md` "The hexheat effect". A frame:
 
 ## Cost
 
-Nothing here is measured on a console. COUNTED means a count from a host run of the street demo's own code.
+Nothing here is measured on a console. COUNTED means a count from a host run of the street demo's own code; every such count is an ESTIMATE until a console runs it, as the header says. The header states every number as an ESTIMATE (`include/sh4der_hexheat.h`, lines 9 and 12 to 14): about 160 cells walked (158 in the street demo's view), and about 130 drawn cells at the defaults (`test/hexheat_test.c`).
 
 | Item | Cost | Status |
 |---|---|---|

@@ -1,7 +1,7 @@
 ---
 title: What SH4DER-PVR is
 tags: [start, overview]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [README.md, AGENTS.md, LICENSE]
 ---
 # What SH4DER-PVR is
@@ -24,17 +24,16 @@ The library is licensed work, not a free sample. Before using any of it, read [L
 |---|---|---|
 | The effects | `include/sh4der_*.h`, `src/sh4der_*.c` | One header (and often one `.c`) per effect. Headers are portable and host-tested; the `.c` files are the drawing code for the Dreamcast. See [the effect pages](../effects/). |
 | Shared core | `include/sh4der_core.h`, `src/sh4der_core.c` | Maths helpers, the soft edge ("feather"), shapes, the breath tracker and the glint. |
-| SH4DOW-DC | `include/sh4dow_dc.h`, `src/sh4dow_*.c` | The soft shadow library, now part of this library. Its page: [Soft character shadows [sh4dow]](../effects/sh4dow.md). |
+| Soft character shadows | `include/sh4dow_dc.h`, `include/sh4dow_heightfield.h`, `src/sh4dow_*.c` | Limb columns that shade a character's vertices, foot cones, and the sun over a heightfield. Its page: [Soft character shadows [sh4dow]](../effects/sh4dow.md). |
 | Tests | `test/*.c`, `make test` | Host tests for every header. |
 | Demos | `demo/` | The demo disc, the ocean, the street reflection demo, the torch walk, the shadow research programs in `demo/psm/`. |
 
 ## What it depends on
 
-- **SH4ZAM** (MIT, Falco Girgis): the maths library for the SH-4, version 0.10 or later. It is upstream, used as a library and never edited here; our own SH-4 kernels live in a separate layer, `sh4zam-dce`. Every square root, sine, reciprocal and matrix step goes through it on the Dreamcast. It is not shipped here: see [Setup](setup.md).
+- **SH4ZAM** (MIT, Falco Girgis): the maths library for the SH-4, version 0.11.0 (the checkout here is v0.11.0-1; [what changed](setup.md#what-sh4zam-0110-changes)). It is upstream, used as a library and never edited here; our own SH-4 kernels live in `sh4zam-dce`, which is part of SH4DER-PVR (under its LICENSE, not affiliated with SH4ZAM or Falco Girgis). Every square root, sine, reciprocal and matrix step goes through it on the Dreamcast. It is not shipped here: see [Setup](setup.md).
 - **KallistiOS** (KOS): the Dreamcast operating system and drawing library the `.c` files call.
-- **SH4DOW-DC**: part of this library now (folded in from its own folder); see its page.
 
-Without SH4ZAM, `SH4DER_CORE_NO_SH4ZAM` compiles the same steps as plain C. Host tools and tests use that.
+SH4ZAM is required. Host tools and tests run on its software back end.
 
 ## Where to go next
 

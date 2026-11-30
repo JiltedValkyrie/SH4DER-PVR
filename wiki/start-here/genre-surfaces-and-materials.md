@@ -1,7 +1,7 @@
 ---
 title: "Genre guide: surfaces and materials"
 tags: [start, guide, genre, surfaces, materials]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: ["wiki/STRUCTURE.md", "wiki/effects/names.md", "wiki/start-here/what-do-you-want.md", "wiki/glossary.md", "wiki/limits/header-recommended.md", "wiki/limits/recommended-limits.md", "wiki/effects/bump.md", "wiki/effects/pl4nar.md", "wiki/effects/uvwarp.md", "wiki/effects/sss.md", "wiki/effects/holo.md", "wiki/effects/water.md", "wiki/effects/README.md", "wiki/status/maturity.md", "wiki/hardware/ledger-sh4.md", "wiki/hardware/ledger-pvr.md", "wiki/open-questions.md", "wiki/start-here/call-orders.md", "include/sh4der_bump.h", "include/sh4der_pl4nar.h", "include/sh4der_uvwarp.h", "include/sh4der_sss.h", "include/sh4der_holo.h", "README.md (sections on normal map, pl4nar, uvwarp, sss, holo)", "AGENTS.md (starting points per material)"]
 ---
 # Genre guide: surfaces and materials
@@ -111,7 +111,7 @@ Open items, each with its test, are in [open questions](../open-questions.md): Q
 This recipe uses the texture ripple, the smallest effect here: one header, no render target, no video memory. AGENTS.md has no call order for it, so these steps follow the README section "The uvwarp effect". The other call orders are in [call orders](call-orders.md).
 
 1. **Test on the host.** Run `make test`, which includes `test/uvwarp_test.c`. A host pass checks the maths, not the console ([setup](setup.md); [host test first](../methods/host-test-first.md)).
-2. **Include the header.** Put `include/` on the include path and write `#include "sh4der_uvwarp.h"`. On the Dreamcast, build without `SH4DER_CORE_NO_SH4ZAM` and link SH4ZAM as KallistiOS says. Keep the credit: see [licence and credit](license-and-credit.md).
+2. **Include the header.** Put `include/` on the include path and write `#include "sh4der_uvwarp.h"`. Link SH4ZAM as KallistiOS says (on a host, SH4ZAM's software back end). Keep the credit: see [licence and credit](license-and-credit.md).
 3. **At load, fill a table.** Make a `sh4der_uvwarp_t` whose `rg` points at w × h pairs of bytes (red, then green, row by row). Keep w and h from 1 to `SH4DER_UVWARP_SIDE_MAX`, and start at 64 × 16 (2 KB). For a trial run, any pattern will do.
 4. **At load, weight the strip.** Give each vertex a weight from 0 to 1, and fade it to 0 at both ends.
 5. **Each frame, push the vertices.** Call `sh4der_uvwarp_prepare(&prep, &table, su, sv, time)` once; a return of 0 means skip the loop. Then, for each vertex, call `sh4der_uvwarp_offset_p(&prep, u, v, weight, &du, &dv)` and add `du` and `dv` to the texture coordinate. The prepared form does not need the time wrapped; the plain `sh4der_uvwarp_offset` does (include/sh4der_uvwarp.h:39-43).

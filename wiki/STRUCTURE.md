@@ -19,7 +19,7 @@ Both must be able to find a page fast, trust every number on it, and see what is
 2. Help people set up their own project: budgets, call orders, what to switch off first.
 3. Recommend **known or proven limits**. Every limit carries the number behind it and that number's status. Examples:
    - do not cast shadows to an unbounded distance; give the shadow a range;
-   - limit SH4DOW-DC to the first N casters within R metres.
+   - limit the soft character shadows to the first N casters within R metres.
 4. Keep a **ledger** of hardware facts: one entry a fact, with its status and its proof.
 
 ## Tree
@@ -35,7 +35,7 @@ wiki/
     genre-*.md               the six effect genre guides (light and glow, water and weather, shadows, surfaces and materials,
                              camera and screen, tools and safety): what you can make, each effect's settings, its cost
     demo-guide.md            each demo program: its plain name, what you see, the effects it shows, the code name
-    what-it-is.md            the library, its parts, its dependencies (SH4ZAM, SH4DOW-DC, KallistiOS)
+    what-it-is.md            the library, its parts, its dependencies (SH4ZAM, KallistiOS)
     setup.md                 build, host tests first, SH4ZAM checkout, make targets (links the Makefile and AGENTS.md)
     call-orders.md           one short section an effect, each linking its AGENTS.md section (not copied)
     license-and-credit.md    what LICENSE and AGENTS.md require: credit, no strip, no resale; link, do not restate the terms
@@ -44,7 +44,7 @@ wiki/
   effects/
     <effect>.md              one page an effect: blade, holo, bloom, water, look, frame, taa, glow, warp, trail,
                              lens, focus, visor, torch, guard, bump, sss, uvwarp, spark, bolt, motes, pl4nar,
-                             pool, psm, ao, ca, shafts, sh4dow-dc, deform, mist, rise, film, cloudvolume, core
+                             pool, psm, ao, ca, shafts, sh4dow, deform, mist, rise, film, cloudvolume, core
     names.md                 what each module and demo actually is (the technique), other names, the proposed plain names and how old names keep working
   limits/
     budgets.md               frame budget by unit: SH-4 ms, PVR ms, TA vertices, VRAM, RAM, sound RAM
@@ -71,6 +71,7 @@ wiki/
     host-test-first.md       host tests, SH4ZAM software back end, what the host cannot show
     sh4zam-rule.md           SH4ZAM maths everywhere, asm hooks (sh4zam-dce), C reference beside each, no slow code
     fault-catcher.md         the crash and hang catcher, breadcrumbs, how to read a fault page
+    u16-angles.md            a turn as a whole number 0 to 65,535, which rotations it could replace; PROTOTYPE, NOT RUN on a console
   shadows/
     README.md                map of the shadow work: routes A, B, AB, the c-spikes, the thesis
     psm-routes.md            SH-4 depth map, PVR-drawn map, the AB hybrid; what each costs
@@ -147,7 +148,7 @@ A limit in `recommended-limits.md` is **PROVEN** only when the number behind it 
 1. **Our own words.** Link `README.md`, `AGENTS.md`, `LICENSE` and the notes; do not copy them.
    - Do not copy SH4DER-PVR source or its tuning tables: link the README tables.
    - Do not copy anything from `third_party/skmp` (no licence): cite file and line only.
-   - Do not copy SH4ZAM, SH4DOW-DC or KallistiOS code.
+   - Do not copy SH4ZAM, the soft character shadow code or KallistiOS code.
 2. **No game or engine names** in this folder (the AGENTS.md rule). A scene is named by what it shows, for example "the town scene" or "the street scene".
 3. **Every number carries its status, its date and its console count.** MEASURED and ESTIMATE are never mixed in one cell or one sum. A sum of the two is an ESTIMATE.
 4. **Cite.** A claim names its source: file:line, doc section, or photo or log.
@@ -188,7 +189,7 @@ Read-only harvest agents, one a source group. Each returns facts with source, li
 3. `demo/psm/PVR_FEATURES.md`, `ROUTE_AB_NOTES.md`, `POLLY2_NOTES.md`, `ARM7_TOOLCHAIN_NOTES.md` (ledger-pvr, ledger-bus-dma, ledger-aica, errata).
 4. `demo/psm/bench/NOTES.md`, `demo/psm/compare/NOTES.md` (MEASURED entries, with photo names).
 5. `demo/psm/THESIS_SH4_SHADOWS.md`, `OFFLOAD_PLAN.md`, `GPU_GEMS_NOTES.md`, `PRIOR_ART.md`, `TOWN_*.md`, `DC_MOCKUP.md`, `LATEGEN_NOTES.md`, `SHZ_TRIG_PROBE.md` (shadows, research, scenes).
-6. `sh4dow-dc` README and `third_party/dc-forerunner/DREAMCAST_MAGIC.md` (methods, sh4dow-dc page, ledger-sh4 lessons).
+6. README.md's soft character shadows section and `third_party/dc-forerunner/DREAMCAST_MAGIC.md` (methods, sh4dow page, ledger-sh4 lessons).
 
 I assemble the pages and the ledger, then seed `limits/` with what we have, each number tagged, gaps OPEN. Examples:
 
@@ -197,4 +198,4 @@ I assemble the pages and the ledger, then seed `limits/` with what we have, each
 - store queue against `pvr_prim`;
 - copy and DMA rates, sound RAM included;
 - the cache aliasing trap;
-- SH4DOW-DC's caster count × range, OPEN until benched.
+- The soft character shadows' caster count × range, OPEN until benched.

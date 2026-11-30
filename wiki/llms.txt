@@ -47,6 +47,7 @@
 - [Fault catcher](methods/fault-catcher.md): reading a crash or hang screen on a console
 - [Suite 13](methods/suite-13.md): what each program on the suite 13 disc tests, what to read on its pages, the rows they go to
 - [Suite 12](methods/suite-12.md): superseded by suite 13 before it ran
+- [16-bit angles](methods/u16-angles.md): a turn as a whole number 0 to 65,535 for the sine and cosine instruction; PROTOTYPE, NOT RUN on a console
 
 ## Shadows and research
 

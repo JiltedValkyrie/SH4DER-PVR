@@ -1,7 +1,7 @@
 ---
 title: "Screen bloom [glow]: light from the bright parts, and god rays"
 tags: [effect, glow, post]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4der_glow.h, src/sh4der_glow.c, README.md "The glow effect"]
 ---
 # Screen bloom [glow]: light from the bright parts, and god rays
@@ -54,7 +54,9 @@ As-stated. None of it is measured on a console.
 | Rays | each copy is a layer; no time stated | |
 | Darken | capped at 0.25 | README:469 |
 
-The init returns 0 when video memory is short (glow.h:294). Each full-screen translucent layer costs the PVR about 3.1 ms at 640 × 480 (MEASURED, one console, 2026-11-25, h1 and Compare by blending [c1]; see the [PVR ledger](../hardware/ledger-pvr.md)).
+The init returns 0 when video memory is short (glow.h:294). A plain full-screen translucent layer costs the PVR about 3.1 ms at 640 × 480 (MEASURED, one console, 2026-11-25, h1 and Compare by blending [c1]; PVR-002, 3,112 us; see the [PVR ledger](../hardware/ledger-pvr.md)).
+
+The glow's own full-screen layers (the bright map, its shrink and the darken) are each about 3.1 ms at 640 × 480: ESTIMATE, from that plain-layer figure (the header's status). Each ray copy costs up to one more such layer (ESTIMATE; `SH4DER_GLOW_RAYS` = 4). The grid read is ESTIMATE, from an earlier port's REPORTED 1,196 us for an 80 × 60 read (VID-005, [video ledger](../hardware/ledger-video.md)).
 
 ## Recommended limits
 

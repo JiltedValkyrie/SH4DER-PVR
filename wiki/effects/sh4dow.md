@@ -1,7 +1,7 @@
 ---
 title: "Soft character shadows [sh4dow]: limb columns, foot cones and a heightfield sun"
 tags: [effect, shadows, character, cpu, foot, heightfield]
-updated: 2026-11-26
+updated: 2026-11-29
 sources: [include/sh4dow_dc.h, src/sh4dow_dc.c, src/sh4dow_foot.c, include/sh4dow_heightfield.h, test/shade_test.c, test/foot_test.c, test/water_test.c, example/example.c, example/quickstart.c, example/feet.c, bench/bench.c, README.md "The sh4dow effect (soft character shadows)", AGENTS.md "Call order: sh4dow"]
 ---
 # Soft character shadows [sh4dow]: limb columns, foot cones and a heightfield sun
@@ -32,7 +32,9 @@ The head column can start at the neck, so the chin stays lit (the chin rule, fla
 
 The foot cone is a quad on the floor under each foot: a round heel that widens away from the light and fades out, long when the light is low and short when it is overhead. Its picture is a small texture the caller uploads once. The caller draws the quad, multiplied over the floor.
 
-The heightfield sun (`include/sh4dow_heightfield.h`) is a separate sweep over a regular heightfield, for water and terrain. It is experimental.
+The heightfield sun (`include/sh4dow_heightfield.h`) is a separate sweep over a regular heightfield, for water and terrain. It is experimental. Time on a console: NOT MEASURED (ESTIMATE only), in the header's own words (`include/sh4dow_heightfield.h`, lines 5 and 6).
+
+Maturity: PROTOTYPE (`include/sh4dow_dc.h`; the heightfield sun, `include/sh4dow_heightfield.h`, says EXPERIMENTAL). The shade has one REPORTED console result; the foot cones and the packed loops have none.
 
 ## Call order
 
@@ -42,7 +44,7 @@ The step list is in [AGENTS.md "Call order: sh4dow"](../../AGENTS.md). In short:
 
 | Item | Cost | Status |
 |---|---|---|
-| The shade on a Dreamcast, before the column lists and the one-FTRV loop | 14.70 ms for one cutscene: six characters, 84 columns, 5,406 vertices, 33 ms frame | REPORTED: the library's author, one run; no ledger row yet (the README's section on cost, folded) |
+| The shade on a Dreamcast, before the column lists and the one-FTRV loop | 14.70 ms for one cutscene: six characters, 84 columns, 5,406 vertices, 33 ms frame | REPORTED: the library's author, one run; no ledger row yet (the README's section on cost) |
 | The shade after them, the same scene | 4.5 ms, about 0.83 us a vertex (about 166 SH-4 cycles at 200 MHz; 544 before) | REPORTED: the same run, the same author |
 | Columns visited per vertex, a PC census | every column 13.3; sorted loop 5.2; column lists 2.6, over 1,063,664 skinned vertices under two lights | counted on the host (exact); not time |
 | Packed lists, the per-bone loop | not measured on hardware; the bench (`bench/bench.c`) is built to time them | NOT MEASURED |
@@ -86,12 +88,11 @@ See the tuning tables in `README.md` "The sh4dow effect". The first knob is `SH4
 - Packed loops on a console: the bench (`make bench SH4ZAM=...`) prints the three loops. Test: one console run, logged, against the every-column loop.
 - The heightfield sun on a console: no figures. Test: the ocean demo's shadow pass timed on hardware.
 - The ledger row for the 14.70 and 4.5 ms figures: none yet. Test: a console run of the bench, logged in `wiki/hardware/`.
-- How many characters (N) within what distance (R) fit a 3 ms budget: the bench in [recommended limits](../limits/recommended-limits.md#bench-request-sh4dow-dc-n-casters--r-metres) (open question Q1).
+- How many characters (N) within what distance (R) fit a 3 ms budget: the bench in [recommended limits](../limits/recommended-limits.md#bench-request-soft-character-shadows-n-casters--r-metres) (open question Q1).
 
 ## Related
 
 - [aomesh](aomesh.md) and [aobake](aobake.md): baked occlusion, a different method (no per-frame columns).
-- [sh4dow-dc](sh4dow-dc.md): the earlier name of this page; it now only points here.
 - [What do you want to make?](../start-here/what-do-you-want.md): the starter, for a picture you have in mind.
 - [Shadows and depth](../start-here/genre-shadows.md): the genre guide that puts this beside the other shadow methods.
 - [sss](sss.md): transmission, which takes a visibility term such as the heightfield sun.

@@ -1,8 +1,8 @@
 ---
 title: "Genre guide: shadows and depth"
 tags: [guide, genre, shadows, effect]
-updated: 2026-11-26
-sources: [wiki/STRUCTURE.md, wiki/effects/names.md, wiki/start-here/what-do-you-want.md, wiki/start-here/call-orders.md, wiki/glossary.md, wiki/limits/header-recommended.md, wiki/limits/recommended-limits.md, wiki/status/maturity.md (rows found by search), wiki/effects/psm.md, wiki/effects/ao.md, wiki/effects/aobake.md, wiki/effects/aosky.md, wiki/effects/sh4dow-dc.md, wiki/shadows/psm-routes.md, README.md (the psm, ao, aobake and aosky effect sections; the SH4DOW-DC paragraph), include/sh4der_psm.h, include/sh4der_psm_raster.h, include/sh4der_psm_pvr.h, include/sh4der_ao.h, include/sh4der_aobake.h, include/sh4der_aosky.h, README.md 'The sh4dow effect', include/sh4dow_dc.h, AGENTS.md]
+updated: 2026-11-29
+sources: [wiki/STRUCTURE.md, wiki/effects/names.md, wiki/start-here/what-do-you-want.md, wiki/start-here/call-orders.md, wiki/glossary.md, wiki/limits/header-recommended.md, wiki/limits/recommended-limits.md, wiki/status/maturity.md (rows found by search), wiki/effects/psm.md, wiki/effects/ao.md, wiki/effects/aobake.md, wiki/effects/aosky.md, wiki/effects/sh4dow.md, wiki/shadows/psm-routes.md, README.md (the psm, ao, aobake and aosky effect sections; the soft character shadows paragraph), include/sh4der_psm.h, include/sh4der_psm_raster.h, include/sh4der_psm_pvr.h, include/sh4der_ao.h, include/sh4der_aobake.h, include/sh4der_aosky.h, README.md 'The sh4dow effect', include/sh4dow_dc.h, AGENTS.md]
 ---
 # Genre guide: shadows and depth
 
@@ -52,6 +52,8 @@ Four headers (psm, psm_raster, psm_pvr and ao) have no RECOMMENDED block yet ([t
 - A 128 x 128 map, 32 KB of RAM (include/sh4der_psm_raster.h:34). ADVISED: not run at this size. The town scene's route B used 256 x 256.
 - `SH4DER_PSM_RASTER_TEXEL_MAX` 5.0f (include/sh4der_psm_raster.h:71): the largest texel size the bias follows, in metres. ADVISED.
 - `SH4DER_PSM_RASTER_STEP` 0 (include/sh4der_psm_raster.h:81): the default row fill. ADVISED. The SH4ZAM form, 1, is not faster on covered texels (README, psm tuning table).
+- `SH4DER_PSM_RASTER_SPLIT` 0 (README, psm tuning table): 1 keeps the clip and the texel fill out of line and takes a short path for a triangle wholly inside the map; the same map bytes. ADVISED: NOT RUN on a console (the shadow demo's t14).
+- `SH4DER_PSM_RASTER_UNIFORM` 0 (README, psm tuning table): 1, with SH4ZAM, checks a batch of ground points against a uniform (sun) map with one sum a point and no division; the same bytes on the host. ADVISED: NOT RUN on a console (the shadow demo's t14, `--uniform`).
 
 ### Shadow map drawn by the PVR [psm_pvr]
 
@@ -62,6 +64,29 @@ Four headers (psm, psm_raster, psm_pvr and ao) have no RECOMMENDED block yet ([t
 - `SH4DER_PSM_PVR_MAX_TRIS` 10 (include/sh4der_psm_pvr.h:52): a cap on triangles per world triangle. ADVISED.
 - `SH4DER_PSM_PVR_UV_GRID` 5 (include/sh4der_psm_pvr.h:53): the error probe's grid. On the host, a 1 m ground cell is off by 1.1 texels at 6 m and 0.07 at 20 m; a 4 m cell by 57 and 1.5 (README, "The psm effect"). ESTIMATE, from the host.
 - A 256 x 256 target, 128 KB of video memory, as the town scene used it. ADVISED.
+
+### Corner darkening look [aolook]
+
+**What it looks like:** the creases and corners of baked corner shading are clearly darker, open surfaces unchanged.
+**Use it when:** you baked corner shading and cannot see it on screen in sun.
+**Where it is:** [header](../../include/sh4der_aolook.h) and [effect page](../effects/aolook.md).
+**Starting settings:**
+- `SH4DER_AOLOOK_STRONG` (the share squared); `SH4DER_AOLOOK_DEEP` if it still does not read (README "The aolook helper"). ADVISED.
+- Apply it where the ambient table is made, not to the baked bytes (header "Do"). ADVISED.
+
+Status: PROTOTYPE v0.1, host tested, NOT RUN on a console. This part has no row on the [maturity](../status/maturity.md) page.
+
+### Shadow fade by distance [distfade]
+
+**What it looks like:** the ground shadow is the same near you and thins out over the last few metres before a distance; past it there is no shadow, and the far ground costs the graphics chip nothing for it.
+**Use it when:** a shadow laid over the ground as a layer (route A, the PVR's map) costs too much fill far from the camera.
+**Where it is:** [header](../../include/sh4der_distfade.h) and [effect page](../effects/distfade.md).
+**Starting settings:**
+- `SH4DER_DISTFADE_FEATHER` 5.0 m (README "Distfade tuning"; the owner's). ADVISED.
+- The reach: no measured value yet. The shadow fade test (`demo/psm/turncost/build.py --fade`) measures 8 to 30 m on the closed square; NOT RUN on a console. The 40 to 50 m in the [frame budget](../limits/frame-budget.md) is chosen, not measured. ADVISED.
+- Only on a shadow with no self-shadow (route A): a self-shadow would fade out too (header "Do not"). ADVISED.
+
+Status: PROTOTYPE v0.1, host tested, NOT RUN on a console. Layer vertices a frame in the shadow demo's walk (host count, DERIVED): about 3,000 with no fade, about 2,000 at a 10 m reach. This part has no row on the [maturity](../status/maturity.md) page.
 
 ### Corner darkening [ao]
 
@@ -123,7 +148,7 @@ PVR time, where it matters: psm_pvr is 15.9 ms in the town scene (MEASURED, HUD)
 
 **Recipe: baked corner shading [aobake].** It runs once at load, so the frame pays little for it.
 
-1. Include `sh4der_aobake.h` from the library's `include` folder. Its maths uses SH4ZAM on the Dreamcast, or plain C with `SH4DER_CORE_NO_SH4ZAM` on a host build. Keep the [credit notice](license-and-credit.md).
+1. Include `sh4der_aobake.h` from the library's `include` folder. Its maths uses SH4ZAM (its software back end on a host build). Keep the [credit notice](license-and-credit.md).
 2. At load, fill a `sh4der_aobake_occl_t` with your boxes and spheres. Set `ground` to 1 and `ground_y` to the floor's height (include/sh4der_aobake.h:73-79).
 3. Call `sh4der_aobake_rays(dirs, 64)` into a `float dirs[64][3]` array you own. Then call `sh4der_aobake_bytes` over your static vertices and their unit normals, with a tick function for a watchdog. Scene A took 252 to 254 ms on one console (MEASURED, SH4-076). This copy has no figures since the move, so time your own scene.
 4. Keep the bytes. Each frame, multiply the ambient light at each vertex by `sh4der_aobake_open(byte, 0)`, a 0 to 1 share.
