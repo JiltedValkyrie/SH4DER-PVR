@@ -5,11 +5,10 @@
 SH4DER-PVR is a set of graphics effects for the Sega Dreamcast: screen post-processing, per-vertex light and small particle systems, made for a console with no shaders. Each effect is a small module: you take the one you need and call a few functions once a frame. The SH-4 CPU does the thinking a shader would do, and the PVR (the graphics chip) does the drawing. The maths is plain C that is tested on a PC, and on the console it runs through SH4ZAM.
 
 - **One effect, one header, one optional `.c`.** An effect is `include/sh4der_<name>.h` (the state, the maths and the tuning numbers, usually inline and testable on a PC) plus, only when it draws, `src/sh4der_<name>.c` (the KallistiOS draw part, compiled for the Dreamcast only). "Header only" in the guide below means there is no `.c` file at all.
-- **SH4ZAM** is the SH-4 maths library (square roots, sines, cosines, vectors, matrices). It is used header-only through `sh4der_core.h`, which wraps it in small `sh4der_*_` helpers. Define `SH4DER_CORE_NO_SH4ZAM` to get the same steps in plain C for a PC build.
+- **SH4ZAM** is the SH-4 maths library (square roots, sines, cosines, vectors, matrices). It is used header-only through `sh4der_core.h`, which wraps it in small `sh4der_*_` helpers. A PC build (host tests and tools) runs on SH4ZAM's software back end.
 - **KallistiOS** is the Dreamcast SDK. Only the `.c` files talk to it (PVR lists, render targets, direct render); the headers never need it.
 - **Build and test** (the comment at the top of the `Makefile` lists every target):
-  - `make test` runs every test on a PC with the plain C path.
-  - `make test-shz SH4ZAM=<checkout>` runs the same tests with SH4ZAM's software back-end (SH4ZAM 0.10 or later).
+  - `make test` runs every test on a PC against SH4ZAM's software back end (SH4ZAM 0.11.0; the checkout here is v0.11.0-1; `third_party/sh4zam`, or `SH4ZAM=<checkout>`). `make test-shz` is another name for it.
   - `make dc SH4ZAM=<checkout>` builds the Dreamcast library `build/libsh4der_core.a` (KallistiOS environment sourced); `make test-dc SH4ZAM=<checkout>` builds the tests as Dreamcast programs.
 - Unfamiliar word? See the [PVR glossary](#pvr-glossary). First effect to try: [blade](#the-blade-effect), which has a complete example. Adding your own: [Adding an effect](#adding-an-effect).
 
@@ -53,6 +52,10 @@ Every module in `include/`. Cost is RAM / VRAM / CPU as the section or header st
 | softfade | Soft edges for light: a glow, a pool or a beam fades out at a wall or a floor the SH-4 knows (planes and rectangles), with no depth read. | Lamp halos near walls, headlight beams and pools that run into a barrier. | CPU only: a dot and a smooth step a surface a vertex; VRAM 0; no PVR pass | `sh4der_softfade.h` (header only) | [section](#the-softfade-effect-soft-edges-for-light) |
 | ramp | A linear 0 .. 1 ramp between two distances, saturated at both ends: one call, or prepared once for a loop. A helper: it draws nothing. | Fading an effect by distance (a shadow, a fake anisotropic filter's range). | CPU only: one reciprocal, then a multiply a point; VRAM 0 | `sh4der_ramp.h` (header only) | [section](#the-ramp-helper) |
 | viewcull | A view cull before placement: is a box wholly outside the view (behind the near plane, past a side of the screen, past a draw distance)? And the same for a grid of points a 4 x 4 block of cells at a time. A helper: it draws nothing. | Ground windows, terrain patches and heightfields whose points are placed again every frame a camera turns. | CPU only: 12 FIPR a box, a pass over the grid's points for the blocks' boxes; VRAM 0 (not measured) | `sh4der_viewcull.h` (header only) | [section](#the-viewcull-helper) |
+| aolook | How plainly baked corner darkening reads: a curve on the occlusion share (plain, squared, fourth power), applied where the ambient table is made, so the look changes with no new bake. | A scene lit mostly by sun, where baked occlusion only darkens the ambient part and hides. | CPU 1 to 3 multiplies a table entry; VRAM 0 | `sh4der_aolook.h` (header only) | [section](#the-aolook-helper) |
+| distfade | A multiply layer (a shadow laid on the ground) faded out by its distance from the eye along the ground: full out to the reach less a feather, nothing at the reach, and every cell whose corners are all past it left out. | Route A's shadow layer, a light map or a dirt layer whose far part costs fill and shows little. | CPU a few multiplies a vertex, a square root only in the feather; one more polygon header (the fade's blend); VRAM 0; fewer layer vertices (not measured) | `sh4der_distfade.h` (header only) | [section](#the-distfade-effect-a-layer-faded-by-distance) |
+| campath | A test camera's walk as a pure function of the frame: forward and back, a turn on the spot, a circle. A helper: it draws nothing. | Cost tests whose cost depends on where the camera stands and looks. | CPU a sine and cosine a frame; VRAM 0 | `sh4der_campath.h` (header only) | [section](#the-campath-helper) |
+| costsweep | A timed test of an effect's settings over the same camera moves, twice (the frame time; the PVR's time with every render waited for), with the effect's own PVR time found frame by frame against a reference setting, and two result pages. | Finding the setting that keeps an effect inside a PVR budget. | RAM 8,448 B on the host; no PVR work of its own | `sh4der_costsweep.h` (header only) | [section](#the-costsweep-helper) |
 | pool | The light a lamp throws on the ground as a fan of triangles whose vertex alpha fades to nothing (also a dark blob shadow). | Street lamp pools and headlight beams on ground polygons too big to light per vertex. | RAM 16 B a vertex (176 B for a 10 triangle disc); VRAM 0 | `sh4der_pool.h` (header only) | [section](#the-pool-effect-light-pools-on-a-plane) |
 | psm | Where the texels of a shadow map go: a uniform map for a directional light, and a perspective shadow map fitted in the camera's post-projective space so near ground gets more texels. | Sharper shadows near the camera for the same map size; a software renderer or a client with its own depth compare. | RAM 80 B a map description; VRAM 0 | `sh4der_psm.h` (header only) | [section](#the-psm-effect-perspective-shadow-maps) |
 | fault | A report on the screen for an exception, a hang, an assert or an exit: registers, the stack's calls, the last frame's breadcrumbs. | A test image that dies with nothing on screen. | RAM the breadcrumbs and about 3 KB; VRAM 0; CPU about 20 instructions a vblank (ESTIMATE) | `sh4der_fault.h` (the Dreamcast part under `_arch_dreamcast`) | [section](#the-fault-catcher) |
@@ -83,24 +86,24 @@ Two kinds of effect, each a module of its own (take one header or all of them):
 
 It needs [KallistiOS](https://github.com/KallistiOS/KallistiOS) (the Dreamcast's operating system, used here for the drawing) and [SH4ZAM](https://github.com/gyrovorbis/sh4zam) (a maths library for the SH-4) for the maths. [SH4ZAM-DCE](third_party/sh4zam-dce), header-only SH-4 kernels on top of SH4ZAM, is included in `third_party/sh4zam-dce` (the ocean demo uses it).
 
-Repository: [github.com/JiltedValkyrie/SH4DER-PVR](https://github.com/JiltedValkyrie/SH4DER-PVR). In code the names keep the library's first name: the `sh4der_` prefix, `sh4der_core.h`, `SH4DER_CORE_NO_SH4ZAM`, `libsh4der_core.a`.
+Repository: [github.com/JiltedValkyrie/SH4DER-PVR](https://github.com/JiltedValkyrie/SH4DER-PVR). In code the names keep the library's first name: the `sh4der_` prefix, `sh4der_core.h`, `libsh4der_core.a`.
 
-**SH4DOW-DC is part of this library**: the soft self-shadow (`include/sh4dow_dc.h`, `src/sh4dow_dc.c`), the foot cones (`src/sh4dow_foot.c`) and the heightfield sun (`include/sh4dow_heightfield.h`); see [The sh4dow effect](#the-sh4dow-effect-soft-character-shadows). Use its shadows next to these effects. The soft edge of every effect here is SH4DOW-DC's own column feather (`sh4dow_feather_in_`), called from `sh4dow_dc.h`, not copied. Put `include` on the include path, where `sh4dow_dc.h` lives. `SH4DER_CORE_NO_SH4ZAM` also sets `SH4DOW_DC_NO_SH4ZAM`, so both take the same path.
+**The soft character shadows are part of this library**: the soft limb self-shadow (`include/sh4dow_dc.h`, `src/sh4dow_dc.c`), the foot cones (`src/sh4dow_foot.c`) and the heightfield sun (`include/sh4dow_heightfield.h`); see [The sh4dow effect](#the-sh4dow-effect-soft-character-shadows). Use these shadows next to the other effects. The soft edge of every effect here is the shadow code's own column feather (`sh4dow_feather_in_`), called from `sh4dow_dc.h`, not copied. Put `include` on the include path, where `sh4dow_dc.h` lives.
 
 ## Add it to a project
 
 What you need:
 
 - **KallistiOS** for the Dreamcast build. Only the drawing files (the `.c` files that call the PVR) use it; the headers do not.
-- **SH4ZAM 0.10 or later** for the Dreamcast build. The effects use its square root, sine and cosine instructions (FSRRA and FSCA).
-- **SH4DOW-DC**, in this library (`include/sh4dow_dc.h`). The effect headers include its header, so `include` must be on your include path.
+- **SH4ZAM 0.11.0** for the Dreamcast build (the checkout here is v0.11.0-1; `tools/check_sh4zam.py` still passes a 0.10 tree that has `shz_opaquef`; what 0.11.0 changes is in `AGENTS.md` "Call order: SH4ZAM 0.11.0"). The effects use its square root, sine and cosine instructions (FSRRA and FSCA).
+- **The soft character shadows**, in this library (`include/sh4dow_dc.h`). The effect headers include its header, so `include` must be on your include path.
 
 Two ways in:
 
 1. **Use the built library.** Run `make dc SH4ZAM=/path/to/sh4zam` with the KallistiOS environment set up. It writes `build/libsh4der_core.a`. Put `include` on your include path, with SH4ZAM's `include` folder too, then link `build/libsh4der_core.a`. The `make dc` rule uses SH4ZAM's include path only; link SH4ZAM in your own build, as SH4ZAM's own documentation describes.
 2. **Compile the sources in your own makefile.** Take `src/sh4der_core.c` and the `.c` files of the effects you use from `src`, and compile them with the flags the Makefile uses for the Dreamcast build (its `DC_FLAGS`): `-O3 -Wall -Wextra -Iinclude -I<sh4zam>/include -ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno`, with `kos-cc` as the compiler.
 
-For a host tool, or a game without SH4ZAM, compile with `-DSH4DER_CORE_NO_SH4ZAM`. This runs the same steps as plain C, and it also sets `SH4DOW_DC_NO_SH4ZAM`. The PVR drawing code in the `.c` files sits inside `_arch_dreamcast` guards, so a host build compiles it to nothing.
+A host tool builds against SH4ZAM's software back end: SH4ZAM's `include` on the path and its three `source/sw/*.c` files in the link, built with `-std=gnu11` (`make test` shows the flags). The PVR drawing code in the `.c` files sits inside `_arch_dreamcast` guards, so a host build compiles it to nothing.
 
 Start with the blade effect: it has a complete example under [First effect](#first-effect) in its section below.
 
@@ -141,6 +144,10 @@ Start with the blade effect: it has a complete example under [First effect](#fir
 | softfade | `sh4der_softfade.h` | How much of a light a point keeps near the planes and walls the caller names: a near test, a fit for a 4-vertex halo, and a per-vertex fade for a ring halo, a pool or a beam. Draws nothing | CPU only; no texture, no PVR pass | v0.10 |
 | ramp | `sh4der_ramp.h` | A linear 0 .. 1 ramp between two distances, saturated at both ends: one call, or a prepared ramp for a loop (one reciprocal, then a multiply a point). A helper: draws nothing | CPU only; no tuning macros | v0.10 |
 | viewcull | `sh4der_viewcull.h` | A box against the view's six planes (two FIPR a plane, no corner transforms), and a grid of points tested a block at a time so a caller skips the points and cells no block in view holds. A helper: draws nothing | CPU only; one tuning macro | PROTOTYPE v0.1 |
+| aolook | `sh4der_aolook.h` | A curve on a baked occlusion share (plain, squared, fourth power) for the ambient tables, a look name for a panel row. Draws nothing | CPU only | PROTOTYPE v0.1 |
+| distfade | `sh4der_distfade.h` | How much of a layer a point keeps by its distance from the eye along the ground (1 to the reach less the feather, 0 at the reach, the ramp of `sh4der_ramp.h` between), a byte a vertex, a cell sent when any corner keeps some, and the fade's polygon form for a multiply layer (the vertex's alpha mixes it with the screen) | one more header; the layer's vertex colours | PROTOTYPE v0.1 |
+| campath | `sh4der_campath.h` | A test camera's walk as a pure function of the frame: LINE (forward and back), SPIN (a turn on the spot), CIRCLE (a walk round a circle facing the way it walks), lead frames held at the start, and a host check against a rectangle and circles. A helper: draws nothing | CPU only | PROTOTYPE v0.1 |
+| costsweep | `sh4der_costsweep.h` | Settings x moves x two passes (the frame time; the PVR's time), the effect's own PVR time a frame against a reference setting's screen at the same frame, the costliest move, the band against a budget and two 64-column result pages. A helper: draws nothing | CPU only | PROTOTYPE v0.1 |
 | fakeaf | `sh4der_fakeaf.h` | Fake anisotropic filtering: a mip bias per polygon by its slope to the eye (the one that has run on a console, PVR-180) and distance ranges with stretched copies and a ramp between them (helpers) | untextured mesh; the bias adds no pass | ALPHA v0.4 |
 | dofmip | `sh4der_dofmip.h` | Focus blur from distance by texture mip bias: `sh4der_dofmip_prepare` a frame's focus (distance, sharp range, near and far strength, curve, reach), then `sh4der_dofmip_code` the PVR bias code of a polygon or object from its depth; batch by code; `sh4der_dofmip_combine` with fakeaf's floor bias | no pass, no video memory, textures need mip maps | PROTOTYPE v0.2 |
 | psm route A | `sh4der_psm_a.h`, `src/sh4der_psm_a.c` | The route A pass as a library: the held fit over a square patch (`sh4der_psm_a_fit`), the accounting (4 casters, 2,200 triangles, a cap a caster), a caster's colour by strength, a world triangle into the PVR's triangles with the pass's origin in y, the receiver's map coordinates; and, Dreamcast only, the target, the pass (`_begin`, `_caster`, `_end`, `_settle`, `_release`) and the layer's header and vertex. Cuts the tile table through `sh4der_tilecut.h` (`SH4DER_PSM_A_CUT_PASS` with `sh4der_pvrx_wait_render_done_poll` + `sh4der_pvrx_scene_finish`, or `SH4DER_PSM_A_CUT_HOLD` holding the pass's own table) | one 128 x 128 RGB565 target, the casters' world positions | PROTOTYPE v0.2 (ra2 ran per-pass sleeping cut; polled and held cut NOT RUN on a console) |
@@ -159,12 +166,12 @@ Start with the blade effect: it has a complete example under [First effect](#fir
 Versions: v1.00 is used in a released game. v0.50 runs on screen on the demo disc. v0.10 passes its maths tests. `sh4der_core.h`, the shared parts, is v1.00.
 
 All of them include `sh4der_core.h`, the shared parts:
-- **The feather.** SH4DOW-DC's column feather (a soft edge: full inside, fading to nothing outside), with the core answered before any square root.
+- **The feather.** The shadow code's column feather (`sh4dow_feather_in_`; a soft edge: full inside, fading to nothing outside), with the core answered before any square root.
 - **The shapes.** A tube (a soft column of light orbiting the axis) and a blocker (a soft ball on a helix along it).
 - **The breath tracker.** Reads a pose's own breathing (how far its chest moves in an idle loop) and turns it into 0 (out) .. 1 (in).
 - **The glint.** A soft flare quad at a light, with brightness set by camera depth.
 - **The colour ramp.** EDGE and CORE from a texture's average colour; a vertex of level k takes mix(EDGE, CORE, k²) × k, so dim parts read saturated and peaks white-hot.
-- **The SH4ZAM steps.** Distances, clamps, sines, cosines and roots, with a plain C mirror for host tools.
+- **The SH4ZAM steps.** Distances, clamps, sines, cosines and roots, on SH4ZAM's software back end for host tools.
 
 ## The blade effect
 
@@ -174,7 +181,7 @@ It was made for a glowing blade on a model: the two blade parts (two additive ma
 - **Tube.**
   - Its line is parallel to the axis, at radius `rho` and angle 2π(`turns`·u + `phase`), where u = (tick mod `period`) / `period`.
   - Light from it is 1 within `inner` of its line, then falls smoothly to 0 at `outer` (the feather). That is scaled by `weight`.
-  - The brightest tube wins, as SH4DOW-DC's darkest column wins.
+  - The brightest tube wins, as the darkest column wins in the soft character shadows.
 - **Blocker.**
   - A ball whose centre goes from `x0` to `x1` along the axis `passes` times a period, while turning `turns` times on a helix of radius `rho`.
   - It takes `depth` of the light at its core and fades out to `outer`. Blockers multiply.
@@ -351,7 +358,7 @@ The default values, from `sh4der_holo_params_default`. Lengths are in vertex uni
 
 ## The bloom effect
 
-The PVR has no post-process blur. A few untextured polygons added over the frame are its bloom, and their soft edge is SH4DOW-DC's feather, sampled at the vertices and spread by Gouraud shading.
+The PVR has no post-process blur. A few untextured polygons added over the frame are its bloom, and their soft edge is the shadow code's column feather, sampled at the vertices and spread by Gouraud shading.
 
 - **The ribbon.** One strip along the blade, facing the camera about the blade's axis (its width runs along x × (eye − axis)).
   - 3 rows: the root, the blade tip, and a tail past the tip at level 0, so the ribbon ends inside the disc and not on an edge.
@@ -571,7 +578,7 @@ Draw the layers untextured over the whole frame, under the HUD (the on-screen di
 
 `sh4der_lens.h`, `src/sh4der_lens.c` (the KOS PVR drawing, Dreamcast only): overlays with no frame read: a vignette mesh, mean-neutral film grain, hit direction wedges and a full-screen flash.
 
-The first forms are four calls: `sh4der_lens_init()` (the 64 x 64 tile, 8 KB of video memory, and the headers), `sh4der_lens_vignette_setup(w, h)`, then a frame `sh4der_lens_vignette_draw()` and `sh4der_lens_grain(frame, w, h)`. They draw the whole screen at the default tuning. `test/lens_test.c` pins their bytes (the tile, the default vignette mesh at two screen sizes, the frame offsets, the boost, the grain quads' colours): the variations below left them as they were.
+The first forms are four calls: `sh4der_lens_init()` (the 64 x 64 tile, 8 KB of video memory, and the headers), `sh4der_lens_vignette_setup(w, h)`, then a frame `sh4der_lens_vignette_draw()` and `sh4der_lens_grain(frame, w, h)`. They draw the whole screen at the default tuning. `test/lens_test.c` pins their bytes on SH4ZAM's software back end, which is the maths the console runs (the tile, the default vignette mesh at two screen sizes, the frame offsets, the boost, the grain quads' colours): the variations below leave them as they are.
 
 **Variations: a grain of the caller's own** (`sh4der_lens_grain_t`, 64 B; it does not need `sh4der_lens_init`):
 
@@ -815,9 +822,9 @@ unsigned sh4der_torch_carve_mesh(sh4der_torch_vert_t out[SH4DER_TORCH_VERTS], fl
 
 ### The raytri effect (a ray against a triangle)
 
-`include/sh4der_raytri.h`, header only; `test/raytri_test.c` tests it on the host (plain C, and SH4ZAM's software back end through `make test-shz`). It is the arithmetic of one ray and one triangle, written once: the numerators (det and the two edge tests, with the sign of det taken off by a negate), a distance by one reciprocal, and a hit test that takes no divide. The aomesh bake calls it for each ray and triangle pair; the ray bench's kernels (`demo/psm/bench/ray_kernels.h`) call it for their general and their prepared forms, and keep their reference functions as they were. Nothing is measured on a console: the time is NOT MEASURED.
+`include/sh4der_raytri.h`, header only; `test/raytri_test.c` tests it on the host (on SH4ZAM's software back end). It is the arithmetic of one ray and one triangle, written once: the numerators (det and the two edge tests, with the sign of det taken off by a negate), a distance by one reciprocal, and a hit test that takes no divide. The aomesh bake calls it for each ray and triangle pair; the ray bench's kernels (`demo/psm/bench/ray_kernels.h`) call it for their general and their prepared forms, and keep their reference functions as they were. Nothing is measured on a console: the time is NOT MEASURED.
 
-The prepared form takes 1 / det through SH4ZAM's reciprocal (`sh4der_recip_pos_`, the sign taken off; a plain divide only under `SH4DER_CORE_NO_SH4ZAM`). Until 2026-11-26 it kept the bench's plain divide; it was moved on purpose, so that every reciprocal goes through SH4ZAM. On the host nothing moved: over 100,000 random triangles and 2,000,000 rays the old and new prepared fields differ by 0 ulp and 0 hits flip, on both paths (SH4ZAM's software back end gives the exact reciprocal), and the bench's dump is byte-equal. On a console FSRRA is an approximation, so the bench's bytes there may move: NOT MEASURED.
+The prepared form takes 1 / det through SH4ZAM's reciprocal (`sh4der_recip_pos_`, the sign taken off). Over 100,000 random triangles and 2,000,000 rays the prepared field made with a plain divide and the one made with the reciprocal differ by 0 ulp and 0 hits flip on SH4ZAM's software back end (it gives the exact reciprocal), and the bench's dump is byte-equal. On a console FSRRA is an approximation, so the bench's bytes there may move: NOT MEASURED.
 
 Limits: not watertight (a ray through a shared edge is taken by at least one of the two triangles on the test's sampled diagonal, and no proof covers every ray); the hit test has no far limit (its `eps` is the only test on distance); a NaN direction misses.
 
@@ -825,7 +832,7 @@ There are no `SH4DER_` macros here, so there is no tuning table: the band (|det|
 
 ### The aosky effect (occlusion of the sky drawn into a shadow target)
 
-`include/sh4der_aosky.h`, header only; `test/aosky_test.c` tests it on the host. The casters are drawn into the sun's shadow target K more times, each slid onto the ground along one sky direction (60 degrees up, K azimuths) as a faint black, so the ground layer that carries the sun's shadow carries the occlusion too: no new target, no new layer. `sh4der_aosky_dir` sends one direction through the caller's casters, map and scratch (it leaves its matrix in XMTRX on the Dreamcast); a uniform map only. Draw one side of closed casters with plain blending: the depth union (one shadow a direction) failed on the PVR (PVR-127). The ao4 scenes ran it (PVR-138 to PVR-186, one console). Moved from `demo/psm/ao_layer.h` and `demo/psm/ao/ao4_draw.h` on 2026-11-26; the town's sender `psm_ao2_send` stays in `ao_layer.h`. Wiki: effects/aosky.md.
+`include/sh4der_aosky.h`, header only; `test/aosky_test.c` tests it on the host. The casters are drawn into the sun's shadow target K more times, each slid onto the ground along one sky direction (60 degrees up, K azimuths) as a faint black, so the ground layer that carries the sun's shadow carries the occlusion too: no new target, no new layer. `sh4der_aosky_dir` sends one direction through the caller's casters, map and scratch (it leaves its matrix in XMTRX on the Dreamcast); a uniform map only. Draw one side of closed casters with plain blending: the depth union (one shadow a direction) failed on the PVR (PVR-127). The ao4 scenes ran it (PVR-138 to PVR-186, one console). The town's sender `psm_ao2_send` is in `demo/psm/ao_layer.h`. Wiki: effects/aosky.md.
 
 #### Aosky tuning
 
@@ -954,7 +961,7 @@ if (light_on_screen && toward > 0.01f) {
 - **coverage, entry, visibility.** 0..1: how much of the surface is thin, light that enters (1 - Fresnel), and whether the light reaches it (a shadow term). Visibility 0 gives exactly 0.
 - **wrap, distortion.** Wrap lights side-on too (0.3 to 1 for skin, leaves); distortion bends the through direction along the normal (0.1 to 0.5).
 - **Drawn.** Nothing by itself: put the RGB in the PVR offset colour (`gen.specular = 1` on a textured header) or add it to the vertex colour.
-- **Cost.** VRAM 0, AICA 0, RAM: the 40-byte parameter block. CPU per vertex: two 3-term dots (one with distortion 0), three `shz_expf`, about 12 multiplies / FMAC. SH4ZAM for all maths; `SH4DER_CORE_NO_SH4ZAM` for plain C.
+- **Cost.** VRAM 0, AICA 0, RAM: the 40-byte parameter block. CPU per vertex: two 3-term dots (one with distortion 0), three `shz_expf`, about 12 multiplies / FMAC. SH4ZAM for all maths.
 
 ### Calls
 
@@ -978,7 +985,7 @@ Water keeps a thin wrapper, `sh4der_water_crest_sss` (crest 0..1 as coverage, pa
 - **The pool rule.** Full pool: a new quad takes the place of the one nearest its end among those without `KEEP`; a new `KEEP` quad may also take the oldest `KEEP` one; a plain quad is dropped (counted) when every slot is `KEEP`.
 - **The atlas.** One texture of cols x rows cells, no alpha (black adds nothing). A billboard maps a whole cell; a streak maps u along its length, v across.
 - **Guards.** The draw sends a quad only when both its triangles have screen area (`sh4der_tri_area_ok`) and its header was compiled (`sh4der_poly_hdr_ok`).
-- **Cost.** RAM: the pool, 24 x 52 B + 8 B = 1,256 B, the caller's; one polygon header, 32 B. VRAM: the caller's atlas (64 x 64 VQ RGB565: 3 KB). Sound RAM (AICA): 0. TA a frame: one header + 4 vertices a live quad (24 quads: 96 vertices, 3,104 B). Code: the draw 2,776 B (SH-4, -O3); spawn and update are inline in the caller. SH4ZAM for all maths; `SH4DER_CORE_NO_SH4ZAM` for plain C.
+- **Cost.** RAM: the pool, 24 x 52 B + 8 B = 1,256 B, the caller's; one polygon header, 32 B. VRAM: the caller's atlas (64 x 64 VQ RGB565: 3 KB). Sound RAM (AICA): 0. TA a frame: one header + 4 vertices a live quad (24 quads: 96 vertices, 3,104 B). Code: the draw 2,776 B (SH-4, -O3); spawn and update are inline in the caller. SH4ZAM for all maths.
 
 ### Calls
 
@@ -1027,7 +1034,7 @@ A shot, in a client: a `KEEP` billboard at the muzzle (2 frames), a `KEEP | RETR
 - **A large world.** FTRV's error is relative to the largest product in a row, and a row's constant cancels against row . p. Within a few hundred units of the origin that is under a tenth of a pixel; for a world of kilometres build the rows about the eye and pass positions less the eye.
 - **KallistiOS.** `pvr_scene_begin_rtt` (a sized render-to-texture scene) is not in every KallistiOS. Compile `src/sh4der_pl4nar.c` with `-DSH4DER_PL4NAR_HAVE_RTT` where it is. Without it the file uses `pvr_scene_begin_txr`, whose rows are 1024 pixels apart: the target is 1024 x h (a 256 x 128 picture costs 256 KB, not 64 KB) and the layer's u is multiplied by `target.u_scale` (w / 1024).
 - **Store queues.** Between a list's begin and its finish call nothing that uses the store queues (`pvr_txr_load`, `sq_cpy`) if you submit by direct rendering.
-- **Cost.** VRAM: the target, pitch x h x 2 B. With `SH4DER_PL4NAR_HAVE_RTT` (pitch = w): 128 x 64 = 16 KB, 256 x 128 = 64 KB, 512 x 256 = 256 KB. Without (pitch = 1024): 128 KB, 256 KB, 512 KB (exact). RAM: a view 104 B (112 B where a row is 16 B aligned) and a material 24 B, the caller's; a polygon header a blend, 32 B. Sound RAM (AICA): 0. Code: the KallistiOS file 692 B with `SH4DER_PL4NAR_HAVE_RTT`, 720 B without (SH-4, -O3, measured); the maths is inline in the caller. Time: see the table; SH4ZAM for all maths, `SH4DER_CORE_NO_SH4ZAM` for plain C.
+- **Cost.** VRAM: the target, pitch x h x 2 B. With `SH4DER_PL4NAR_HAVE_RTT` (pitch = w): 128 x 64 = 16 KB, 256 x 128 = 64 KB, 512 x 256 = 256 KB. Without (pitch = 1024): 128 KB, 256 KB, 512 KB (exact). RAM: a view 104 B (112 B where a row is 16 B aligned) and a material 24 B, the caller's; a polygon header a blend, 32 B. Sound RAM (AICA): 0. Code: the KallistiOS file 692 B with `SH4DER_PL4NAR_HAVE_RTT`, 720 B without (SH-4, -O3, measured); the maths is inline in the caller. Time: see the table; SH4ZAM for all maths.
 
 | Step | Work | Time |
 | --- | --- | --- |
@@ -1119,7 +1126,7 @@ A stylised look wants more than the physical F0: the first client's paint read b
 - **Light or shadow.** Additive (source alpha / one) with the lamp's colour for light; blended (source alpha / 1 - source alpha) with black for a blob shadow. Depth test on, depth write off.
 - **Lift.** Raise the fan a little off the ground along the plane's normal (2 to 4 cm at car scale) so the depth test does not fight the ground.
 - **Guards.** The calls write world positions and colours; the caller transforms and submits, with a compiled header (`sh4der_poly_hdr_ok`) and its own area test (`sh4der_tri_area_ok`): a fan seen edge on has no area.
-- **Cost.** RAM: the caller's vertex array, 16 B a vertex (a 10 triangle disc: 176 B). VRAM: 0. Sound RAM (AICA): 0. CPU: one sine and cosine pair and six fused multiply-adds a rim vertex. PVR: the fill of the fan, not measured. SH4ZAM for all maths; `SH4DER_CORE_NO_SH4ZAM` for plain C.
+- **Cost.** RAM: the caller's vertex array, 16 B a vertex (a 10 triangle disc: 176 B). VRAM: 0. Sound RAM (AICA): 0. CPU: one sine and cosine pair and six fused multiply-adds a rim vertex. PVR: the fill of the fan, not measured. SH4ZAM for all maths.
 
 ### Calls
 
@@ -1197,14 +1204,15 @@ The two mesh calls return the vertices that still have light (0: do not send the
 
 ## The ramp helper
 
-`include/sh4der_ramp.h`, header only; `test/ramp_test.c` tests it on the host. A linear 0 .. 1 ramp between two distances, saturated at both ends. `sh4der_ramp_in(from, len, d)` is one call (one FSRRA reciprocal through SH4ZAM); for a loop, `sh4der_ramp_make(&r, from, to)` once, then `sh4der_ramp_up` / `sh4der_ramp_down` a point (a multiply and a saturate). It has no tuning macros: the two distances are the caller's. Used by `include/sh4der_fakeaf.h` and `demo/psm/psm_shtile.h` (which still includes it through the forward `demo/psm/psm_ramp.h`). Costs not measured. Moved from `demo/psm/psm_ramp.h` on 2026-11-26; wiki/effects/ramp.md.
+`include/sh4der_ramp.h`, header only; `test/ramp_test.c` tests it on the host. A linear 0 .. 1 ramp between two distances, saturated at both ends. `sh4der_ramp_in(from, len, d)` is one call (one FSRRA reciprocal through SH4ZAM); for a loop, `sh4der_ramp_make(&r, from, to)` once, then `sh4der_ramp_up` / `sh4der_ramp_down` a point (a multiply and a saturate). It has no tuning macros: the two distances are the caller's. Used by `include/sh4der_fakeaf.h` and `demo/psm/psm_shtile.h` (which includes it through `demo/psm/psm_ramp.h`, a forward). Costs not measured. wiki/effects/ramp.md.
 
 ## The viewcull helper
 
-`include/sh4der_viewcull.h`, header only; `test/viewcull_test.c` tests it on the host. When the camera turns, a client that keeps last frame's placement has to place everything again: every point through the camera's matrix, every cell's area test. Much of a ground window or a terrain grid is then off the screen. This helper says which parts cannot be on the screen before they are placed. PROTOTYPE v0.1: host tested, NOT RUN on a console.
+`include/sh4der_viewcull.h`, header only; `test/viewcull_test.c` tests it on the host. When the camera turns, a client that keeps last frame's placement has to place everything again: every point through the camera's matrix, every cell's area test. Much of a ground window or a terrain grid is then off the screen. This helper says which parts cannot be on the screen before they are placed. PROTOTYPE v0.2: host tested, NOT RUN on a console.
 
 - **A box.** `sh4der_viewcull_prepare(&vc, rows, znear, zfar)` once a frame, from the camera's world-to-clip rows in column order (the form `sh4der_psm_cam_rows` writes; `zfar` 0 for no draw distance). Then `sh4der_viewcull_box(&vc, lo, hi)`: 0 when the box is wholly behind the near plane, past one side of the screen or past the draw distance; 1 when some of it may be seen. It takes two FIPR a plane (the box's centre and its half size against the plane), not eight corner transforms, and keeps a box within rounding of a side. It does not touch XMTRX.
 - **A grid.** `sh4der_viewcull_grid(&vc, pts, rows, cols, SH4DER_VIEWCULL_BLOCK, seen)` tests a rows x cols grid of world points a block of cells at a time, each block's box made from its own points. `sh4der_viewcull_grid_blocks` gives the number of blocks, and `sh4der_viewcull_grid_index` gives the block of a cell. A block it leaves out holds no cell that could be on the screen, so its points need no transform and its cells no test. Do not read a placed value of a point that was not placed.
+- **Spheres (v0.2).** `sh4der_viewcull_sph_prepare(&sp, &vc)` once a frame gives the six planes with unit normals; then `sh4der_viewcull_grid_sph` (a grid's blocks), or `sh4der_viewcull_sph_ball` (the sphere round a box) and `sh4der_viewcull_sph_test` (any number at once), test them all in one batch through SH4ZAM-DCE's `shz_dce_planes6_cull_batch`: one FTRV and two FIPR a sphere. A sphere is looser than its box: it keeps every block the box keeps, and some more. It loads XMTRX: load your own matrix again afterwards. The shadow demo's `PSM_PLACE_SPHERE` (t14). A box on a console: 767 -> 210 ns with the batch (Tanaka-san's spike, b20, as the lead reports it; no ledger row yet).
 - **Client.** The shadow demo's ground window (`demo/psm/psm_scene.h`, `PSM_PLACE_GROUND`, the turn plan's 1b). On the host the walled square's views (the town's the same) place 0 % of the window's points at the sky pitch, 76 % at the boot view and 72 % looking down (4,078 of 5,335 and 4,381 of 6,111), with the same picture to the pixel (`demo/psm/test/psm_place_cmp.c`, 432 views, the ground option alone and with the other three; host counts, not a console time).
 - **Cost.** Not measured. ESTIMATE: 12 FIPR a box; the grid's boxes are one pass over its points.
 
@@ -1216,9 +1224,83 @@ The two mesh calls return the vertices that still have light (0: do not send the
 
 wiki/effects/viewcull.md.
 
+## The distfade effect (a layer faded by distance)
+
+`include/sh4der_distfade.h`, header only; `test/distfade_test.c` tests it on the host. A shadow the PVR lays over the ground as a multiply costs every pixel of ground it covers, out to the far wall, where the shadow is a few pixels and nobody looks. This fades the layer out with distance from the eye and leaves out every ground cell that would draw nothing. PROTOTYPE v0.1: host tested; the fade's polygon form NOT RUN on a console.
+
+- **The fade.** `sh4der_distfade_make(&f, eye, reach, feather)` once a frame: the layer is whole out to `reach - feather` metres from the eye along the ground (x and z; the height does not count), gone at `reach`, a straight ramp between (`sh4der_ramp.h`). A reach that is not above 0 turns it off. `sh4der_distfade_k` / `_byte` give a point's share, `sh4der_distfade_bytes` a mesh's (a square root only in the feather).
+- **The cells.** `sh4der_distfade_quad` (and `_tri`): 1 when any corner keeps some of the layer. The PVR interpolates the vertex colour across a triangle, so a cell whose corners are all 0 draws nothing: leaving it out changes no pixel.
+- **The polygon form.** A multiply layer (blend DESTCOLOR, ZERO) cannot fade by its vertex colour, which only darkens. `sh4der_distfade_cxt` turns its context into texture x colour with the colour's alpha, blend DESTCOLOR, INVSRCALPHA; with the colour `sh4der_distfade_argb(k)` (k in all four channels) the screen becomes k x texture x screen + (1 - k) x screen: the plain layer at k = 255, nothing at k = 0. `sh4der_distfade_argb_at` gives white with the fade off, so one send serves both headers. It relies on an RGB565 texture's alpha reading as 1 (DERIVED, NOT RUN).
+- **Limits.** Per vertex: on cells larger than the feather the ramp follows the cells. A shadow that shades itself (route B's map) loses its far self-shadow too; route A's has none, so the fade cannot open a hole there.
+- **Client.** The shadow demo's route A layer (`frame.lf`, `frame.gfade`; the shadow fade test, "The shadow demo's shadow fade test (route A)").
+- **Cost.** NOT MEASURED. ESTIMATE: a few multiplies and two compares a vertex, a square root and a saturate in the feather; one reciprocal a frame.
+
+### Distfade tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_DISTFADE_FEATHER | 5.0 | Metres over which the layer goes from whole to nothing, ending at the reach (the owner's) |
+
+wiki/effects/distfade.md.
+
+## The aolook helper
+
+`include/sh4der_aolook.h`, header only; `test/aolook_test.c` tests it on the host. Baked occlusion (`sh4der_aomesh.h`, `sh4der_aobake.h`) multiplies only the ambient light, so where the sun lights a scene most of the darkening is hidden. `sh4der_aolook_share(look, a)` bends the share 0 .. 1: `SH4DER_AOLOOK_PLAIN` as baked, `_STRONG` squared, `_DEEP` the fourth power; 0 stays 0 and 1 stays 1, and nothing goes above the plain share. Apply it where the table of ambient parts is made, not to the baked bytes: the look then changes with no new bake. `sh4der_aolook_name` gives the panel row's text. The shadow demo's AO row steps off, PLAIN, STRONG, DEEP; the playable town starts on STRONG. PROTOTYPE v0.1: host tested, NOT RUN on a console. No tuning macros (the three looks are kinds). wiki/effects/aolook.md.
+
+## The campath helper
+
+`include/sh4der_campath.h`, header only; `test/campath_test.c` tests it on the host. A cost test whose cost depends on where the camera is must walk the same frames in every stage, at the same speed. This gives a test camera's pose as a pure function of the frame number. PROTOTYPE v0.1: host tested, NOT RUN on a console.
+
+- **Moves.** `SH4DER_CAMPATH_LINE`: forward `len` metres at `speed` metres a frame and back to the start, facing one way. `SH4DER_CAMPATH_SPIN`: a turn of `len` radians on the spot, `side` +1 right, -1 left. `SH4DER_CAMPATH_CIRCLE`: one turn round a circle of radius `len`, facing the way it walks, the centre `side` +1 right or -1 left of the start's heading. Forward is (sin yaw, -cos yaw), right (cos yaw, sin yaw): the shadow demo's convention.
+- **Lead frames.** `lead` frames hold the start pose and are not counted (`sh4der_campath_pose` returns 0): a move begins with a jump from where the last one ended, and a test leaves the jump out.
+- **Calls.** `sh4der_campath_body` (counted frames), `_frames` (with the lead), `_pose` (frame to pose), `_clear` (a host check of a walk against a rectangle and round obstacles).
+- **Cost.** NOT MEASURED. ESTIMATE: one FSCA sine and cosine pair and a few multiplies a call.
+
+### Campath tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_CAMPATH_WALK | 0.12 | Metres a frame: 3.6 m/s at 30 frames a second (the shadow demo's walk) |
+| SH4DER_CAMPATH_TURN | 0.0733 | Radians a frame: 2.2 rad/s at 30 frames a second (its stick turn) |
+| SH4DER_CAMPATH_LEAD | 15 | Frames held at a move's start before it is counted |
+
+wiki/effects/campath.md.
+
+## The costsweep helper
+
+`include/sh4der_costsweep.h`, header only; `test/costsweep_test.c` tests it on the host. An effect's PVR time hides under the rest of the picture's: the screen's render time with the effect is the effect and the picture together. This runs every setting of an effect over the same camera moves and takes the rest of the picture off frame by frame. PROTOTYPE v0.1: host tested; the shadow fade sweep ran it (run by the owner, one console, one run; figures in the wiki).
+
+- **The run.** Each setting (the reference first), each move (`sh4der_campath.h`), two passes. Pass T: no waits of the test's own; each counted frame's time goes into the frame figures. Pass P: the client waits for each render and reads its time (`pvr_a_us` the effect's own render target pass, `pvr_b_us` the screen). The effect's own part is `pvr_a_us + pvr_b_us` less the reference setting's `pvr_b_us` at the same counted frame of the same move.
+- **A frame.** `sh4der_costsweep_step` gives the setting, the move, the pose and whether to wait; the client draws that frame; `sh4der_costsweep_record` takes its figures (a frame that waited for something of its own, such as a texture upload, is marked `skip` and left out of the frame figures). `sh4der_costsweep_waits` says whether this frame waits, for a client that decides at the top of its frame.
+- **The answer.** `sh4der_costsweep_costliest` (the move whose mean part is the largest), `_band` (under, in or over a budget), `_largest_within` (the largest candidate setting within the budget's top on its costliest move), and `sh4der_costsweep_report`: two result pages of 64 columns through the client's `say` and `break` (`sh4der_page.h`'s `pg_say`, `pg_break`).
+- **What it needs.** Every frame of a setting the same picture but for the effect: movers and clocks still, the light fixed. Otherwise the difference has the picture's change in it.
+- **Cost.** RAM 8,448 B on the host (2 B a counted frame of the reference's screen times, `SH4DER_COSTSWEEP_REF_MAX`); a few adds a frame.
+
+### Costsweep tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_COSTSWEEP_LO_US | 5000 | The budget's low end: the effect's own PVR time, microseconds (the owner's 5 ms) |
+| SH4DER_COSTSWEEP_HI_US | 10000 | The budget's high end (the owner's 10 ms) |
+| SH4DER_COSTSWEEP_SETS_MAX | 12 | Settings in a run |
+| SH4DER_COSTSWEEP_MOVES_MAX | 4 | Moves a setting |
+| SH4DER_COSTSWEEP_REF_MAX | 2048 | Counted frames of all the moves together |
+
+wiki/effects/costsweep.md.
+
+## The colour helper
+
+`include/sh4der_colour.h`, header only; `test/colour_test.c` tests it on the host. A thin forward to SH4ZAM-DCE's `shz_dce_colour.h` (Tanaka-san's). PROTOTYPE v0.1: host tested, NOT RUN on a console.
+
+- **The ground.** `sh4der_colour_ground(out, ao, lit, lut_a, lut_s, n)`: each vertex's colour is `lut_a[ao] + lut_s[lit]` a channel, held at 255: the bytes the plain loop gives. With `out` on 32 bytes each whole cache line of it is taken with MOVCA (not read from RAM first), and the next bytes are prefetched. The shadow demo's `PSM_COLOUR_GROUND` (t14).
+- **The model palette.** `sh4der_colour_pal_build` makes one 8-byte entry a palette colour (64 entries: 512 bytes) and `sh4der_colour_models` colours a run from it, within 2 of 255 a channel of the float form (`test/colour_test.c`: worst 2). Tried for the shadow demo's models and dropped (lead, 2026-11-28): the town keeps its two tables with `PSM_PAD_LUT`.
+- **Cost.** About 9 % faster than the plain ground loop (Tanaka-san's console spike `demo/psm/sqbench/sqcol_spike.c`, as the lead reports it, 2026-11-28; no ledger row yet). Not measured in a client. No tuning macros.
+
+wiki/effects/colour.md.
+
 ## The fakeaf effect (fake anisotropic filtering)
 
-`include/sh4der_fakeaf.h`, header only; `test/fakeaf_test.c` tests it on the host. The PVR has no anisotropic filter: a floor seen at a grazing angle is blurred across the view or shimmers along it. The header has two ways to mend it: a mip bias per polygon by its slope (`faf_bias_code`), and distance ranges with stretched copies and a ramp between them (`faf_table_default`, `faf_table_from`, `faf_stretch`, `faf_piece`, `faf_alpha`, `faf_edges`, `faf_cuts`). The bias has run on a console (PVR-180). The ranges are helpers only. The old path `demo/psm/fakeaf.h` is a forward. Wiki: `wiki/effects/fakeaf.md`.
+`include/sh4der_fakeaf.h`, header only; `test/fakeaf_test.c` tests it on the host. The PVR has no anisotropic filter: a floor seen at a grazing angle is blurred across the view or shimmers along it. The header has two ways to mend it: a mip bias per polygon by its slope (`faf_bias_code`), and distance ranges with stretched copies and a ramp between them (`faf_table_default`, `faf_table_from`, `faf_stretch`, `faf_piece`, `faf_alpha`, `faf_edges`, `faf_cuts`). The bias has run on a console (PVR-180). The ranges are helpers only. `demo/psm/fakeaf.h` forwards to it. Wiki: `wiki/effects/fakeaf.md`.
 
 ### Calls
 
@@ -1358,7 +1440,7 @@ Call order: `pg_init()` once at 640 x 480 RGB565; `pg_say()` for lines; `pg_plot
 
 Settings are macros the client defines before the include. They are the kit's own `PG_*` names, not `SH4DER_*` tuning numbers, so they have no tuning rows: `PG_PREFIX` (the serial line's prefix), `PG_BIG` (1 for the BIOS font's own size, 42 x 14), `PG_TOP` (rows kept free under the header line: 1 when the labels take two lines, 2 for three), `PG_LINES_MAX` (900).
 
-The names are unchanged from the demos' (`pg_*`, `PG_*`). `demo/psm/psm_page.h` is a forward at the old path.
+The names are `pg_*` and `PG_*`. `demo/psm/psm_page.h` forwards to it.
 
 Status: VID-015 and VID-016 in `wiki/hardware/ledger-video.md` are MEASURED, one run each on one console: the CRC lines agree, and 21 text pages and 4 graphs typed from two videos agree with their CRCs. Cost: drawn once a page, no frame cost; RAM by the layout (the glyphs 12 KB, the text lines 58 KB), not measured. The host test (`make test`, `test/page_test.c`) checks the arithmetic and the layout, not how the BIOS font photographs. Maturity ALPHA v0.5. Wiki: `wiki/effects/page.md`.
 
@@ -1370,7 +1452,7 @@ Calls: `fx_format` (one picture), `fx_format_split` (a screen cut in a left and 
 
 Each program's own table stays in the demo: `demo/psm/ao/ao_fx.h`, `demo/psm/hero/hero_fx.h`, `demo/pl4nar/src/pl4nar_fx.h`. Tests: `test/fxlabel_test.c` (the rules, in `make test`) and `demo/psm/test/fx_tables_test.c` (every program's table, in `make test-demo`), which fails at build time when a table does not fit.
 
-Status: VID-016: the labels were drawn on every page of eight programs on three discs, off in every measured stage, clear of the graph titles (MEASURED, one console). Maturity ALPHA v0.4 (Scholar) / v0.5 (Parity). Wiki: `wiki/effects/fxlabel.md`. `demo/psm/psm_effects.h` is a forward at the old path.
+Status: VID-016: the labels were drawn on every page of eight programs on three discs, off in every measured stage, clear of the graph titles (MEASURED, one console). Maturity ALPHA v0.4 (Scholar) / v0.5 (Parity). Wiki: `wiki/effects/fxlabel.md`. `demo/psm/psm_effects.h` forwards to it.
 
 ## The QR result pages
 
@@ -1380,7 +1462,7 @@ The codes are made by Project Nayuki's QR Code generator library (C, MIT License
 
 Tests: `test/qrpage_test.c` runs in `make test-demo` and says NOT RUN when the encoder is not fetched; `tools/qr_check.py --matrices` then decodes its dump with a decoder that shares no code with the encoder. The image is built by `demo/psm/qr/build.py`.
 
-Status: VID-014 in `wiki/hardware/ledger-video.md`: MEASURED, one console, one television, one phone, one run: 16 codes decoded from the photographs, each to its exact payload with its CRC right (OpenCV's detector read them). Maturity ALPHA v0.5. Wiki: `wiki/effects/qrpage.md`. `demo/psm/qr/qr_page.h` is a forward at the old path.
+Status: VID-014 in `wiki/hardware/ledger-video.md`: MEASURED, one console, one television, one phone, one run: 16 codes decoded from the photographs, each to its exact payload with its CRC right (OpenCV's detector read them). Maturity ALPHA v0.5. Wiki: `wiki/effects/qrpage.md`. `demo/psm/qr/qr_page.h` forwards to it.
 
 ## The psm effect (perspective shadow maps)
 
@@ -1392,7 +1474,7 @@ Status: VID-014 in `wiki/hardware/ledger-video.md`: MEASURED, one console, one t
 - **Depth and bias.** The key is the distance along the light in metres (`sh4der_psm_depth`): linear in world position, so a perspective-correct interpolation in the map is exact and the world-space bias `a + b x texel` (`sh4der_psm_bias`, the texel's metres from `sh4der_psm_texel_m`) is the same everywhere.
 - **Fit.** `sh4der_psm_frustum` (eight corners), `sh4der_psm_slab_pts` (the corners and edge crossings inside a height slab, up to 32 points), then `sh4der_psm_build_uniform` / `sh4der_psm_build_warp`. A build returns 0 for a degenerate frame (a cone of about 90 degrees, a point behind the camera): draw the uniform map instead.
 - **Metrics.** `sh4der_psm_texel_m` (ground a texel covers) over `sh4der_psm_pixel_m` (ground a pixel covers): above 1 the shadow is magnified and shows blocks. `test/psm_test.c` and `demo/psm` print it near and far down the view.
-- **The map in RAM.** `sh4der_psm_raster.h` fills the map and reads it on the SH-4: caster triangles drawn as 16-bit depth into a buffer the caller owns (128 x 128: 32 KB), clipped in homogeneous form on both sides of the light's singularity so nothing is dropped, and a compare per receiver vertex (`sh4der_psm_raster_lit`, four texels compared then blended) that gives 0 .. 1 for the vertex colour: the slot SH4DOW-DC's visibility and `sh4der_sss_rgb`'s `visibility` take. The PVR draws nothing extra and compares nothing. `sh4der_psm_raster_lit_plane` compares each texel read with the receiver surface's own depth at that texel's centre (a receiver-plane bias, not in the chapter): needed on a warped map, where one stored depth covers metres of ground along one axis. `test/psm_raster_test.c` checks every ground vertex of 18 scenes (four suns, uniform and warped, ground drawn or not); nothing here has run on a Dreamcast.
+- **The map in RAM.** `sh4der_psm_raster.h` fills the map and reads it on the SH-4: caster triangles drawn as 16-bit depth into a buffer the caller owns (128 x 128: 32 KB), clipped in homogeneous form on both sides of the light's singularity so nothing is dropped, and a compare per receiver vertex (`sh4der_psm_raster_lit`, four texels compared then blended) that gives 0 .. 1 for the vertex colour: the slot the soft character shadows' visibility and `sh4der_sss_rgb`'s `visibility` take. The PVR draws nothing extra and compares nothing. `sh4der_psm_raster_lit_plane` compares each texel read with the receiver surface's own depth at that texel's centre (a receiver-plane bias, not in the chapter): needed on a warped map, where one stored depth covers metres of ground along one axis. `test/psm_raster_test.c` checks every ground vertex of 18 scenes (four suns, uniform and warped, ground drawn or not); nothing here has run on a Dreamcast.
 - **The PVR draws the map instead.** `sh4der_psm_pvr.h` is the SH-4's half of the other route, to be measured against the one above: the casters clipped into triangles for a render target (`sh4der_psm_pvr_tris`: map pixels and 1 / w, both signs of w, nothing the PVR cannot take), and each ground vertex's lookup coordinates (`sh4der_psm_pvr_uv`) for a multiply layer that reads the target per pixel. The PVR does the filling and the lookup; there is no depth compare, so no self-shadowing: casters and receivers are separate sets. A uniform map is affine in world space, so the PVR's interpolation of the vertex coordinates is exact; a perspective map is projective, so it is exact only at the vertices, and `sh4der_psm_pvr_uv_error` measures it in texels. On the host (`test/psm_pvr_test.c`, 256 map): a 4 m ground cell is off by up to 57 texels at 6 m ahead and 1.5 at 20 m, a 1 m cell by 1.1 and 0.07, a 0.25 m cell by 0.06 and 0.004: the ground wants fine cells near the camera and coarse ones far away. Against the exact compare a box's shadow differs at 0.02% to 0.3% of ground points. Host numbers only; nothing here has run on a Dreamcast.
 - **Prior art, as far as we know.** We found no documented commercial Dreamcast game that used a depth shadow map (`demo/psm/PRIOR_ART.md` lists what was searched and what could not be read). Render-to-texture shadows are reported for Tony Hawk's Pro Skater 1 and 2 (an emulator team's 2018 note; how the shadow was drawn is not stated); most games used modifier volumes. We claim no first. What differs here: route B is a depth compare done on the SH-4, with self-shadowing, a moving sun and moving casters; route A is a silhouette drawn by the PVR into a render target. Real-console timings are still to be measured.
 - **Not the PVR's.** The PVR has no depth texture and no per-pixel compare, so on it the map would be a caster silhouette; and it has no q texture coordinate, so a per-vertex lookup is exact only where the map is affine in world space (a uniform map). Software has neither limit.
@@ -1427,6 +1509,8 @@ int  sh4der_psm_map(const sh4der_psm_t *p, const float x[3], float *u, float *v,
 | SH4DER_PSM_RASTER_SLOPE_MAX | 8 | Most depth a surface's slope may add across a texel in the plane compare, metres |
 | SH4DER_PSM_RASTER_STEP | 0 | 0: the running-add row fill (every target). 1: each row through sh4zam-dce's `shz_dce_tri_row_step` (needs SH4ZAM; its SH-4 form is not bit-identical and is not faster on covered texels, see KERNEL_GUIDE.md) |
 | SH4DER_PSM_RASTER_IW_MIN | 1e-18 | Smallest 1 / w that counts as a depth (the reciprocal is FSRRA of its square, which flushes to zero below about 1.1e-19) |
+| SH4DER_PSM_RASTER_SPLIT | 0 | 0: the triangle's clip and texel fill inlined into each caller (as it always was). 1: a triangle wholly inside the map takes a short inline path, the clip and the texel fill out of line (noinline); the same map bytes (test/psm_raster_split_test.c). PROTOTYPE, NOT RUN on a console |
+| SH4DER_PSM_RASTER_UNIFORM | 0 | 0: `sh4der_psm_raster_lit_n` compares a point at a time (as it always was). 1, under SH4ZAM only: a batch on a uniform map goes through SH4ZAM-DCE's `shz_dce_shadow_compare_uniform` (Tanaka-san's: the divide, the texel size, the bias and the depth slope once a call, one FTRV a point into texels); a warped map as with 0; XMTRX holds the map's matrix on return. 0 bytes differ from the point compares over 8,000 points x 12 runs a map kind (test/psm_raster_uniform_test.c, the software back end). PROTOTYPE, NOT RUN on a console in this library |
 | SH4DER_PSM_HOLD_GROW | 1.10 | A held fit is taken this much larger than it needs when it is made again |
 | SH4DER_PSM_HOLD_BAND | 1.30 | A held fit is kept until it needs more, or this many times less |
 | SH4DER_PSM_HOLD_PAD | 2.0 | Texels of room each side of a held fit for the centre's snap |
@@ -1609,6 +1693,59 @@ PROTOTYPE, NOT RUN on a console.
 | `PSM_RB_G` | 16 | `psm_scene.h`: `PSM_KEEP_RECV`'s tiles a side of the map |
 | `PSM_KEEP_RECV_CAST` | `PSM_KEEP_RECV` | `psm_dc.c`: what the short run's `VC_CAST` adds to `PSM_KEEP_CAST` (0: as in t12) |
 
+### The shadow demo's cache layout, sphere cull, raster split and ground colour (t14)
+
+From Tanaka-san's read of the t12 ELF: arrays one step of the frame walks together started on the same operand cache set. The SH-4's operand cache is 16 KB and has one way: an address's set is its value mod 16 KB, so two arrays read at the same stride that start on one set push each other out at every element. Five switches, each its own A/B. PROTOTYPE, NOT RUN on a console.
+
+- **The cache layout (`build.py --t14`).** `PSM_ALIGN_16K` (`psm_dc.c`) puts the frame, the scene and the occlusion on 16 KB, so each array's set is its offset in its struct whatever the linker does. The pads (`psm_scene.h`, build flags, 0 by default): `PSM_PAD_MV` 2720 before the scene's mv, `PSM_PAD_MN` 4096 (mv to mn), `PSM_PAD_MKIND` 4096 (mn to mkind), `PSM_PAD_MT` 2048 (mt to mstart), `PSM_PAD_MSCR` 4096 (the frame's mscr to mcol), `PSM_PAD_MCOL` 2048 (mcol to mtri), `PSM_PAD_LUT` 256 (mlut_a to mlut_s). The sets below are read from the SH-4 compiler's offsets and the ELF's symbols (t13: the t13-static2 ELF; t14: t14-all2).
+- **The sphere cull (`--sphere`, stage bit `VC_SPHERE` 262144, `PSM_PLACE_SPHERE` 32).** The placement's ground blocks and model blocks as spheres, every one in one batch (`sh4der_viewcull_grid_sph`, `sh4der_viewcull_sph_test`), before the camera's rows go into XMTRX. Host counts (`demo/psm/test/psm_place_cmp.c`, 432 views, DERIVED): the same picture to the pixel; at the boot view 4,312 ground points placed against 4,078 with the boxes, and 72 model blocks left out against 77.
+- **The raster split (`--split`, `SH4DER_PSM_RASTER_SPLIT` 1).** Route B's caster triangle wholly inside the map takes a short path; the clip and the texel fill are out of line. The same map bytes (`test/psm_raster_split_test.c`: 20,000 triangles, 9,959 the short way, 0 maps differ). In the t14 ELF the texel fill is a function of 1,192 bytes and the clip one of 1,828 (in t13 one function of 2,868 held both).
+- **The ground colour (`--cground`, stage bit `VC_CGROUND` 524288, `PSM_COLOUR_GROUND` 4).** The ground's colours through `sh4der_colour_ground` ("The colour helper"), with `gcol` on 32 bytes. The same bytes (`psm_colour_test`). The model palette was tried and dropped (lead, 2026-11-28).
+- **The uniform compare (`--uniform`, `SH4DER_PSM_RASTER_UNIFORM` 1).** Route B's ground compare (`sh4der_psm_raster_lit_n`) on the town's uniform map through one matrix straight into texels: no divide and no square root a vertex (SH4ZAM-DCE's `shz_dce_shadow_compare_uniform`). 0 bytes differ from the point compares (`test/psm_raster_uniform_test.c`). It acts only where route B compares the ground a vertex: the short run's ground picture (`--gtex`, in `--short`) takes that compare away, so build it with `--no-gtex` and A/B it against a `--short --no-gtex` build. Host count of the short run's B stages with `--no-gtex` (DERIVED): 3,094 ground vertices a frame still and 1,900 turning at the full size, 333 and 221 at the coarsest; with the picture, none. The models' compares (route B's kept ones round the movers, about 450 to 570 static vertices a frame, and the movers' seen vertices, about 210 turning to 1,000 still) go a vertex at a time through `sh4der_psm_raster_lit` and are not changed by it. Not in `--t14-all`.
+- **The page.** A build with any of it prints one more line on the first page: `t14 mv.. mk.. mt.. ms.. mc.. 16K. sp. sph. cg. un.`
+
+`--t14-all` is the first four: `python -I demo/psm/turncost/build.py --tag <new tag> --short --t14-all --elf-only`; add `--no-gtex --uniform` for the fifth.
+
+| Arrays | t13 sets | t14 sets |
+|---|---|---|
+| scene mv, mn, mkind (route B's receivers walk them at 12, 12 and 1 bytes a vertex) | 0x1984, 0x1984, 0x1984 | 0x0c54, 0x1c54, 0x2c54 |
+| scene mt, mstart | 0x0984, 0x0984 | 0x1c54, 0x2454 |
+| frame mclip, mscr (the placement writes both a vertex) | 0x1110, 0x3110 | 0x2450, 0x0450 |
+| frame mscr, mcol, mtri | 0x3110, 0x3110, 0x3110 | 0x0450, 0x1450, 0x1c50 |
+| frame mlut_a, mlut_s | 0x1bec, 0x1bec | 0x072c, 0x082c |
+| scene mv against frame mscr | 6 KB apart (t12: 44 bytes) | 2 KB apart |
+| still shared: frame mh, ma, mpx, moc (route A's map pass, strides 16, 16, 8 and 1) | 0x3938 | 0x0c78 |
+| still shared: frame mtex, mstamp (strides 4 and 2) | 0x36ba | 0x22fa |
+
+| Name | Default | Meaning |
+|---|---|---|
+| `PSM_ALIGN_16K` | 0 | `psm_dc.c`: the frame, the scene and the occlusion on 16 KB (1) |
+| `PSM_PAD_MV` | 0 | `psm_scene.h`: bytes before the scene's mv (t14: 2720) |
+| `PSM_PAD_MKIND` | 0 | Bytes between mn and mkind (t14: 4096) |
+| `PSM_PAD_MT` | 0 | Bytes between mt and mstart (t14: 2048) |
+| `PSM_PAD_MSCR` | 0 | Bytes between the frame's mscr and mcol (t14: 4096) |
+| `PSM_PAD_MCOL` | 0 | Bytes between mcol and mtri (t14: 2048) |
+| `PSM_PLACE_SPHERE` | 32 | The `place_opt` bit: the blocks tested as spheres |
+| `PSM_COLOUR_GROUND` | 4 | The `colour_opt` bit: the ground's colours through `sh4der_colour_ground` |
+| `VC_SPHERE`, `VC_CGROUND` | 262144, 524288 | `psm_viewcost.h`: the short run's stage bits |
+
+### The shadow demo's shadow fade test (route A)
+
+The owner's request (2026-11-28): the distance that keeps route A's shadow (its map pass and its layer) at 5 to 10 ms of the PVR, with the layer faded over the last 5 m (`sh4der_distfade.h`) and every cell past the reach left out. `python -I demo/psm/turncost/build.py --tag <new tag> --fade --elf-only` builds it (`PSM_FADESWEEP`, with `--short`'s switches); `demo/psm/psm_fade_sweep.h` holds its tables and the library runs it (`sh4der_costsweep.h`, `sh4der_campath.h`). PROTOTYPE, run by the owner, one console, one run; figures in the wiki.
+
+- **The scene.** The closed square (`PSM_WORLD_BOUND`: the ground ends at the walls, the uniform fit is the bound, DRAW DISTANCE 75 m), route A, the full ground, the view cost test's boot pitch (0.122 rad), the people and the hens frozen, the sun fixed.
+- **The settings.** OFF (the map pass, no layer: the reference), FULL (the layer with no fade: the program as it is), the layer faded to D 8, 10, 12, 15, 20, 25 and 30 m, and D75 (the fade's header and colours with no cell left out: the header's own cost against FULL). Host count (`demo/psm/test/psm_fade_test.c`, DERIVED): the farthest ground point the layer can cover is 31.6 m from the eye over the whole walk, so a reach of 35 m or more leaves nothing out.
+- **The moves (the owner's).** From the boot pose, the same speeds in every setting (`SH4DER_CAMPATH_WALK`, `SH4DER_CAMPATH_TURN`): forward 20 m and back (335 counted frames), a full turn on the spot (87), a circle of 5 m facing the way it walks (263); 15 lead frames each. Every frame inside the walk area and clear of its obstacles, and the fit the same map in every frame (host test).
+- **Two passes a move.** T: the frame time, no waits of the test's own (a frame with the HUD's wait is left out). P: every render waited for: the map pass's render read, the screen's render read. The shadow's own PVR time a frame is the map's render plus the screen less OFF's screen at the same frame of the same move.
+- **Layer vertices a frame (host count, DERIVED, mean / most).** FULL: line 3,511 / 4,726, spin 2,669 / 4,726, circle 2,991 / 4,358. D8: 1,733 / 1,802, 1,389 / 1,696, 1,694 / 1,818. D10: 2,144 / 2,272, 1,693 / 2,176, 2,068 / 2,298. D20: 3,296 / 3,964, 2,463 / 3,854, 2,903 / 3,994. D30 is FULL within 4 vertices.
+- **The pages.** Page 1: each setting's frame time and shadow PVR time (mean, worst) on each move. Page 2: the layer's vertices, the map's render, the TA's error events, the costliest move and its band (under 5, in 5 to 10, over 10 ms), and the largest reach within 10 ms on the costliest move's mean and on its worst frame. Start on the last page runs it again.
+- **Its length.** 14,600 frames, about 6 to 7 minutes (ESTIMATE).
+
+| Name | Default | Meaning |
+|---|---|---|
+| `PSM_FADESWEEP` | off | `psm_dc.c` (with `PSM_VIEWCOST`): the sweep in place of the view cost script (`build.py --fade`) |
+| `PSM_FADE_NO_LAYER` | 1 | `psm_fade_sweep.h`: a setting's flag, the map pass with no layer |
+
 ## The bolt effect (branching strands that re-roll)
 
 `include/sh4der_bolt.h` (the state and the quad maths, inline, host tested) and `src/sh4der_bolt.c` (the KallistiOS draw). Thin jagged strands run from a root along a direction, each with a few forks, and the whole pattern is drawn again a few times a second while its first half stays put. Lightning, an arc, a spark gap, a discharge, cracks of light, a lit root system. The caller gives roots, directions and lengths (world units) and the colours; nothing here knows a ship or a sky.
@@ -1618,7 +1755,7 @@ PROTOTYPE, NOT RUN on a console.
 - **Re-roll.** Every `reroll_s` (4 pictures at 30 a second) the strand is drawn again with a new gain of 1 +- `gain_jitter`. The first `keep_segs` segments and every fork that leaves them stay; the rest and the other forks are new. A long pause is one re-roll, never a burst. The seed fixes the whole sequence.
 - **Width.** Constant on the screen: `width_px` pixels at any distance (`width = width_px x z / focal_px`), the halo `halo_scale` times wider at `halo_gain` of the brightness, on the main strands only.
 - **Draw.** Untextured quads through `sh4der_spark_quad`, translucent list, ONE / ONE, depth test on, depth write off, no culling. Quads add, so the order does not matter. Both guards of `sh4der_guard.h`.
-- **Cost (default look: 4 strands, 6 segments, 1 fork of 3, 8 visible branches).** RAM: the state, about 3.3 KB (8 strand maximum), the caller's; one polygon header, 32 B. VRAM: 0. AICA: 0. TA a frame: one header + 4 vertices a quad, 36 core quads + 24 halo quads = 120 triangles, 240 vertices, 7.7 KB. SH4ZAM for all maths; `SH4DER_CORE_NO_SH4ZAM` for plain C.
+- **Cost (default look: 4 strands, 6 segments, 1 fork of 3, 8 visible branches).** RAM: the state, about 3.3 KB (8 strand maximum), the caller's; one polygon header, 32 B. VRAM: 0. AICA: 0. TA a frame: one header + 4 vertices a quad, 36 core quads + 24 halo quads = 120 triangles, 240 vertices, 7.7 KB. SH4ZAM for all maths.
 
 ```c
 void     sh4der_bolt_params_default(sh4der_bolt_params_t *p);
@@ -1955,7 +2092,7 @@ once as built and once with the frame buffer's dither off.
 
 ## The waitrun ending (a timed run that ends on a results page)
 
-`include/sh4der_waitrun.h`; `test/waitrun_test.c` tests the statistics on the host. A program that runs for ever (a live demo) started from the test suite's menu calls `sh4der_waitrun_frame` once a frame; after the time is up `sh4der_waitrun_show` shuts the PVR down and shows a text page (mean, best, worst, frames over 20 ms, wait mode, timeouts) and two graphs of the run. It runs the program once, in the woken wait (the pvrx hook; the polled wait was dropped on 2026-11-28). A live scene cannot be replayed from its start for a second mode, so the sleep-against-wake comparison is `demo/psm/waitpoll`, which draws identical frames in each mode. PROTOTYPE: the pages are NOT RUN on a console.
+`include/sh4der_waitrun.h`; `test/waitrun_test.c` tests the statistics on the host. A program that runs for ever (a live demo) started from the test suite's menu calls `sh4der_waitrun_frame` once a frame; after the time is up `sh4der_waitrun_show` shuts the PVR down and shows a text page (mean, best, worst, frames over 20 ms, wait mode, timeouts) and two graphs of the run. It runs the program once, in the woken wait (the pvrx hook). A live scene cannot be replayed from its start for a second mode, so the sleep-against-wake comparison is `demo/psm/waitpoll`, which draws identical frames in each mode. PROTOTYPE: the pages are NOT RUN on a console.
 
 ### Waitrun tuning
 
@@ -2028,7 +2165,7 @@ Not for: a program that needs its RAM kept across a start (the heap holds what w
 
 ## The menu logic
 
-`include/sh4der_menu.h`, header only, plain C; `test/menu_test.c` tests it on the host (`make test`, and `make test-shz`). It draws nothing, reads no pad and has no clock: the caller hands over what the pad says and the time in ms, and draws what the state says. PROTOTYPE v0.1: host tested, NOT RUN on a console as this file.
+`include/sh4der_menu.h`, header only, plain C; `test/menu_test.c` tests it on the host (`make test`). It draws nothing, reads no pad and has no clock: the caller hands over what the pad says and the time in ms, and draws what the state says. PROTOTYPE v0.1: host tested, NOT RUN on a console as this file.
 
 What is in it:
 
@@ -2070,7 +2207,7 @@ Not for: drawing (the caller's), or a list of more than 511 rows.
 
 ## The fault catcher
 
-`include/sh4der_fault.h`, header only: the Dreamcast part is under `_arch_dreamcast`, and one file defines `SH4DER_FAULT_IMPL`. After `pvr_init` (and again after any later one), keep one `sh4der_fault_crumbs_t` and call `sh4der_fault_init(&crumbs)`; once a frame `sh4der_fault_beat`, then the setters for the stage and the counts. On an exception, an assert, an exit or `SH4DER_FAULT_HANG_VBLANKS` vblanks with no beat, it writes the registers, the return addresses found on the stack and the breadcrumbs over the frame buffer in minifont. A hang is caught only while interrupts run. Never build `SH4DER_FAULT_TEST` (its forced faults) into a program for players. `test/fault_test.c` tests the formatting on the host. PROTOTYPE: no console run has shown it catching a fault; PVR-183 and PVR-208 froze with no HANG screen (MEASURED, one run each, the cause OPEN). Moved from `demo/psm/psm_fault.h` on 2026-11-26; wiki/effects/fault.md and wiki/methods/fault-catcher.md.
+`include/sh4der_fault.h`, header only: the Dreamcast part is under `_arch_dreamcast`, and one file defines `SH4DER_FAULT_IMPL`. After `pvr_init` (and again after any later one), keep one `sh4der_fault_crumbs_t` and call `sh4der_fault_init(&crumbs)`; once a frame `sh4der_fault_beat`, then the setters for the stage and the counts. On an exception, an assert, an exit or `SH4DER_FAULT_HANG_VBLANKS` vblanks with no beat, it writes the registers, the return addresses found on the stack and the breadcrumbs over the frame buffer in minifont. A hang is caught only while interrupts run. Never build `SH4DER_FAULT_TEST` (its forced faults) into a program for players. `test/fault_test.c` tests the formatting on the host. PROTOTYPE: no console run has shown it catching a fault; PVR-183 and PVR-208 froze with no HANG screen (MEASURED, one run each, the cause OPEN). wiki/effects/fault.md and wiki/methods/fault-catcher.md.
 
 ### Fault tuning
 
@@ -2086,7 +2223,7 @@ Not for: drawing (the caller's), or a list of more than 511 rows.
 
 ## The split screen divider
 
-`include/sh4der_split.h`, header only, plain C; `test/split_test.c` tests it on the host. A frame: `sh4der_split_step` with the held triggers, `sh4der_split_halves` for the two halves, then for each half that is not hidden set its user clip and send its look; `sh4der_split_x` gives the line's pixel column and `sh4der_split_label_x` a place for each half's label. A hidden half is not sent at all (a clip rectangle cannot be empty). The middle position works on a console (PVR-144, PVR-161); a divider that moves has no console run (wiki/status/maturity.md "split divider": OPEN). Moved from `demo/psm/psm_split.h` on 2026-11-26; wiki/effects/split.md.
+`include/sh4der_split.h`, header only, plain C; `test/split_test.c` tests it on the host. A frame: `sh4der_split_step` with the held triggers, `sh4der_split_halves` for the two halves, then for each half that is not hidden set its user clip and send its look; `sh4der_split_x` gives the line's pixel column and `sh4der_split_label_x` a place for each half's label. A hidden half is not sent at all (a clip rectangle cannot be empty). The middle position works on a console (PVR-144, PVR-161); a divider that moves has no console run (wiki/status/maturity.md "split divider": OPEN). wiki/effects/split.md.
 
 ### Split tuning
 
@@ -2129,9 +2266,9 @@ float sh4der_frame_hot(float facing);
 
 `include/sh4der_core.h` and `src/sh4der_core.c`. Every other module includes this header. It holds what the effects share, so each effect stays a few lines. It draws nothing itself.
 
-- **Calls.** `sh4der_ramp_colours` (EDGE and CORE colours from a texture's average colour, once at load), `sh4der_breath_raw` / `sh4der_breath_reset` / `sh4der_breath_push` (the breath tracker: a pose's own breathing turned into 0 (out) .. 1 (in), pushed once a frame per instance), `sh4der_glint` (a flare quad's brightness by camera depth), and the inline helpers (`sh4der_sat_`, `sh4der_lerp_`, `sh4der_fma_`, `sh4der_dot3_`, `sh4der_norm3_`, `sh4der_sincos_`, `sh4der_feather_`, `sh4der_ramp_` and others). Each helper is one SH4ZAM call on the console and a plain C mirror under `SH4DER_CORE_NO_SH4ZAM`.
+- **Calls.** `sh4der_ramp_colours` (EDGE and CORE colours from a texture's average colour, once at load), `sh4der_breath_raw` / `sh4der_breath_reset` / `sh4der_breath_push` (the breath tracker: a pose's own breathing turned into 0 (out) .. 1 (in), pushed once a frame per instance), `sh4der_glint` (a flare quad's brightness by camera depth), and the inline helpers (`sh4der_sat_`, `sh4der_lerp_`, `sh4der_fma_`, `sh4der_dot3_`, `sh4der_norm3_`, `sh4der_sincos_`, `sh4der_feather_`, `sh4der_ramp_` and others). Each helper is one SH4ZAM call.
 - **Cost.** RAM: the breath tracker is a small struct the caller owns; everything else is stateless. VRAM: 0. AICA: 0. CPU: a helper is one SH4ZAM instruction or call.
-- **Limits.** The feather is SH4DOW-DC's (`sh4dow_feather_in_`), so `include` must be on the include path. Non-finite inputs read as "no effect this frame".
+- **Limits.** The feather is the shadow code's (`sh4dow_feather_in_`), so `include` must be on the include path. Non-finite inputs read as "no effect this frame".
 
 ## The sh4dow effect (soft character shadows)
 
@@ -2203,11 +2340,9 @@ See `AGENTS.md` "Call order: sh4dow" for the step list. Tests: `test/shade_test.
 
 ### Credit line
 
-A client that ships the soft shadows prints this line, as the library's author asks:
+A client that ships any part of the library prints this line, as the library's author asks:
 
-> Soft self-shadow: SH4DOW-DC by Jilted Valkyrie. Dreamcast math: SH4ZAM by Falco Girgis.
-
-SH4DOW-DC's origin is in the "Credits and license" section below.
+> SH4DER-PVR, Copyright (c) 2026 Jilted Valkyrie, under the terms of its LICENSE file. Dreamcast math: SH4ZAM by Falco Girgis (MIT License).
 
 ## The uvwarp effect (per-vertex texture offset)
 
@@ -2226,12 +2361,12 @@ SH4DOW-DC's origin is in the "Credits and license" section below.
 - **Waves.** `sh4der_water_wave_t` is one directional wave (unit direction, amplitude, wavelength, speed, phase, and a `ripple` flag). Long waves move the geometry; ripples change only the normal. `sh4der_water_sample` adds up a wave table at an (x, z) point and a time and returns the height and slope; its `footprint` argument fades out waves too short for the sampling distance.
 - **Shading.** `sh4der_water_normal` (unit normal from the slope), `sh4der_water_reflect` (the reflected sky direction), `sh4der_water_fresnel` (Schlick's term at the air to water value 0.0204).
 - **Light through water.** `sh4der_water_transmit` (absorption over a path, a thin wrapper over `sh4der_sss_absorb`) and `sh4der_water_crest_sss` (crest transmission: crest 0..1 is the coverage, the path runs from thick to thin; an artistic proxy, not a multiple-scattering solve).
-- **Cost.** RAM: the caller's wave table (28 B a wave). VRAM: 0. AICA: 0. CPU: one sine and cosine pair and a few fused multiply-adds per wave per sample. SH4ZAM for all maths; `SH4DER_CORE_NO_SH4ZAM` for plain C.
+- **Cost.** RAM: the caller's wave table (28 B a wave). VRAM: 0. AICA: 0. CPU: one sine and cosine pair and a few fused multiply-adds per wave per sample. SH4ZAM for all maths.
 - **Limits.** Directions must be unit and wavelength above 0 (others are skipped). The result is a per-vertex value: a mesh needs enough vertices for the waves you want to see.
 
 ## The demo disc
 
-`demo/main.c` is one program that shows the effects on a small scene of its own: a dark hall that opens on a sunlit yard, with a few box-built models as actors (a block figure, a station wagon, a jet, crates, a work lamp). The effects with a row on the read-out, switched and tuned live, with the video memory each holds and the frame's time on screen: look (EYE), glow (BLOOM, RAYS, CURVE), torch, shafts (SH4FTS), taa (TAA rows), ca (CA, RES) and SH4DOW-DC (SH4DOW). trail is included with no row.
+`demo/main.c` is one program that shows the effects on a small scene of its own: a dark hall that opens on a sunlit yard, with a few box-built models as actors (a block figure, a station wagon, a jet, crates, a work lamp). The effects with a row on the read-out, switched and tuned live, with the video memory each holds and the frame's time on screen: look (EYE), glow (BLOOM, RAYS, CURVE), torch, shafts (SH4FTS), taa (TAA rows), ca (CA, RES) and the soft character shadows (SH4DOW). trail is included with no row.
 
 Build the disc image:
 
@@ -2252,7 +2387,7 @@ Pad: d-pad left / right picks a row, A switches it on or off, d-pad up / down ch
 | SH4FTS | dark shapes cast shade away from the sun (`sh4der_shafts.h`) |
 | CA, RES | chromatic aberration; the frame texture at 640 x 480 or 320 x 240 (`sh4der_ca.h`) |
 | TAA, TAAHOLD, TAAMODE | the temporal blend: its share, kept or not, dynamic or fixed (`sh4der_taa.h`) |
-| SH4DOW | soft self-shadow on the four nearest actors, foot cones under the two-legged ones (SH4DOW-DC) |
+| SH4DOW | soft self-shadow on the four nearest actors, foot cones under the two-legged ones (the soft character shadows) |
 | CAR, WEDGE, NIGHT | drive the station wagon with its flood lamps; dim the world outside their fan; the yard at night |
 | PROBE | what the frame read saw, and the bloom's map |
 | DR | the world's vertices by KOS direct render, or one `pvr_prim` call each |
@@ -2335,25 +2470,25 @@ void sh4der_ramp_colours(const float avg[3], float white, float edge[3], float c
 
 ## Adding an effect
 
-1. Write `include/sh4der_<name>.h` and `src/sh4der_<name>.c` (or, as the look effect, the header alone with inline calls). Include `sh4der_core.h`, prefix every name `sh4der_<name>_` / `SH4DER_<NAME>_`, and use the shared steps: the feather, the shapes, the SH4ZAM helpers. Do not copy SH4DOW-DC or SH4ZAM code in.
-2. Write `test/<name>_test.c`: the default numbers, the bad params, both paths.
+1. Write `include/sh4der_<name>.h` and `src/sh4der_<name>.c` (or, as the look effect, the header alone with inline calls). Include `sh4der_core.h`, prefix every name `sh4der_<name>_` / `SH4DER_<NAME>_`, and use the shared steps: the feather, the shapes, the SH4ZAM helpers. Do not copy the soft character shadow code or SH4ZAM code in.
+2. Write `test/<name>_test.c`: the default numbers and the bad params.
 3. Add the source to `SRC` and `HDR` in the Makefile, and the test to `TESTS`.
 4. Add a row to the effect table above and a tuning table with the headers' macro values. `make test` runs `tools/check_tuning.py` (`make check-tuning` alone): it fails when a row's value is not the header's, when a row names no macro, or when its value is not a number. A numeric macro with no row fails too (`make test` runs it with `--strict`); a macro that is not a tuning value (a flag, a derived count, a constant, an input limit) goes in the script's `EXEMPT` list.
 
 ## Build and test
 
 ```sh
-make test                        # host, plain C: test/core_test, test/fakeaf_test, test/ground_test, test/blade_test, test/holo_test, test/bloom_test, test/look_test, test/taa_test, test/frame_test, test/glow_test, test/warp_test, test/trail_test, test/lens_test, test/focus_test, test/visor_test, test/torch_test, test/ao_test, test/guard_test, test/sss_test, test/spark_test, test/bolt_test, test/motes_test, test/pl4nar_test, test/pool_test, test/psm_test, test/psm_raster_test, test/psm_pvr_test, example/blade
+make test                        # host, SH4ZAM's software back end: test/core_test, test/fakeaf_test, test/ground_test, test/blade_test, test/holo_test, test/bloom_test, test/look_test, test/taa_test, test/frame_test, test/glow_test, test/warp_test, test/trail_test, test/lens_test, test/focus_test, test/visor_test, test/torch_test, test/ao_test, test/guard_test, test/sss_test, test/spark_test, test/bolt_test, test/motes_test, test/pl4nar_test, test/pool_test, test/psm_test, test/psm_raster_test, test/psm_pvr_test, example/blade
 make test-demo                   # host: the demos' own tests alone (make test runs them too); a test whose fetched art is missing says NOT RUN
-make test-shz SH4ZAM=/path/to/sh4zam   # host, the SH4ZAM path on SH4ZAM's software back-end
+make test-shz SH4ZAM=/path/to/sh4zam   # host: another name for make test
 make dc SH4ZAM=/path/to/sh4zam   # Dreamcast: build/libsh4der_core.a (KallistiOS environment sourced)
 make test-dc SH4ZAM=/path/to/sh4zam  # Dreamcast: build/*_test.elf
 ```
 
-There is no `SH4DOW=` variable: SH4DOW-DC is built from this folder's `src` and `include`. The Dreamcast build wants SH4ZAM's include path and these flags: `-ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno`, and defines neither `SH4DER_CORE_NO_SH4ZAM` nor `SH4DOW_DC_NO_SH4ZAM`. The library needs no KallistiOS header. Use SH4ZAM as a library, 0.10 or later.
+There is no `SH4DOW=` variable: the soft character shadows are built from this folder's `src` and `include`. The Dreamcast build wants SH4ZAM's include path and these flags: `-ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno`. The library needs no KallistiOS header. Use SH4ZAM as a library, 0.11.0 (see `AGENTS.md` "Call order: SH4ZAM 0.11.0").
 
 - `test/shade_test.c` and `test/foot_test.c`: the sh4dow columns, lists and packs, and the foot cones, on both maths paths (see The sh4dow effect).
-- `test/core_test.c`: the feather equals SH4DOW-DC's over a grid, the core before the root (a vertex on a tube's line, a zero core), the SH4ZAM steps and their mirror, the breath tracker's and glint's refusals.
+- `test/core_test.c`: the feather equals the shadow code's over a grid, the core before the root (a vertex on a tube's line, a zero core), the SH4ZAM steps and their mirror, the breath tracker's and glint's refusals.
 - `test/blade_test.c`: the default numbers at fixed ticks and points; every early-out against a plain formula over 200,000 random vertices, ticks and fades; the period closing with no seam; the fade; bad params; the shade and packed-colour loops.
 - `test/bloom_test.c`: the default levels and positions for the default and MAX WHITE presets; the colour ramp; MAX WHITE keeping its structure; the counts (24 triangles, every vertex used); the ribbon and the disc facing three eyes; the feathered edges and more at the top; bad params.
 - `test/glow_test.c`: the threshold curve and the RGB565 pack, the shrink, the halo split, the darken balance, the ray series, the sun fade.
@@ -2395,7 +2530,7 @@ What an emulator forgives and a real Dreamcast does not. Each of these was seen 
 
 ## What a caller must keep
 
-- **Aligned colours.** The calls that write 32-bit colours or floats through a byte stride (`sh4der_bloom_argb`, the blade and holo colour writers, SH4DOW-DC's `sh4dow_shade`) need the stride to be a multiple of 4 and the array 4-byte aligned. The SH-4 stops on a misaligned 32-bit store.
+- **Aligned colours.** The calls that write 32-bit colours or floats through a byte stride (`sh4der_bloom_argb`, the blade and holo colour writers, `sh4dow_shade`) need the stride to be a multiple of 4 and the array 4-byte aligned. The SH-4 stops on a misaligned 32-bit store.
 - **Sized arrays.** A call that takes a count writes that many entries and no more; a count outside its documented range writes nothing and returns 0 where it returns a count.
 - **Numbers.** Angles, gains and sizes that are not finite are treated as "no effect this frame" (a cut for the TAA and the trail), not carried into the next frame.
 
@@ -2418,24 +2553,26 @@ Plain meanings of the terms the sections above use.
 - **XMTRX.** The SH-4's second bank of four-by-four matrix registers. Load a matrix into it once, then each vertex is one FTRV. Nothing else that uses XMTRX may run in between.
 - **FTRV.** The SH-4 instruction that multiplies a four-element vector by the matrix in XMTRX in one go: a whole vertex transform.
 - **FSRRA.** The SH-4 instruction for a fast reciprocal square root (1 / sqrt(x)). It makes a vector normalise cheap; SH4ZAM wraps it.
-- **SH4DOW-DC.** The shadow and soft-edge helper library, part of this library (`include/sh4dow_dc.h`). The effects use its column feather (a soft edge: full inside, fading to nothing outside).
+- **Soft character shadows.** The shadow and soft-edge code, part of this library (`include/sh4dow_dc.h`). The effects use its column feather (a soft edge: full inside, fading to nothing outside).
 - **`hand:` in a comment.** Marks a line of arithmetic written by hand because SH4ZAM has no equivalent op for that exact step (a scalar product, a constant scale, a compare). The comment says why. Every other maths step goes through SH4ZAM.
 
 ## Credits and license
 
-SH4DER-PVR is by Jilted Valkyrie, 2026. GitHub: [JiltedValkyrie](https://github.com/JiltedValkyrie). The copyright line to show in a client's credits: `SH4DER-PVR Copyright (c) 2026 Jilted Valkyrie`.
+SH4DER-PVR is by Jilted Valkyrie, 2026. GitHub: [JiltedValkyrie](https://github.com/JiltedValkyrie). The credit line to show in a client's credits is the same line as under "Credit line" above:
 
-SH4DOW-DC, by the same author, is folded into this library. Origin: began as SH4DOW-DC, its own library. The licence is one, the terms of this file; the text SH4DOW-DC came with stays at [sh4dow-dc/LICENSE](sh4dow-dc/LICENSE) (the line naming a game was removed on 2026-11-26).
+> SH4DER-PVR, Copyright (c) 2026 Jilted Valkyrie, under the terms of its LICENSE file. Dreamcast math: SH4ZAM by Falco Girgis (MIT License).
 
-Dreamcast math: [SH4ZAM](https://github.com/gyrovorbis/sh4zam), Copyright (c) 2025, 2026 Falco Girgis, MIT. Keep that notice with the library.
+The soft shadows, the foot cones and the heightfield sun are part of this library, under its LICENSE.
 
-Dreamcast kernels: [SH4ZAM-DCE](third_party/sh4zam-dce) (based on SH4ZAM by Falco Girgis; **not affiliated with, endorsed by or maintained by Falco Girgis or the SH4ZAM project: report problems with it here, not to them**), MIT, its LICENSE in the folder. It is based on SH4ZAM because it uses SH4ZAM as its library and adds the batch and array kernels SH4ZAM does not have; where SH4ZAM has a routine it only wraps it. Included whole and never edited here; the ocean demo uses `shz_dce_project_vertices` and `shz_dce_vec3_normalize_safe`. Keep that notice with the library.
+Dreamcast math: [SH4ZAM](https://github.com/gyrovorbis/sh4zam), a separate project by Falco Girgis that SH4DER-PVR depends on, Copyright (c) 2025, 2026 Falco Girgis, MIT. Keep that notice with SH4ZAM.
+
+Dreamcast kernels: [SH4ZAM-DCE](third_party/sh4zam-dce) is part of SH4DER-PVR, under this repository's LICENSE; it has no licence of its own. It is a stop-gap for routines SH4ZAM does not have: it uses SH4ZAM as its library and adds the batch and array kernels, and where SH4ZAM has a routine it only wraps it. **It is not affiliated with, endorsed by or maintained by Falco Girgis or the SH4ZAM project: report problems with it here, not to them.** The ocean demo uses `shz_dce_project_vertices` and `shz_dce_vec3_normalize_safe`.
 
 QR codes: the QR Code generator library (C) by Project Nayuki, MIT License (https://www.nayuki.io/page/qr-code-generator-library). The QR test set (`include/sh4der_qrpage.h`) uses it as a library; its two files are not in this repository (`demo/psm/tools/fetch.py` downloads them, sha256 checked), and its copyright and permission notice stays in them.
 
 Drawing: [KallistiOS](https://github.com/KallistiOS/KallistiOS), under its own license.
 
-The license is in [LICENSE](LICENSE). SH4DOW-DC is under the same terms, one licence now; [sh4dow-dc/LICENSE](sh4dow-dc/LICENSE) keeps the text SH4DOW-DC came with (the line naming a game was removed on 2026-11-26).
+The license is in [LICENSE](LICENSE).
 
 ## Sunset ocean research demo
 
