@@ -1,4 +1,12 @@
-/* SH4DER-PVR: ground that keeps what pressed into it (snow, mud, sand)
+/*
+   ██████╗ ███████╗███████╗ ██████╗ ██████╗ ███╗   ███╗
+   ██╔══██╗██╔════╝██╔════╝██╔═══██╗██╔══██╗████╗ ████║
+   ██║  ██║█████╗  █████╗  ██║   ██║██████╔╝██╔████╔██║
+   ██║  ██║██╔══╝  ██╔══╝  ██║   ██║██╔══██╗██║╚██╔╝██║
+   ██████╔╝███████╗██║     ╚██████╔╝██║  ██║██║ ╚═╝ ██║
+   ╚═════╝ ╚══════╝╚═╝      ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝
+
+   SH4DER-PVR: ground that keeps what pressed into it (snow, mud, sand)
 
    sh4der_deform.h
    Copyright (c) 2026 Jilted Valkyrie

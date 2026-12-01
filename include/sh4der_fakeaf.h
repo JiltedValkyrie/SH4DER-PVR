@@ -1,4 +1,12 @@
-/* SH4DER-PVR: fake anisotropic filtering for the PVR: ranges by distance with a ramp between them, and a mip bias by slope
+/*
+   ███████╗ █████╗ ██╗  ██╗███████╗ █████╗ ███████╗
+   ██╔════╝██╔══██╗██║ ██╔╝██╔════╝██╔══██╗██╔════╝
+   █████╗  ███████║█████╔╝ █████╗  ███████║█████╗
+   ██╔══╝  ██╔══██║██╔═██╗ ██╔══╝  ██╔══██║██╔══╝
+   ██║     ██║  ██║██║  ██╗███████╗██║  ██║██║
+   ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝
+
+   SH4DER-PVR: fake anisotropic filtering for the PVR: ranges by distance with a ramp between them, and a mip bias by slope
 
    include/sh4der_fakeaf.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

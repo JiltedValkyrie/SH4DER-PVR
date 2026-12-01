@@ -1,4 +1,12 @@
-/* SH4DER-PVR: the effects on screen by their usual names, and how each is done: the label line
+/*
+   ███████╗██╗  ██╗██╗      █████╗ ██████╗ ███████╗██╗
+   ██╔════╝╚██╗██╔╝██║     ██╔══██╗██╔══██╗██╔════╝██║
+   █████╗   ╚███╔╝ ██║     ███████║██████╔╝█████╗  ██║
+   ██╔══╝   ██╔██╗ ██║     ██╔══██║██╔══██╗██╔══╝  ██║
+   ██║     ██╔╝ ██╗███████╗██║  ██║██████╔╝███████╗███████╗
+   ╚═╝     ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚══════╝
+
+   SH4DER-PVR: the effects on screen by their usual names, and how each is done: the label line
 
    include/sh4der_fxlabel.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

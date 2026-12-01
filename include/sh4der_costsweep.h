@@ -1,4 +1,12 @@
-/* SH4DER-PVR: a cost sweep: settings x camera moves, a pass for the frame time and a pass for the PVR's, an effect's own
+/*
+    ██████╗ ██████╗ ███████╗████████╗███████╗██╗    ██╗███████╗███████╗██████╗
+   ██╔════╝██╔═══██╗██╔════╝╚══██╔══╝██╔════╝██║    ██║██╔════╝██╔════╝██╔══██╗
+   ██║     ██║   ██║███████╗   ██║   ███████╗██║ █╗ ██║█████╗  █████╗  ██████╔╝
+   ██║     ██║   ██║╚════██║   ██║   ╚════██║██║███╗██║██╔══╝  ██╔══╝  ██╔═══╝
+   ╚██████╗╚██████╔╝███████║   ██║   ███████║╚███╔███╔╝███████╗███████╗██║
+    ╚═════╝ ╚═════╝ ╚══════╝   ╚═╝   ╚══════╝ ╚══╝╚══╝ ╚══════╝╚══════╝╚═╝
+
+   SH4DER-PVR: a cost sweep: settings x camera moves, a pass for the frame time and a pass for the PVR's, an effect's own
    part found frame by frame against a reference setting
 
    sh4der_costsweep.h

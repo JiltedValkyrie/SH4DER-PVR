@@ -1,4 +1,12 @@
-/* SH4DER-PVR: a layer faded out by its distance from the eye, with the cells past the fade left out
+/*
+   ██████╗ ██╗███████╗████████╗███████╗ █████╗ ██████╗ ███████╗
+   ██╔══██╗██║██╔════╝╚══██╔══╝██╔════╝██╔══██╗██╔══██╗██╔════╝
+   ██║  ██║██║███████╗   ██║   █████╗  ███████║██║  ██║█████╗
+   ██║  ██║██║╚════██║   ██║   ██╔══╝  ██╔══██║██║  ██║██╔══╝
+   ██████╔╝██║███████║   ██║   ██║     ██║  ██║██████╔╝███████╗
+   ╚═════╝ ╚═╝╚══════╝   ╚═╝   ╚═╝     ╚═╝  ╚═╝╚═════╝ ╚══════╝
+
+   SH4DER-PVR: a layer faded out by its distance from the eye, with the cells past the fade left out
 
    sh4der_distfade.h
    Copyright (c) 2026 Jilted Valkyrie

@@ -1,4 +1,12 @@
-/* SH4DER-PVR: a camera's test walk as a pure function of the frame: a line out and back, a turn on the spot, a circle
+/*
+    ██████╗ █████╗ ███╗   ███╗██████╗  █████╗ ████████╗██╗  ██╗
+   ██╔════╝██╔══██╗████╗ ████║██╔══██╗██╔══██╗╚══██╔══╝██║  ██║
+   ██║     ███████║██╔████╔██║██████╔╝███████║   ██║   ███████║
+   ██║     ██╔══██║██║╚██╔╝██║██╔═══╝ ██╔══██║   ██║   ██╔══██║
+   ╚██████╗██║  ██║██║ ╚═╝ ██║██║     ██║  ██║   ██║   ██║  ██║
+    ╚═════╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝     ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝
+
+   SH4DER-PVR: a camera's test walk as a pure function of the frame: a line out and back, a turn on the spot, a circle
 
    sh4der_campath.h
    Copyright (c) 2026 Jilted Valkyrie

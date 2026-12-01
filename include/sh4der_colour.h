@@ -1,4 +1,12 @@
-/* SH4DER-PVR: vertex colours from a small palette and two light bytes (thin forward to SH4ZAM-DCE shz_dce_colour.h)
+/*
+    ██████╗ ██████╗ ██╗      ██████╗ ██╗   ██╗██████╗
+   ██╔════╝██╔═══██╗██║     ██╔═══██╗██║   ██║██╔══██╗
+   ██║     ██║   ██║██║     ██║   ██║██║   ██║██████╔╝
+   ██║     ██║   ██║██║     ██║   ██║██║   ██║██╔══██╗
+   ╚██████╗╚██████╔╝███████╗╚██████╔╝╚██████╔╝██║  ██║
+    ╚═════╝ ╚═════╝ ╚══════╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═╝
+
+   SH4DER-PVR: vertex colours from a small palette and two light bytes (thin forward to SH4ZAM-DCE shz_dce_colour.h)
 
    include/sh4der_colour.h
    Copyright (c) 2026 Jilted Valkyrie

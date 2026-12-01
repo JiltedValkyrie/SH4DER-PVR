@@ -1,4 +1,18 @@
-/* SH4DER-PVR: baked ambient occlusion over a triangle mesh: a cell grid of its triangles, 12 rays a vertex, and a byte
+/*
+   ███╗   ███╗███████╗███████╗██╗  ██╗
+   ████╗ ████║██╔════╝██╔════╝██║  ██║
+   ██╔████╔██║█████╗  ███████╗███████║
+   ██║╚██╔╝██║██╔══╝  ╚════██║██╔══██║
+   ██║ ╚═╝ ██║███████╗███████║██║  ██║
+   ╚═╝     ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝
+    ██████╗  ██████╗ ██████╗██╗     ██╗   ██╗███████╗██╗ ██████╗ ███╗   ██╗
+   ██╔═══██╗██╔════╝██╔════╝██║     ██║   ██║██╔════╝██║██╔═══██╗████╗  ██║
+   ██║   ██║██║     ██║     ██║     ██║   ██║███████╗██║██║   ██║██╔██╗ ██║
+   ██║   ██║██║     ██║     ██║     ██║   ██║╚════██║██║██║   ██║██║╚██╗██║
+   ╚██████╔╝╚██████╗╚██████╗███████╗╚██████╔╝███████║██║╚██████╔╝██║ ╚████║
+    ╚═════╝  ╚═════╝ ╚═════╝╚══════╝ ╚═════╝ ╚══════╝╚═╝ ╚═════╝ ╚═╝  ╚═══╝
+
+   SH4DER-PVR: baked ambient occlusion over a triangle mesh: a cell grid of its triangles, 12 rays a vertex, and a byte
    grid over the ground
 
    include/sh4der_aomesh.h
@@ -7,8 +21,7 @@
 
    RECOMMENDED (nothing here is measured; wiki/limits/header-recommended.md)
    Static light: occlusion of the sky does not follow the sun: bake it once at load whatever the light does. The sun's own
-               part (N.L, the shadow map) is made again when the light moves. Keep light sources STATIC, fixed at build time; a moving
-               light: ask the owner first (wiki/methods/static-lights.md).
+               part (N.L, the shadow map) is made again when the light moves. A light fixed at build time avoids this (wiki/methods/static-lights.md).
    Cost:       at load, once a scene. On the town's mesh the bake is counted on the host (exact); the SH-4's time is NOT MEASURED.
                RAM: a byte a vertex and a byte a ground cell, and during the bake only the triangles' boxes, the cell table and its lists.
                A frame: one table read a vertex: ESTIMATE

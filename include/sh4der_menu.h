@@ -1,4 +1,12 @@
-/* SH4DER-PVR: the logic of a menu, with nothing drawn: a list with headings, tabs, a scrolled text, a held button, a
+/*
+   ███╗   ███╗███████╗███╗   ██╗██╗   ██╗
+   ████╗ ████║██╔════╝████╗  ██║██║   ██║
+   ██╔████╔██║█████╗  ██╔██╗ ██║██║   ██║
+   ██║╚██╔╝██║██╔══╝  ██║╚██╗██║██║   ██║
+   ██║ ╚═╝ ██║███████╗██║ ╚████║╚██████╔╝
+   ╚═╝     ╚═╝╚══════╝╚═╝  ╚═══╝ ╚═════╝
+
+   SH4DER-PVR: the logic of a menu, with nothing drawn: a list with headings, tabs, a scrolled text, a held button, a
    place that fits in one word
 
    include/sh4der_menu.h

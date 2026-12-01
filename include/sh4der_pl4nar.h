@@ -1,4 +1,12 @@
-/* SH4DER-PVR: pl4nar, real-time planar reflection
+/*
+   ██████╗ ██╗██╗  ██╗███╗   ██╗ █████╗ ██████╗
+   ██╔══██╗██║██║  ██║████╗  ██║██╔══██╗██╔══██╗
+   ██████╔╝██║███████║██╔██╗ ██║███████║██████╔╝
+   ██╔═══╝ ██║╚════██║██║╚██╗██║██╔══██║██╔══██╗
+   ██║     ███████╗██║██║ ╚████║██║  ██║██║  ██║
+   ╚═╝     ╚══════╝╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝╚═╝  ╚═╝
+
+   SH4DER-PVR: pl4nar, real-time planar reflection
 
    sh4der_pl4nar.h
    Copyright (c) 2026 Jilted Valkyrie
@@ -14,7 +22,7 @@
                own tiles (the cut is ADVISED here)
    Do not:     allocate the target every frame; draw the layer before the opaque surface or write depth from it
    Static light: the reflected view draws the world a second time with the screen's light, so a light that moves makes every
-               lit colour and shadow again for both views, the mirror's too. Keep light sources STATIC, fixed at build time; a moving light: ask the owner first
+               lit colour and shadow again for both views, the mirror's too. A light fixed at build time avoids this
                (wiki/methods/static-lights.md)
    Maturity:   ALPHA v0.5
 */

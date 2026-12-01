@@ -1,4 +1,18 @@
-/* SH4DER-PVR: a few moving shadows, the PVR draws the map (route A): the pass's accounting and maths
+/*
+   ███████╗██╗  ██╗ █████╗ ██████╗  ██████╗ ██╗    ██╗    ███╗   ███╗ █████╗ ██████╗
+   ██╔════╝██║  ██║██╔══██╗██╔══██╗██╔═══██╗██║    ██║    ████╗ ████║██╔══██╗██╔══██╗
+   ███████╗███████║███████║██║  ██║██║   ██║██║ █╗ ██║    ██╔████╔██║███████║██████╔╝
+   ╚════██║██╔══██║██╔══██║██║  ██║██║   ██║██║███╗██║    ██║╚██╔╝██║██╔══██║██╔═══╝
+   ███████║██║  ██║██║  ██║██████╔╝╚██████╔╝╚███╔███╔╝    ██║ ╚═╝ ██║██║  ██║██║
+   ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝  ╚══╝╚══╝     ╚═╝     ╚═╝╚═╝  ╚═╝╚═╝
+   ██████╗  ██████╗ ██╗   ██╗████████╗███████╗     █████╗
+   ██╔══██╗██╔═══██╗██║   ██║╚══██╔══╝██╔════╝    ██╔══██╗
+   ██████╔╝██║   ██║██║   ██║   ██║   █████╗      ███████║
+   ██╔══██╗██║   ██║██║   ██║   ██║   ██╔══╝      ██╔══██║
+   ██║  ██║╚██████╔╝╚██████╔╝   ██║   ███████╗    ██║  ██║
+   ╚═╝  ╚═╝ ╚═════╝  ╚═════╝    ╚═╝   ╚══════╝    ╚═╝  ╚═╝
+
+   SH4DER-PVR: a few moving shadows, the PVR draws the map (route A): the pass's accounting and maths
 
    include/sh4der_psm_a.h, src/sh4der_psm_a.c
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
@@ -21,8 +35,7 @@
                itself (no depth compare: use sh4der_psm_raster.h); run the pass in a menu screen (RGB888P); send a
                caster the accounting refused
    Static light: the casters are drawn every pass whatever the light does; a light that moves turns the held fit and every
-               receiver's map coordinates (sh4der_psm_a_uv). Keep light sources STATIC, the direction fixed at build time; if a moving light is truly needed, ask
-               the owner first. Which route: a moving light or a time of day: HIGHLY RECOMMEND route A (this pass); no time of
+               receiver's map coordinates (sh4der_psm_a_uv). A light fixed at build time avoids this. Which route: a moving light or a time of day: HIGHLY RECOMMEND route A (this pass); no time of
                day: route B (sh4der_psm_raster.h, the self-shadow path, a static light). wiki/methods/static-lights.md
    Maturity:   PROTOTYPE v0.2
 

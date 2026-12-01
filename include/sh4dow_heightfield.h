@@ -1,4 +1,12 @@
-/* Directional sun visibility for a regularly spaced heightfield.
+/*
+   ██╗  ██╗███████╗██╗ ██████╗ ██╗  ██╗████████╗███████╗██╗███████╗██╗     ██████╗
+   ██║  ██║██╔════╝██║██╔════╝ ██║  ██║╚══██╔══╝██╔════╝██║██╔════╝██║     ██╔══██╗
+   ███████║█████╗  ██║██║  ███╗███████║   ██║   █████╗  ██║█████╗  ██║     ██║  ██║
+   ██╔══██║██╔══╝  ██║██║   ██║██╔══██║   ██║   ██╔══╝  ██║██╔══╝  ██║     ██║  ██║
+   ██║  ██║███████╗██║╚██████╔╝██║  ██║   ██║   ██║     ██║███████╗███████╗██████╔╝
+   ╚═╝  ╚═╝╚══════╝╚═╝ ╚═════╝ ╚═╝  ╚═╝   ╚═╝   ╚═╝     ╚═╝╚══════╝╚══════╝╚═════╝
+
+   Directional sun visibility for a regularly spaced heightfield.
  * Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
  *
  * Measurements and recommended settings: wiki/effects/sh4dow.md

@@ -1,4 +1,12 @@
-/* SH4DER-PVR: the flashlight hotspot by carving
+/*
+   ████████╗ ██████╗ ██████╗  ██████╗██╗  ██╗
+   ╚══██╔══╝██╔═══██╗██╔══██╗██╔════╝██║  ██║
+      ██║   ██║   ██║██████╔╝██║     ███████║
+      ██║   ██║   ██║██╔══██╗██║     ██╔══██║
+      ██║   ╚██████╔╝██║  ██║╚██████╗██║  ██║
+      ╚═╝    ╚═════╝ ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝
+
+   SH4DER-PVR: the flashlight hotspot by carving
 
    sh4der_torch.h
    Copyright (c) 2026 Jilted Valkyrie

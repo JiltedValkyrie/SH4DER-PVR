@@ -1,4 +1,12 @@
-/* SH4DER-PVR: depth-driven focus blur by texture mip bias, one number a polygon
+/*
+   ██████╗  ██████╗ ███████╗███╗   ███╗██╗██████╗
+   ██╔══██╗██╔═══██╗██╔════╝████╗ ████║██║██╔══██╗
+   ██║  ██║██║   ██║█████╗  ██╔████╔██║██║██████╔╝
+   ██║  ██║██║   ██║██╔══╝  ██║╚██╔╝██║██║██╔═══╝
+   ██████╔╝╚██████╔╝██║     ██║ ╚═╝ ██║██║██║
+   ╚═════╝  ╚═════╝ ╚═╝     ╚═╝     ╚═╝╚═╝╚═╝
+
+   SH4DER-PVR: depth-driven focus blur by texture mip bias, one number a polygon
 
    include/sh4der_dofmip.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

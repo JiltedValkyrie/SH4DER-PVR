@@ -1,4 +1,12 @@
-/* SH4DER-PVR: the test suite disc: a test's way back to the menu, and the menu's way into a test
+/*
+   ███████╗██╗   ██╗██╗████████╗███████╗
+   ██╔════╝██║   ██║██║╚══██╔══╝██╔════╝
+   ███████╗██║   ██║██║   ██║   █████╗
+   ╚════██║██║   ██║██║   ██║   ██╔══╝
+   ███████║╚██████╔╝██║   ██║   ███████╗
+   ╚══════╝ ╚═════╝ ╚═╝   ╚═╝   ╚══════╝
+
+   SH4DER-PVR: the test suite disc: a test's way back to the menu, and the menu's way into a test
 
    include/sh4der_suite.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

@@ -1,4 +1,18 @@
-/* SH4DER-PVR: occlusion of the sky drawn into a shadow target (the PVR's map pass, AO method 2)
+/*
+   ███████╗██╗  ██╗██╗   ██╗
+   ██╔════╝██║ ██╔╝╚██╗ ██╔╝
+   ███████╗█████╔╝  ╚████╔╝
+   ╚════██║██╔═██╗   ╚██╔╝
+   ███████║██║  ██╗   ██║
+   ╚══════╝╚═╝  ╚═╝   ╚═╝
+    ██████╗  ██████╗ ██████╗██╗     ██╗   ██╗███████╗██╗ ██████╗ ███╗   ██╗
+   ██╔═══██╗██╔════╝██╔════╝██║     ██║   ██║██╔════╝██║██╔═══██╗████╗  ██║
+   ██║   ██║██║     ██║     ██║     ██║   ██║███████╗██║██║   ██║██╔██╗ ██║
+   ██║   ██║██║     ██║     ██║     ██║   ██║╚════██║██║██║   ██║██║╚██╗██║
+   ╚██████╔╝╚██████╗╚██████╗███████╗╚██████╔╝███████║██║╚██████╔╝██║ ╚████║
+    ╚═════╝  ╚═════╝ ╚═════╝╚══════╝ ╚═════╝ ╚══════╝╚═╝ ╚═════╝ ╚═╝  ╚═══╝
+
+   SH4DER-PVR: occlusion of the sky drawn into a shadow target (the PVR's map pass, AO method 2)
 
    include/sh4der_aosky.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
@@ -15,8 +29,7 @@
    Do not:     use the depth union; send a warped map (not handled: a vertex with w <= 0 drops its triangle,
                nothing is clipped); draw this over a receiver that is not the flat ground
    Static light: the K directions go into the sun's shadow target with its map each time the target is drawn; a light that
-               moves makes that map, the target's casters and the ground's coordinates again. Keep light sources STATIC, fixed at build
-               time; a moving light: ask the owner first (wiki/methods/static-lights.md)
+               moves makes that map, the target's casters and the ground's coordinates again. A light fixed at build time avoids this (wiki/methods/static-lights.md)
    Maturity:   PROTOTYPE v0.1 (proposed: maturity.md has no row for this method yet)
 
    The sun's casters are drawn once into the shadow target (the sun's grey). This header draws the same casters K more

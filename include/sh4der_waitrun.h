@@ -1,4 +1,12 @@
-/* SH4DER-PVR: a timed run that ends on a results page, for a program that otherwise runs for ever
+/*
+   ██╗    ██╗ █████╗ ██╗████████╗██████╗ ██╗   ██╗███╗   ██╗
+   ██║    ██║██╔══██╗██║╚══██╔══╝██╔══██╗██║   ██║████╗  ██║
+   ██║ █╗ ██║███████║██║   ██║   ██████╔╝██║   ██║██╔██╗ ██║
+   ██║███╗██║██╔══██║██║   ██║   ██╔══██╗██║   ██║██║╚██╗██║
+   ╚███╔███╔╝██║  ██║██║   ██║   ██║  ██║╚██████╔╝██║ ╚████║
+    ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝
+
+   SH4DER-PVR: a timed run that ends on a results page, for a program that otherwise runs for ever
 
    include/sh4der_waitrun.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

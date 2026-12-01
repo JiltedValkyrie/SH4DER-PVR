@@ -1,4 +1,12 @@
-/* SH4DER-PVR: light pools on a plane
+/*
+   ██████╗  ██████╗  ██████╗ ██╗
+   ██╔══██╗██╔═══██╗██╔═══██╗██║
+   ██████╔╝██║   ██║██║   ██║██║
+   ██╔═══╝ ██║   ██║██║   ██║██║
+   ██║     ╚██████╔╝╚██████╔╝███████╗
+   ╚═╝      ╚═════╝  ╚═════╝ ╚══════╝
+
+   SH4DER-PVR: light pools on a plane
 
    sh4der_pool.h
    Copyright (c) 2026 Jilted Valkyrie
@@ -15,8 +23,7 @@
    Do:         limit lamps by distance; spread translucent triangles, never stack them in a tile (stacking them is the slow case: PROVEN).
    Do not:     write depth from a pool; draw it before the ground
    Static light: a pool is a fan sent every frame, so a lamp that moves only moves its fan (nothing baked is made again). A
-               light that also casts a shadow map is the dear one. Keep light sources STATIC, fixed at build time; a moving light:
-               ask the owner first (wiki/methods/static-lights.md)
+               light that also casts a shadow map is the dear one. A light fixed at build time avoids this (wiki/methods/static-lights.md)
    Maturity:   ALPHA v0.2 (the disc and the wedge)
 
    PROTOTYPE, the fade by distance (sh4der_pool_reach_*, sh4der_pool_beam; nothing here is measured)

@@ -1,4 +1,12 @@
-/* SH4DER-PVR: branching bolts (electric discharge strands)
+/*
+   ██████╗  ██████╗ ██╗  ████████╗
+   ██╔══██╗██╔═══██╗██║  ╚══██╔══╝
+   ██████╔╝██║   ██║██║     ██║
+   ██╔══██╗██║   ██║██║     ██║
+   ██████╔╝╚██████╔╝███████╗██║
+   ╚═════╝  ╚═════╝ ╚══════╝╚═╝
+
+   SH4DER-PVR: branching bolts (electric discharge strands)
 
    sh4der_bolt.h
    Copyright (c) 2026 Jilted Valkyrie

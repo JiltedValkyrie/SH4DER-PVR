@@ -1,4 +1,18 @@
-/* SH4DER-PVR: perspective shadow map matrices
+/*
+   ██████╗ ███████╗██████╗ ███████╗██████╗ ███████╗ ██████╗████████╗██╗██╗   ██╗███████╗
+   ██╔══██╗██╔════╝██╔══██╗██╔════╝██╔══██╗██╔════╝██╔════╝╚══██╔══╝██║██║   ██║██╔════╝
+   ██████╔╝█████╗  ██████╔╝███████╗██████╔╝█████╗  ██║        ██║   ██║██║   ██║█████╗
+   ██╔═══╝ ██╔══╝  ██╔══██╗╚════██║██╔═══╝ ██╔══╝  ██║        ██║   ██║╚██╗ ██╔╝██╔══╝
+   ██║     ███████╗██║  ██║███████║██║     ███████╗╚██████╗   ██║   ██║ ╚████╔╝ ███████╗
+   ╚═╝     ╚══════╝╚═╝  ╚═╝╚══════╝╚═╝     ╚══════╝ ╚═════╝   ╚═╝   ╚═╝  ╚═══╝  ╚══════╝
+   ███████╗██╗  ██╗ █████╗ ██████╗  ██████╗ ██╗    ██╗    ███╗   ███╗ █████╗ ██████╗
+   ██╔════╝██║  ██║██╔══██╗██╔══██╗██╔═══██╗██║    ██║    ████╗ ████║██╔══██╗██╔══██╗
+   ███████╗███████║███████║██║  ██║██║   ██║██║ █╗ ██║    ██╔████╔██║███████║██████╔╝
+   ╚════██║██╔══██║██╔══██║██║  ██║██║   ██║██║███╗██║    ██║╚██╔╝██║██╔══██║██╔═══╝
+   ███████║██║  ██║██║  ██║██████╔╝╚██████╔╝╚███╔███╔╝    ██║ ╚═╝ ██║██║  ██║██║
+   ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝  ╚══╝╚══╝     ╚═╝     ╚═╝╚═╝  ╚═╝╚═╝
+
+   SH4DER-PVR: perspective shadow map matrices
 
    sh4der_psm.h
    Copyright (c) 2026 Jilted Valkyrie
@@ -6,8 +20,7 @@
    Needs: SH4ZAM
 
    STATIC LIGHT: the map's matrix and fit come from the light's direction. A light that moves makes them again, and with
-   them every caster drawn into the map and every receiver's coordinates or compare. Keep light sources STATIC, the direction fixed
-   at build time; if a moving light is truly needed, ask the owner first. wiki/methods/static-lights.md
+   them every caster drawn into the map and every receiver's coordinates or compare. A light fixed at build time avoids this. wiki/methods/static-lights.md
    Measurements and recommended settings: wiki/effects/psm.md
 */
 

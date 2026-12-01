@@ -1,4 +1,18 @@
-/* SH4DER-PVR: software shadow map for the SH-4
+/*
+   ███████╗██╗  ██╗ █████╗ ██████╗  ██████╗ ██╗    ██╗    ███╗   ███╗ █████╗ ██████╗
+   ██╔════╝██║  ██║██╔══██╗██╔══██╗██╔═══██╗██║    ██║    ████╗ ████║██╔══██╗██╔══██╗
+   ███████╗███████║███████║██║  ██║██║   ██║██║ █╗ ██║    ██╔████╔██║███████║██████╔╝
+   ╚════██║██╔══██║██╔══██║██║  ██║██║   ██║██║███╗██║    ██║╚██╔╝██║██╔══██║██╔═══╝
+   ███████║██║  ██║██║  ██║██████╔╝╚██████╔╝╚███╔███╔╝    ██║ ╚═╝ ██║██║  ██║██║
+   ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝  ╚══╝╚══╝     ╚═╝     ╚═╝╚═╝  ╚═╝╚═╝
+   ██████╗  █████╗ ███████╗████████╗███████╗██████╗
+   ██╔══██╗██╔══██╗██╔════╝╚══██╔══╝██╔════╝██╔══██╗
+   ██████╔╝███████║███████╗   ██║   █████╗  ██████╔╝
+   ██╔══██╗██╔══██║╚════██║   ██║   ██╔══╝  ██╔══██╗
+   ██║  ██║██║  ██║███████║   ██║   ███████╗██║  ██║
+   ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝   ╚═╝   ╚══════╝╚═╝  ╚═╝
+
+   SH4DER-PVR: software shadow map for the SH-4
 
    sh4der_psm_raster.h
    Copyright (c) 2026 Jilted Valkyrie
@@ -6,7 +20,7 @@
    Needs: SH4ZAM
 
    STATIC LIGHT: a light that moves makes the whole depth map again (every caster) and every receiver's compare.
-   Keep light sources STATIC, the direction fixed at build time; if a moving light is truly needed, ask the owner first.
+   A light fixed at build time avoids this.
    wiki/methods/static-lights.md
    Measurements and recommended settings: wiki/effects/psm.md
    Which route: with no time of day this route (route B) is the one where things shadow themselves, and it needs a static light.

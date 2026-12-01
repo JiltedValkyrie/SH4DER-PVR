@@ -1,4 +1,12 @@
-/* SH4DER-PVR: the square's ground texture, made at load: paving slabs, no chequer
+/*
+    ██████╗ ██████╗  ██████╗ ██╗   ██╗███╗   ██╗██████╗
+   ██╔════╝ ██╔══██╗██╔═══██╗██║   ██║████╗  ██║██╔══██╗
+   ██║  ███╗██████╔╝██║   ██║██║   ██║██╔██╗ ██║██║  ██║
+   ██║   ██║██╔══██╗██║   ██║██║   ██║██║╚██╗██║██║  ██║
+   ╚██████╔╝██║  ██║╚██████╔╝╚██████╔╝██║ ╚████║██████╔╝
+    ╚═════╝ ╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═══╝╚═════╝
+
+   SH4DER-PVR: the square's ground texture, made at load: paving slabs, no chequer
 
    include/sh4der_ground.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

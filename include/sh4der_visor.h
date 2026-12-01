@@ -1,4 +1,12 @@
-/* SH4DER-PVR: visor modes (night vision, thermal, amber)
+/*
+   ██╗   ██╗██╗███████╗ ██████╗ ██████╗
+   ██║   ██║██║██╔════╝██╔═══██╗██╔══██╗
+   ██║   ██║██║███████╗██║   ██║██████╔╝
+   ╚██╗ ██╔╝██║╚════██║██║   ██║██╔══██╗
+    ╚████╔╝ ██║███████║╚██████╔╝██║  ██║
+     ╚═══╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═╝
+
+   SH4DER-PVR: visor modes (night vision, thermal, amber)
 
    sh4der_visor.h
    Copyright (c) 2026 Jilted Valkyrie

@@ -1,4 +1,12 @@
-/* SH4DER-PVR: motes (a steady field of drifting specks of light in the air)
+/*
+   ███╗   ███╗ ██████╗ ████████╗███████╗███████╗
+   ████╗ ████║██╔═══██╗╚══██╔══╝██╔════╝██╔════╝
+   ██╔████╔██║██║   ██║   ██║   █████╗  ███████╗
+   ██║╚██╔╝██║██║   ██║   ██║   ██╔══╝  ╚════██║
+   ██║ ╚═╝ ██║╚██████╔╝   ██║   ███████╗███████║
+   ╚═╝     ╚═╝ ╚═════╝    ╚═╝   ╚══════╝╚══════╝
+
+   SH4DER-PVR: motes (a steady field of drifting specks of light in the air)
 
    sh4der_motes.h
    Copyright (c) 2026 Jilted Valkyrie

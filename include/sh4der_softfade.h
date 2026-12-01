@@ -1,4 +1,12 @@
-/* SH4DER-PVR: soft edges for light: a glow, a pool or a beam fades out where it meets a wall the SH-4 knows
+/*
+   ███████╗ ██████╗ ███████╗████████╗███████╗ █████╗ ██████╗ ███████╗
+   ██╔════╝██╔═══██╗██╔════╝╚══██╔══╝██╔════╝██╔══██╗██╔══██╗██╔════╝
+   ███████╗██║   ██║█████╗     ██║   █████╗  ███████║██║  ██║█████╗
+   ╚════██║██║   ██║██╔══╝     ██║   ██╔══╝  ██╔══██║██║  ██║██╔══╝
+   ███████║╚██████╔╝██║        ██║   ██║     ██║  ██║██████╔╝███████╗
+   ╚══════╝ ╚═════╝ ╚═╝        ╚═╝   ╚═╝     ╚═╝  ╚═╝╚═════╝ ╚══════╝
+
+   SH4DER-PVR: soft edges for light: a glow, a pool or a beam fades out where it meets a wall the SH-4 knows
 
    sh4der_softfade.h
    Copyright (c) 2026 Jilted Valkyrie

@@ -1,4 +1,12 @@
-/* SH4DER-PVR: a render target pass through a tile list its own size (from demo/psm/ao/tile_cut.h)
+/*
+   ████████╗██╗██╗     ███████╗ ██████╗██╗   ██╗████████╗
+   ╚══██╔══╝██║██║     ██╔════╝██╔════╝██║   ██║╚══██╔══╝
+      ██║   ██║██║     █████╗  ██║     ██║   ██║   ██║
+      ██║   ██║██║     ██╔══╝  ██║     ██║   ██║   ██║
+      ██║   ██║███████╗███████╗╚██████╗╚██████╔╝   ██║
+      ╚═╝   ╚═╝╚══════╝╚══════╝ ╚═════╝ ╚═════╝    ╚═╝
+
+   SH4DER-PVR: a render target pass through a tile list its own size (from demo/psm/ao/tile_cut.h)
 
    include/sh4der_tilecut.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

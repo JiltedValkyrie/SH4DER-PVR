@@ -1,4 +1,12 @@
-/* SH4DER-PVR: a ray against a triangle, one kernel for the bakes and the bench: the numerators with the sign taken off, the
+/*
+   ██████╗  █████╗ ██╗   ██╗████████╗██████╗ ██╗
+   ██╔══██╗██╔══██╗╚██╗ ██╔╝╚══██╔══╝██╔══██╗██║
+   ██████╔╝███████║ ╚████╔╝    ██║   ██████╔╝██║
+   ██╔══██╗██╔══██║  ╚██╔╝     ██║   ██╔══██╗██║
+   ██║  ██║██║  ██║   ██║      ██║   ██║  ██║██║
+   ╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝      ╚═╝   ╚═╝  ╚═╝╚═╝
+
+   SH4DER-PVR: a ray against a triangle, one kernel for the bakes and the bench: the numerators with the sign taken off, the
    reciprocal form for a distance, the hit test with no divide, and a form prepared for one direction
 
    include/sh4der_raytri.h

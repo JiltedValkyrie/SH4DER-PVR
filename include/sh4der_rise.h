@@ -1,4 +1,12 @@
-/* SH4DER-PVR: rise (points of light that lift off, drift up and settle as stars)
+/*
+   ██████╗ ██╗███████╗███████╗
+   ██╔══██╗██║██╔════╝██╔════╝
+   ██████╔╝██║███████╗█████╗
+   ██╔══██╗██║╚════██║██╔══╝
+   ██║  ██║██║███████║███████╗
+   ╚═╝  ╚═╝╚═╝╚══════╝╚══════╝
+
+   SH4DER-PVR: rise (points of light that lift off, drift up and settle as stars)
 
    sh4der_rise.h
    Copyright (c) 2026 Jilted Valkyrie

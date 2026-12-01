@@ -1,4 +1,18 @@
-/* SH4DER-PVR: back-lit transmission (a sub-surface scattering stand-in)
+/*
+   ███████╗██╗   ██╗██████╗       ███████╗██╗   ██╗██████╗ ███████╗ █████╗  ██████╗███████╗
+   ██╔════╝██║   ██║██╔══██╗      ██╔════╝██║   ██║██╔══██╗██╔════╝██╔══██╗██╔════╝██╔════╝
+   ███████╗██║   ██║██████╔╝█████╗███████╗██║   ██║██████╔╝█████╗  ███████║██║     █████╗
+   ╚════██║██║   ██║██╔══██╗╚════╝╚════██║██║   ██║██╔══██╗██╔══╝  ██╔══██║██║     ██╔══╝
+   ███████║╚██████╔╝██████╔╝      ███████║╚██████╔╝██║  ██║██║     ██║  ██║╚██████╗███████╗
+   ╚══════╝ ╚═════╝ ╚═════╝       ╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝  ╚═╝ ╚═════╝╚══════╝
+   ███████╗ ██████╗ █████╗ ████████╗████████╗███████╗██████╗ ██╗███╗   ██╗ ██████╗
+   ██╔════╝██╔════╝██╔══██╗╚══██╔══╝╚══██╔══╝██╔════╝██╔══██╗██║████╗  ██║██╔════╝
+   ███████╗██║     ███████║   ██║      ██║   █████╗  ██████╔╝██║██╔██╗ ██║██║  ███╗
+   ╚════██║██║     ██╔══██║   ██║      ██║   ██╔══╝  ██╔══██╗██║██║╚██╗██║██║   ██║
+   ███████║╚██████╗██║  ██║   ██║      ██║   ███████╗██║  ██║██║██║ ╚████║╚██████╔╝
+   ╚══════╝ ╚═════╝╚═╝  ╚═╝   ╚═╝      ╚═╝   ╚══════╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝ ╚═════╝
+
+   SH4DER-PVR: back-lit transmission (a sub-surface scattering stand-in)
 
    sh4der_sss.h
    Copyright (c) 2026 Jilted Valkyrie
@@ -6,8 +20,7 @@
    Needs: SH4ZAM
 
    STATIC LIGHT: this names a light (its direction, each frame). A light that moves changes only this loop's input (the
-   thickness bake does not follow it), but a visibility term from a shadow map is made again with the map. Keep light sources
-   STATIC, fixed at build time; a moving light: ask the owner first.
+   thickness bake does not follow it), but a visibility term from a shadow map is made again with the map. A light fixed at build time avoids this.
    wiki/methods/static-lights.md
    Measurements and recommended settings: wiki/effects/sss.md
 */

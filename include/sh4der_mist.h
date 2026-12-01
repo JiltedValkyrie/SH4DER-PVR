@@ -1,4 +1,12 @@
-/* SH4DER-PVR: a bank of mist as stacked translucent slices
+/*
+   ███╗   ███╗██╗███████╗████████╗
+   ████╗ ████║██║██╔════╝╚══██╔══╝
+   ██╔████╔██║██║███████╗   ██║
+   ██║╚██╔╝██║██║╚════██║   ██║
+   ██║ ╚═╝ ██║██║███████║   ██║
+   ╚═╝     ╚═╝╚═╝╚══════╝   ╚═╝
+
+   SH4DER-PVR: a bank of mist as stacked translucent slices
 
    sh4der_mist.h
    Copyright (c) 2026 Jilted Valkyrie

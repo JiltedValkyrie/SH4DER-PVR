@@ -1,4 +1,12 @@
-/* SH4DER-PVR: the fault catcher (exception and hang screens, breadcrumbs, a stack scan)
+/*
+   ███████╗ █████╗ ██╗   ██╗██╗  ████████╗
+   ██╔════╝██╔══██╗██║   ██║██║  ╚══██╔══╝
+   █████╗  ███████║██║   ██║██║     ██║
+   ██╔══╝  ██╔══██║██║   ██║██║     ██║
+   ██║     ██║  ██║╚██████╔╝███████╗██║
+   ╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝
+
+   SH4DER-PVR: the fault catcher (exception and hang screens, breadcrumbs, a stack scan)
 
    sh4der_fault.h
    Copyright (c) 2026 Jilted Valkyrie

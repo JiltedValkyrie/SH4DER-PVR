@@ -1,4 +1,18 @@
-/* SH4DER-PVR: perspective shadow map, the PVR draws the map
+/*
+   ███████╗██╗  ██╗ █████╗ ██████╗  ██████╗ ██╗    ██╗    ███╗   ███╗ █████╗ ██████╗
+   ██╔════╝██║  ██║██╔══██╗██╔══██╗██╔═══██╗██║    ██║    ████╗ ████║██╔══██╗██╔══██╗
+   ███████╗███████║███████║██║  ██║██║   ██║██║ █╗ ██║    ██╔████╔██║███████║██████╔╝
+   ╚════██║██╔══██║██╔══██║██║  ██║██║   ██║██║███╗██║    ██║╚██╔╝██║██╔══██║██╔═══╝
+   ███████║██║  ██║██║  ██║██████╔╝╚██████╔╝╚███╔███╔╝    ██║ ╚═╝ ██║██║  ██║██║
+   ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝  ╚══╝╚══╝     ╚═╝     ╚═╝╚═╝  ╚═╝╚═╝
+   ██████╗ ██╗   ██╗██████╗     ██████╗  ██████╗ ██╗   ██╗████████╗███████╗
+   ██╔══██╗██║   ██║██╔══██╗    ██╔══██╗██╔═══██╗██║   ██║╚══██╔══╝██╔════╝
+   ██████╔╝██║   ██║██████╔╝    ██████╔╝██║   ██║██║   ██║   ██║   █████╗
+   ██╔═══╝ ╚██╗ ██╔╝██╔══██╗    ██╔══██╗██║   ██║██║   ██║   ██║   ██╔══╝
+   ██║      ╚████╔╝ ██║  ██║    ██║  ██║╚██████╔╝╚██████╔╝   ██║   ███████╗
+   ╚═╝       ╚═══╝  ╚═╝  ╚═╝    ╚═╝  ╚═╝ ╚═════╝  ╚═════╝    ╚═╝   ╚══════╝
+
+   SH4DER-PVR: perspective shadow map, the PVR draws the map
 
    sh4der_psm_pvr.h
    Copyright (c) 2026 Jilted Valkyrie
@@ -6,8 +20,7 @@
    Needs: SH4ZAM
 
    STATIC LIGHT: the casters go into the target every frame whatever the light does; a light that moves makes the fit and
-   every ground vertex's lookup coordinates (sh4der_psm_pvr_uv) again. Keep light sources STATIC, the direction fixed at build
-   time; if a moving light is truly needed, ask the owner first. wiki/methods/static-lights.md
+   every ground vertex's lookup coordinates (sh4der_psm_pvr_uv) again. A light fixed at build time avoids this. wiki/methods/static-lights.md
    Measurements and recommended settings: wiki/effects/psm.md
    Which route: a moving light or a time of day: HIGHLY RECOMMEND this route (route A). No time of day: route B is recommended
    (sh4der_psm_raster.h: things shadow themselves; it needs a static light).

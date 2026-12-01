@@ -1,4 +1,12 @@
-/* SH4DER-PVR: a screen cut in a left and a right half by a divider the triggers move: the column maths
+/*
+   ███████╗██████╗ ██╗     ██╗████████╗
+   ██╔════╝██╔══██╗██║     ██║╚══██╔══╝
+   ███████╗██████╔╝██║     ██║   ██║
+   ╚════██║██╔═══╝ ██║     ██║   ██║
+   ███████║██║     ███████╗██║   ██║
+   ╚══════╝╚═╝     ╚══════╝╚═╝   ╚═╝
+
+   SH4DER-PVR: a screen cut in a left and a right half by a divider the triggers move: the column maths
 
    sh4der_split.h
    Copyright (c) 2026 Jilted Valkyrie

@@ -1,4 +1,12 @@
-/* sh4der_hexheat: heat haze as a LATTICE of small hexagons fixed on the screen. Each hexagon carries the picture behind
+/*
+   ██╗  ██╗███████╗██╗  ██╗██╗  ██╗███████╗ █████╗ ████████╗
+   ██║  ██║██╔════╝╚██╗██╔╝██║  ██║██╔════╝██╔══██╗╚══██╔══╝
+   ███████║█████╗   ╚███╔╝ ███████║█████╗  ███████║   ██║
+   ██╔══██║██╔══╝   ██╔██╗ ██╔══██║██╔══╝  ██╔══██║   ██║
+   ██║  ██║███████╗██╔╝ ██╗██║  ██║███████╗██║  ██║   ██║
+   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝   ╚═╝
+
+   sh4der_hexheat: heat haze as a LATTICE of small hexagons fixed on the screen. Each hexagon carries the picture behind
  * it and is moved a little by a smooth wave field that rises through the lattice: a shimmer, never popping tiles. The
  * design and every formula are the owner's (the lattice, the field, its gradient as the shimmer, the envelope, the
  * lensing; the screen-to-world step: wiki/effects/hexheat.md).

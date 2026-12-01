@@ -1,4 +1,12 @@
-/* SH4DER-PVR: result pages for the console test programs: small text and graphs
+/*
+   ██████╗  █████╗  ██████╗ ███████╗
+   ██╔══██╗██╔══██╗██╔════╝ ██╔════╝
+   ██████╔╝███████║██║  ███╗█████╗
+   ██╔═══╝ ██╔══██║██║   ██║██╔══╝
+   ██║     ██║  ██║╚██████╔╝███████╗
+   ╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚══════╝
+
+   SH4DER-PVR: result pages for the console test programs: small text and graphs
 
    include/sh4der_page.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

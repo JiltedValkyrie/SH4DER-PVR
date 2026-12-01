@@ -1,4 +1,12 @@
-/* SH4DER-PVR: result pages as QR codes, the test set (image psm-qr-q1)
+/*
+    ██████╗ ██████╗ ██████╗  █████╗  ██████╗ ███████╗
+   ██╔═══██╗██╔══██╗██╔══██╗██╔══██╗██╔════╝ ██╔════╝
+   ██║   ██║██████╔╝██████╔╝███████║██║  ███╗█████╗
+   ██║▄▄ ██║██╔══██╗██╔═══╝ ██╔══██║██║   ██║██╔══╝
+   ╚██████╔╝██║  ██║██║     ██║  ██║╚██████╔╝███████╗
+    ╚══▀▀═╝ ╚═╝  ╚═╝╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚══════╝
+
+   SH4DER-PVR: result pages as QR codes, the test set (image psm-qr-q1)
 
    include/sh4der_qrpage.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

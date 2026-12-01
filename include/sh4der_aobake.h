@@ -1,4 +1,18 @@
-/* SH4DER-PVR: baked ambient occlusion against exact shapes (spheres, boxes, a ground plane)
+/*
+   ██████╗  █████╗ ██╗  ██╗███████╗██████╗
+   ██╔══██╗██╔══██╗██║ ██╔╝██╔════╝██╔══██╗
+   ██████╔╝███████║█████╔╝ █████╗  ██║  ██║
+   ██╔══██╗██╔══██║██╔═██╗ ██╔══╝  ██║  ██║
+   ██████╔╝██║  ██║██║  ██╗███████╗██████╔╝
+   ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═════╝
+    ██████╗  ██████╗ ██████╗██╗     ██╗   ██╗███████╗██╗ ██████╗ ███╗   ██╗
+   ██╔═══██╗██╔════╝██╔════╝██║     ██║   ██║██╔════╝██║██╔═══██╗████╗  ██║
+   ██║   ██║██║     ██║     ██║     ██║   ██║███████╗██║██║   ██║██╔██╗ ██║
+   ██║   ██║██║     ██║     ██║     ██║   ██║╚════██║██║██║   ██║██║╚██╗██║
+   ╚██████╔╝╚██████╗╚██████╗███████╗╚██████╔╝███████║██║╚██████╔╝██║ ╚████║
+    ╚═════╝  ╚═════╝ ╚═════╝╚══════╝ ╚═════╝ ╚══════╝╚═╝ ╚═════╝ ╚═╝  ╚═══╝
+
+   SH4DER-PVR: baked ambient occlusion against exact shapes (spheres, boxes, a ground plane)
 
    include/sh4der_aobake.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
@@ -11,8 +25,7 @@
    Do:         bake at load, once per scene, not per frame; pass the reach your scene needs
    Do not:     bake a moving occluder at run time; read the byte as physical light (it is a multiply on the ambient light)
    Static light: occlusion of the sky does not follow the sun: bake it once at load whatever the light does. The sun's own
-               part (N.L, the shadow map) is made again when the light moves. Keep light sources STATIC, fixed at build time; a moving light:
-               ask the owner first (wiki/methods/static-lights.md)
+               part (N.L, the shadow map) is made again when the light moves. A light fixed at build time avoids this (wiki/methods/static-lights.md)
    Maturity:   ALPHA v0.5
 
    The bake, in one place. A point casts nrays cosine-weighted rays over its hemisphere (a Hammersley set, the same set

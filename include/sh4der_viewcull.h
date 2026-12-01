@@ -1,4 +1,12 @@
-/* SH4DER-PVR: view cull of boxes, and of a grid of points a block at a time, before they are placed on the screen
+/*
+   ██╗   ██╗██╗███████╗██╗    ██╗ ██████╗██╗   ██╗██╗     ██╗
+   ██║   ██║██║██╔════╝██║    ██║██╔════╝██║   ██║██║     ██║
+   ██║   ██║██║█████╗  ██║ █╗ ██║██║     ██║   ██║██║     ██║
+   ╚██╗ ██╔╝██║██╔══╝  ██║███╗██║██║     ██║   ██║██║     ██║
+    ╚████╔╝ ██║███████╗╚███╔███╔╝╚██████╗╚██████╔╝███████╗███████╗
+     ╚═══╝  ╚═╝╚══════╝ ╚══╝╚══╝  ╚═════╝ ╚═════╝ ╚══════╝╚══════╝
+
+   SH4DER-PVR: view cull of boxes, and of a grid of points a block at a time, before they are placed on the screen
 
    sh4der_viewcull.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

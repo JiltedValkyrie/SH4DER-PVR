@@ -1,4 +1,12 @@
-/* SH4DER-PVR: normal map lighting
+/*
+   ███╗   ██╗ ██████╗ ██████╗ ███╗   ███╗ █████╗ ██╗     ███╗   ███╗ █████╗ ██████╗
+   ████╗  ██║██╔═══██╗██╔══██╗████╗ ████║██╔══██╗██║     ████╗ ████║██╔══██╗██╔══██╗
+   ██╔██╗ ██║██║   ██║██████╔╝██╔████╔██║███████║██║     ██╔████╔██║███████║██████╔╝
+   ██║╚██╗██║██║   ██║██╔══██╗██║╚██╔╝██║██╔══██║██║     ██║╚██╔╝██║██╔══██║██╔═══╝
+   ██║ ╚████║╚██████╔╝██║  ██║██║ ╚═╝ ██║██║  ██║███████╗██║ ╚═╝ ██║██║  ██║██║
+   ╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝╚══════╝╚═╝     ╚═╝╚═╝  ╚═╝╚═╝
+
+   SH4DER-PVR: normal map lighting
 
    sh4der_normalmap.h
    Copyright (c) 2026 Jilted Valkyrie
@@ -6,8 +14,7 @@
    Needs: SH4ZAM
 
    STATIC LIGHT: the light moves the highlight passes: each cell's direction to the light, its half vector, the passes'
-   weights and k are made again when the light moves (a still light and a still eye keep them). Keep light sources STATIC,
-   fixed at build time; a moving light (the torch is one, by design): ask the owner first.
+   weights and k are made again when the light moves (a still light and a still eye keep them). The torch is a moving light by design, so this effect makes them again.
    wiki/methods/static-lights.md
    Measurements and recommended settings: wiki/effects/normalmap.md
 */

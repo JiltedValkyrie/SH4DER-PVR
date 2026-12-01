@@ -1,3 +1,12 @@
+/*
+   ███████╗██╗██╗     ███╗   ███╗
+   ██╔════╝██║██║     ████╗ ████║
+   █████╗  ██║██║     ██╔████╔██║
+   ██╔══╝  ██║██║     ██║╚██╔╝██║
+   ██║     ██║███████╗██║ ╚═╝ ██║
+   ╚═╝     ╚═╝╚══════╝╚═╝     ╚═╝
+*/
+
 /** \file    sh4der_film.h
     \brief   The wear of old film laid over a finished picture: exposure
              flicker, vertical scratches, dust specks and gate weave.

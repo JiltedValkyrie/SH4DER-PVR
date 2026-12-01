@@ -1,4 +1,12 @@
-/* SH4DER-PVR: reusable directional-wave water and Fresnel; crest transmission via sh4der_sss.h.
+/*
+   ██╗    ██╗ █████╗ ████████╗███████╗██████╗
+   ██║    ██║██╔══██╗╚══██╔══╝██╔════╝██╔══██╗
+   ██║ █╗ ██║███████║   ██║   █████╗  ██████╔╝
+   ██║███╗██║██╔══██║   ██║   ██╔══╝  ██╔══██╗
+   ╚███╔███╔╝██║  ██║   ██║   ███████╗██║  ██║
+    ╚══╝╚══╝ ╚═╝  ╚═╝   ╚═╝   ╚══════╝╚═╝  ╚═╝
+
+   SH4DER-PVR: reusable directional-wave water and Fresnel; crest transmission via sh4der_sss.h.
  * Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
  * SH4ZAM for all math.
  *

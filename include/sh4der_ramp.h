@@ -1,4 +1,12 @@
-/* SH4DER-PVR: one linear ramp between two distances, for effects that fade by distance
+/*
+   ██████╗  █████╗ ███╗   ███╗██████╗
+   ██╔══██╗██╔══██╗████╗ ████║██╔══██╗
+   ██████╔╝███████║██╔████╔██║██████╔╝
+   ██╔══██╗██╔══██║██║╚██╔╝██║██╔═══╝
+   ██║  ██║██║  ██║██║ ╚═╝ ██║██║
+   ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝
+
+   SH4DER-PVR: one linear ramp between two distances, for effects that fade by distance
 
    sh4der_ramp.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.

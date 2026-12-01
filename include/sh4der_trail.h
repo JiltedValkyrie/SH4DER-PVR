@@ -1,4 +1,12 @@
-/* SH4DER-PVR: motion blur and the history layers of the feed route
+/*
+   ████████╗██████╗  █████╗ ██╗██╗
+   ╚══██╔══╝██╔══██╗██╔══██╗██║██║
+      ██║   ██████╔╝███████║██║██║
+      ██║   ██╔══██╗██╔══██║██║██║
+      ██║   ██║  ██║██║  ██║██║███████╗
+      ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚══════╝
+
+   SH4DER-PVR: motion blur and the history layers of the feed route
 
    sh4der_trail.h
    Copyright (c) 2026 Jilted Valkyrie
