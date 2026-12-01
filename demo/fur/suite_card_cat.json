@@ -1,0 +1,36 @@
+{
+  "note": "The suite card for the cat and mouse demo, in the fields of demo/psm/suite/suite_14.json. Add 'test' to the list's tests and 'effect_headings_add' to its effect_headings; set order to the list's. NOT RUN on a console.",
+  "test": {
+    "name": "catmouse",
+    "file": "CATMOUSE.BIN",
+    "elf": "build/fur/sh4der-catmouse-cm2.elf",
+    "order": 8,
+    "what": "A block cat chases a block mouse round a clay living room, both in shell fur",
+    "read": "the room, then the cat close, then the mouse close, in a loop",
+    "group": "demos",
+    "title": "Cat and mouse",
+    "shows": "a calico cat stalking, pouncing at and missing a brown mouse, in fur",
+    "menu_group": "Characters",
+    "effects": [
+      {
+        "heading": "SHELL FUR",
+        "text": "Shell fur on two block animals (main)"
+      },
+      {
+        "heading": "BAKED OCCLUSION",
+        "text": "The room's corner shading, baked, STRONG look"
+      }
+    ],
+    "card": {
+      "what": "A cat built of boxes stalks, crouches, pounces at and misses a mouse built of boxes, again and again, round a clay living room. Both animals are in fur; the eyes and noses are bare. The room's corners are shaded from a bake.",
+      "controls": "Automatic. The camera shows the whole room for 15 seconds, then the cat close for 8, then the mouse close for 8, and repeats while the chase carries on underneath. A+B+X+Y goes back to the menu.",
+      "cost": "Not measured yet: first console run of this test"
+    }
+  },
+  "effect_headings_add": [
+    {
+      "heading": "SHELL FUR",
+      "demos": ["fur", "catmouse"]
+    }
+  ]
+}

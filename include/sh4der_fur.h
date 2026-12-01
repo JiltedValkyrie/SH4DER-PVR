@@ -160,6 +160,14 @@ static inline uint32_t sh4der_fur_argb(const sh4der_fur_shell_t *s, uint32_t gre
     return s->alpha | (((grey * s->dark) >> 8) * 0x010101u);
 }
 
+/** rief As sh4der_fur_argb with a coloured fur: `rgb` is 0xRRGGBB, the fur's own colour; the grey (light) and the shell's
+    root darkening scale it, so a patch of orange fur has darker roots and lighter tips the way a grey one does. */
+static inline uint32_t sh4der_fur_argb_rgb(const sh4der_fur_shell_t *s, uint32_t grey, uint32_t rgb) {
+    const uint32_t k = grey * s->dark;                       /* at most 255 x 256 */
+    const uint32_t r = (((rgb >> 16) & 0xFFu) * k) >> 16, g = (((rgb >> 8) & 0xFFu) * k) >> 16, b = ((rgb & 0xFFu) * k) >> 16;
+    return s->alpha | (r << 16) | (g << 8) | b;
+}
+
 /** \brief hand: a 32-bit integer hash (a finaliser), the same on every machine. */
 static inline uint32_t sh4der_fur_hash_(uint32_t x) {
     x ^= x >> 16;

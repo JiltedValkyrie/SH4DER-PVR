@@ -43,6 +43,10 @@ Version: ALPHA v0.2 (`include/sh4der_split.h`, RECOMMENDED block at the top).
 4. Draw the dividing line at `sh4der_split_x(d)`, unless `sh4der_split_at_end(d, ...)`.
 5. Put each side's label at `sh4der_split_label_x(&half, width)`. It is centred on its half and kept inside the title-safe area (64 to 576 pixels); `-1` means no room.
 
+## Automatic sweep
+
+For a comparison nobody has to steer: `sh4der_split_sweep_init` once, then each frame `d = sh4der_split_sweep(&sweep, d, SH4DER_SPLIT_COLS, now_ms, trigger_held)`. The divider goes from the middle to the left end, to the right end, and back to the middle, one column every `SH4DER_SPLIT_SWEEP_STEP_MS` = 150 ms (the whole way in 3 s), and pauses `SH4DER_SPLIT_SWEEP_HOLD_MS` = 2,500 ms at the middle so both halves read. With a trigger held (`trigger_held` 1) it waits where it is, and picks up from the divider's place when the trigger is let go. Both values ADVISED, NOT RUN on a console. Host tested (`test/split_test.c`).
+
 ## Cost
 
 | Item | Cost | Status |
@@ -65,6 +69,6 @@ Version: ALPHA v0.2 (`include/sh4der_split.h`, RECOMMENDED block at the top).
 
 ## Test
 
-`test/split_test.c` checks every place of the divider: the two halves cover each tile column once and no column twice, a hidden half is flagged, the rectangles are valid, the trigger stepping (press, repeat, both triggers, the ends), and the label places. It prints `split_test: ok`.
+`test/split_test.c` checks every place of the divider: the two halves cover each tile column once and no column twice, a hidden half is flagged, the rectangles are valid, the trigger stepping (press, repeat, both triggers, the ends), the label places and the automatic sweep (its order, one column a step, the pause, a held trigger, the clock wrapping). It prints `split_test: ok`.
 
 Run it with `make test` (plain C) or `make test-shz` (the SH4ZAM path; the header does not call SH4ZAM, so both agree).

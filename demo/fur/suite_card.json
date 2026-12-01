@@ -1,0 +1,32 @@
+{
+  "note": "The suite card for the fur demo, in the fields of demo/psm/suite/suite_14.json. Add 'test' to the list's tests and 'effect_headings_add' to its effect_headings; set order to the list's. NOT RUN on a console.",
+  "test": {
+    "name": "fur",
+    "file": "FUR.BIN",
+    "elf": "build/fur/sh4der-fur-a1.elf",
+    "order": 7,
+    "what": "Shell fur on a ball, off | on split",
+    "read": "divider sweeps by itself: left bare, right fur",
+    "group": "demos",
+    "title": "Shell fur",
+    "shows": "a furry ball: fur off left, fur on right",
+    "menu_group": "Characters",
+    "effects": [
+      {
+        "heading": "SHELL FUR",
+        "text": "Shell fur (main)"
+      }
+    ],
+    "card": {
+      "what": "A spinning ball covered in fur, drawn from the same ball again and again, each copy a little bigger, fainter and pulled down by gravity. The screen is split: the left half shows the bare ball (FUR OFF), the right half the fur (FUR ON).",
+      "controls": "Automatic. The dividing line sweeps by itself, slowly from the middle to the left, then right, then back to the middle, and pauses there for a couple of seconds so both halves read. LT and RT move it by hand; while one is held the sweep waits. A+B+X+Y goes back to the menu.",
+      "cost": "Not measured yet: first console run of this test"
+    }
+  },
+  "effect_headings_add": [
+    {
+      "heading": "SHELL FUR",
+      "demos": ["fur"]
+    }
+  ]
+}

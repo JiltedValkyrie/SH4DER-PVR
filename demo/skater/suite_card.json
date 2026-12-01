@@ -1,0 +1,27 @@
+{
+  "note": "The suite card for the skater demo, in the fields of demo/psm/suite/suite_14.json. Add 'test' to the list's tests and 'effect_headings_add' to its effect_headings; set order to the list's. NOT RUN on a console.",
+  "test": {
+    "name": "skater",
+    "file": "SKATER.BIN",
+    "elf": "build/skater/sh4der-skater-s1.elf",
+    "order": 8,
+    "what": "Cartoon skater with a fur mohawk, self-shadowing",
+    "read": "runs by itself: he pushes, rolls, hops and kickflips round a ring",
+    "group": "demos",
+    "title": "Skater with a fur mohawk",
+    "shows": "a block-built skater on a board over a clay floor, a fur mohawk, soft shadows on the floor and on himself",
+    "menu_group": "Characters",
+    "effects": [
+      { "heading": "SHELL FUR", "text": "Shell fur (the mohawk)" },
+      { "heading": "SHADOWS", "text": "Self-shadow map on the SH-4 (limbs, board and floor)" }
+    ],
+    "card": {
+      "what": "A cartoon skater built from boxes rolls round a clay floor on a four-wheel board: he pushes, rolls, crouches, hops and every second time kickflips. His mohawk is shell fur. His limbs and his board shadow each other and the floor.",
+      "controls": "Automatic, no controller needed. A+B+X+Y goes back to the menu; A held for two seconds does too.",
+      "cost": "Not measured yet: first console run of this test"
+    }
+  },
+  "effect_headings_add": [
+    { "heading": "SHELL FUR", "demos": ["skater"] }
+  ]
+}

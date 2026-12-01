@@ -21,7 +21,7 @@ What it is for: a small furry thing on screen, with the skin solid and the hairs
 4. Draw the skin as an opaque, untextured pass. Draw shells 1 to `shells - 1` on the translucent list, textured, with `PVR_TXRENV_MODULATEALPHA`, no culling.
 5. Count the shells against the PVR: each shell is one more pass over the whole ball's screen area. The shell count has no measured limit yet (OPEN); time the frame at 8, 12 and 16 before you pick.
 
-Run by nobody yet: **NOT RUN on a console.** Header: [sh4der_fur.h](../../include/sh4der_fur.h). Scene: `demo/fur/fur.c`, a spinning ball, one file. Guide: [Surfaces and materials](../start-here/genre-surfaces-and-materials.md).
+Run by nobody yet: **NOT RUN on a console.** Header: [sh4der_fur.h](../../include/sh4der_fur.h). Scene: `demo/fur/fur.c`, a spinning ball split in two halves by an automatic divider (fur OFF on the left, ON on the right; [split](split.md)), built by `demo/fur/build.py`, with its suite card in `demo/fur/suite_card.json`. Guide: [Surfaces and materials](../start-here/genre-surfaces-and-materials.md).
 
 ## What it does
 

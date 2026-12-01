@@ -121,6 +121,12 @@ static void colour(void) {
     p.root = 0.5f;
     CHECK(sh4der_fur_shell(&s, &p, 0u));
     CHECK((sh4der_fur_argb(&s, 200u) & 0xFFFFFFu) == 0x646464u);    /* half of 200 in every channel */
+    CHECK(sh4der_fur_argb_rgb(&s, 255u, 0xFFFFFFu) == (s.alpha | 0x7F7F7Fu));     /* white at full light: the root darkening alone */
+    CHECK((sh4der_fur_argb_rgb(&s, 255u, 0xD8832Au) & 0xFFFFFFu) == 0x6B4114u);    /* orange at half: each channel x 0.5 (floor) */
+    CHECK(sh4der_fur_argb_rgb(&s, 0u, 0xFFFFFFu) == s.alpha);
+    p.root = 1.0f;
+    CHECK(sh4der_fur_shell(&s, &p, 0u));
+    CHECK(sh4der_fur_argb_rgb(&s, 255u, 0x123456u) == (s.alpha | 0x113355u));        /* full: at most one below (floor of x 255 / 256) */
 }
 
 static void texture(void) {
