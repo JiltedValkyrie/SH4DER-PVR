@@ -2,7 +2,7 @@
 title: Direct store-queue vertex submit
 tags: [method, performance, store-queues]
 updated: 2026-11-29
-sources: [third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_sqsend.h, include/sh4der_sqsend.h, demo/psm/sqbench/sqbench_spike.c, demo/psm/sqbench/sqb8_spike.c, demo/psm/sqbench/sqb11_spike.c, third_party/sh4zam-dce/tests/sh4/sqsend_check.c]
+sources: [third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_sqsend.h, include/sh4der_sqsend.h, demo/psm/sqbench/sqbench_spike.c, demo/psm/sqbench/sqb8_spike.c, demo/psm/sqbench/SQB11_NOTES.md, third_party/sh4zam-dce/tests/sh4/sqsend_check.c]
 ---
 # Direct store-queue vertex submit
 
@@ -11,7 +11,7 @@ sources: [third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_sqsend.h, include/sh
 ## Try this first (the three rules that matter)
 
 1. **Direct lists only, never a vertex-DMA list.** Call the sender only between `pvr_list_begin()` and `pvr_list_end()` of a normal (direct) list. In a DMA list the outboxes point somewhere else (a texture upload leaves them on video memory) and your corners would be written there. A debug build checks it.
-2. **Every corner of a strip but its last holds `PVR_CMD_VERTEX`; the last holds the end-of-strip word.** A record whose first word is 0 (an unfilled array) tells the chip the whole list is over. Or build with `-DSHZ_DCE_SQSEND_STAMP=1`, and the sender writes that word for you. The default is 0 (ADVISED to stay there until the console test sqb11 has run; its cost is NOT RUN).
+2. **Every corner of a strip but its last holds `PVR_CMD_VERTEX`; the last holds the end-of-strip word.** A record whose first word is 0 (an unfilled array) tells the chip the whole list is over. Or build with `-DSHZ_DCE_SQSEND_STAMP=1`, and the sender writes that word for you. The default is 0 (stays there: the console test sqb11 found no proven gain and its timings are void).
 3. **Keep your arrays on a multiple of 32 bytes** (`__attribute__((aligned(32)))`), and call `shz_dce_sqsend_end` (`sh4der_sqsend_end`) before any `pvr_prim`, `pvr_dr_target` or `pvr_list_end`. Use the library's sender; do not copy it into your program.
 
 Defaults, by name: `shz_dce_sqsend_ground` (textured strips from two rows of 32-byte records), `shz_dce_sqsend_model_batch` (many indexed strips of one length), `shz_dce_sqsend_model` (one indexed strip). The hardware numbers are in the ledger: [BUS-054, BUS-055, BUS-056](../hardware/ledger-bus-dma.md), one console, one run each (MEASURED), and all of them ran the version before v0.13, which is NOT RUN on a console.
@@ -29,7 +29,7 @@ The routines live in `third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_sqsend.h
 
 ## Run on a console
 
-One console (Holly 2.42), one run each (2026-11-28 and 29, `demo/psm/sqbench/`, 11,000 vertices a frame = 6,000 textured ground + 5,000 untextured model strip vertices across 530 strips). The numbers were read off the result pages; the rows for sqb1, sqb5 and sqb8 are now in the [hardware ledger](../hardware/ledger-bus-dma.md) (BUS-054, BUS-055, BUS-056, 2026-11-28 and 29; sqb7's figures were not written down, so it has no row). Every run below used the library's v0.12 code: the v0.13 senders (they save the caller's FPU mode, check the records' command words and fall back to plain C for records off a multiple of 8) are **NOT RUN** on a console. No run read the sent bytes back: that is the next spike, tag `sqb11`.
+One console (Holly 2.42), one run each (2026-11-28 and 29, `demo/psm/sqbench/`, 11,000 vertices a frame = 6,000 textured ground + 5,000 untextured model strip vertices across 530 strips). The numbers were read off the result pages; the rows for sqb1, sqb5 and sqb8 are now in the [hardware ledger](../hardware/ledger-bus-dma.md) (BUS-054, BUS-055, BUS-056, 2026-11-28 and 29; sqb7's figures were not written down, so it has no row). Every run below used the library's v0.12 code: the v0.13 senders (they save the caller's FPU mode, check the records' command words and fall back to plain C for records off a multiple of 8) are **NOT RUN** on a console. The sent bytes were read back on a console by tag `sqb11` and match (below).
 
 ### PVR idle during the send (`sqb5`, `sh4der_pvrx_wait_idle`)
 
@@ -84,12 +84,14 @@ Every sender's 32-byte store-queue transfers equal its plain C reference's, word
 
 **The plain C path for records off a multiple of 8 (ESTIMATE, not a console run).** The ground's cycles are 2.7 times the assembly's, and a batch's 1.8 to 2.4 times (`third_party/sh4zam-dce/tests/sh4/sqsend_bench.c`). This is the fallback a record takes when it is misaligned, so keep records on a multiple of 32 bytes.
 
-### The console check that comes next (`sqb11`, NOT RUN)
+### The console byte check (`sqb11`): ran, bytes equal, timings void
 
-`demo/psm/sqbench/sqb11_spike.c` (build `b2`, built by `build_sqb11.py`) is the test that reads the senders' bytes back on a real console. It boots into itself and ends with result pages; Start on the last page runs it again.
+The test sent the same ground (6,000 vertices) or models (5,000) once through each sender and once through its plain C reference with `pvr_prim`, read both vertex buffers back from video memory after the Tile Accelerator had taken the frame, and compared them word for word: 24 senders, four frames each, plus a control frame that changes one vertex.
 
-- **Byte check.** After the Tile Accelerator has taken a frame, its vertex buffer in video memory holds what it was sent, in its own form. The spike sends the same ground (6,000 vertices) or models (5,000) once through each sender and once through its plain C reference with `pvr_prim`, reads both vertex buffers back, and compares them word for word. That covers the defaults with the stamp off and on, their plain C path for records 4 bytes off a multiple of 8, every assembly kernel and the 16-byte senders: 24 senders, four frames each. The stamp senders get records whose command word is 0, so a match also shows the stamp works. One control frame changes one vertex and must come out different, or the check could not see a change. The PVR's error counters are read for every frame.
-- **Stamp A/B.** It times the same kernels with and without the stamp, and the two defaults, on three sets: a cold scene (the cache flushed every frame), a warm one (under 14 KB, already in the cache) and a tall one (triangles 150 to 200 pixels high, so the Tile Accelerator's sorting is the limit, not the SH-4). If the stamp costs nothing that the run can measure, `SHZ_DCE_SQSEND_STAMP` 1 becomes the default. One console and one run only; nothing from it is kept until its rows are in the hardware ledger.
+- **Byte check: MEASURED**, one console (Holly 2.42), 2026-11-30 (video): all 24 senders' vertex bytes equal their C reference, and the control frame differs, so the check can see a change.
+- **Timings: VOID.** The TA's OPB overflowed on every row, so the timings are not evidence, and the stamp's "+0 ns" is not a result.
+- **Speed: no proven gain.** The owner stopped store-queue speed work, so `SHZ_DCE_SQSEND_STAMP` stays 0. 168 ns a vertex is the fastest path measured, not a proven floor.
+- The spike files were removed by the owner; `demo/psm/sqbench/SQB11_NOTES.md` is the record.
 
 ### 16-bit texture coordinates: checked on the host, on hold
 
@@ -98,7 +100,7 @@ The graphics chip can take a vertex's two texture coordinates in one word, each 
 - **Route A's shadow layer: no.** Its coordinates run 0 to 1 and are clamped, so nothing can be taken off them. At a 256 map the worst error is half a texel, which moves a shadow edge 17 to 32 pixels near the eye.
 - **The screen's paving: only with one base a frame** (a whole number of repeats taken off at the lattice centre): worst about 3 pixels, mean 0.4, and the picture jumps a little every time the eye crosses a 0.25 m lattice step, which would likely show as a crawl while walking (ESTIMATE, not seen on a console). A base for each block of spokes is finer but cuts the strips: 11 to 23 % more vertices.
 
-Store-queue speed work stopped after `sqb11` by the owner's word, so no sender exists; the test stays so the numbers can be made again.
+Store-queue speed work stopped after `sqb11` by the owner's word, so no sender exists.
 
 ## Try this first
 
@@ -116,7 +118,7 @@ Store-queue speed work stopped after `sqb11` by the owner's word, so no sender e
 ## Rules to keep it safe
 
 - **Never call outside `pvr_list_begin()` .. `pvr_list_end()`, and never in a vertex-DMA list.** KallistiOS points the store queues at the Tile Accelerator (the QACR0 and QACR1 registers set to `0x10`, `sq_lock` in `pvr_scene.c`) for a direct list only. In a DMA list the queues still point wherever the last store-queue user left them (a texture upload points them at video memory), and the vertices go there. A debug build checks both registers in `shz_dce_sqsend_begin` (DERIVED from reading KallistiOS; NOT RUN on a console).
-- **With the record senders, every record but a strip's last holds `PVR_CMD_VERTEX`.** The default senders send each record's first word as the Tile Accelerator's command. A zeroed buffer's `0` is the command that ends the whole list, so everything after it is lost. A debug build stops on such a word; define `SHZ_DCE_SQSEND_STAMP` 1 to have the senders write the command themselves (its cost is what tag `sqb11` measures).
+- **With the record senders, every record but a strip's last holds `PVR_CMD_VERTEX`.** The default senders send each record's first word as the Tile Accelerator's command. A zeroed buffer's `0` is the command that ends the whole list, so everything after it is lost. A debug build stops on such a word; define `SHZ_DCE_SQSEND_STAMP` 1 to have the senders write the command themselves (tag `sqb11` found no proven gain; its timings are void).
 - **The 16-byte senders leave three of each vertex's eight words as the store queue already holds them** (the queue keeps what was written to it). Each call writes all eight words first, so nothing else may use the store queues during one of their calls (an interrupt handler that does would change those words).
 - **Always call `shz_dce_sqsend_end(sq)` before any KallistiOS `pvr_prim` or `pvr_dr_*` call**, so KallistiOS sees the updated SQ ping-pong phase.
 - **Keep AoS arrays 32-byte aligned** (`__attribute__((aligned(32)))`) so each `SHZ_PREFETCH` pulls one full textured vertex (or two untextured vertices) with zero cache-line splits.

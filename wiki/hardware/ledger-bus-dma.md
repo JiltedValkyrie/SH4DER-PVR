@@ -26,7 +26,7 @@ The [TA](../glossary.md) takes 32-byte vertices from the SH-4.
 
 ### The direct store-queue senders (spike runs, 11,000 vertices a frame)
 
-One console (Holly 2.42), one run each, `demo/psm/sqbench/`; 11,000 vertices = 6,000 textured ground + 5,000 untextured model strip vertices in 530 strips. All three ran the v0.12 senders: the v0.13 senders (`shz_dce_sqsend.h`, the FPSCR entry, the flags check, the record-type alignment) are NOT RUN on a console. Figures are from the head comment of `shz_dce_sqsend.h`; the `sqb11` byte check (`demo/psm/sqbench/sqb11_spike.c`) is NOT RUN, and its rows are not here. 168 ns is the fastest path measured, not a proven bus floor.
+One console (Holly 2.42), one run each, `demo/psm/sqbench/`; 11,000 vertices = 6,000 textured ground + 5,000 untextured model strip vertices in 530 strips. All three ran the v0.12 senders: the v0.13 senders (`shz_dce_sqsend.h`, the FPSCR entry, the flags check, the record-type alignment) are NOT RUN on a console. Figures are from the head comment of `shz_dce_sqsend.h`; the `sqb11` byte check is MEASURED (one console, 2026-11-30, video: all 24 senders' bytes equal their C reference) and its timings are VOID (the TA's OPB overflowed); the record is `demo/psm/sqbench/SQB11_NOTES.md`. 168 ns is the fastest path measured, not a proven bus floor.
 
 | ID | Claim | Status | Evidence | Source | Test | Used by |
 |---|---|---|---|---|---|---|

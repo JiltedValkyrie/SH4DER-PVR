@@ -29,7 +29,7 @@
                of one length), _model, and _rec_put_c (one record under a given command word, the
                queue flushed by KallistiOS's sq_flush; the record on a multiple of 4 is enough).
                Every sender alias is Dreamcast only.
-   Status:     NOT RUN on a console for v0.13. The byte check is demo/psm/sqbench/sqb11_spike.c.
+   Status:     console byte check MEASURED, timings VOID: wiki/methods/sq-vertex-submit.md.
    Do:         send the compiled pvr_poly_hdr_t before calling sh4der_sqsend_begin(), keep the hot
                strip loop inline (fits well inside the 8 KB SH-4 I-cache), and call
                sh4der_sqsend_end() before any KallistiOS pvr_prim / pvr_dr_* call or pvr_list_end().
