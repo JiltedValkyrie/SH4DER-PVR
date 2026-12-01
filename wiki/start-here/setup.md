@@ -22,14 +22,15 @@ The reasons are in [Host test first](../methods/host-test-first.md).
 
 **Where SH4ZAM comes from for a Dreamcast build.** Where KallistiOS has the SH4ZAM port installed (kos-ports), use that copy and do not fetch a second one. This tree has no kos-ports installed: `KOS_PORTS` points at a folder that does not exist, so there is no SH4ZAM from KallistiOS here. Until Kang's check of the port lands, use a checkout (below) and point `SH4ZAM=` at it. A checkout is also what the host tests use.
 
-SH4ZAM is not shipped, and it is not ours: it is Falco Girgis's library (MIT). For a host test, point `SH4ZAM=` at the SH4ZAM tree in your KallistiOS, or fetch its master branch into `third_party/sh4zam` (the library follows SH4ZAM's latest, not a tag; `AGENTS.md`):
+SH4ZAM is not ours: it is Falco Girgis's library (MIT). This repository holds it as a git submodule at `third_party/sh4zam`, pinned to one commit of its master (the library follows SH4ZAM's latest, not a tag; `AGENTS.md`). Clone with `--recurse-submodules`, or fill it after a plain clone. `SH4ZAM=` points the build at another checkout instead:
 
 ```
-git clone https://github.com/gyrovorbis/sh4zam third_party/sh4zam
-git -C third_party/sh4zam pull
+git clone --recurse-submodules <this repository>
+# or, after a plain clone:
+git submodule update --init
 ```
 
-- Git ignores that folder: never commit it, never edit its files or its version. Pull to update; nothing else.
+- A pinned submodule: never edit its files or its version. Pull to update and commit the moved pin; nothing else.
 - `make check-sh4zam` (which runs `tools/check_sh4zam.py`) fails, and prints that line, when the checkout is missing, incomplete or older than 0.10, or has no `shz_opaquef` (which the 0.10.0 tag lacks and 0.11.0 has). The checkout here is v0.11.0-1; the checker's floor is Kang's and Scholar's call and is still 0.10.
 
 ## 2. Host tests

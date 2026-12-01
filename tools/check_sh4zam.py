@@ -39,12 +39,11 @@ def fix_text(path):
     return (
         "SH4ZAM is not shipped with this repository. For a Dreamcast build, build and install SH4ZAM's kos-ports port\n"
         "(make install clean in $(KOS_PORTS)/sh4zam, then link -lsh4zam; if its SH4ZAM is older than %d.%d, update that port).\n"
-        "Host tests only: point SH4ZAM= at a SH4ZAM checkout, or get one into third_party with the clone below:\n"
-        "    git clone %s third_party/sh4zam\n"
-        "and keep it current with:  git -C third_party/sh4zam pull\n"
-        "(git ignores that folder; never commit it, and do not copy its files into this library).\n"
-        "Or point at a checkout you already have:  make ... SH4ZAM=<checkout>   (looked at: %s)"
-        % (MIN_VERSION[0], MIN_VERSION[1], REPO, rel)
+        "Host tests and the Dreamcast build: SH4ZAM is a git submodule of this repository, so run\n"
+        "    git submodule update --init third_party/sh4zam\n"
+        "(or clone this repository with --recurse-submodules). Do not copy its files into this library.\n"
+        "Or point at a checkout you already have:  make ... SH4ZAM=<checkout>   (looked at: %s; upstream: %s)"
+        % (MIN_VERSION[0], MIN_VERSION[1], rel, REPO)
     )
 
 
