@@ -38,6 +38,8 @@ EXAMPLES_SH4DOW = $(BUILD)/example $(BUILD)/quickstart $(BUILD)/feet $(BUILD)/sq
 
 # Fails, with the git clone line, when SH4ZAM is missing or older than 0.10 (or has no shz_opaquef); also runs the script's own self-test.
 check-sh4zam:
+	$(PYTHON) tools/check_sh4zam_dce.py --self-test
+	$(PYTHON) tools/check_sh4zam_dce.py
 	$(PYTHON) tools/check_sh4zam.py --self-test
 	$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)
 
