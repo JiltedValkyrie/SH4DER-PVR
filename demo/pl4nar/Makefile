@@ -46,7 +46,7 @@ ifeq ($(SHZ_LIB),0)
 SH4ZAM_LIB =
 endif
 TARGET = $(BUILD)/pl4nar-demo.elf
-OBJS   = $(BUILD)/main.o $(BUILD)/demo.o $(BUILD)/gfx.o $(BUILD)/gfx_pvr.o $(BUILD)/hud.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/assets_gen.o
+OBJS   = $(BUILD)/main.o $(BUILD)/demo.o $(BUILD)/gfx.o $(BUILD)/gfx_pvr.o $(BUILD)/hud.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/sh4der_pvrx.o $(BUILD)/assets_gen.o
 ifeq ($(MAP),1)
 OBJS  += $(BUILD)/map.o $(BUILD)/map_gen.o $(BUILD)/map_ao_gen.o
 endif
@@ -55,6 +55,9 @@ $(BUILD)/%.o: src/%.c
 	@mkdir -p $(BUILD)
 	kos-cc $(CFLAGS_ALL) -c $< -o $@
 $(BUILD)/sh4der_pl4nar.o: $(LIB)/src/sh4der_pl4nar.c
+	@mkdir -p $(BUILD)
+	kos-cc $(CFLAGS_ALL) -c $< -o $@
+$(BUILD)/sh4der_pvrx.o: $(LIB)/src/sh4der_pvrx.c
 	@mkdir -p $(BUILD)
 	kos-cc $(CFLAGS_ALL) -c $< -o $@
 $(BUILD)/assets_gen.o: $(GEN)/assets_gen.c

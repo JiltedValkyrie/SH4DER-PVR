@@ -695,7 +695,7 @@ static inline unsigned sh4der_psm_raster_plane_tex(const sh4der_psm_raster_t *r,
     if (x1 <= x0 || y1 <= y0) return 0u;
     for (y = y0; y < y1; y++) {
         const uint16_t *dep = r->depth + (size_t)y * r->size;
-        uint32_t *row = (uint32_t *)(void *)(out + (size_t)y * stride);
+        shz_alias_uint32_t *row = (shz_alias_uint32_t *)(void *)(out + (size_t)y * stride);
         float k = kb + kx * ((float)x0 + 0.5f - tx0) + ky * ((float)y + 0.5f - ty0);
 
         for (x = x0; x < x1; x += 2) {
