@@ -28,6 +28,11 @@
    on a console for this menu). Nothing is written but the frame buffer and RAM. The fault catcher
    (include/sh4der_fault.h) is in. The waits: 20 ms between two reads of the pad, and the disc read of a program
    (KallistiOS's own, a few seconds).
+
+   Music: when the disc has MUSIC1.ADP .. (build.py --music), the menu plays them from the disc in a loop while it is shown
+   (include/sh4der_music.h: the first track at random, then the others in order, then round again). It stops, and the sound
+   driver with it, before a program is started, and begins again when the menu does. The credits' last line says whether it is
+   playing or why not.
 */
 
 #include <kos.h>
@@ -47,6 +52,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #include "suite_cards.h"                    /* suite_card[], suite_fx[], the groups, NOT IN THE MENU: written by build.py */
 #include "../../../include/sh4der_suite.h"
 #include "../psm_credits.h"
+#include "../../../include/sh4der_music.h"
 
 #define ROW_Y(r) (PG_Y0 + PG_CH * (r))
 
@@ -110,15 +116,55 @@ static void plain_begin(void) {
 }
 static void plain_show(void) { show(0, 479); }
 
-/* The credits into the page kit's lines, once: its pages and its CRC line then come with pg_draw. */
+/* The menu's music (include/sh4der_music.h): MUSIC1.ADP .. MUSIC<SUITE_MUSIC_N>.ADP on the disc, written by
+   tools/music_adpcm.py and put on by build.py --music. The first track is picked by a hash of the clocks, the others follow in
+   order and wrap, so each is heard once before any repeats. The disc is read here, in a load tick, and by the player's own
+   reader thread; never in the stream's callback or in a redraw. A disc without the files, or a stream that fails, leaves the
+   menu silent and the credits' last line says why. */
+#ifndef SUITE_MUSIC_N
+#define SUITE_MUSIC_N 0u
+#endif
+static sh4der_music_t music;
+static unsigned music_row;                   /* the credits line that says what the music is doing */
+
+static void music_begin(void) {
+#if SUITE_MUSIC_N
+    static char names[SUITE_MUSIC_N][20];
+    const char *paths[SUITE_MUSIC_N];
+    unsigned i;
+
+    for (i = 0; i < SUITE_MUSIC_N; i++) { snprintf(names[i], sizeof names[i], "/cd/MUSIC%u.ADP", i + 1u); paths[i] = names[i]; }
+    sh4der_fault_stage(&crumbs, "music");
+    if (suite_music_mail.valid && suite_music_mail.count == SUITE_MUSIC_N && suite_music_mail.track < SUITE_MUSIC_N)   /* back from a program: on from where it got to */
+        sh4der_music_start_at(&music, paths, SUITE_MUSIC_N, suite_music_mail.track, suite_music_mail.pos, SH4DER_MUSIC_VOLUME, SUITE_MUSIC_RAMP_MS);
+    else
+        sh4der_music_start(&music, paths, SUITE_MUSIC_N, sh4der_music_pick((uint32_t)timer_us_gettime64() ^ (uint32_t)rtc_unix_secs(), SUITE_MUSIC_N),
+                           SH4DER_MUSIC_VOLUME);
+    suite_music_mail.count = SUITE_MUSIC_N;
+    sh4der_fault_beat(&crumbs);
+#else
+    snprintf(music.why, sizeof music.why, "music off: no music on this disc");
+#endif
+    printf("suite: %s\n", music.why);
+}
+
+/* The credits into the page kit's lines, once: its pages and its CRC line then come with pg_draw. The last line is the music's
+   state, written again each time the credits are drawn. */
 static void credits_fill(void) {
     unsigned i;
 
-    for (i = 0; i < PSM_CREDITS_N && pg_nlines < PG_LINES_MAX; i++) {
+    for (i = 0; i < PSM_CREDITS_N && pg_nlines < PG_LINES_MAX - 2u; i++) {
         if (psm_credits_text[i][0] == '\f') { pg_break(); continue; }
         snprintf(pg_lines[pg_nlines], sizeof pg_lines[0], "%s", psm_credits_text[i]);
         pg_nlines++;
     }
+    pg_lines[pg_nlines][0] = 0;
+    pg_nlines++;
+    music_row = pg_nlines++;
+}
+
+static void music_row_text(void) {
+    snprintf(pg_lines[music_row], sizeof pg_lines[0], "%.64s", music.why);
 }
 
 /* The pad: its buttons and the stick's up / down axis (down is positive). */
@@ -160,16 +206,28 @@ static void launch(unsigned i) {
     if (!e->returns) line(7, VIEW_C_YELLOW, "NO RETURN: switch the console off after this program.");
     plain_show();
     snprintf(path, sizeof path, "/cd/%s", e->file);
+    {   /* where the music is, kept for the program (a live one plays on from it) and for this menu if the program cannot be loaded */
+        unsigned track;
+        uint32_t pos;
+
+        if (sh4der_music_where(&music, &track, &pos)) { suite_music_mail.valid = 1u; suite_music_mail.count = SUITE_MUSIC_N; suite_music_mail.track = track; suite_music_mail.pos = pos; }
+    }
+    sh4der_music_stop(&music);              /* the sound driver is shut down before the program starts: it begins with a clean AICA */
     sh4der_fault_beat(&crumbs);
     loading = 1;
     thd_create(1, load_beat, NULL);
     image = suite_load(path, &size);
     loading = 0;
     sh4der_fault_beat(&crumbs);
-    if (!image) { snprintf(view.note, sizeof view.note, "%s: could not be read from the disc", e->file); return; }
+    if (!image) { snprintf(view.note, sizeof view.note, "%s: could not be read from the disc", e->file); music_begin(); return; }
     mail = suite_mail_find(image, size);
+    {
+        suite_music_mail_t *mm = suite_music_mail_find(image, size);
+
+        if (mm) { mm->valid = suite_music_mail.valid; mm->count = suite_music_mail.count; mm->track = suite_music_mail.track; mm->pos = suite_music_mail.pos; }
+    }
     if (mail) { mail->chain = 0u; mail->index = i; mail->status = 0u; mail->spare = view_place(&view); }
-    else if (e->returns) { free(image); snprintf(view.note, sizeof view.note, "%s: not the binary the build checked", e->file); return; }
+    else if (e->returns) { free(image); snprintf(view.note, sizeof view.note, "%s: not the binary the build checked", e->file); music_begin(); return; }
     sh4der_fault_stage(&crumbs, "exec");
     suite_exec(image, size);
 }
@@ -187,6 +245,7 @@ int main(void) {
     hook_refused = sh4der_fault_init(&crumbs) < 0;
     pg_init();
     credits_fill();
+    music_begin();                          /* a load tick: the first reads of the track files are here, before the first draw */
     view_init(&view, &data, from, place);   /* back where it was left, or on the row of the program that came back */
     if (hook_refused) snprintf(view.note, sizeof view.note, "fault catcher: a hook was refused");
     else if (from < SUITE_N && status != SUITE_OK) snprintf(view.note, sizeof view.note, "last: %.24s %s", suite_list[from].name, ended[status < 3u ? status : 0u]);
@@ -210,6 +269,7 @@ int main(void) {
         if (redraw) {
             sh4der_fault_stage(&crumbs, "menu");
             if (view.screen == VIEW_CREDITS) {
+                music_row_text();
                 pg_draw(view.page % pg_pages(), "CREDITS", "A next  B last  Y/START back");
                 frame_ok = 0;               /* the page kit drew on the frame buffer itself */
             } else draw(text_only);

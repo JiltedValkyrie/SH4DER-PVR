@@ -16,6 +16,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../ao4_scene.h"
 #include "../ao4_draw.h"
 #ifdef AO4_TEST_ROOM                        /* scene C: -I the folder of room_mesh.h, room_ao.h and hero_hens.h */
@@ -28,8 +29,13 @@ static int fails;
 
 static ao4_scene_t scene;
 static float tgt[3][AO4_SIZE * AO4_SIZE];  /* [2]: the movers' atlas in its top left corner */
-static uint8_t img[480 * 640 * 3];
-static float zb[480 * 640];
+/* The software screen is 640 x 480 times pv_s (1 to 4): the same view drawn on a finer grid. pv_full draws one method over the
+   whole width (no divider); pv_cam, when set, replaces the scene's camera. */
+#define PV_MAX 4
+static uint8_t img[480 * 640 * 3 * PV_MAX * PV_MAX];
+static float zb[480 * 640 * PV_MAX * PV_MAX];
+static int pv_s = 1, pv_w = 640, pv_h = 480, pv_full;
+static const ao4_cam_t *pv_cam;
 static uint32_t col[2][AO4_V_MAX];
 static float scr[AO4_V_MAX][3];
 
@@ -131,7 +137,7 @@ static void scr_tri(unsigned a, unsigned b, unsigned c, const uint32_t *argb, in
     if (C[1] < y0) y0 = C[1];
     if (B[1] > y1) y1 = B[1];
     if (C[1] > y1) y1 = C[1];
-    for (y = y0 < 0.0f ? 0 : (int)y0; y <= (int)y1 && y < 480; y++)
+    for (y = y0 < 0.0f ? 0 : (int)y0; y <= (int)y1 && y < pv_h; y++)
         for (x = x0 < (float)xlo ? xlo : (int)x0; x <= (int)x1 && x < xhi; x++) {
             const float px = (float)x + 0.5f, py = (float)y + 0.5f;
             const float w0 = ((B[0] - px) * (C[1] - py) - (C[0] - px) * (B[1] - py)) * ia;
@@ -141,8 +147,8 @@ static void scr_tri(unsigned a, unsigned b, unsigned c, const uint32_t *argb, in
 
             if (w0 < 0.0f || w1 < 0.0f || w2 < 0.0f) continue;
             z = w0 * A[2] + w1 * B[2] + w2 * C[2];
-            if (z <= zb[y * 640 + x]) continue;
-            zb[y * 640 + x] = z;
+            if (z <= zb[y * pv_w + x]) continue;
+            zb[y * pv_w + x] = z;
             if (ground) {                                       /* perspective-correct world x, z, then the target */
                 const float iz = 1.0f / z;
                 const float wx = (w0 * scene.p[a][0] * A[2] + w1 * scene.p[b][0] * B[2] + w2 * scene.p[c][0] * C[2]) * iz;
@@ -176,7 +182,7 @@ static void scr_tri(unsigned a, unsigned b, unsigned c, const uint32_t *argb, in
                 const float ca = (float)((argb[a] >> (16 - 8 * k)) & 255u), cb = (float)((argb[b] >> (16 - 8 * k)) & 255u), cc = (float)((argb[c] >> (16 - 8 * k)) & 255u);
                 float v = (w0 * ca + w1 * cb + w2 * cc) * m + (lm_surf >= 0 ? (float)((lm_offset >> (16 - 8 * k)) & 255u) : 0.0f);
 
-                img[(y * 640 + x) * 3 + k] = (uint8_t)(v < 0.0f ? 0.0f : v > 255.0f ? 255.0f : v);
+                img[(y * pv_w + x) * 3 + k] = (uint8_t)(v < 0.0f ? 0.0f : v > 255.0f ? 255.0f : v);
             }
         }
 }
@@ -201,13 +207,13 @@ static void mq_draw(const ao4_cam_t *cam, unsigned k, int xlo, int xhi) {
     unsigned t, c;
     int x, y;
 
-    for (c = 0; c < 4u; c++) { ao4_hen_quad(&hens, k, c, p, uv[c]); ao4_cam_pt(cam, p, sp[c]); }
+    for (c = 0; c < 4u; c++) { ao4_hen_quad(&hens, k, c, p, uv[c]); ao4_cam_pt(cam, p, sp[c]); sp[c][0] *= (float)pv_s; sp[c][1] *= (float)pv_s; }
     for (t = 0; t < 2u; t++) {
         const float *A = sp[tri[t][0]], *B = sp[tri[t][1]], *C = sp[tri[t][2]];
         const float *ua = uv[tri[t][0]], *ub = uv[tri[t][1]], *uc = uv[tri[t][2]];
         const float area = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]), ia = 1.0f / area;
 
-        for (y = 0; y < 480; y++)
+        for (y = 0; y < pv_h; y++)
             for (x = xlo; x < xhi; x++) {
                 const float px = (float)x + 0.5f, py = (float)y + 0.5f;
                 const float w0 = ((B[0] - px) * (C[1] - py) - (C[0] - px) * (B[1] - py)) * ia, w1 = ((C[0] - px) * (A[1] - py) - (A[0] - px) * (C[1] - py)) * ia, w2 = 1.0f - w0 - w1;
@@ -215,10 +221,10 @@ static void mq_draw(const ao4_cam_t *cam, unsigned k, int xlo, int xhi) {
 
                 if (w0 < 0.0f || w1 < 0.0f || w2 < 0.0f) continue;
                 z = w0 * A[2] + w1 * B[2] + w2 * C[2];
-                if (z < zb[y * 640 + x]) continue;
+                if (z < zb[y * pv_w + x]) continue;
                 u = (w0 * ua[0] * A[2] + w1 * ub[0] * B[2] + w2 * uc[0] * C[2]) / z; v = (w0 * ua[1] * A[2] + w1 * ub[1] * B[2] + w2 * uc[1] * C[2]) / z;
                 m = tgt_at(2u, u * (float)AO4_HEN_ATLAS / (float)AO4_SIZE, v * (float)AO4_HEN_ATLAS / (float)AO4_SIZE);
-                for (c = 0; c < 3u; c++) img[(y * 640 + x) * 3 + (int)c] = (uint8_t)((float)img[(y * 640 + x) * 3 + (int)c] * m);
+                for (c = 0; c < 3u; c++) img[(y * pv_w + x) * 3 + (int)c] = (uint8_t)((float)img[(y * pv_w + x) * 3 + (int)c] * m);
             }
     }
 }
@@ -232,13 +238,13 @@ static void preview(const char *dir, const char *name, unsigned left, unsigned r
     unsigned side, i, sidx, st;
     FILE *f;
 
-    ao4_cam_at(&scene, &cam, t, 0.0f, 0.0f);
-    for (i = 0; i < scene.vn; i++) ao4_cam_pt(&cam, scene.p[i], scr[i]);
-    for (i = 0; i < 480u * 640u; i++) {
+    if (pv_cam) cam = *pv_cam; else ao4_cam_at(&scene, &cam, t, 0.0f, 0.0f);
+    for (i = 0; i < scene.vn; i++) { ao4_cam_pt(&cam, scene.p[i], scr[i]); scr[i][0] *= (float)pv_s; scr[i][1] *= (float)pv_s; }
+    for (i = 0; i < (unsigned)(pv_w * pv_h); i++) {
         zb[i] = 0.0f;
         img[i * 3u] = (uint8_t)(AO4_BACKDROP_R * 255.0f); img[i * 3u + 1u] = (uint8_t)(AO4_BACKDROP_G * 255.0f); img[i * 3u + 2u] = (uint8_t)(AO4_BACKDROP_B * 255.0f);
     }
-    for (side = 0; side < 2u; side++) {
+    for (side = 0; side < (pv_full ? 1u : 2u); side++) {
         tgt_make(side, method[side] == AO4_MAP ? k : 0u, look, exaggerate);
         ao4_light(&scene, method[side], look, exaggerate, col[side]);
 #ifdef AO4_TEST_ROOM
@@ -251,33 +257,33 @@ static void preview(const char *dir, const char *name, unsigned left, unsigned r
                 float uv[2];
 
                 ao4_room_colours(&scene, sf, look, &base, &lm_offset);
-                for (c = 0; c < 4u; c++) { ao4_room_quad(sf, c, scene.p[q + c], uv); ao4_cam_pt(&cam, scene.p[q + c], scr[q + c]); col[side][q + c] = base; }
+                for (c = 0; c < 4u; c++) { ao4_room_quad(sf, c, scene.p[q + c], uv); ao4_cam_pt(&cam, scene.p[q + c], scr[q + c]); scr[q + c][0] *= (float)pv_s; scr[q + c][1] *= (float)pv_s; col[side][q + c] = base; }
                 lm_surf = (int)sf; lm_x2 = exaggerate;
-                scr_tri(q, q + 1u, q + 2u, col[side], 0, side, side ? 320 : 0, side ? 640 : 320);
-                scr_tri(q, q + 2u, q + 3u, col[side], 0, side, side ? 320 : 0, side ? 640 : 320);
+                scr_tri(q, q + 1u, q + 2u, col[side], 0, side, side ? pv_w / 2 : 0, pv_full ? pv_w : side ? pv_w : pv_w / 2);
+                scr_tri(q, q + 2u, q + 3u, col[side], 0, side, side ? pv_w / 2 : 0, pv_full ? pv_w : side ? pv_w : pv_w / 2);
                 lm_surf = -1;
             }
         }
 #endif
         for (sidx = 0, st = 0; st < scene.strips; sidx += scene.slen[st], st++)
             for (i = 0; i + 2u < scene.slen[st] && !(method[side] >= AO4_LMAP && st < scene.surf_strips); i++)
-                scr_tri(scene.idx[sidx + i], scene.idx[sidx + i + 1u], scene.idx[sidx + i + 2u], col[side], st < scene.ground_strips, side, side ? 320 : 0, side ? 640 : 320);
+                scr_tri(scene.idx[sidx + i], scene.idx[sidx + i + 1u], scene.idx[sidx + i + 2u], col[side], st < scene.ground_strips, side, side ? pv_w / 2 : 0, pv_full ? pv_w : side ? pv_w : pv_w / 2);
     }
 #ifdef AO4_TEST_ROOM
-    for (side = 0; side < 2u; side++)
+    for (side = 0; side < (pv_full ? 1u : 2u); side++)
         if (method[side] == AO4_LMAP_M) {   /* after everything opaque, as the translucent list is */
             tgt_which = 2u;
             for (i = 0; i < AO4_SIZE * AO4_SIZE; i++) tgt[2][i] = 1.0f;
             ao4_hens_tiles(&scene, &hens, ao_count(k), exaggerate, ao4_reach[AO4_REACH_DEFAULT], tgt_tri, NULL);
-            for (i = 0; i < AO4_HENS; i++) mq_draw(&cam, i, side ? 320 : 0, side ? 640 : 320);
+            for (i = 0; i < AO4_HENS; i++) mq_draw(&cam, i, side ? pv_w / 2 : 0, pv_full ? pv_w : side ? pv_w : pv_w / 2);
         }
 #endif
-    for (i = 0; i < 480u; i++) { img[(i * 640u + 319u) * 3u] = img[(i * 640u + 319u) * 3u + 1u] = img[(i * 640u + 319u) * 3u + 2u] = 20u; memcpy(&img[(i * 640u + 320u) * 3u], &img[(i * 640u + 319u) * 3u], 3u); }
+    for (i = 0; i < (unsigned)pv_h && !pv_full; i++) { img[(i * 640u + 319u) * 3u] = img[(i * 640u + 319u) * 3u + 1u] = img[(i * 640u + 319u) * 3u + 2u] = 20u; memcpy(&img[(i * 640u + 320u) * 3u], &img[(i * 640u + 319u) * 3u], 3u); }
     snprintf(path, sizeof path, "%s/%s.ppm", dir, name);
     f = fopen(path, "wb");
     if (!f) { printf("cannot write %s\n", path); return; }
-    fprintf(f, "P6\n640 480\n255\n");
-    fwrite(img, 1, sizeof img, f);
+    fprintf(f, "P6\n%d %d\n255\n", pv_w, pv_h);
+    fwrite(img, 1, (size_t)pv_w * (size_t)pv_h * 3u, f);
     fclose(f);
 }
 
@@ -478,6 +484,26 @@ int main(int argc, char **argv) {
             for (i = 0; i < scene.vn; i++) cam_bad += !ao4_cam_pt(&cam, scene.p[i], sp);
         }
         CHECK(cam_bad == 0u, "scene C: %u vertices came within 0.5 m of the eye", cam_bad);
+        if (argc > 2 && !strcmp(argv[2], "boxart")) {   /* a close view of the room for a picture: boxart <scale> <eye x y z> <target x y z> <focal> [<method> <x2> [<more seconds of the hens' walk>]] */
+            ao4_cam_t bc;
+            const float up[3] = { 0.0f, 1.0f, 0.0f };
+            float v[10];
+
+            for (i = 0; i < (argc > 12 ? 10u : 8u); i++) v[i] = (float)atof(argv[3 + i]);
+            pv_s = (int)v[0]; pv_w = 640 * pv_s; pv_h = 480 * pv_s; pv_full = 1;
+            bc.e[0] = v[1]; bc.e[1] = v[2]; bc.e[2] = v[3];
+            bc.f[0] = v[4] - v[1]; bc.f[1] = v[5] - v[2]; bc.f[2] = v[6] - v[3];
+            sh4der_norm3_(bc.f);
+            sh4der_cross_(up, bc.f, bc.r); sh4der_norm3_(bc.r);
+            sh4der_cross_(bc.f, bc.r, bc.u);
+            bc.focal = v[7];
+            if (scene.cam_rh) { bc.r[0] = -bc.r[0]; bc.r[1] = -bc.r[1]; bc.r[2] = -bc.r[2]; }
+            pv_cam = &bc;
+            if (argc > 13) { float extra; for (extra = 0.0f; extra < (float)atof(argv[13]); extra += AO4_HEN_DT) ao4_hens_step(&hens, AO4_HEN_DT); ao4_hens_place(&scene, &hens); }
+            for (k = 0; k < AO4_HENS; k++) { float hx, hz; ao4_hen_at(&hens.h[k], &hx, &hz); printf("    hen %u at x %.2f z %.2f\n", k, hx, hz); }
+            preview(argv[1], "boxart_raw", argc > 12 ? (unsigned)v[8] : AO4_LMAP_M, argc > 12 ? (unsigned)v[8] : AO4_LMAP_M, AO4_CLAY, argc > 12 ? (int)v[9] : 0, 4u, 0.0f);
+            pv_cam = NULL;
+        } else
         if (argc > 1) {
             preview(argv[1], "ao4_c_baked_lmap_hens", AO4_BAKED, AO4_LMAP, AO4_CLAY, 0, 4u, 0.0f);
             preview(argv[1], "ao4_c_lmap_lmapm_hens", AO4_LMAP, AO4_LMAP_M, AO4_CLAY, 0, 4u, 0.0f);

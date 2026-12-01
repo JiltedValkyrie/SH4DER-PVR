@@ -114,15 +114,18 @@ def build(kos, sh4zam):
     ui += wrap("UI panels: UI Pack (2.0) by Kenney (www.kenney.nl), CC0 1.0.")
     space = [PAGE, "SPACE STREET"]
     space += wrap("Space Kit (2.0) by Kenney (www.kenney.nl), CC0 1.0.")
-    return t, art, square, ui, space
+    music = [PAGE, "MUSIC"]
+    music += wrap("Music: Jilted Valkyrie. The menu's music is the author's own work: Showcase Wave A, Showcase Wave B, "
+                  "Showcase Wave C - Come Around Tonight.")
+    return t, art, square, ui, space, music
 
 
 def c_str(s):
     return '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"').replace("\f", "\\f")
 
 
-def render(t, art, square, ui, space):
-    for ln in FOOT + t + art + square + ui + space:
+def render(t, art, square, ui, space, music):
+    for ln in FOOT + t + art + square + ui + space + music:
         if len(ln) > COLS:
             raise SystemExit("over %u columns: %r" % (COLS, ln))
         if any(ord(c) < 32 and c != PAGE or ord(c) > 126 for c in ln):
@@ -138,7 +141,8 @@ def render(t, art, square, ui, space):
          "   PSM_CREDITS_PL4NAR defined: the disc carries the street demo, and its art's page is in.",
          "   PSM_CREDITS_SQUARE defined: the disc carries the walled square, and its art's page is in.",
          "   PSM_CREDITS_UI defined: the menu is drawn with the UI panels, and their page is in.",
-         "   PSM_CREDITS_SPACE defined: the disc carries the space street (hero1), and its art's page is in. */",
+         "   PSM_CREDITS_SPACE defined: the disc carries the space street (hero1), and its art's page is in.",
+         "   PSM_CREDITS_MUSIC defined: the disc's menu plays the author's music, and its credit is in. */",
          "",
          "#ifndef PSM_CREDITS_H",
          "#define PSM_CREDITS_H",
@@ -155,6 +159,8 @@ def render(t, art, square, ui, space):
     o += ["    %s," % c_str(ln) for ln in ui]
     o += ["#endif", "#ifdef PSM_CREDITS_SPACE"]
     o += ["    %s," % c_str(ln) for ln in space]
+    o += ["#endif", "#ifdef PSM_CREDITS_MUSIC"]
+    o += ["    %s," % c_str(ln) for ln in music]
     o += ["#endif", "};", "#define PSM_CREDITS_N ((unsigned)(sizeof psm_credits_text / sizeof psm_credits_text[0]))", "", "#endif /* PSM_CREDITS_H */", ""]
     return "\n".join(o)
 

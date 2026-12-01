@@ -107,6 +107,7 @@ The benchmark disc is one file, `out/cdi/psm-suite-bench-latest.cdi`, overwritte
 
 - [The benchmark disc](../methods/bench-disc.md): the four entries on the current disc and what to read from each.
 - [Menu logic [menu]](menu.md): the rules the suite menu and the pager use (the hold, the list, the scroll).
+- [Menu music [music]](music.md): the songs the menu plays while it is shown (build.py --music); music by Jilted Valkyrie.
 
 - [What do you want to make?](../start-here/what-do-you-want.md): the starter, for a picture or a goal.
 - [Tools and safety](../start-here/genre-tools-and-safety.md): the genre guide that puts the menu with the other tools.

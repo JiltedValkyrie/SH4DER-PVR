@@ -648,6 +648,7 @@ static void loop(int auto_run) {
                 view_stage(&v, stage);
             }
         } else {
+            suite_hold_quit(now);                      /* A held 2 s: the menu */
             if ((hit & CONT_START) && frames > 10u) break;
             if (hit & CONT_X) { v.opq = !v.opq; changed = 1; }
             if (hit & CONT_DPAD_LEFT) { v.det = !v.det; changed = 1; }
@@ -770,7 +771,7 @@ int main(void) {
         held = now;
         pages = pg_pages();
         if (hit & CONT_START) {
-            if (start()) { loop(0); stop("live end"); }
+            if (start()) { suite_music_keep(); loop(0); suite_music_end(); stop("live end"); }
             vid_set_mode(DM_640x480, PM_RGB565);
             held = ~0u; suite_page_forget(); redraw = 1;
         }

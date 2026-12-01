@@ -9,7 +9,8 @@
    PSM_CREDITS_PL4NAR defined: the disc carries the street demo, and its art's page is in.
    PSM_CREDITS_SQUARE defined: the disc carries the walled square, and its art's page is in.
    PSM_CREDITS_UI defined: the menu is drawn with the UI panels, and their page is in.
-   PSM_CREDITS_SPACE defined: the disc carries the space street (hero1), and its art's page is in. */
+   PSM_CREDITS_SPACE defined: the disc carries the space street (hero1), and its art's page is in.
+   PSM_CREDITS_MUSIC defined: the disc's menu plays the author's music, and its credit is in. */
 
 #ifndef PSM_CREDITS_H
 #define PSM_CREDITS_H
@@ -159,6 +160,13 @@ static const char *const psm_credits_text[] = {
     "\f",
     "SPACE STREET",
     "Space Kit (2.0) by Kenney (www.kenney.nl), CC0 1.0.",
+#endif
+#ifdef PSM_CREDITS_MUSIC
+    "\f",
+    "MUSIC",
+    "Music: Jilted Valkyrie. The menu's music is the author's own",
+    "work: Showcase Wave A, Showcase Wave B, Showcase Wave C - Come",
+    "Around Tonight.",
 #endif
 };
 #define PSM_CREDITS_N ((unsigned)(sizeof psm_credits_text / sizeof psm_credits_text[0]))

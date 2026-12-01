@@ -53,6 +53,7 @@ static void read_pad(demo_input_t *in, uint32_t *held) {
     if (!st) { *held = 0u; return; }
 #ifndef PL4NAR_AUTORUN
     if ((st->buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL) suite_exit(SUITE_KEYS);   /* comes back only with no menu */
+    suite_hold_quit(st->buttons);                                                   /* A held 2 s: the menu */
 #endif
     in->steer = (float)st->joyx * (1.0f / 127.0f);
     if (in->steer > -0.12f && in->steer < 0.12f) in->steer = 0.0f;
@@ -327,6 +328,9 @@ int main(int argc, char **argv) {
     gfx_init();
     demo_init();
     memset(&st, 0, sizeof st);
+#ifndef PL4NAR_AUTORUN
+    suite_music_keep();                 /* the menu's music carries on in the live view; the timed autorun stays silent */
+#endif
     printf("video memory free after load: %lu KB, main memory free: %lu KB\n", (unsigned long)(pvr_mem_available() / 1024u), (unsigned long)ram_free_kb());
 #ifdef PL4NAR_AUTORUN
     if (sh4der_fault_init(&crumbs) < 0) pg_say("fault catcher: a hook was refused");

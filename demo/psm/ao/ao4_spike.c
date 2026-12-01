@@ -900,6 +900,7 @@ static void loop(int auto_run) {
                 run_stage = (int)stage;
             }
         } else {
+            suite_hold_quit(now);                      /* A held 2 s: the menu */
             if ((hit & CONT_START) && frames > 10u) break;
             if (hit & CONT_X) { v.split = (v.split + 1u) % split_n[v.scene]; changed = 1; }
             if ((hit & CONT_Y) && (now & CONT_DPAD_LEFT)) { clip_guard = !clip_guard; v.marks = 1; changed = 1; }     /* left held, then Y: the clip guard */
@@ -1066,7 +1067,7 @@ int main(void) {
     if (start()) {
         if (!fault_on) { fault_on = 1; if (sh4der_fault_init(&crumbs) < 0) say("fault catcher: a hook was refused"); }
         loop(1);
-        if (pad_stop) loop(0);              /* a button during the run: the live view at once, the pages after it */
+        if (pad_stop) { suite_music_keep(); loop(0); suite_music_end(); }              /* a button during the run: the live view at once, the pages after it */
         stop("auto end");
     }
     report();
@@ -1080,7 +1081,7 @@ int main(void) {
         held = now;
         pages = pg_pages();
         if (hit & CONT_START) {
-            if (start()) { loop(0); stop("live end"); }
+            if (start()) { suite_music_keep(); loop(0); suite_music_end(); stop("live end"); }
             vid_set_mode(DM_640x480, PM_RGB565);
             held = ~0u; suite_page_forget();
             redraw = 1;

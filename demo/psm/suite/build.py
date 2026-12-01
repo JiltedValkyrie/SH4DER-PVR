@@ -42,6 +42,11 @@ Steps, each refusing to go on when it fails:
   4 image       mkdcdisc: the menu as the boot program, disc/* as files -> <cdi-dir>/psm-suite-<tag>.cdi, never
                 overwritten. A manifest (every file's bytes and sha256, the image's) is written beside the build.
 
+--music <dir> puts the menu's music on the disc: <dir> holds MUSIC1.ADP, MUSIC2.ADP, ... (tools/music_adpcm.py writes them;
+nothing of them is copied into the repository: mkdcdisc reads them where they are). The menu is built with
+-DSUITE_MUSIC_N=<how many> and -DPSM_CREDITS_MUSIC (the music's credit page). Without --music the menu is silent and a disc
+built from an older table is as it was.
+
 --host-only stops after step 1. --no-image stops after step 3.
 """
 import argparse
@@ -286,6 +291,33 @@ def c_str(s):
     return '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def music_files(folder):
+    """The menu's tracks: MUSIC1.ADP, MUSIC2.ADP ... in `folder`, with no gap, each with a header include/sh4der_music.h
+    accepts and all at one rate. Returns [(path, rate)]; stops the build when the folder is not usable."""
+    out, rate = [], None
+    while True:
+        p = os.path.join(folder, "MUSIC%d.ADP" % (len(out) + 1))
+        if not os.path.isfile(p):
+            break
+        with open(p, "rb") as f:
+            h = f.read(2048)
+        size = os.path.getsize(p)
+        if len(h) < 2048 or h[:8] != b"SH4MUS01":
+            raise SystemExit("%s is not a track file (tools/music_adpcm.py makes them)" % p)
+        r, n, ch = struct.unpack("<III", h[8:20])
+        if ch != 2 or not 8000 <= r <= 48000 or n < 2048 or n % 2048 or size != 2048 + n:
+            raise SystemExit("%s: the header does not fit the file (rate %u, data %u, channels %u, file %u bytes)" % (p, r, n, ch, size))
+        if rate is not None and r != rate:
+            raise SystemExit("%s: rate %u, the first track's is %u: the stream plays one rate" % (p, r, rate))
+        rate = r
+        out.append((p, r))
+    if not out or len(out) > 8:
+        raise SystemExit("--music %s: needs MUSIC1.ADP (and MUSIC2.ADP ... with no gap), at most 8" % folder)
+    if len([n for n in os.listdir(folder) if re.match(r"^MUSIC\d+\.ADP$", n)]) != len(out):
+        raise SystemExit("--music %s: a MUSIC<n>.ADP after a gap in the numbers would not be played" % folder)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description="Build the test suite disc.")
     ap.add_argument("--tag", required=True)
@@ -299,6 +331,8 @@ def main():
     ap.add_argument("--title", default="SH4DER-PVR SUITE")
     ap.add_argument("--prefix", default="psm-suite")
     ap.add_argument("--image", help="the image's file name in --cdi-dir, in place of <prefix>-<tag>.cdi")
+    ap.add_argument("--no-cover", action="store_true", help="leave the cover picture off the disc (default: boxart/0GDTEX.PVR goes in the disc root)")
+    ap.add_argument("--music", help="a folder of MUSIC1.ADP, MUSIC2.ADP ... (tools/music_adpcm.py): the menu plays them; default none")
     a = ap.parse_args()
     if not re.match(r"^[A-Za-z0-9 .+-]{1,24}$", a.title) or len(a.title) + 1 + len(a.tag) > 40:
         raise SystemExit("--title: up to 24 letters, digits, spaces, . + -, and 40 characters with the tag (the console's revision is beside it)")
@@ -378,6 +412,11 @@ def main():
     else:
         print("== 3 credits: NOT CHECKED against the licences (no third_party/sh4zam checkout); psm_credits.h is used as it is", flush=True)
     switches = sorted(set("-D" + CREDITS[t["credits"]] for t in tests if t.get("credits")))
+    music = music_files(a.music) if a.music else []
+    cover = os.path.join(HERE, "boxart", "0GDTEX.PVR")
+    cover = None if a.no_cover or not os.path.isfile(cover) else cover
+    if music:
+        switches += ["-DSUITE_MUSIC_N=%uu" % len(music), "-DPSM_CREDITS_MUSIC"]
     run("3 menu", kos_cc + ["-O2", "-Wall", "-Wextra", "-I" + out, "-I" + os.path.join(ROOT, "include")] + switches + [os.path.join(HERE, "suite_menu.c"), "-o", menu_elf])
     to_bin(objcopy, menu_elf, menu_bin)
     menu = check_binary("menu", menu_elf, menu_bin)
@@ -388,11 +427,19 @@ def main():
     lines.append("%-12s %8u  %s  -        %s" % ("MENU.BIN", menu["bytes"], menu["sha256"], sha256(menu_elf)))
     for t in tests:
         lines.append("%-12s %8u  %s  %-7s  %s" % (t["file"], t["bytes"], t["sha256"], "yes" if t["returns"] else "NO", t["elf_sha256"]))
+    if cover:
+        lines.append("%-12s %8u  %s  cover picture, 256 x 256 RGB565, the GD menu's disc picture" % ("0GDTEX.PVR", os.path.getsize(cover), sha256(cover)))
+    for path, rate in music:
+        lines.append("%-12s %8u  %s  music, %u Hz, read where it is" % (os.path.basename(path), os.path.getsize(path), sha256(path), rate))
     if not a.no_image:
         os.makedirs(os.path.dirname(image), exist_ok=True)
         argv = [a.mkdcdisc, "-e", menu_elf, "-o", image, "-N", "-n", a.prefix.upper(), "-f", menu_bin]
         for t in tests:
             argv += ["-f", os.path.join(disc, t["file"])]
+        for path, rate in music:
+            argv += ["-f", path]
+        if cover:
+            argv += ["-f", cover]
         run("4 image", argv)
         lines += ["", "image %s" % os.path.basename(image), "bytes %u" % os.path.getsize(image), "sha256 %s" % sha256(image)]
         print("IMAGE: %s" % image)

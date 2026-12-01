@@ -901,6 +901,7 @@ static void loop(int auto_run) {
                 if (v.turn < -0.6f) v.turn = -0.6f;
             }
             if (d != v.div) { v.div = d; changed = 1; }
+            suite_hold_quit(now);                      /* A held 2 s: the menu */
             if ((hit & CONT_START) && frames > 10u) break;
             if (hit & CONT_X) { v.show = v.show == SHOW_FADE ? SHOW_ALPHA : SHOW_FADE; changed = 1; }
             if ((hit & CONT_Y) && (now & CONT_DPAD_UP)) fx_hide_chord(1, 1, &fx_hidden);
@@ -1072,7 +1073,7 @@ int main(void) {
         t1();
         if (!pad_stop) t2(); else { pg_break(); say("T2: not run (the pad ended the run)"); }
         if (!pad_stop) loop(1);
-        if (pad_stop) loop(0);              /* a button during the run: the live view at once, the pages after it */
+        if (pad_stop) { suite_music_keep(); loop(0); suite_music_end(); }              /* a button during the run: the live view at once, the pages after it */
         stop("auto end");
         t3_report();
     }
@@ -1087,7 +1088,7 @@ int main(void) {
         held = now;
         pages = pg_pages();
         if (hit & CONT_START) {
-            if (start()) { loop(0); stop("live end"); }
+            if (start()) { suite_music_keep(); loop(0); suite_music_end(); stop("live end"); }
             vid_set_mode(DM_640x480, PM_RGB565);
             held = ~0u; suite_page_forget();
             redraw = 1;

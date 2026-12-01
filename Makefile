@@ -30,7 +30,7 @@ HOST_SW  = $(wildcard $(SH4ZAM)/source/sw/*.c)
 HOST_CC  = $(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f -Iinclude -I$(SH4ZAM)/include $(DCE_INC)
 # The soft character shadows are in this repository (src/sh4dow_dc.c, src/sh4dow_foot.c; the column feather every effect here uses is include/sh4dow_dc.h)
 DC_FLAGS = -O3 -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno
-TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test deform_test mist_test rise_test film_test timebase_test hexheat_test cloudvolume_test matchlight_scene_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test waitrun_test sqsend_test fur_test
+TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test deform_test mist_test rise_test film_test timebase_test hexheat_test cloudvolume_test matchlight_scene_test boxfig_test skate_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test waitrun_test music_test sqsend_test fur_test boxfur_test chase_test
 # Soft character shadows: examples (make test builds and runs them; defined before the test: rule reads it)
 EXAMPLES_SH4DOW = $(BUILD)/example $(BUILD)/quickstart $(BUILD)/feet $(BUILD)/sqsend
 
@@ -108,6 +108,7 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(BUILD)/ground_test
 	$(BUILD)/pvrx_test
 	$(BUILD)/waitrun_test
+	$(BUILD)/music_test
 	$(BUILD)/sqsend_test
 	$(BUILD)/water_test
 	$(BUILD)/ocean_scene_test
@@ -140,6 +141,10 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(BUILD)/mist_test
 	$(BUILD)/rise_test
 	$(BUILD)/fur_test
+	$(BUILD)/boxfur_test
+	$(BUILD)/chase_test
+	$(BUILD)/boxfig_test
+	$(BUILD)/skate_test
 	$(BUILD)/film_test
 	$(BUILD)/timebase_test
 	$(BUILD)/hexheat_test
@@ -181,7 +186,7 @@ $(BUILD)/split_test: test/split_test.c
 $(BUILD)/aobake_test: test/aobake_test.c include/sh4der_aobake.h tools/ao_bake_core.h
 $(BUILD)/aomesh_test: test/aomesh_test.c include/sh4der_aomesh.h include/sh4der_raytri.h
 $(BUILD)/raytri_test: test/raytri_test.c include/sh4der_raytri.h include/sh4der_core.h
-$(BUILD)/suite_test: test/suite_test.c include/sh4der_suite.h include/sh4der_menu.h
+$(BUILD)/suite_test: test/suite_test.c include/sh4der_suite.h include/sh4der_menu.h include/sh4der_music.h
 $(BUILD)/menu_test: test/menu_test.c include/sh4der_menu.h
 $(BUILD)/page_test: test/page_test.c include/sh4der_page.h
 $(BUILD)/fxlabel_test: test/fxlabel_test.c include/sh4der_fxlabel.h
@@ -191,6 +196,7 @@ $(BUILD)/dofmip_test: test/dofmip_test.c include/sh4der_dofmip.h
 $(BUILD)/ground_test: test/ground_test.c include/sh4der_ground.h
 $(BUILD)/pvrx_test: test/pvrx_test.c include/sh4der_pvrx.h
 $(BUILD)/waitrun_test: test/waitrun_test.c include/sh4der_waitrun.h
+$(BUILD)/music_test: test/music_test.c include/sh4der_music.h
 $(BUILD)/sqsend_test: test/sqsend_test.c include/sh4der_sqsend.h $(SH4ZAM_DCE)/include/sh4zam_dce/shz_dce_sqsend.h
 	@$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)
 	@mkdir -p $(BUILD)
@@ -281,7 +287,7 @@ $(BUILD)/psm_town_test: test/psm_town_test.c $(PSM_TOWN_DEPS) $(SRC) $(HDR)
 # line says so. The street layout only. psm_place_cmp draws 432 pictures: about 20 s.
 DEMO_T          = $(BUILD)/demo_test
 DEMO_CC         = $(HOST_CC) $(HOST_SW)
-DEMO_TESTS      = heat_test heat_hex_test suite_ui_test suite_view_test psm_viewcost_test psm_viewcost8_test psm_viewcost8s_test psm_viewcost9_test psm_colour_test psm_plan_test psm_plan_inline_test psm_keep_test psm_bound_test psm_mapfast_test psm_gsize_test psm_fade_test psm_uv16_test psm_gtex_test psm_ao_test psm_place_cmp ao_bake_test fx_tables_test
+DEMO_TESTS      = heat_test heat_hex_test suite_ui_test suite_view_test psm_viewcost_test psm_viewcost8_test psm_viewcost8s_test psm_viewcost9_test psm_colour_test psm_plan_test psm_plan_inline_test psm_keep_test psm_bound_test psm_mapfast_test psm_gsize_test psm_fade_test psm_uv16_test psm_gtex_test psm_ao_test psm_place_cmp ao_bake_test fx_tables_test skater_scene_test
 CONTROLS_TESTS  = controls_street controls_map controls_hills controls_wet controls_street_drive controls_map_drive controls_hills_drive
 controls_street_F       =
 controls_map_F          = -DPL4NAR_MAP
@@ -321,6 +327,7 @@ test-demo: $(addprefix $(DEMO_T)/,$(DEMO_TESTS) $(CONTROLS_TESTS)) $(HERO_STRIP_
 	$(DEMO_T)/psm_place_cmp
 	$(DEMO_T)/ao_bake_test
 	$(DEMO_T)/fx_tables_test
+	$(DEMO_T)/skater_scene_test
 	$(foreach c,$(CONTROLS_TESTS),$(DEMO_T)/$(c) &&) true
 	$(if $(QRPAGE_TEST),mkdir -p $(DEMO_T)/qrpage && $(QRPAGE_TEST) $(DEMO_T)/qrpage && $(PYTHON) tools/qr_check.py --matrices $(DEMO_T)/qrpage/qr_matrices.txt,@echo "qrpage_test: NOT RUN, no demo/psm/assets/_dl/qrcodegen.c (demo/psm/tools/fetch.py)")
 	$(if $(HERO_STRIP_TEST),$(HERO_STRIP_TEST),@echo "hero_strip_test: NOT RUN, no $(HERO_STRIP_ZIP)")
@@ -354,6 +361,9 @@ $(DEMO_T)/snap_test: demo/pl4nar/host/snap_test.c demo/pl4nar/src/demo.c demo/pl
 $(DEMO_T)/fx_tables_test: demo/psm/test/fx_tables_test.c include/sh4der_fxlabel.h demo/psm/ao/ao_fx.h demo/psm/hero/hero_fx.h demo/pl4nar/src/pl4nar_fx.h
 	@mkdir -p $(DEMO_T)
 	$(DEMO_CC) $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/skater_scene_test: demo/skater/test/skater_scene_test.c demo/skater/skater_scene.h include/sh4der_boxfig.h include/sh4der_skate.h include/sh4der_fur.h include/sh4der_psm_raster.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/skater $(filter %.c,$^) -lm -o $@
 $(DEMO_T)/qrpage_test: test/qrpage_test.c include/sh4der_page.h include/sh4der_qrpage.h demo/psm/assets/_dl/qrcodegen.c
 	@mkdir -p $(DEMO_T)
 	$(DEMO_CC) -Idemo/psm/assets/_dl $(filter %.c,$^) -lm -o $@
@@ -405,6 +415,10 @@ $(BUILD)/deform_test: test/deform_test.c
 $(BUILD)/mist_test: test/mist_test.c
 $(BUILD)/rise_test: test/rise_test.c
 $(BUILD)/fur_test: test/fur_test.c include/sh4der_fur.h
+$(BUILD)/boxfur_test: test/boxfur_test.c include/sh4der_boxfur.h include/sh4der_critter.h include/sh4der_fur.h
+$(BUILD)/chase_test: test/chase_test.c include/sh4der_chase.h
+$(BUILD)/boxfig_test: test/boxfig_test.c include/sh4der_boxfig.h
+$(BUILD)/skate_test: test/skate_test.c include/sh4der_skate.h
 $(BUILD)/film_test: test/film_test.c
 $(BUILD)/timebase_test: test/timebase_test.c
 $(BUILD)/hexheat_test: test/hexheat_test.c

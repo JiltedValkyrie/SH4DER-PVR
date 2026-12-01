@@ -151,7 +151,9 @@ static pvr_poly_hdr_t hdr_sky, hdr_skycol, hdr_ground, hdr_model, hdr_ground_fog
 static pvr_poly_hdr_t hdr_layer_fade;     /* the layer faded by its vertices' alpha (sh4der_distfade_cxt), with frame.lf on */
 #ifdef PSM_PLAYABLE                      /* the playable town (build with SQUARE=closed): the walk and the settings panel, no timed run and no result pages; the defaults below */
 #define PSM_FADE_REACH_DEFAULT 20.0f      /* ADVISED (the owner's pick; the shadow fade sweep's figures are in the wiki, README "The shadow demo's shadow fade test (route A)") */
+#ifndef PSM_PLACE_DEFAULT
 #define PSM_PLACE_DEFAULT 7u              /* the square's build, all three placement options */
+#endif
 #define PSM_WORLD_DEFAULT PSM_WORLD_BOUND /* the small world: the ground ends at the walls, a little fog */
 #endif
 #ifndef PSM_FADE_REACH_DEFAULT
@@ -182,6 +184,9 @@ static uint32_t est_now;                  /* this frame's parameter bytes, estim
 #endif
 #ifndef PSM_KEEP_DEFAULT
 #define PSM_KEEP_DEFAULT 0u               /* PSM_KEEP_SUN (psm_scene.h; STATIC LIGHT: what depends on the sun alone, made once while it stands) and the sun's clock step with it: the turn plan's step 2, NOT RUN */
+#endif
+#ifndef PSM_COLOUR_DEFAULT
+#define PSM_COLOUR_DEFAULT 0u             /* the colours' options at boot (psm_scene.h, PSM_COLOUR_*): 0 the per-vertex colours, NOT RUN otherwise */
 #endif
 #ifndef PSM_KEEP_RECV_CAST
 #define PSM_KEEP_RECV_CAST PSM_KEEP_RECV  /* the short run's VC_CAST also keeps route B's static model compares (PSM_KEEP_RECV); 0u: VC_CAST without it */
@@ -581,6 +586,7 @@ PSM_COLD_ static int load(void) {
     ao_bake();
     frame.place_opt = PSM_PLACE_DEFAULT;                    /* the placement's options (psm_scene.h, PSM_PLACE_*): the square's build 7 */
     frame.keep_opt = PSM_KEEP_DEFAULT;                      /* and what the frame keeps (PSM_KEEP_*) */
+    frame.colour_opt = PSM_COLOUR_DEFAULT;                  /* and how the colours are made (PSM_COLOUR_*) */
 #if !PSM_SUN_FIXED
     state.sun_step = (PSM_KEEP_DEFAULT & PSM_KEEP_SUN) ? PSM_SUN_STEP_H : 0.0f;   /* the sun stepped with it (PSM_SUN_FIXED: it stands) */
 #endif
@@ -620,6 +626,9 @@ static int pad(float dt) {
         const uint32_t b = st->buttons;
 
         if (suite_present() && (b & SUITE_KEYS_ALL) == SUITE_KEYS_ALL) suite_exit(SUITE_KEYS);   /* the suite disc: back to the menu */
+#ifndef PSM_PLAYABLE                       /* the playable town walks with A */
+        suite_hold_quit(b);                  /* A held 2 s: the menu */
+#endif
         if (b & CONT_A) held |= PSM_BTN_A;
         if (b & CONT_X) held |= PSM_BTN_X;
         if (b & CONT_Y) held |= PSM_BTN_Y;
@@ -960,6 +969,9 @@ vc_rerun:                                    /* Start on the last result page co
     printf("psm: RAM maps %u KB static (route B %u, route AB's second slot %u); MAP SIZE %u takes %u KB a slot from the heap while chosen\n",
            (unsigned)((sizeof depth_map + sizeof depth_map2) / 1024u), (unsigned)(sizeof depth_map / 1024u), (unsigned)(sizeof depth_map2 / 1024u),
            PSM_MAP_MAX_B, PSM_MAP_MAX_B * PSM_MAP_MAX_B * 2u / 1024u);
+#ifdef PSM_PLAYABLE
+    suite_music_keep();                      /* the walk is a live view: the menu's music carries on (the timed runs stay silent) */
+#endif
     previous = win_t0 = timer_us_gettime64();
     for (;;) {
 #ifndef PSM_VIEWCOST
