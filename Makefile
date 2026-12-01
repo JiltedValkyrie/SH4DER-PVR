@@ -30,7 +30,7 @@ HOST_SW  = $(wildcard $(SH4ZAM)/source/sw/*.c)
 HOST_CC  = $(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f -Iinclude -I$(SH4ZAM)/include $(DCE_INC)
 # The soft character shadows are in this repository (src/sh4dow_dc.c, src/sh4dow_foot.c; the column feather every effect here uses is include/sh4dow_dc.h)
 DC_FLAGS = -O3 -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno
-TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test deform_test mist_test rise_test film_test timebase_test hexheat_test cloudvolume_test matchlight_scene_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test waitrun_test sqsend_test
+TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test deform_test mist_test rise_test film_test timebase_test hexheat_test cloudvolume_test matchlight_scene_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test waitrun_test sqsend_test fur_test
 # Soft character shadows: examples (make test builds and runs them; defined before the test: rule reads it)
 EXAMPLES_SH4DOW = $(BUILD)/example $(BUILD)/quickstart $(BUILD)/feet $(BUILD)/sqsend
 
@@ -139,6 +139,7 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(BUILD)/deform_test
 	$(BUILD)/mist_test
 	$(BUILD)/rise_test
+	$(BUILD)/fur_test
 	$(BUILD)/film_test
 	$(BUILD)/timebase_test
 	$(BUILD)/hexheat_test
@@ -403,6 +404,7 @@ $(BUILD)/motes_test: test/motes_test.c
 $(BUILD)/deform_test: test/deform_test.c
 $(BUILD)/mist_test: test/mist_test.c
 $(BUILD)/rise_test: test/rise_test.c
+$(BUILD)/fur_test: test/fur_test.c include/sh4der_fur.h
 $(BUILD)/film_test: test/film_test.c
 $(BUILD)/timebase_test: test/timebase_test.c
 $(BUILD)/hexheat_test: test/hexheat_test.c

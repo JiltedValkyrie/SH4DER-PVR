@@ -10,7 +10,7 @@ sources: ["wiki/STRUCTURE.md", "wiki/effects/names.md", "wiki/start-here/what-do
 
 **For:** a programmer adding surface detail to a Dreamcast game, and any agent choosing an effect for a surface.
 
-This genre has five effects. Three of them have no console number yet, so read each status line before you rely on a cost. Terms are defined on first use or linked to the [glossary](../glossary.md).
+This genre has six effects. Four of them have no console number yet, so read each status line before you rely on a cost. Terms are defined on first use or linked to the [glossary](../glossary.md).
 
 ## What you can make
 
@@ -71,6 +71,16 @@ A floor or a wall can show grooves and ribs that catch a moving torch, with no b
 - Skin: absorption 0.5, 1.8, 3.0; wrap 0.5; distortion 0.3; gain 0.4 to 0.8. ADVISED.
 - Leaf: absorption 1.2, 0.3, 1.8; wrap 0.8; distortion 0.2. ADVISED.
 - Wax or candle: absorption 0.3, 0.4, 0.9; wrap 0.6; distortion 0.2. ADVISED.
+
+### Shell fur [fur]
+
+**What it looks like:** a ball or an animal covered in short hair that sags a little under gravity, from the mesh drawn again and again, each copy a bit bigger and fainter.
+
+**Use it when:** a soft, hairy thing is small on screen (an animal, a plush toy, a moss ball). Each copy is a full pass of the PVR, so a big furry thing across the screen is expensive.
+
+**Where it is:** [header](../../include/sh4der_fur.h) and [effect page](../effects/fur.md). The scene is `demo/fur/fur.c`.
+
+**Starting settings:** `sh4der_fur_init`'s values: 16 shells, `length` 0.25, `sway` 0.05, `ambient` 0.3, `root` 1.0 (README "Fur tuning"). ADVISED, NOT RUN on a console. A `root` of 0.6 darkens the roots (ADVISED, NOT RUN).
 
 ### Inner light [holo]
 

@@ -43,6 +43,7 @@ sources: [README.md effect table, README.md:119 versions, include/*.h version li
 | [Normal map [normalmap]](normalmap.md) | Blended passes that simulate complex surface details when a dynamic light source hits a surface with a normal map. | v0.50 | no |
 | [Light through thin parts [sss]](sss.md) | Back-lit transmission, per vertex | v0.50 | no |
 | [Texture ripple [uvwarp]](uvwarp.md) | Per-vertex texture offset from a small scrolling table | v0.10 | no |
+| [Shell fur [fur]](fur.md) | Hair on a mesh from stacked, fainter copies of it | v0.10 | no: NOT RUN on a console |
 | [Sparks and tracers [spark]](spark.md) | A pool of 24 additive camera-facing quads | v0.50 | no |
 | [Lightning [bolt]](bolt.md) | Branching lightning strands that re-roll | v0.10 | no |
 | [Drifting specks [motes]](motes.md) | Stateless drifting specks | v0.50 | no |
