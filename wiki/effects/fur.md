@@ -15,13 +15,13 @@ sources: [include/sh4der_fur.h, test/fur_test.c, demo/fur/fur.c, README.md "The 
 
 What it is for: a small furry thing on screen, with the skin solid and the hairs in front of it.
 
-1. Start from `sh4der_fur_init` (include/sh4der_fur.h). Its values are the prototype's, ADVISED, NOT RUN on a console: `shells` 16 (the skin counts as one), `length` 0.25, `sway` 0.05, `ambient` 0.3, `root` 1.0.
-2. Set `root` to 0.6 so the roots are darker than the tips, the way real hair shades itself (ADVISED, NOT RUN; the demo does this). 1.0 gives the flat look.
-3. Texture: `sh4der_fur_texture` with `cover` 35 (35 texels in 100 are hairs) on a 64 x 64 ARGB4444 texture, tiled 4 times round the ball (`UV_SCALE` 4 in demo/fur/fur.c). ADVISED, NOT RUN. A bigger tile count makes the hair thinner and denser.
+1. Start from `sh4der_fur_init` (include/sh4der_fur.h). Its values are the prototype's, ADVISED, not measured: `shells` 16 (the skin counts as one), `length` 0.25, `sway` 0.05, `ambient` 0.3, `root` 1.0.
+2. Set `root` to 0.6 so the roots are darker than the tips, the way real hair shades itself (ADVISED, not measured; the demo does this). 1.0 gives the flat look.
+3. Texture: `sh4der_fur_texture` with `cover` 35 (35 texels in 100 are hairs) on a 64 x 64 ARGB4444 texture, tiled 4 times round the ball (`UV_SCALE` 4 in demo/fur/fur.c). ADVISED, not measured. A bigger tile count makes the hair thinner and denser.
 4. Draw the skin as an opaque, untextured pass. Draw shells 1 to `shells - 1` on the translucent list, textured, with `PVR_TXRENV_MODULATEALPHA`, no culling.
 5. Count the shells against the PVR: each shell is one more pass over the whole ball's screen area. The shell count has no measured limit yet (OPEN); time the frame at 8, 12 and 16 before you pick.
 
-Run by nobody yet: **NOT RUN on a console.** Header: [sh4der_fur.h](../../include/sh4der_fur.h). Scene: `demo/fur/fur.c`, a spinning ball split in two halves by an automatic divider (fur OFF on the left, ON on the right; [split](split.md)), built by `demo/fur/build.py`, with its suite card in `demo/fur/suite_card.json`. Guide: [Surfaces and materials](../start-here/genre-surfaces-and-materials.md).
+Run by the owner on a console, no figures. Header: [sh4der_fur.h](../../include/sh4der_fur.h). Scene: `demo/fur/fur.c`, a spinning ball split in two halves by an automatic divider (fur OFF on the left, ON on the right; [split](split.md)), built by `demo/fur/build.py`, with its suite card in `demo/fur/suite_card.json`. Guide: [Surfaces and materials](../start-here/genre-surfaces-and-materials.md).
 
 ## What it does
 
@@ -39,7 +39,7 @@ The texture is noise from an integer hash: no libc random, the same bytes on eve
 | Video memory | the hair texture: 8,192 B at 64 x 64 | FACT |
 | CPU a vertex a shell | three multiply-adds for the strand, one multiply, a shift and a multiply for the colour, then the projector and the sender | ESTIMATE, counts |
 | PVR | `shells` passes over the ball's screen area, the translucent ones blended | not measured, OPEN |
-| Console time | none | NOT RUN |
+| Console time | none measured | no figures |
 
 ## Recommended limits
 
@@ -53,11 +53,11 @@ The texture is noise from an integer hash: no libc random, the same bytes on eve
 |---|---|---|---|
 | `SH4DER_FUR_SHELLS_MAX` | 64 | Most shells the routines accept | limit |
 | `SH4DER_FUR_DARK_ONE` | 256 | A shell's `dark` for full brightness | fixed point |
-| `shells` | 16 | Layers, the skin included | ADVISED, NOT RUN |
-| `length` | 0.25 | Reach of layer 1 in mesh units | ADVISED, NOT RUN |
-| `sway` | 0.05 | Gravity's pull on the tips | ADVISED, NOT RUN |
-| `ambient` | 0.3 | Light a vertex has facing away | ADVISED, NOT RUN |
-| `root` | 1.0 (the demo 0.6) | Brightness at the skin against the tips | ADVISED, NOT RUN |
+| `shells` | 16 | Layers, the skin included | ADVISED, not measured |
+| `length` | 0.25 | Reach of layer 1 in mesh units | ADVISED, not measured |
+| `sway` | 0.05 | Gravity's pull on the tips | ADVISED, not measured |
+| `ambient` | 0.3 | Light a vertex has facing away | ADVISED, not measured |
+| `root` | 1.0 (the demo 0.6) | Brightness at the skin against the tips | ADVISED, not measured |
 
 ## Pitfalls
 

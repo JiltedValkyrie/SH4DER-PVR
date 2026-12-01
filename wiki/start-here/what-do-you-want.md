@@ -35,6 +35,9 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | Corner shading baked into the scenery at load | Baked corner shading [aobake] | [Shadows and depth](genre-shadows.md) |
 | Light glowing through a thin ear, a leaf or wax | Light through thin parts [sss] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | Fur or hair on an animal, a toy or moss | Shell fur [fur] | [Surfaces and materials](genre-surfaces-and-materials.md) |
+| A furry block animal, or a pet chasing a toy in a room | Fur on a block animal [boxfur], Cat-and-mouse chase [chase] | [Surfaces and materials](genre-surfaces-and-materials.md) |
+| A small cartoon character built from boxes | Block characters [boxfig] | [Surfaces and materials](genre-surfaces-and-materials.md) |
+| A character that skates, pushes, hops and flips by itself | Skateboard run [skate] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A mirror-like floor, car paint or a wet road | Planar reflection [pl4nar] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | Bumps that catch a moving light | Normal map [normalmap] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A flag or a force field with a scrolling ripple | Texture ripple [uvwarp] | [Surfaces and materials](genre-surfaces-and-materials.md) |
@@ -52,6 +55,7 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | A split screen for comparing two looks | Split screen [split] | [Tools and safety](genre-tools-and-safety.md) |
 | A render-done wait that does not sleep past the picture, or a copy of video memory into RAM | PVR extras [pvrx] | [Tools and safety](genre-tools-and-safety.md) |
 | A live demo that ends on a results page after a timed run | Timed run [waitrun] | [Tools and safety](genre-tools-and-safety.md) |
+| Music that loops from the disc, as in a menu | Menu music [music] | [Tools and safety](genre-tools-and-safety.md) |
 | A crash or hang screen while you develop | Crash and hang screen [fault] | [Tools and safety](genre-tools-and-safety.md) |
 | Fewer wasted triangles in a render target | Tile-cut pass [tilecut] | [Tools and safety](genre-tools-and-safety.md) |
 | Less SH-4 work when the camera turns over a big ground or terrain | Off-screen skip [viewcull] | [Tools and safety](genre-tools-and-safety.md) |

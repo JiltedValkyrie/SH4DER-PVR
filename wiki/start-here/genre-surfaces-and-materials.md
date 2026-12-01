@@ -82,6 +82,10 @@ A floor or a wall can show grooves and ribs that catch a moving torch, with no b
 
 **Starting settings:** `sh4der_fur_init`'s values: 16 shells, `length` 0.25, `sway` 0.05, `ambient` 0.3, `root` 1.0 (README "Fur tuning"). ADVISED, NOT RUN on a console. A `root` of 0.6 darkens the roots (ADVISED, NOT RUN).
 
+### Fur on a block animal [boxfur] and its chase [chase]
+
+**Use it when:** a small furry creature is built from boxes and moves about a room. **Where it is:** [boxfur](../effects/boxfur.md), [chase](../effects/chase.md); the scene is `demo/fur/catmouse.c`. **Starting settings:** 12 shells on the cat and 10 on the mouse, fewer in a close-up (ADVISED, NOT RUN on a console).
+
 ### Inner light [holo]
 
 **What it looks like:** a soft light inside a translucent body, such as a hologram's chest, brightens as the body breathes in and dims as it breathes out.

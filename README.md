@@ -45,6 +45,10 @@ Every module in `include/`. Cost is RAM / VRAM / CPU as the section or header st
 | mist | A fog bank with a shape: upright translucent sheets one behind the other, each with drifting noise and a top edge that fades out. | Ground fog in a street, a mist bank on water, steam, low cloud: fog that things walk into. | RAM 68 B; VRAM 8 KB for a 64 x 64 noise texture (the caller's); 4 triangles a slice, 48 at the default 12; fill is the cost (not measured) | `sh4der_mist.h` | [section](#the-mist-effect-a-bank-of-slices) |
 | rise | Points of light that sit still, lift off one after another, drift up with a sway, shrink and cool, and come to rest as stars that twinkle. Nothing stored per light. | Candles becoming stars, lanterns released, fireflies leaving a bush, sparks that turn into a night sky. | RAM 84 B parameter block, 0 a light; VRAM 0 of its own; about 50 multiplies and one sine-cosine pair a light a frame; at most N quads on the translucent list, additive (counts, not measured) | `sh4der_rise.h` | header comment |
 | fur | Shell fur: the mesh drawn once as a solid skin and again for each shell, every shell further out along the normals, fainter and pulled by gravity, with a noisy hole-filled texture so the stack reads as hairs. | Animals, plush toys, moss, carpet; anything soft and hairy that is small on screen. | RAM none of its own; VRAM the hair texture, 8 KB at 64 x 64; per vertex a shell about 3 multiply-adds and 3 integer steps; one translucent pass of the mesh per shell (counts, not measured) | `sh4der_fur.h` | header comment |
+| boxfur | Fur on a block animal: parts as boxes, each face cell a blocky patch with its own fur colour (calico, patchy, flat), normals smoothed so the shells read as a soft pillow, one strip of four vertices a cell for the sender. Eyes, nose and anything bare are left out of the shells. | A cat, a mouse, a plush toy, any furry creature built of boxes. | RAM about 28 KB an animal (192 cells); VRAM the shared hair texture; per vertex a shell one multiply-add strand and a colour step (counts, not measured) | `sh4der_boxfur.h`, `sh4der_critter.h` | header comment |
+| chase | A cat-and-mouse chase as a pure function of time (stalk, crouch, pounce, land, dart, idle round a loop of resting places) and a small camera kit: eye and axes, a point on the screen, a matrix for the projector, a near-plane cut for a room, a follow shot. | Pets and toys in a room, one thing chasing another, a looping scene that is the same on every run. | no RAM but the caller's; per frame a few sines and cosines (counts, not measured) | `sh4der_chase.h` | header comment |
+| boxfig | Block characters: a figure from boxes on a skeleton, posed by three angles a joint, with a grid of points and a unit normal on each face and a two-bone reach. | Cartoon or toy characters that a per-vertex shadow must read cleanly. | RAM none of its own; no video memory; a matrix product a part (counts, not measured) | `sh4der_boxfig.h` | header comment |
+| skate | Skateboard run: a rider's push, roll, crouch, ollie and kickflip as a pure function of the time, on a ring path. | A skater demo, a wheeled toy. | none; a few multiplies, two sine-cosines and an arc tangent a call (counts, not measured) | `sh4der_skate.h` | header comment |
 | film | The wear of old film in a projector: a brightness that swings a few per cent (never a strobe: at most 8 % peak to peak and 3 hertz), thin scratches that come and go, dust specks, and a gate weave of a pixel. Nothing stored: every value is computed from the time and a seed. | Old newsreel, silent film, flashback, found footage; with the lens vignette and grain for the whole look. | RAM 92 B parameter block; VRAM 0 of its own; one multiply rectangle, up to 3 lines and 12 small squares a frame on the translucent list; two sines a frame (counts, not measured) | `sh4der_film.h` | header comment |
 | timebase | A video tape deck's line timing errors as a television shows them: for one field, how far each row of the picture sits sideways (the head switching step on the bottom rows, the drum's flutter, the top hook of a tape under the wrong tension, all seen through the set's horizontal lock loop). A port to C of the time-base model of NTSCRT by Finn McKenty (MIT; the notice is in the header). Draw the frame texture as bands with `sh4der_ca_channel_rows` and move each band by its row's shift. | A tape look for a cutscene, a security monitor, a flashback, a broken broadcast. | RAM 40 B parameter block and 4 B state; about 4.2 KB of stack during a call; VRAM 0; two sines a line and, with the line noise on, a logarithm and six hashes a line (counts, not measured) | `sh4der_timebase.h` | header comment |
 | hexheat | Heat haze as a lattice of small hexagons fixed on the screen over a hot far view. Each hexagon carries the picture behind it and is moved a little (about a quarter of its size, 2 pixels at the defaults, at the haze's far line; never more than 0.32 of it, 2.56 pixels) by a smooth wave field that rises through the lattice, goes with the far picture in a turn and streams toward the camera as it drives: a shimmer, no hexagon leaves its place and nothing is rolled at random (in a turn the offsets change faster: about 1 pixel a frame at 0.5 rad/s, host). Each cell is judged at its world point, found by a ray from the camera through the cell to the ground (the step a strategy game uses to find where the mouse points). The picture is this frame's: the client draws the far world a second time into a 256 x 128 band of a render target it already fills (no copy, no frame late). | A road's or a runway's far end by day, a desert horizon, the air over a far fire. | VRAM the band, 64 KB at 16 bit, in a target already allocated; RAM 8 B state and a 192 B view; SH-4 about 160 cells walked a frame (158 in the street demo's view: a ray each, and two exp and a root for a cell that passes the fade), 131 of them drawn there (3 sine-cosine pairs each), and the far world sent again into the band; TA 131 hexagons, 786 strip vertices a frame there (counts on the host, not measured) | `sh4der_hexheat.h` | header comment |
@@ -71,7 +75,12 @@ Every module in `include/`. Cost is RAM / VRAM / CPU as the section or header st
 | torch | A flashlight hotspot carved on screen: a radial mesh darkens outside the circle and boosts a hot core, and the fog table bends to black for reach. | First-person flashlights in dark levels. | VRAM 0; 288 triangles (306 vertices) a frame | `sh4der_torch.h` + `sh4der_torch.c` | [section](#the-torch-effect) |
 | trail | The frame before drawn over this one through a copy of the front buffer: motion blur by speed and the temporal AA blend. | Motion blur and temporal smoothing. | VRAM 128 B mask, 0 for the history; full-screen layers | `sh4der_trail.h` + `sh4der_trail.c` | [section](#the-trail-effect) |
 | uvwarp | Pushes each vertex's texture coordinate by a small two-channel table that scrolls with time. | A crawling arc, a rippling banner, a shimmering water strip: any distortion map the PVR cannot read per pixel. | RAM 2 KB per 64 x 16 table; VRAM 0; a bilinear read a vertex | `sh4der_uvwarp.h` (header only) | [section](#the-uvwarp-effect-per-vertex-texture-offset) |
-| fur | `sh4der_fur.h` | Shell fur: the mesh drawn once as a solid skin and again for each shell, each further out along the normals, fainter and pulled by gravity | an opaque skin, then textured translucent shells (a hair texture tiled on the mesh) | v0.10 |
+| fur | `sh4der_fur.h` | Shell fur: the mesh drawn once as a solid skin and again for each shell, each further out along the normals, fainter and pulled by gravity | an opaque skin, then textured translucent shells (a hair texture tiled on the mesh) | v0.50 |
+| boxfur | `sh4der_boxfur.h`, `sh4der_critter.h` | Fur on a block animal: boxes with patch colours, a cat and a mouse built from them | the fur's opaque skin, then textured translucent shells, bare parts opaque | v0.10 |
+| chase | `sh4der_chase.h` | A cat-and-mouse chase as a function of time, and a camera kit for it | none (maths only) | v0.10 |
+| boxfig | `sh4der_boxfig.h` | Block characters: a figure from boxes on a skeleton, posed by three angles a bone | the client draws the figure's quads | v0.10 |
+| skate | `sh4der_skate.h` | Skateboard run: a rider's push, roll, crouch, ollie and kickflip as a function of time | nothing: pose and board numbers | v0.10 |
+| music | `sh4der_music.h` | Menu music: tracks streamed from the disc in a loop | nothing: sound data | v0.10 |
 | visor | Visor looks as number tables (night, amber, thermal): a tint through the look grade, grain, scanlines, a thermal ramp and a fade. | Helmet and goggle overlays. | VRAM 2 KB grain + 128 B scanlines; RAM 128 B ramp | `sh4der_visor.h` + `sh4der_visor.c` | [section](#the-visor-effect) |
 | warp | The frame as a texture through a mesh: shockwave ring, heat haze column, underwater wobble, radial blur, pixelate and dither. | Shockwaves, heat haze, underwater, speed blur. | VRAM the frame texture: 160 KB at 320 x 240, 640 KB at 640 x 480 | `sh4der_warp.h` + `sh4der_warp.c` | [section](#the-warp-effect) |
 | water | Directional waves with filtered ripple normals, Fresnel, a reflected direction and crest transmission through sss. | Sea and lake surfaces computed per vertex. | RAM the caller's wave table; VRAM 0; one sine and cosine pair per wave per sample | `sh4der_water.h` (header only) | [section](#the-water-effect-waves-and-fresnel) |
@@ -1919,6 +1928,64 @@ unsigned sh4der_motes_draw_flat(const sh4der_motes_draw_t *d, unsigned n, const 
 
 The look is the fields of `sh4der_fur_params_t` (`sh4der_fur_init` gives the prototype's values): `shells` 16, `length` 0.25, `sway` 0.05, `ambient` 0.3, `root` 1.0. ADVISED, NOT RUN.
 
+## The boxfur effect (fur on a block animal)
+
+`include/sh4der_boxfur.h`, `include/sh4der_critter.h`, header only; the effect table above says what it does. `test/boxfur_test.c` is its test. `demo/fur/catmouse.c` is the scene (a cat and a mouse in the clay living room; `demo/fur/suite_card_cat.json` its suite card). NOT RUN on a console.
+
+### Boxfur tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_BOXFUR_PARTS_MAX | 24 | Most parts (boxes) in one animal |
+| SH4DER_BOXFUR_CELLS_MAX | 192 | Most cells in one animal (4 vertices each) |
+| SH4DER_BOXFUR_REACH_MAX | 2.0 | A vertex's strand is never more than this times the puff |
+
+### Critter tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_CRITTER_PINK | 0xD9A0A0 | Bare pink of the mouse's ears, nose and tail |
+| SH4DER_CRITTER_DARK | 0x151515 | Eyes and noses |
+
+## The chase helper (a cat-and-mouse chase and its camera)
+
+`include/sh4der_chase.h`, header only; the effect table above says what it does. `test/chase_test.c` is its test. `demo/fur/catmouse_shots.h` is the client's three shots. NOT RUN on a console.
+
+### Chase tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_CHASE_WAYPOINTS_MAX | 8 | Most resting places the mouse has |
+| SH4DER_CHASE_RECTS_MAX | 16 | Most furniture rectangles the walk avoids |
+| SH4DER_CHASE_CLIP_MAX | 8 | Most vertices a polygon has after the near-plane cut |
+
+## The boxfig effect (block characters)
+
+`include/sh4der_boxfig.h`, header only; the effect table above says what it does. `test/boxfig_test.c` is its test; `demo/skater/skater_scene.h` is the client. NOT RUN on a console.
+
+### Boxfig tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_BOXFIG_PARTS_MAX | 32 | Most parts in one figure |
+| SH4DER_BOXFIG_DIV_MAX | 4 | Most cells a side of a box |
+
+## The skate effect (a skateboard run)
+
+`include/sh4der_skate.h`, header only; the effect table above says what it does. `test/skate_test.c` is its test; `demo/skater/` is the scene (a box-built skater with a fur mohawk, `demo/skater/README.md`). NOT RUN on a console.
+
+### Skate tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_SKATE_PUSH_END | 0.35 | Share of the cycle where the pushes end |
+| SH4DER_SKATE_ROLL_END | 0.62 | Share where the roll ends and the crouch begins |
+| SH4DER_SKATE_POP | 0.70 | Share where the board leaves the ground |
+| SH4DER_SKATE_LAND | 0.80 | Share where it lands |
+| SH4DER_SKATE_PUSHES | 3 | Pushes in the push share |
+
+The settings are the fields of `sh4der_skate_params_t` (`sh4der_skate_init`): `radius` 3.2, `speed` 2.6, `cycle_s` 6.4, `hop` 0.32, `breathe` 0.25. ADVISED, NOT RUN.
+
 ## The film effect (the wear of old film)
 
 `include/sh4der_film.h`, header only; the effect table above says what it does. `test/film_test.c` is its test.
@@ -2248,6 +2315,8 @@ Not for: drawing (the caller's), or a list of more than 511 rows.
 | SH4DER_SPLIT_COLS | 20 | Tile columns across the screen (640 / 32); the divider has COLS + 1 places |
 | SH4DER_SPLIT_ROWS | 15 | Tile rows down the screen (480 / 32) |
 | SH4DER_SPLIT_REPEAT | 6 | Frames between steps while a trigger is held (the whole way in 2 s) |
+| SH4DER_SPLIT_SWEEP_STEP_MS | 150 | Automatic sweep: milliseconds between two steps (the whole way in 3 s) |
+| SH4DER_SPLIT_SWEEP_HOLD_MS | 2500 | Automatic sweep: milliseconds paused at the middle at the end of each sweep |
 | SH4DER_SPLIT_SAFE_X0 | 64 | Title-safe area, left side in pixels |
 | SH4DER_SPLIT_SAFE_X1 | 576 | Title-safe area, right side in pixels |
 
@@ -2615,3 +2684,17 @@ The textures are made in code (octagon panels, grooves, vent slits and a rib, an
 ## Credits
 
 This library is a collaboration between the mind of Jilted Valkyrie, her visual effects industry experience, her sleepless nights researching Dreamcast hardware, and, with the assistance of the Claude Squad: Lead, Senior, Junior, Scholar, Parity, Gouache, and Cortana; for their expertise in contextual application and all of their time spent debating about the direction and application with each other.
+
+### Music tuning
+
+The menu music player (`include/sh4der_music.h`, wiki/effects/music.md). Not measured on a console.
+
+| Macro | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_MUSIC_MAX | 8 | Most tracks in one set |
+| SH4DER_MUSIC_SECTOR | 2048 | A track file's sector, bytes; the header and the data are whole sectors |
+| SH4DER_MUSIC_RING | 131072 | Read-ahead ring, bytes (a power of two) |
+| SH4DER_MUSIC_BOUNCE | 32768 | The biggest request the stream's callback makes, bytes |
+| SH4DER_MUSIC_READ | 16384 | The biggest disc read, bytes (a multiple of the sector) |
+| SH4DER_MUSIC_VOLUME | 180 | Stream volume, 0 .. 255 (ADVISED) |
+| SH4DER_MUSIC_LAG | 32768 | Bytes the sound chip's buffers hold ahead of what is heard; a resume starts this far back |

@@ -5,6 +5,7 @@
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
    Measurements and recommended settings: wiki/effects/music.md
+   Version and maturity: wiki/status/maturity.md
    Cost:       RAM: SH4DER_MUSIC_RING (128 KB) and a 32 KB bounce buffer; sound RAM: the stream's two 32 KB channel buffers;
                two threads that mostly sleep. Disc: one 16 KB read a third of a second at 44.1 kHz. No cost in a frame.
    Start with: SH4DER_MUSIC_VOLUME 180 (0 .. 255), SH4DER_MUSIC_READ 16384, tracks made by tools/music_adpcm.py.
