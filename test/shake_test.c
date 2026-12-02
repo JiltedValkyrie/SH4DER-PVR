@@ -156,7 +156,12 @@ static void kick(void) {
     CHECK(sh4der_shake_kick_at(&p, 1.0f, 1.0f, p.time_s, 5u, &a) && a.offset[0] == 0.0f && a.roll == 0.0f);
     CHECK(sh4der_shake_kick_at(&p, 1.0f, 1.0f, 3.0f, 5u, &a) && a.offset[1] == 0.0f && a.offset[2] == 0.0f);
     CHECK(sh4der_shake_kick_at(&p, 0.0f, 1.0f, 0.1f, 5u, &a) && a.offset[0] == 0.0f && a.offset[1] == 0.0f);
-    CHECK(sh4der_shake_kick_at(&p, 1.0f, 1.0f, 0.1f, 5u, &a) && sh4der_shake_kick_at(&p, 1.0f, 1.0f, 0.1f, 5u, &b) && a.offset[0] == b.offset[0] && a.offset[1] == b.offset[1]);
+    {
+        volatile float age = 0.1f;   /* a value the compiler cannot work out at build time: both calls then run the same code */
+
+        CHECK(sh4der_shake_kick_at(&p, 1.0f, 1.0f, age, 5u, &a) && sh4der_shake_kick_at(&p, 1.0f, 1.0f, age, 5u, &b));
+        CHECK(a.offset[0] == b.offset[0] && a.offset[1] == b.offset[1]);
+    }
 
     /* the shove: on x, to the right at side 1 first; a quick rise, few sign changes in the first half second, quiet at the end */
     for (t = 0.0f; t < p.time_s; t += 1.0f / 600.0f) {

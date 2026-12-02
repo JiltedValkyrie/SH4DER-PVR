@@ -109,43 +109,55 @@ static inline void sh4der_shake_add(sh4der_shake_t *sum, const sh4der_shake_t *a
     sum->offset[0] += a->offset[0]; sum->offset[1] += a->offset[1]; sum->offset[2] += a->offset[2]; sum->roll += a->roll;
 }
 
-/* A phase 0 .. 2 pi from the seed and a slot (sh4der_motes_hash01: stateless). */
-static inline float sh4der_shake_phase_(uint32_t seed, uint32_t slot) {
-    return SHZ_F_TAU * sh4der_motes_hash01(seed, slot);
+/* The sine of an angle in turns (any sign), through SH4ZAM's 16-bit angle form: FSCA in SH4ZAM's own asm, the same instruction
+   and the same 1 / 65536 of a turn as shz_sincosf. With -ffast-math shz_sincosf goes through GCC's sin and cos builtins, and
+   sh-elf-gcc 15.2 fails in reload (an internal compiler error) where several of them are live in one function, as here. */
+static inline float sh4der_shake_sin_(float turns) {
+    return shz_sincosu16((uint16_t)(uint32_t)(sh4der_frac_(turns) * 65536.0f)).sin;
 }
 
-/* One axis of the shake: two sines, the second at 1.73 times the first and a little less strong, in -1 .. 1. */
+/* One axis of the shake: two sines, each with a phase from the seed and a slot (sh4der_motes_hash01: stateless), the second at 1.73 times the first and a little less strong, in -1 .. 1. */
 static inline float sh4der_shake_axis_(float t, float freq, uint32_t seed, uint32_t axis) {
-    float s1, c1, s2, c2;
-    const float w = SHZ_F_TAU * freq;
+    const float s1 = sh4der_shake_sin_(freq * t + sh4der_motes_hash01(seed, axis * 2u));
+    const float s2 = sh4der_shake_sin_(freq * 1.73f * t + sh4der_motes_hash01(seed, axis * 2u + 1u));
 
-    sh4der_sincos_(w * t + sh4der_shake_phase_(seed, axis * 2u), &s1, &c1);
-    sh4der_sincos_(w * 1.73f * t + sh4der_shake_phase_(seed, axis * 2u + 1u), &s2, &c2);
-    (void)c1; (void)c2;
     return sh4der_lerp_(s2, s1, 0.62f);
 }
 
-/** \brief The shake of one impact. `strength` 0 .. 1 (a rocket 1, a bullet about 0.02), `age` seconds since it (>= 0), `dist` the
-    camera's distance from it in metres (>= 0), `seed` any number that tells impacts apart. Returns 0 and writes nothing for a bad
-    `p`, a null `out`, or an argument that is not a number or is negative. Returns 1 with a zero shake when the impact is too weak,
-    too old or too far. Strength over 1 is held at 1. */
-static inline int sh4der_shake_at(const sh4der_shake_params_t *p, float strength, float age, float dist, uint32_t seed, sh4der_shake_t *out) {
+/* sh4der_shake_at's work, set into `out` (add 0) or added to it (add 1). Written straight into the caller's struct: sh-elf-gcc
+   15.2 fails in reload (an internal compiler error) with -ffast-math when this is written into a local struct that is then read. */
+static inline int sh4der_shake_into_(const sh4der_shake_params_t *p, float strength, float age, float dist, uint32_t seed,
+                                     sh4der_shake_t *out, int add) {
     float fd, fa, amp, t;
 
     if (!out || !sh4der_shake_ok(p) || !(strength >= 0.0f) || !(age >= 0.0f) || !(dist >= 0.0f)
         || !sh4der_finite_(strength) || !sh4der_finite_(age) || !sh4der_finite_(dist)) return 0;
-    sh4der_shake_zero(out);
+    if (!add) sh4der_shake_zero(out);
     if (strength < p->cutoff || strength <= 0.0f || age >= p->time_s || dist >= p->reach) return 1;
     strength = sh4der_sat_(strength);
     fd = 1.0f - dist * sh4der_recip_pos_(p->reach);
     fa = 1.0f - age * sh4der_recip_pos_(p->time_s);
     amp = strength * fd * fd * fa * fa;
     t = age;
-    out->offset[0] = p->offset * amp * sh4der_shake_axis_(t, p->freq, seed, 0u);
-    out->offset[1] = p->offset * amp * sh4der_shake_axis_(t, p->freq * 1.31f, seed, 1u);
-    out->offset[2] = p->offset * amp * 0.4f * sh4der_shake_axis_(t, p->freq * 0.83f, seed, 2u);
-    out->roll = p->roll * amp * sh4der_shake_axis_(t, p->freq * 0.67f, seed, 3u);
+    out->offset[0] += p->offset * amp * sh4der_shake_axis_(t, p->freq, seed, 0u);
+    out->offset[1] += p->offset * amp * sh4der_shake_axis_(t, p->freq * 1.31f, seed, 1u);
+    out->offset[2] += p->offset * amp * 0.4f * sh4der_shake_axis_(t, p->freq * 0.83f, seed, 2u);
+    out->roll += p->roll * amp * sh4der_shake_axis_(t, p->freq * 0.67f, seed, 3u);
     return 1;
+}
+
+/** \brief The shake of one impact. `strength` 0 .. 1 (a rocket 1, a bullet about 0.02), `age` seconds since it (>= 0), `dist` the
+    camera's distance from it in metres (>= 0), `seed` any number that tells impacts apart. Returns 0 and writes nothing for a bad
+    `p`, a null `out`, or an argument that is not a number or is negative. Returns 1 with a zero shake when the impact is too weak,
+    too old or too far. Strength over 1 is held at 1. To sum several impacts, use sh4der_shake_add_at on the sum. */
+static inline int sh4der_shake_at(const sh4der_shake_params_t *p, float strength, float age, float dist, uint32_t seed, sh4der_shake_t *out) {
+    return sh4der_shake_into_(p, strength, age, dist, seed, out, 0);
+}
+
+/** \brief sh4der_shake_at's shake added to `sum` (the sum of several impacts): the same arguments and returns; a 0 leaves `sum`
+    as it was. */
+static inline int sh4der_shake_add_at(const sh4der_shake_params_t *p, float strength, float age, float dist, uint32_t seed, sh4der_shake_t *sum) {
+    return sh4der_shake_into_(p, strength, age, dist, seed, sum, 1);
 }
 
 /** \brief The settings of a launch kick. Filled by sh4der_shake_kick_init, then changed by the caller. */

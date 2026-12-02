@@ -36,7 +36,7 @@ TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_te
 # Soft character shadows: examples (make test builds and runs them; defined before the test: rule reads it)
 EXAMPLES_SH4DOW = $(BUILD)/example $(BUILD)/quickstart $(BUILD)/feet $(BUILD)/sqsend
 
-.PHONY: test test-shz dc test-dc demo clean pl4nar-demo psm-demo check-sh4zam check-tuning test-demo
+.PHONY: test test-shz dc dc-check test-dc demo clean pl4nar-demo psm-demo check-sh4zam check-tuning test-demo
 
 # Fails, with the git clone line, when SH4ZAM is missing or older than 0.10 (or has no shz_opaquef); also runs the script's own self-test.
 check-sh4zam:
@@ -456,7 +456,17 @@ $(BUILD)/bench.elf: bench/bench.c $(BUILD)/libsh4der_core.a
 # One host path: test-shz is a name for make test.
 test-shz: test
 
-dc: $(BUILD)/libsh4der_core.a
+dc: $(BUILD)/libsh4der_core.a dc-check
+
+# Inline routines that no Dreamcast program calls, compiled by kos-cc at every level, with and without -ffast-math
+# (test/dc_inline_check.c); nothing is linked.
+DC_CHECK_FLAGS = -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -mfsrra -mfsca -fno-math-errno
+.PHONY: dc-check
+dc-check: $(BUILD)/dc_inline_check.stamp
+$(BUILD)/dc_inline_check.stamp: test/dc_inline_check.c $(HDR) include/sh4der_impact.h include/sh4der_shake.h
+	@mkdir -p $(BUILD)
+	@for o in -O1 -O2 -O3 -Os; do for f in -fno-fast-math -ffast-math; do 	  echo "dc-check $$o $$f"; $(DC_CC) $$o $$f $(DC_CHECK_FLAGS) -c test/dc_inline_check.c -o $(BUILD)/dc_inline_check.o || exit 1; 	done; done
+	@touch $@
 
 $(BUILD)/libsh4der_core.a: $(SRC) $(HDR)
 	@$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)

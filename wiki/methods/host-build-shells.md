@@ -43,3 +43,7 @@ To find out, run `python3 tools/check_elf_abi.py --kos <KallistiOS tree> <elf or
 
 - Run `make` through MSYS2's bash. In Git Bash add only `/c/msys64/mingw64/bin` to the PATH, never `/c/msys64/usr/bin`: the two MSYS runtimes clash and commands silently lose their arguments.
 - Set `LC_ALL=C` so compiler errors come out in English.
+
+## Inline routines no Dreamcast demo calls
+
+`make dc` also runs `make dc-check`: `test/dc_inline_check.c` is compiled with kos-cc at -O1, -O2, -O3 and -Os, each with and without `-ffast-math`, and nothing is linked. A header-only routine is compiled only where something calls it, so one that no Dreamcast program calls can fail in the console compiler unseen (sh-elf-gcc 15.2 fails with an internal compiler error in the reload pass where several `-ffast-math` sines are live in one function). Add a call to that file for each new inline routine no demo calls.

@@ -442,17 +442,17 @@ static inline int sh4der_impact_next(const sh4der_impact_t *im, const sh4der_spa
     `out` is in camera axes, metres, and a roll: the caller moves its own camera by it. */
 static inline void sh4der_impact_shake(const sh4der_impact_t *im, const sh4der_shake_params_t *p, const float eye[3], sh4der_shake_t *out) {
     unsigned i;
+    shz_vec3_t e3;
 
     sh4der_shake_zero(out);
     if (!im || !p || !eye || !out) return;
+    e3 = shz_vec3_init(eye[0], eye[1], eye[2]);
     for (i = 0; i < SH4DER_IMPACT_BULLETS + SH4DER_IMPACT_ROCKETS; i++) {
         const sh4der_impact_event_t *e = i < SH4DER_IMPACT_BULLETS ? &im->bullet[i] : &im->rocket[i - SH4DER_IMPACT_BULLETS];
         const float s = e->kind == SH4DER_IMPACT_ROCKET ? SH4DER_IMPACT_SHAKE_ROCKET : SH4DER_IMPACT_SHAKE_BULLET;
-        sh4der_shake_t one;
 
         if (e->age < 0.0f || !(s > 0.0f)) continue;
-        if (sh4der_shake_at(p, s, e->age, shz_vec3_distance(shz_vec3_init(eye[0], eye[1], eye[2]), shz_vec3_init(e->p[0], e->p[1], e->p[2])), e->seed, &one))
-            sh4der_shake_add(out, &one);
+        (void)sh4der_shake_add_at(p, s, e->age, shz_vec3_distance(e3, shz_vec3_init(e->p[0], e->p[1], e->p[2])), e->seed, out);
     }
 }
 
