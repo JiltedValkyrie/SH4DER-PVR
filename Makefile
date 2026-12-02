@@ -463,7 +463,7 @@ dc: $(BUILD)/libsh4der_core.a dc-check
 DC_CHECK_FLAGS = -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -mfsrra -mfsca -fno-math-errno
 .PHONY: dc-check
 dc-check: $(BUILD)/dc_inline_check.stamp
-$(BUILD)/dc_inline_check.stamp: test/dc_inline_check.c $(HDR) include/sh4der_impact.h include/sh4der_shake.h
+$(BUILD)/dc_inline_check.stamp: test/dc_inline_check.c $(HDR) include/sh4der_impact.h include/sh4der_shake.h third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_exp.h
 	@mkdir -p $(BUILD)
 	@for o in -O1 -O2 -O3 -Os; do for f in -fno-fast-math -ffast-math; do 	  echo "dc-check $$o $$f"; $(DC_CC) $$o $$f $(DC_CHECK_FLAGS) -c test/dc_inline_check.c -o $(BUILD)/dc_inline_check.o || exit 1; 	done; done
 	@touch $@
