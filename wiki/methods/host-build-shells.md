@@ -37,6 +37,8 @@ It runs in every Dreamcast build in this repository: each compile of the top Mak
 
 A Dreamcast program (an `.elf` or a disc) built before this check may have been built in the wrong shell. Its file does not say which. If its colours or sizes look wrong on a console, rebuild it in a MINGW64 shell before looking for a bug in the code.
 
+To find out, run `python3 tools/check_elf_abi.py --kos <KallistiOS tree> <elf or folder>` in a shell that has `sh-elf-objdump`. It reads the program's own calls to KallistiOS functions that take an odd number of floats (such as `pvr_set_bg_color` and `pvr_fog_far_depth`) and says GOOD (built the right way), BAD (built in the wrong shell: rebuild it), MIXED (look by hand) or UNKNOWN. UNKNOWN is not a verdict: the program never passes a float to such a function, so the wrong shell could not have hurt it there. UNREADABLE means objdump failed or took over two minutes on that file.
+
 ## Other shell rules on this machine
 
 - Run `make` through MSYS2's bash. In Git Bash add only `/c/msys64/mingw64/bin` to the PATH, never `/c/msys64/usr/bin`: the two MSYS runtimes clash and commands silently lose their arguments.

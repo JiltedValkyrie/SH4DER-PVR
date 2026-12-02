@@ -44,6 +44,7 @@ check-sh4zam:
 	$(PYTHON) tools/check_sh4zam_dce.py
 	$(PYTHON) tools/check_sh4zam.py --self-test
 	$(PYTHON) tools/check_kos_abi.py --self-test
+	$(PYTHON) tools/check_elf_abi.py --self-test
 	$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)
 
 # Fails when a README tuning table row is not its header's SH4DER_* value, names nothing, or is not a number; a macro with no
