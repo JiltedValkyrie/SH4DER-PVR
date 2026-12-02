@@ -16,6 +16,7 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | A glowing sword, a power cable, a rim of light | Glowing tubes [blade], and the glow round it, Mesh bloom [bloom] | [Light and glow](genre-light-and-glow.md) |
 | A lamp, a sun or a neon sign that glows | Screen bloom [glow], Light pools [pool] | [Light and glow](genre-light-and-glow.md) |
 | Beams of light from a sun, a window or a lamp (god rays) | Screen bloom [glow], Dark shafts of light [shafts], Frame read [frame] | [God rays tutorial](../guides/god-rays.md) |
+| A moving light on a model (one sun, or up to four lights), with smaller normals | Packed normals and tiered vertex light [normal] | [Light and glow](genre-light-and-glow.md) |
 | A torch walk through a dark corridor | Screen spotlight [torch] | [Light and glow](genre-light-and-glow.md) |
 | Sparks, muzzle flashes, tracers | Sparks and tracers [spark] | [Light and glow](genre-light-and-glow.md) |
 | Lightning or an electric arc | Lightning [bolt] | [Light and glow](genre-light-and-glow.md) |
@@ -38,10 +39,10 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | A furry block animal, or a pet chasing a toy in a room | Fur on a block animal [boxfur], Cat-and-mouse chase [chase] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A small cartoon character built from boxes | Block characters [boxfig] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A character that skates, pushes, hops and flips by itself | Skateboard run [skate] | [Surfaces and materials](genre-surfaces-and-materials.md) |
-| A mirror-like floor, car paint or a wet road | Planar reflection [pl4nar] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | The camera shakes when a rocket or explosion hits near it | Camera shake [shake] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | The camera is shoved to one side by a launcher or a big gun's kick (one heavy jolt, not a buzz) | Camera shake [shake], the launch kick | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | Bullets that kick up dust and leave holes, or rockets with a fireball, debris and a scorch | Impacts [impact] | [Surfaces and materials](genre-surfaces-and-materials.md) |
+| A mirror-like floor, car paint or a wet road | Planar reflection [pl4nar] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | Bumps that catch a moving light | Normal map [normalmap] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A flag or a force field with a scrolling ripple | Texture ripple [uvwarp] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A soft light inside a translucent body | Inner light [holo] | [Surfaces and materials](genre-surfaces-and-materials.md) |
