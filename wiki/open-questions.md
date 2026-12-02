@@ -1,7 +1,7 @@
 ---
 title: Open questions
 tags: [open]
-updated: 2026-11-29
+updated: 2026-12-02
 sources: [every wiki page's "Open" section]
 ---
 # Open questions
@@ -71,6 +71,9 @@ The frame waits, from Full compare chain on a console to Shadow chain with polle
 | Q19 | Modifier volumes at town scale (from Shadow volumes at town scale [c2]) | Run `psm-vol-c2.cdi` | bump compare chain |
 | Q20 | A Gouraud base under a bump polygon | Console test | errata E4 |
 | Q21 | Punch-through depth mode. Answered in part (Full compare chain on a console test 6, one run): depth write off and depth ALWAYS drew the same as KallistiOS's header on an empty screen, so skmp's "does nothing" is not contradicted. Still open: "ignored" against "harmless here"; a second run | The punch-through quad behind an opaque quad with depth ALWAYS | PVR-062, errata E2 |
+| Q109 | The TA's tile list layout in video memory: which words name each tile's objects, and how the region array points at them. Not decoded in our notes | Scene with one known triangle in one tile and one list; PVR-DMA the region array and that tile's list back, decode the words against the TA's list format (SysArc §3.4 and §3.7.1.3) | [Forward+ on the PVR2](methods/forward-plus-pvr.md) §1 |
+| Q110 | Re-rendering one display list with a changed fog table: does a second render of the same list see the new table, giving a second depth code per pixel with no second TA send? | Render one list twice, change the fog table between the renders, compare the two targets pixel by pixel; count TA events (pvrx) on the second render to show nothing was sent | [Forward+ on the PVR2](methods/forward-plus-pvr.md) §3 |
+| Q111 | The TA object limit: how many objects a frame can hold before the object-pointer bin overflows, at the bin and vertex-buffer sizes `pvr_init` gives. Only counted events so far | Send N header-only objects in one frame, step N up, read the TA overflow counters after each frame (pvrx call order, step 5) to find the first N that overflows; repeat at two `pvr_init` bin sizes | [Forward+ on the PVR2](methods/forward-plus-pvr.md) §4; PVR-121, PVR-132 |
 
 ## 3. SH-4, buses and DMA
 

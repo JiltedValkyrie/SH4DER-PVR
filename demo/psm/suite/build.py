@@ -331,6 +331,7 @@ def main():
     ap.add_argument("--title", default="SH4DER-PVR SUITE")
     ap.add_argument("--prefix", default="psm-suite")
     ap.add_argument("--image", help="the image's file name in --cdi-dir, in place of <prefix>-<tag>.cdi")
+    ap.add_argument("--serial", default="SHD-DEMO01", help="the disc serial (its product number); openMenu finds a disc's box art by it, so it stays the same on every build (default SHD-DEMO01, key SHDDEMO01)")
     ap.add_argument("--no-cover", action="store_true", help="leave the cover picture off the disc (default: boxart/0GDTEX.PVR goes in the disc root)")
     ap.add_argument("--music", help="a folder of MUSIC1.ADP, MUSIC2.ADP ... (tools/music_adpcm.py): the menu plays them; default none")
     a = ap.parse_args()
@@ -365,9 +366,9 @@ def main():
     if bad:
         raise SystemExit("the menu fields of %s:\n  %s" % (a.list, "\n  ".join(bad)))
     kos_cc, objcopy = find_kos_cc(), find_tool("sh-elf-objcopy")
-    if not os.environ.get("KOS_BASE") or not kos_cc or not objcopy:
     sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools")))
     __import__("check_kos_abi").require()   # refuses a shell where environ.sh fell back to -m4-single-only
+    if not os.environ.get("KOS_BASE") or not kos_cc or not objcopy:
         raise SystemExit("kos-cc or sh-elf-objcopy is not on the PATH, or KOS_BASE is not set: source the KallistiOS environment first")
 
     files = set(["MENU.BIN", "1ST_READ.BIN"])
@@ -435,7 +436,7 @@ def main():
         lines.append("%-12s %8u  %s  music, %u Hz, read where it is" % (os.path.basename(path), os.path.getsize(path), sha256(path), rate))
     if not a.no_image:
         os.makedirs(os.path.dirname(image), exist_ok=True)
-        argv = [a.mkdcdisc, "-e", menu_elf, "-o", image, "-N", "-n", a.prefix.upper(), "-f", menu_bin]
+        argv = [a.mkdcdisc, "-e", menu_elf, "-o", image, "-N", "-n", a.prefix.upper(), "-s", a.serial, "-f", menu_bin]
         for t in tests:
             argv += ["-f", os.path.join(disc, t["file"])]
         for path, rate in music:

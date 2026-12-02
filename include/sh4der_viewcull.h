@@ -22,7 +22,7 @@
    Do:         cull before placing: a box out of view costs 12 FIPR, its points cost a transform each
    Do not:     read a placed value (clip, screen) of a point in a block the cull left out: it was not written
    Spheres:    v0.2, sh4der_viewcull_sph_prepare once a frame, then sh4der_viewcull_sph_test (a batch of spheres) or
-               sh4der_viewcull_grid_sph (a grid's blocks): SH4ZAM-DCE's shz_dce_planes6_cull_batch, one FTRV and two FIPR a
+               sh4der_viewcull_grid_sph (a grid's blocks): KOSMOS Maths's ksma_planes6_cull_batch, one FTRV and two FIPR a
                sphere (the box test as built uses no FIPR, with SHZ_SH4_DOT_FIPR off). Looser than the box: it keeps every block the box
                keeps, and some more (the host count is in test/viewcull_test.c). It loads XMTRX: load your own matrix again after it.
                NOT RUN on a console
@@ -62,7 +62,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "sh4der_core.h"
-#include <sh4zam_dce/shz_dce_planes.h>   /* SH4ZAM-DCE: six planes against a batch of spheres, FTRV + 2 FIPR (sh4der_viewcull_sph_*) */
+#include <kosmaths/ksma_planes.h>   /* KOSMOS Maths: six planes against a batch of spheres, FTRV + 2 FIPR (sh4der_viewcull_sph_*) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -197,7 +197,7 @@ static inline unsigned sh4der_viewcull_grid(const sh4der_viewcull_t *vc, const f
 /** \brief A prepared view's planes with unit normals, for spheres (sh4der_viewcull_sph_prepare). A sphere's bound is looser
     than its box: it keeps everything the box test keeps, and some more. */
 typedef struct sh4der_viewcull_sph {
-    shz_dce_planes6_t six;          /**< \brief planes 0 .. 3 for FTRV (XMTRX), 4 and 5 for FIPR; on 8 bytes */
+    ksma_planes6_t six;          /**< \brief planes 0 .. 3 for FTRV (XMTRX), 4 and 5 for FIPR; on 8 bytes */
     float tol;                      /**< \brief added to each radius: rounding of the inner products, kept on the inside */
     int ok;                         /**< \brief 0: no view (everything kept) */
 } sh4der_viewcull_sph_t;
@@ -226,15 +226,15 @@ static inline int sh4der_viewcull_sph_prepare(sh4der_viewcull_sph_t *s, const sh
         shz_vec4_t v[SH4DER_VIEWCULL_PLANES];
 
         for (i = 0; i < SH4DER_VIEWCULL_PLANES; i++) v[i] = shz_vec4_init(p[i][0], p[i][1], p[i][2], p[i][3]);
-        shz_dce_planes6_set(&s->six, v);
+        ksma_planes6_set(&s->six, v);
     }
-    s->tol = 1e-5f * dmax + 1e-6f;   /* the inner product's bound (shz_dce_planes.h): about 2^-21 of its largest term */
+    s->tol = 1e-5f * dmax + 1e-6f;   /* the inner product's bound (ksma_planes.h): about 2^-21 of its largest term */
     s->ok = 1;
     return 1;
 }
 
 /** \brief n spheres (x, y, z, radius, 16 bytes each) against the planes: seen[i] 1 when sphere i may be in view, 0 when it
-    is wholly behind one plane. Returns the spheres seen. Under SH4ZAM it loads XMTRX (the planes; shz_dce_planes6_cull_batch):
+    is wholly behind one plane. Returns the spheres seen. Under SH4ZAM it loads XMTRX (the planes; ksma_planes6_cull_batch):
     load your own matrix again afterwards. Radii are taken as given: add sh4der_viewcull_sph_t.tol and a margin of your own
     (sh4der_viewcull_sph_ball does). */
 static inline unsigned sh4der_viewcull_sph_test(const sh4der_viewcull_sph_t *s, const float (*sph)[4], unsigned n, uint8_t *seen) {
@@ -242,8 +242,8 @@ static inline unsigned sh4der_viewcull_sph_test(const sh4der_viewcull_sph_t *s, 
 
     if (!n) return 0u;
     if (!s->ok) { memset(seen, 1, n); return n; }
-    shz_dce_planes6_load(&s->six);
-    shz_dce_planes6_cull_batch(seen, &s->six, &sph[0][0], 4u * sizeof(float), n);
+    ksma_planes6_load(&s->six);
+    ksma_planes6_cull_batch(seen, &s->six, &sph[0][0], 4u * sizeof(float), n);
     for (i = 0; i < n; i++) { seen[i] = (uint8_t)!seen[i]; m += seen[i]; }
     return m;
 }

@@ -64,10 +64,10 @@ or make arguments. Original effects gallery still builds with `make demo`.
 SH4ZAM for all scalar / vector work (`sh4der_fma_` = `shz_fmaf`, `sh4der_dot3_`
 = `shz_vec3_dot`, `shz_vec3_reflect`, `shz_invf_fsrra`, `shz_sincosf`,
 `shz_expf`). Water pitch + projection: XMTRX `shz_xmtrx_init_rotation_x`, then
-SH4ZAM-DCE `shz_dce_project_vertices` per row (FTRV + FSRRA + FMAC, 24 B in,
+KOSMOS Maths `ksma_project_vertices` per row (FTRV + FSRRA + FMAC, 24 B in,
 32 B records, 7.4 KB row buffers). Sky rays: `shz_xmtrx_init_rotation_y` +
-`shz_xmtrx_rotate_x`, `shz_xmtrx_transform_vec3`. Normalize: SH4ZAM-DCE
-`shz_dce_vec3_normalize_safe`. SH4ZAM-DCE is a header include
+`shz_xmtrx_rotate_x`, `shz_xmtrx_transform_vec3`. Normalize: KOSMOS Maths
+`ksma_vec3_normalize_safe`. KOSMOS Maths is a header include
 (included in `third_party/sh4zam-dce`). Plain host build keeps a marked mirror.
 b7 adds SH4DOW sweep: shz_lerpf + hoisted shz_invf(feather). Host preview,
 SH4ZAM path, b5 vs b7: max 1/255 per channel, mean 0.0002.
@@ -217,7 +217,7 @@ are untouched. The eye does not change the preset.
 **SUN AZIMUTH / SUN ELEVATION.** Azimuth -40 to +40 degrees (right of the view
 axis positive; original 9.8), elevation 1.5, 2.5, 3.4 (original), 5, 8, 12, 18,
 25, 35, 45. One sun vector, (cos el sin az, sin el, cos el cos az), normalized
-(SH4ZAM-DCE `shz_dce_vec3_normalize_safe`, FSCA for the angles), drives the
+(KOSMOS Maths `ksma_vec3_normalize_safe`, FSCA for the angles), drives the
 water body light, the crest transmission, SH4DOW's sweep, the reflected sun
 mask and the sky texture's disc and halo. The original pair is the original
 vector exactly. A new sun repaints the 512 x 512 environment texture, 8 rows a

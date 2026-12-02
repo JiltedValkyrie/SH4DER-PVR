@@ -42,7 +42,7 @@ static asic_evt_handler_entry_t rd_prev;
 static volatile uint32_t rd_n;            /* render-done events seen */
 static uint32_t rd_want;                  /* scenes finished since the hook */
 static int rd_hooked;
-static int rd_wake;                       /* hook mode 2: also reschedule at once (thd_schedule), no polling */
+static int rd_wake;                       /* any hook: also reschedule at once (thd_schedule), no polling */
 static unsigned long wait_timeouts;
 
 /* Measured: KallistiOS's handler first, then the count. Do not change without re-measuring. */
@@ -50,7 +50,7 @@ static void rd_evt(uint32_t code, void *data) {
     (void)data;
     if (rd_prev.hdl) rd_prev.hdl(code, rd_prev.data);
     rd_n++;
-    if (rd_wake) thd_schedule(true);        /* KallistiOS's handler woke the sleeper (genwait_wake_all) but does not reschedule here, so the wake waited for the next 10 ms tick; its ready-wait handler does reschedule (pvr_irq.c). PROTOTYPE, NOT RUN. */
+    if (rd_wake) thd_schedule(true);        /* set by any non-zero hook: KallistiOS's handler wakes the sleeper (genwait_wake_all) but does not reschedule, so without this the wake waits for the next scheduler tick; its ready-wait handler does reschedule (pvr_irq.c). PROTOTYPE, NOT RUN. */
 }
 
 int sh4der_pvrx_wait_hook(int on) {

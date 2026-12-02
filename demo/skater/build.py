@@ -2,7 +2,7 @@
 """SH4DER-PVR demo: build the skater demo ELF (a cartoon skater with a fur mohawk, route B self-shadow on a clay floor).
 Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
 
-    python demo/skater/build.py --tag <new tag> [--sh4zam <dir>] [--sh4zam-dce <dir>] [--out <dir>]
+    python demo/skater/build.py --tag <new tag> [--sh4zam <dir>] [--kosmaths <dir>] [--out <dir>]
 
 Source KallistiOS's environ.sh first, in an MSYS2 MINGW64 shell with LC_ALL=C (on Windows, /mingw64/bin on the PATH: the
 toolchain's compiler needs libwinpthread from it). Runs the host checks (test/boxfig_test.c, skate_test.c, fur_test.c and demo/skater/test/skater_scene_test.c,
@@ -45,7 +45,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "skater"))
     ap.add_argument("--host-cc", default=os.environ.get("HOST_CC", "gcc"))
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
-    ap.add_argument("--sh4zam-dce", default=os.path.join(ROOT, "third_party", "sh4zam-dce"))
+    ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "sh4zam-dce"))
     a = ap.parse_args()
 
     kos_cc = find_kos_cc()
@@ -55,8 +55,8 @@ def main():
         raise SystemExit("source KallistiOS environ.sh first")
     if not os.path.isfile(os.path.join(a.sh4zam, "include", "sh4zam", "shz_sh4zam.h")):
         raise SystemExit("no SH4ZAM at %s (see AGENTS.md, or give --sh4zam)" % a.sh4zam)
-    if not os.path.isdir(os.path.join(a.sh4zam_dce, "include", "sh4zam_dce")):
-        raise SystemExit("no SH4ZAM-DCE at %s (git submodule update --init)" % a.sh4zam_dce)
+    if not os.path.isdir(os.path.join(a.kosmaths, "include", "kosmaths")):
+        raise SystemExit("no KOSMOS Maths at %s (git submodule update --init)" % a.kosmaths)
     if os.name == "nt" and os.path.isdir("C:/msys64/mingw64/bin"):
         os.environ["PATH"] = "C:/msys64/mingw64/bin" + os.pathsep + os.environ["PATH"]
     out = os.path.abspath(a.out)
@@ -67,11 +67,11 @@ def main():
 
     print("== host checks", flush=True)
     for name in ("boxfig_test", "skate_test", "fur_test"):
-        host_check(a.host_cc, a.sh4zam, a.sh4zam_dce, out, name)
-    host_check(a.host_cc, a.sh4zam, a.sh4zam_dce, out, "skater_scene_test", ["-I" + HERE], os.path.join(HERE, "test", "skater_scene_test.c"))
+        host_check(a.host_cc, a.sh4zam, a.kosmaths, out, name)
+    host_check(a.host_cc, a.sh4zam, a.kosmaths, out, "skater_scene_test", ["-I" + HERE], os.path.join(HERE, "test", "skater_scene_test.c"))
 
     lib = os.path.join(a.sh4zam, "build", "libsh4zam.a")
-    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.sh4zam_dce, "include")]
+    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.kosmaths, "include")]
     flags = ["-O3", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-ffast-math", "-mfsrra", "-mfsca", "-std=gnu11"] + inc   # the page kit and the suite are header-only: what a program does not call is left unused
     argv = kos_cc + flags + [os.path.join(HERE, "skater.c"), os.path.join(ROOT, "src", "sh4der_pvrx.c")] + \
         ([lib] if os.path.isfile(lib) else []) + ["-o", elf]

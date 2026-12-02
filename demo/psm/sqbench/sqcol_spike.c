@@ -1,14 +1,14 @@
 /* SH4DER-PVR: the SH-4 colour step, ground and model vertex colour, timed in isolation.
    demo/psm/sqbench/sqcol_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_colour.h).
+   Needs: SH4ZAM & KOSMOS Maths (ksma_colour.h).
 
    Measures the town's `co` step (about 7,000 vertices a frame: 3,000 ground + 4,000 models) in isolation:
      (a) gnd base     glut_a[gao] + glut_s[glit] (no PREF, no MOVCA) — 3,000 verts
-     (b) gnd dce      shz_dce_colour_ground (SWAR + SHZ_PREFETCH + MOVCA) — 3,000 verts
+     (b) gnd dce      ksma_colour_ground (SWAR + SHZ_PREFETCH + MOVCA) — 3,000 verts
      (c) mod LUT 0pad mlut_a[64][256] + mlut_s[64][256] 64 KB apart (0 mod 16 KB collision) — 4,000 verts
      (d) mod LUT pad  same 128 KB LUT with 256 B pad + SHZ_PREFETCH + MOVCA — 4,000 verts
-     (e) mod dce 512B shz_dce_colour_models (512 B L1-resident palette + PREF + MOVCA) — 4,000 verts
+     (e) mod dce 512B ksma_colour_models (512 B L1-resident palette + PREF + MOVCA) — 4,000 verts
 */
 
 #include <kos.h>
@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sh4zam/shz_sh4zam.h>
-#include <sh4zam_dce/shz_dce_colour.h>
+#include <kosmaths/ksma_colour.h>
 
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"
@@ -73,7 +73,7 @@ typedef struct {
 
 static lut_unpad_t mlut_0 __attribute__((aligned(32)));
 static lut_pad_t   mlut_p __attribute__((aligned(32)));
-static shz_dce_colour_pal_t mpal[PAL_MAX] __attribute__((aligned(32)));
+static ksma_colour_pal_t mpal[PAL_MAX] __attribute__((aligned(32)));
 
 static uint8_t  mkind[MOD_N] __attribute__((aligned(32)));
 static uint8_t  mao[MOD_N]   __attribute__((aligned(32)));
@@ -94,18 +94,18 @@ static __attribute__((noinline)) void thrash_oc(void) {
 static __attribute__((noinline)) void run_gnd_base(void) {
     unsigned i;
     for (i = 0u; i < GND_N; i++)
-        gcol[i] = shz_dce_colour_rgb_add(glut_a[gao[i]], glut_s[glit[i]]);
+        gcol[i] = ksma_colour_rgb_add(glut_a[gao[i]], glut_s[glit[i]]);
 }
 
 static __attribute__((noinline)) void run_gnd_dce(void) {
-    shz_dce_colour_ground(gcol, gao, glit, glut_a, glut_s, GND_N);
+    ksma_colour_ground(gcol, gao, glit, glut_a, glut_s, GND_N);
 }
 
 static __attribute__((noinline)) void run_mod_lut0(void) {
     unsigned i;
     for (i = 0u; i < MOD_N; i++) {
         const unsigned k = mkind[i] < PAL_N ? mkind[i] : 0u;
-        mcol[i] = shz_dce_colour_rgb_add(mlut_0.a[k][mao[i]], mlut_0.s[k][mlit[i]]);
+        mcol[i] = ksma_colour_rgb_add(mlut_0.a[k][mao[i]], mlut_0.s[k][mlit[i]]);
     }
 }
 
@@ -122,13 +122,13 @@ static __attribute__((noinline)) void run_mod_lutp(void) {
         for (j = 0u; j < 8u; j++) {
             const unsigned idx = i + j;
             const unsigned k = mkind[idx] < PAL_N ? mkind[idx] : 0u;
-            mcol[idx] = shz_dce_colour_rgb_add(mlut_p.a[k][mao[idx]], mlut_p.s[k][mlit[idx]]);
+            mcol[idx] = ksma_colour_rgb_add(mlut_p.a[k][mao[idx]], mlut_p.s[k][mlit[idx]]);
         }
     }
 }
 
 static __attribute__((noinline)) void run_mod_dce(void) {
-    shz_dce_colour_models(mcol, mkind, mao, mlit, mpal, PAL_N, MOD_N);
+    ksma_colour_models(mcol, mkind, mao, mlit, mpal, PAL_N, MOD_N);
 }
 
 typedef struct {
@@ -157,7 +157,7 @@ static void init_data(void) {
         pal_f[k][1] = 0.2f + (float)((k * 23u) & 31u) * 0.024f;
         pal_f[k][2] = 0.2f + (float)((k * 29u) & 31u) * 0.024f;
     }
-    shz_dce_colour_pal_build(mpal, pal_f, PAL_MAX, amb, sunc);
+    ksma_colour_pal_build(mpal, pal_f, PAL_MAX, amb, sunc);
     for (i = 0u; i < 256u; i++) {
         glut_a[i] = 0xff000000u | ((i * 76u / 255u) << 16) | ((i * 86u / 255u) << 8) | (i * 102u / 255u);
         glut_s[i] = 0xff000000u | ((i * 234u / 255u) << 16) | ((i * 216u / 255u) << 8) | (i * 178u / 255u);
@@ -228,7 +228,7 @@ static float pick_nsv(const stage_res_t *r) { return (float)r->ns_per_vtx; }
 static void report(uint32_t rev, uint32_t sb) {
     unsigned s;
     pg_nlines = 0; pg_nplots = 0;
-    say("SH-4 COLOUR STEP BENCH (shz_dce_colour.h)");
+    say("SH-4 COLOUR STEP BENCH (ksma_colour.h)");
     say("build %s  lib %s  HOLLY %04lx SB %02lx (%s)",
         SQC_STR(SQC_TAG), SQC_STR(SQC_LIB),
         (unsigned long)rev, (unsigned long)sb, sh4der_pvrx_revision_name(rev, sb));
@@ -241,7 +241,7 @@ static void report(uint32_t rev, uint32_t sb) {
             st_name[s], r->verts, r->mean_us, r->max_us, r->ns_per_vtx, r->ns_per_vtx / 5u);
     }
     say("");
-    say("gnd: 3000v (a) base LUT vs (b) shz_dce_colour_ground (PREF+MOVCA)");
+    say("gnd: 3000v (a) base LUT vs (b) ksma_colour_ground (PREF+MOVCA)");
     say("mod: 4000v (c) 128KB LUT 0pad (d) +256B pad (e) 512B L1 palette");
     add_bar("Colour pass time (us, cold OC)", "us", pick_us);
     add_bar("Colour cost per vertex (ns/v)", "ns/v", pick_nsv);

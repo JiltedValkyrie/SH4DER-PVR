@@ -24,9 +24,9 @@ DC_AR   ?= kos-ar
 # SH4ZAM (MIT, Falco Girgis) is a git submodule of this repository at third_party/sh4zam, pinned to one commit of its master (0.11.0 now): `git submodule update --init` fetches it, `make check-sh4zam` says so when it is empty.
 # Override SH4ZAM to use another checkout.
 SH4ZAM  ?= third_party/sh4zam
-# SH4ZAM-DCE (header-only, on top of SH4ZAM) is included in third_party/sh4zam-dce; the ocean demo needs it. Override SH4ZAM_DCE to use another checkout.
-SH4ZAM_DCE ?= third_party/sh4zam-dce
-DCE_INC  = $(if $(SH4ZAM_DCE),-I$(SH4ZAM_DCE)/include)
+# KOSMOS Maths (header-only, on top of SH4ZAM) is included in third_party/sh4zam-dce; the ocean demo needs it. Override KOSMATHS to use another checkout.
+KOSMATHS ?= third_party/sh4zam-dce
+DCE_INC  = $(if $(KOSMATHS),-I$(KOSMATHS)/include)
 # Every host test and host tool builds the one way: SH4ZAM's headers with its software back-end (its source/sw files linked), gnu11 as SH4ZAM needs.
 HOST_SW  = $(wildcard $(SH4ZAM)/source/sw/*.c)
 HOST_CC  = $(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f -Iinclude -I$(SH4ZAM)/include $(DCE_INC)
@@ -40,8 +40,8 @@ EXAMPLES_SH4DOW = $(BUILD)/example $(BUILD)/quickstart $(BUILD)/feet $(BUILD)/sq
 
 # Fails, with the git clone line, when SH4ZAM is missing or older than 0.10 (or has no shz_opaquef); also runs the script's own self-test.
 check-sh4zam:
-	$(PYTHON) tools/check_sh4zam_dce.py --self-test
-	$(PYTHON) tools/check_sh4zam_dce.py
+	$(PYTHON) tools/check_kosmaths.py --self-test
+	$(PYTHON) tools/check_kosmaths.py
 	$(PYTHON) tools/check_sh4zam.py --self-test
 	$(PYTHON) tools/check_kos_abi.py --self-test
 	$(PYTHON) tools/check_elf_abi.py --self-test
@@ -203,7 +203,7 @@ $(BUILD)/ground_test: test/ground_test.c include/sh4der_ground.h
 $(BUILD)/pvrx_test: test/pvrx_test.c include/sh4der_pvrx.h
 $(BUILD)/waitrun_test: test/waitrun_test.c include/sh4der_waitrun.h
 $(BUILD)/music_test: test/music_test.c include/sh4der_music.h
-$(BUILD)/sqsend_test: test/sqsend_test.c include/sh4der_sqsend.h $(SH4ZAM_DCE)/include/sh4zam_dce/shz_dce_sqsend.h
+$(BUILD)/sqsend_test: test/sqsend_test.c include/sh4der_sqsend.h $(KOSMATHS)/include/kosmaths/ksma_sqsend.h
 	@$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) $< $(SH4ZAM)/source/sw/shz_xmtrx_sw.c -lm -o $@
@@ -441,7 +441,7 @@ $(BUILD)/foot_test: test/foot_test.c
 $(BUILD)/example: example/example.c
 $(BUILD)/quickstart: example/quickstart.c
 $(BUILD)/feet: example/feet.c
-$(BUILD)/sqsend: example/sqsend.c include/sh4der_sqsend.h $(SH4ZAM_DCE)/include/sh4zam_dce/shz_dce_sqsend.h
+$(BUILD)/sqsend: example/sqsend.c include/sh4der_sqsend.h $(KOSMATHS)/include/kosmaths/ksma_sqsend.h
 	@$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) $< $(SH4ZAM)/source/sw/shz_xmtrx_sw.c -lm -o $@
@@ -463,7 +463,7 @@ dc: $(BUILD)/libsh4der_core.a dc-check
 DC_CHECK_FLAGS = -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -mfsrra -mfsca -fno-math-errno
 .PHONY: dc-check
 dc-check: $(BUILD)/dc_inline_check.stamp
-$(BUILD)/dc_inline_check.stamp: test/dc_inline_check.c $(HDR) include/sh4der_impact.h include/sh4der_shake.h third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_exp.h
+$(BUILD)/dc_inline_check.stamp: test/dc_inline_check.c $(HDR) include/sh4der_impact.h include/sh4der_shake.h third_party/sh4zam-dce/include/kosmaths/ksma_exp.h
 	@mkdir -p $(BUILD)
 	@for o in -O1 -O2 -O3 -Os; do for f in -fno-fast-math -ffast-math; do 	  echo "dc-check $$o $$f"; $(DC_CC) $$o $$f $(DC_CHECK_FLAGS) -c test/dc_inline_check.c -o $(BUILD)/dc_inline_check.o || exit 1; 	done; done
 	@touch $@
@@ -575,7 +575,7 @@ OCEAN_CDI ?= $(CDI_DIR)/sh4der-ocean-b9.cdi
 OCEAN_HEADERS = demo/ocean_scene.h include/sh4der_water.h include/sh4der_sss.h include/sh4dow_heightfield.h
 ocean: $(OCEAN_CDI)
 $(BUILD)/ocean/sh4der-ocean.elf: demo/ocean.c $(OCEAN_HEADERS) $(BUILD)/libsh4der_core.a
-	@test -n "$(SH4ZAM_DCE)" || { echo "set SH4ZAM_DCE to your SH4ZAM-DCE checkout"; exit 1; }
+	@test -n "$(KOSMATHS)" || { echo "set KOSMATHS to your KOSMOS Maths checkout"; exit 1; }
 	@mkdir -p $(BUILD)/ocean
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) demo/ocean.c $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 $(OCEAN_CDI): $(BUILD)/ocean/sh4der-ocean.elf
@@ -648,7 +648,7 @@ cloudvolume-preview: $(BUILD)/cloudvolume-preview
 CLOUDVOLUME_CDI ?= $(CDI_DIR)/sh4der-cloudvolume-b1.cdi
 cloudvolume: $(CLOUDVOLUME_CDI)
 $(BUILD)/cloudvolume/sh4der-cloudvolume.elf: demo/cloudvolume.c include/sh4der_cloudvolume.h $(OCEAN_HEADERS) $(BUILD)/libsh4der_core.a
-	@test -n "$(SH4ZAM_DCE)" || { echo "set SH4ZAM_DCE to your SH4ZAM-DCE checkout"; exit 1; }
+	@test -n "$(KOSMATHS)" || { echo "set KOSMATHS to your KOSMOS Maths checkout"; exit 1; }
 	@mkdir -p $(BUILD)/cloudvolume
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) demo/cloudvolume.c $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 $(CLOUDVOLUME_CDI): $(BUILD)/cloudvolume/sh4der-cloudvolume.elf

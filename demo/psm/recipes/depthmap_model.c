@@ -211,7 +211,7 @@ static price_t price(const cam_t *c, const work_t *w) {
          an instruction count, not measured). Clipping is in the same count.
        per pixel, low: ESTIMATE 3 cycles a box pixel tested, 3 more a covered one (incremental edges, dual issue).
        per pixel, high: the MODEL of this repo's depth raster kernel, 12 cycles a rejected texel and 43 a covered one
-         (THESIS F14: sh4zam-dce KERNEL_GUIDE, tri_row; a pipeline model, cache hits assumed).
+         (THESIS F14: kosmaths KERNEL_GUIDE, tri_row; a pipeline model, cache hits assumed).
        the buffer is 12 KB at 128 x 96, under the 16 KB operand cache (FACT, Sega SysArc Table 2-4): hits.
        send: 128 x 128 x 2 = 32 KB by store queue, 146 MB/s at 32 KB (MEASURED): 224 us; the widening of each
          byte to a 16-bit texel rides in the same loop (ESTIMATE: no extra cost counted). */

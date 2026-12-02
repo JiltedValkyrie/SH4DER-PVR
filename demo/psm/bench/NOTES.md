@@ -213,7 +213,7 @@ settle it. No row mixes a measured number with an estimated one.
 | The same two with out exactly 1 MB off (h1's placing): 38.67 and 77.07 cycles a vertex. | MEASURED 2026-11-25, 1 console, 1 run | p2 | h2 test 2, "out 1 MB from in" |
 | The two routines' results differ in 340 of 768 numbers, by 2 ulp at most. | MEASURED 2026-11-25, 1 console, 1 run | p2 | h2 test 2, "the two results" |
 | 16,384 vectors not in the cache: `mat_transform` 43.77 cycles a vertex, the SH4ZAM C loop 57.30. | MEASURED 2026-11-25, 1 console, 1 run | p2 | h2 test 2, "not in the cache" |
-| `shz_dce_pvr_project`, 128 PVR vertices in the cache: 21.15 cycles a vertex; its C form 43.19; the bytes the same. 16,384 not in the cache: 58.09 and 74.07. | MEASURED 2026-11-25, 1 console, 1 run | p2, p3 | h2 test 2, PVR vertex lines |
+| `ksma_pvr_project`, 128 PVR vertices in the cache: 21.15 cycles a vertex; its C form 43.19; the bytes the same. 16,384 not in the cache: 58.09 and 74.07. | MEASURED 2026-11-25, 1 console, 1 run | p2, p3 | h2 test 2, PVR vertex lines |
 | 1 MB RAM to RAM, destination 8 KB off: memcpy 63.4 MB/s, a 32-bit loop 63.4, shz_memcpy 131.6, shz_memcpy8 86.9, shz_memcpy32 130.6, shz_memcpy64 130.3, shz_memcpy128 130.3, sq_cpy 149.7, shz_sq_memcpy32 150.1. | MEASURED 2026-11-25, 1 console, 1 run | p3 | h2 test 3, first table |
 | The same with the destination exactly 1 MB off: memcpy 12.8 MB/s, a 32-bit loop 13.2, shz_memcpy32 130.9. | MEASURED 2026-11-25, 1 console, 1 run | p3, p4 | h2 test 3, "dst exactly 1 MB" |
 | 4 KB in the cache: memcpy 398.0 MB/s 8 KB off and 46.6 at 1 MB off; shz_memcpy 589.3 and 129.8; shz_memcpy8 552.6 and 92.9. | MEASURED 2026-11-25, 1 console, 1 run | p4 | h2 test 3, 4 KB lines |
@@ -269,7 +269,7 @@ FIPR against the plain sum: 6,043 of 16,384 differ, by 16,384 ulp at most. FTRV 
 | the same, out 1 MB off | 38.67; 77.07 |
 | the two results | 340 of 768 numbers differ, by 2 ulp at most |
 | 16,384 vectors not in the cache | `mat_transform` 43.77; the SH4ZAM loop 57.30 |
-| 128 PVR vertices in the cache | `shz_dce_pvr_project` 21.15 cycles a vertex; its C form 43.19; the bytes the same |
+| 128 PVR vertices in the cache | `ksma_pvr_project` 21.15 cycles a vertex; its C form 43.19; the bytes the same |
 | 16,384 PVR vertices not in the cache | 58.09; C form 74.07 |
 
 3 Copies, RAM to RAM. 1 MB, the destination out of the cache before each, every copy checked ("right" on all).
@@ -401,9 +401,9 @@ The transform
   in the cache. Out of the cache 43.77 against 57.30. The results agree to 2 ulp (a divide against FSRRA). A C loop
   of `shz_xmtrx_transform_vec4` and `shz_invf_fsrra` waits out each vertex's FTRV and FSRRA before it starts the
   next. So a loop written that way breaks the library's own "no slow code" rule wherever `mat_transform` would do.
-  A batch routine for `sh4zam-dce` that keeps two vertices in flight is the answer proposed; it has not been on a
+  A batch routine for `kosmaths` that keeps two vertices in flight is the answer proposed; it has not been on a
   console, so it has no number here.
-- `shz_dce_pvr_project`: 21.15 cycles a vertex against 43.19 for its C form, 2.04 times, the bytes the same. The
+- `ksma_pvr_project`: 21.15 cycles a vertex against 43.19 for its C form, 2.04 times, the bytes the same. The
   model said 19.5 and 39. Out of the cache 58.09 against 74.07: there the misses, not the kernel, set the pace
   (a line read and a line written a vertex).
 - Loading XMTRX: 15.01 cycles by SH4ZAM, 18.05 by KallistiOS.
@@ -484,7 +484,7 @@ G2
 Built 2026-11-25, 04:2x local, by Senior. No number from it exists yet.
 
 - Image: `demo/psm/out/cdi/psm-bench-ray1.cdi` (1,745,961 bytes, sha256 fe57f78f456dc9a44f70405b4c79a2ff94aeb7ce80755da2d5e3aa33745a8cdc). ELF `build/psm_bench/psm-bench-r1.elf`, built first and on its own, with no warnings at `-Wall -Wextra`.
-- Source: `bench_ray.c`, `bench_ray_np.c` (the projecting batch without its prefetch) and `ray_kernels.h` (the kernels and their C references). Build: `python demo/psm/bench/build.py --src bench_ray.c --tag <new tag>`, with the library's Dreamcast flags (`-O3 -ffast-math`), SH4ZAM master ff39547 and SH4ZAM-DCE.
+- Source: `bench_ray.c`, `bench_ray_np.c` (the projecting batch without its prefetch) and `ray_kernels.h` (the kernels and their C references). Build: `python demo/psm/bench/build.py --src bench_ray.c --tag <new tag>`, with the library's Dreamcast flags (`-O3 -ffast-math`), SH4ZAM master ff39547 and KOSMOS Maths.
 - Host test first: `ray_test.c` gave 20,052 checks and 0 failed, both strict `-O2` and `-O3 -ffast-math` (x86, SH4ZAM's software back end). It checks:
   - The walk kernel gives the reference's bytes: 262,144 points at 14:00 and at 16:00, and 8,192 points at each of 96 other suns. 0 bytes differ.
   - On a grid of zeros the walk's crossings match THESIS 5.3's n. Mean ratio 1.0001; the worst single ray is 1.80 crossings off.
@@ -494,10 +494,10 @@ Built 2026-11-25, 04:2x local, by Senior. No number from it exists yet.
 - Pages: one test a page. A page's first line is "TEST <id> (what is measured, not a result)"; every result line starts "RESULT <id>"; DERIVED lines are marked.
   - CLOCK: the s2 clock pair.
   - P1.1–P1.4: rays of known n, cycles a ray at n 1 to 96, and a straight-line fit (DERIVED) set beside 5.3's ESTIMATE. P1.1 and P1.2 use a grid of zeros at 14:00 and 16:00. P1.3 and P1.4 use the town grid. On the town grid, lit rays only exist from n 24 up, because they must climb to H = 28 m (host count).
-  - P2.A and P2.B: a slice of 1,024 receivers at 14:00 and 16:00. Each page has five rows: batched with the grid cold, batched with the grid warm, 28,699 PVR vertices alone (`shz_dce_pvr_project`), the two interleaved (8 rays, then the vertices' share), and the extra cost (DERIVED).
+  - P2.A and P2.B: a slice of 1,024 receivers at 14:00 and 16:00. Each page has five rows: batched with the grid cold, batched with the grid warm, 28,699 PVR vertices alone (`ksma_pvr_project`), the two interleaved (8 rays, then the vertices' share), and the extra cost (DERIVED).
   - P2.C and P2.D: the same with the grid in OC-RAM. They run as group 2 on START, and OC-RAM stays on until the power goes off, as in h1.
   - P9: the proxy pass at 16:00. 8 capsules and 4 spheres at their **load places** (`town_ray_movers` x, z), each against the 0.5 m ground points in its 16:00 run. The page gives cycles a pair, the reference without early outs, and the pass as a share of P2.B's slice and of a 2 ms slice (DERIVED).
-  - h3: `mat_transform`, `shz_dce_xmtrx_project_point3_batch` with and without its prefetch, and the plain SH4ZAM loop, for 256 vectors in the cache and 16,384 not. It also compares the bytes of the batch and the loop.
+  - h3: `mat_transform`, `ksma_xmtrx_project_point3_batch` with and without its prefetch, and the plain SH4ZAM loop, for 256 vectors in the cache and 16,384 not. It also compares the bytes of the batch and the loop.
 - Stand-ins (stated on the pages and here):
   - The slice's receivers are random points over the casters' box, not the town's vertices: half on the ground, half at 0 to 13 m. The baked mesh is not loaded.
   - The proxies' sizes are the bench's choice: a person is a capsule of radius 0.20 m; a hen is a sphere of radius 0.15 m.
@@ -597,7 +597,7 @@ The console measured P2.B 539.68 against P2.A 554.19 cycles a ray. Status: settl
 
 **What it does not settle.** P2 does not test thesis 5.9's 16:00 figure (mean n 48, on the town's real receivers). That figure stays OPEN. Its test is P2 run on the real receivers, not on the stand-ins.
 
-### 4. The SH4ZAM-DCE projecting batch is slower than `mat_transform`
+### 4. The KOSMOS Maths projecting batch is slower than `mat_transform`
 
 What stays and what is demoted. This is a recommendation; the owner decides.
 
@@ -611,18 +611,18 @@ What stays and what is demoted. This is a recommendation; the owner decides.
 | SH4ZAM's C loop | 28.60 | 57.12 |
 
 - The batch's bytes equal SH4ZAM's own calls. `mat_transform` is up to 2 ulp off them (h3.5, h3.6).
-- The header's pipeline model said 11.0 cycles in the cache (`shz_dce_xmtrx.h:73`, E). The console says 14.15, so the model is 29 % low.
+- The header's pipeline model said 11.0 cycles in the cache (`ksma_xmtrx.h:73`, E). The console says 14.15, so the model is 29 % low.
 - The rule (AGENTS.md): "Show a measured gain on a real console for any asm kernel."
 
 **The recommendation, routine by routine.**
 
 | Routine | Measured gain on a console | Recommendation |
 |---|---|---|
-| `shz_dce_pvr_project` | Yes, over its C form: 21.15 against 43.19 cycles in the cache (h2, SH4-023), and 60.5 to 61.7 against 76.7 to 79.2 in c4b. KallistiOS has no routine that writes PVR vertices. | **Stays.** |
-| `shz_dce_xmtrx_project_point3_batch` | Over SH4ZAM's C loop, yes: 2.0 times faster in the cache, 1.24 times out of it. Over `mat_transform`, no: 5.8 % slower in the cache and 7.3 % out of it. | **Demote: not for hot paths.** Use `mat_transform` where 2 ulp does not matter. Keep the batch only where the bytes must equal SH4ZAM's own calls (host and console agreement, tests). Mark the header's cycle table as a model that the console contradicts. |
+| `ksma_pvr_project` | Yes, over its C form: 21.15 against 43.19 cycles in the cache (h2, SH4-023), and 60.5 to 61.7 against 76.7 to 79.2 in c4b. KallistiOS has no routine that writes PVR vertices. | **Stays.** |
+| `ksma_xmtrx_project_point3_batch` | Over SH4ZAM's C loop, yes: 2.0 times faster in the cache, 1.24 times out of it. Over `mat_transform`, no: 5.8 % slower in the cache and 7.3 % out of it. | **Demote: not for hot paths.** Use `mat_transform` where 2 ulp does not matter. Keep the batch only where the bytes must equal SH4ZAM's own calls (host and console agreement, tests). Mark the header's cycle table as a model that the console contradicts. |
 | The batch's prefetch | 4.5 % out of the cache (48.14 to 45.99); nothing in it. | Keep the switch, default on. |
-| `shz_dce_xmtrx_transform_vec4_batch`, `_point3_batch`, `_vec3_batch` | Never timed on a console. | **Not proven.** No hot-path use until a console page shows a gain over the best KallistiOS or SH4ZAM call for the same job. |
-| The `shz_dce_` wrappers over SH4ZAM (asinf, acosf, atan2f and the others, from the audit of 2026-11-25) | They are not our asm; they call SH4ZAM. | They stay. The asm rule does not apply. |
+| `ksma_xmtrx_transform_vec4_batch`, `_point3_batch`, `_vec3_batch` | Never timed on a console. | **Not proven.** No hot-path use until a console page shows a gain over the best KallistiOS or SH4ZAM call for the same job. |
+| The `ksma_` wrappers over SH4ZAM (asinf, acosf, atan2f and the others, from the audit of 2026-11-25) | They are not our asm; they call SH4ZAM. | They stay. The asm rule does not apply. |
 
 **Not changed by this note.** Nothing in `third_party/sh4zam-dce` is deleted or edited. The header comment and the README change only after the owner decides.
 
@@ -679,7 +679,7 @@ P1.2 and P1.4 run three times each (a, b, c).
   - over 131,072 pairs, the prepared form differs from the general form in 0, and the general form from a double-precision test in 0;
   - 4,096 points × 128 triangles took 472,197 tests (115.3 a ray); 874 of 4,096 rays were shadowed at 14:00.
 
-**Not built: the batch with two vectors in flight.** It needs a new SH-4 loop in `sh4zam-dce` with its own reference and host test; that is not cheap, and the batch is demoted. Left for a later image if the owner wants it.
+**Not built: the batch with two vectors in flight.** It needs a new SH-4 loop in `kosmaths` with its own reference and host test; that is not cheap, and the batch is demoted. Left for a later image if the owner wants it.
 
 ### Risks
 - The page count is higher (eight P1 runs of about 2.5 pages each).

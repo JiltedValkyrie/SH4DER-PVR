@@ -55,7 +55,7 @@ This builds every `test/*_test.c` and `example/blade.c` on the host against SH4Z
   - rotating by a direction instead of an angle;
   - `shz_backend_linked()`, which says which back end your linked copy was built with.
 - **Before you write your own maths, look it up.** SH4ZAM's documentation site (`sh4zam.com`, start at `llms.txt`, then `cheatsheet.md`) lists every public call. If a call exists, use it.
-- **Two places SH4ZAM's own rules and this repository's differ** (the owner's call): SH4ZAM asks for no wrapper layer around its calls, and this library keeps `sh4zam-dce` beside it (it is part of SH4DER-PVR, under this repository's LICENSE); and SH4ZAM asks a KallistiOS build to use the installed port (`-lsh4zam`, no extra include path), where `make dc` passes `-I` for the checkout.
+- **Two places SH4ZAM's own rules and this repository's differ** (the owner's call): SH4ZAM asks for no wrapper layer around its calls, and this library keeps `kosmaths` beside it (it is part of SH4DER-PVR, under this repository's LICENSE); and SH4ZAM asks a KallistiOS build to use the installed port (`-lsh4zam`, no extra include path), where `make dc` passes `-I` for the checkout.
 - **The host test on 0.11.0:** on 2026-11-29 `make test` built and ran 72 test programs against 0.11.0's software back end. 71 pass. The timebase test (`test/timebase_test.c`) fails: its normal-random-number step takes the square root of a number that comes out a little below zero, because SH4ZAM's fast logarithm reads ln(1) as +0.04. 0.10.0's software square root hid it by returning the input; 0.11.0's returns "not a number", which then spreads into the field. The header is not changed yet (OPEN), and what the console does with it is NOT RUN.
 
 ## 3. The Dreamcast library

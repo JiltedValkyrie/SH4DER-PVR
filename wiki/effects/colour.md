@@ -2,7 +2,7 @@
 title: "Ground colours [colour]: a vertex's colour from two small tables, the output written a whole line at a time"
 tags: [effect, colour, routine, cache, prototype]
 updated: 2026-11-29
-sources: [include/sh4der_colour.h, test/colour_test.c, third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_colour.h, demo/psm/psm_scene.h (PSM_COLOUR_GROUND), demo/psm/test/psm_colour_test.c, README.md "The colour helper"]
+sources: [include/sh4der_colour.h, test/colour_test.c, third_party/sh4zam-dce/include/kosmaths/ksma_colour.h, demo/psm/psm_scene.h (PSM_COLOUR_GROUND), demo/psm/test/psm_colour_test.c, README.md "The colour helper"]
 ---
 # Ground colours [colour]: a vertex's colour from two small tables, the output written a whole line at a time
 
@@ -26,7 +26,7 @@ Nothing changes on the screen: the same colours to the byte (`demo/psm/test/psm_
 
 ## What it does
 
-- **The ground.** colour = `lut_a[ao] + lut_s[lit]`, each channel held at 255. Under SH4ZAM it is SH4ZAM-DCE's `shz_dce_colour_ground` (Tanaka-san's): every whole 8-colour line of the output is taken with MOVCA and the next bytes are prefetched. The ends that do not fill a line are plain writes.
+- **The ground.** colour = `lut_a[ao] + lut_s[lit]`, each channel held at 255. Under SH4ZAM it is KOSMOS Maths's `ksma_colour_ground` (Tanaka-san's): every whole 8-colour line of the output is taken with MOVCA and the next bytes are prefetched. The ends that do not fill a line are plain writes.
 - **A model palette.** `sh4der_colour_pal_build` makes one 8-byte entry a palette colour (64 entries are 512 bytes), and `sh4der_colour_models` colours a run of model vertices from it. Its colours are within 2 of 255 a channel of the exact sum, not the same bytes as two tables (`test/colour_test.c`: worst 2). It was tried for the shadow demo and dropped (lead, 2026-11-28).
 
 Version: PROTOTYPE v0.1, host tested.
@@ -48,13 +48,13 @@ Version: PROTOTYPE v0.1, host tested.
 
 ## Kernel figures in the header
 
-The header of the SH4ZAM-DCE kernel [`shz_dce_colour_ground`] (`third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_colour.h`, lines 39-44) gives the figures below. They are not in the ledger yet. Each row copies the header's own status word.
+The header of the KOSMOS Maths kernel [`ksma_colour_ground`] (`third_party/sh4zam-dce/include/kosmaths/ksma_colour.h`, lines 39-44) gives the figures below. They are not in the ledger yet. Each row copies the header's own status word.
 
 | Figure, as the header gives it | Status word | Console and date | Ledger row |
 |---|---|---|---|
 | Ground colours, 3,000 vertices: 540 -> 490 us, "9% faster", kept | REPORTED (the kernel header calls it MEASURED, one console, one run, operand cache cold, 2026-11-28; the weaker word stands until a ledger row exists) | Tanaka-san's spike | no ledger row yet |
 | The model LUT form with a 256-byte pad, PREF and MOVCA, 4,000 vertices: 1,690 -> 1,590 us, "6% faster", kept in the caller | MEASURED | Same run, 2026-11-28 | no ledger row yet |
-| The model palette [`shz_dce_colour_models`], 512-byte palette, 4,000 vertices: 1,730 us, "NO GAIN" (about 70 CPU cycles a vertex lost to scalar multiplies, stalls and branches) | MEASURED for the 1,730 us. The "about 70 CPU cycles" has no status word of its own | Same run, 2026-11-28 | no ledger row yet |
+| The model palette [`ksma_colour_models`], 512-byte palette, 4,000 vertices: 1,730 us, "NO GAIN" (about 70 CPU cycles a vertex lost to scalar multiplies, stalls and branches) | MEASURED for the 1,730 us. The "about 70 CPU cycles" has no status word of its own | Same run, 2026-11-28 | no ledger row yet |
 | Writing without MOVCA reads each cold 32-byte line first: "2x DRAM traffic" (line 16) | no status word; a reasoning figure, not a run | none | none |
 
 The header gives no baseline for the 9% and 6% gains. The Cost table's "than the plain loop" is this page's own wording. The palette was dropped for the town, as the Cost section and the header both say.

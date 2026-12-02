@@ -12,7 +12,7 @@
 
      group 1   1 rounding: one row vector x a 4 x 4 as the plain sum, as FIPR (shz_mat4x4_transform_vec4) and as
                  FTRV (shz_xmtrx_transform_vec4), each against the exact sum
-               2 the transform: mat_load / mat_transform beside SH4ZAM's, and shz_dce_pvr_project
+               2 the transform: mat_load / mat_transform beside SH4ZAM's, and ksma_pvr_project
                3 copies RAM to RAM: memcpy and sq_cpy beside SH4ZAM's
                4 vertices into the TA: pvr_prim, pvr_sq_load, shz_sq_memcpy32
                5 texture uploads: pvr_txr_load beside shz_sq_memcpy32
@@ -46,7 +46,7 @@
 #include <stdarg.h>
 
 #include "sh4zam/shz_sh4zam.h"
-#include "sh4zam_dce/shz_dce.h"
+#include "kosmaths/ksma.h"
 #include "sh4der_warp.h"
 
 #define SH4DER_FAULT_IMPL
@@ -309,8 +309,8 @@ static void __attribute__((noinline)) shz_transform(const vector_t *in, vector_t
     }
 }
 
-static void __attribute__((noinline)) pvr_project_asm(void *out, const void *in, unsigned n) { shz_dce_pvr_project(out, in, n); }
-static void __attribute__((noinline)) pvr_project_c(void *out, const void *in, unsigned n) { shz_dce_pvr_project_c(out, in, n); }
+static void __attribute__((noinline)) pvr_project_asm(void *out, const void *in, unsigned n) { ksma_pvr_project(out, in, n); }
+static void __attribute__((noinline)) pvr_project_c(void *out, const void *in, unsigned n) { ksma_pvr_project_c(out, in, n); }
 
 static void t_transform(void) {
     vector_t *in = (vector_t *)(void *)BUF_A, *out[2] = { (vector_t *)(void *)(BUF_A + OC / 2u), (vector_t *)(void *)BUF_B_ALIAS };
@@ -358,7 +358,7 @@ static void t_transform(void) {
     c0 = cyc(); for (i = 0; i < 512u; i++) pvr_project_asm(pout, pin, 128u); a = x100(cyc() - c0, 65536u);
     pvr_project_c(pout2, pin, 128u);
     c0 = cyc(); for (i = 0; i < 512u; i++) pvr_project_c(pout2, pin, 128u); b = x100(cyc() - c0, 65536u);
-    say("2 128 PVR vertices in the cache: shz_dce_pvr_project %u.%02u cycles a vertex, its C form %u.%02u, bytes %s", F2(a), F2(b),
+    say("2 128 PVR vertices in the cache: ksma_pvr_project %u.%02u cycles a vertex, its C form %u.%02u, bytes %s", F2(a), F2(b),
         memcmp(pout, pout2, 128u * 32u) ? "DIFFER" : "the same");
     dcache_purge_range((uintptr_t)BUF_A, MB / 2u); dcache_purge_range((uintptr_t)BUF_B, MB / 2u);
     c0 = cyc(); pvr_project_asm(BUF_B, pin, 16384u); a = x100(cyc() - c0, 16384u);

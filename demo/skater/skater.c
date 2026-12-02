@@ -21,7 +21,7 @@
  * One frame:
  *   1. The pose from the clock, the camera, the shadow map and every compare (skater_pose, skater_camera, skater_light).
  *   2. The opaque list, untextured: the floor window, the skater's boxes (a grid on each face, a strip a row) and the
- *      mohawk's skin, each through the camera's matrix and shz_dce_pvr_project, into the store queues.
+ *      mohawk's skin, each through the camera's matrix and ksma_pvr_project, into the store queues.
  *   3. The translucent list, textured: each further fur shell, the head's matrix and the shell's gravity droop folded into XMTRX.
  *
  * Status: PROTOTYPE, NOT RUN on a console. Every value is ADVISED (a starting point, not measured); wiki/effects/boxfig.md,
@@ -32,7 +32,7 @@
 #include <string.h>
 
 #include <sh4zam/shz_sh4zam.h>
-#include <sh4zam_dce/shz_dce_pvr.h>
+#include <kosmaths/ksma_pvr.h>
 #include "skater_scene.h"
 #include "sh4der_pvrx.h"
 #include "sh4der_suite.h"
@@ -83,7 +83,7 @@ static void mohawk_matrix(const sh4der_fur_shell_t *shell) {
 static uint32_t send_mohawk(uint32_t sq, const sh4der_fur_shell_t *shell) {
     skater_fur_shell(shell);
     mohawk_matrix(shell);
-    shz_dce_pvr_project(sk_m.scr, sk_m.src, SK_MO_V);
+    ksma_pvr_project(sk_m.scr, sk_m.src, SK_MO_V);
     for (unsigned r = 0; r < SK_MO_RINGS; r++)
         sq = sh4der_sqsend_ground(sq, &sk_m.scr[r * SK_MO_COLS], &sk_m.scr[(r + 1u) * SK_MO_COLS], SK_MO_COLS);
     return sq;
@@ -103,7 +103,7 @@ static void draw_frame(float t) {
     pvr_list_begin(PVR_LIST_OP_POLY);
     pvr_prim(&op_hdr, sizeof op_hdr);
     shz_xmtrx_load_4x4(&cam_mtx);                           /* the shadow compares left the map's matrix in XMTRX */
-    shz_dce_pvr_project(sk_v.scr, sk_v.src, SK_FLOOR_V + sk_fig_v);
+    ksma_pvr_project(sk_v.scr, sk_v.src, SK_FLOOR_V + sk_fig_v);
     sq = sh4der_sqsend_begin();
     for (unsigned p = 0; p < sk_patches; p++)
         for (unsigned r = 0; r + 1u < sk_patch[p].rows; r++)

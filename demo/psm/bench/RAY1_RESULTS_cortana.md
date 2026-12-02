@@ -73,7 +73,7 @@ The page notes: least of 5 runs, 3 for .3 and .4; us = cycles / 200 at F = 200.0
 |---|---|---|---|---|---|
 | .1 batched, grid cold | 563.36 cycles a ray, slice 2,884 us | 548.78 cycles a ray, slice 2,809 us | MEASURED | A 135223181, B 135226153 | thesis 5.9 ESTIMATE: 338 cycles a ray at 14:00 (n 22), 702 at 16:00 (n 48) |
 | .2 batched, grid warm | 554.19, slice 2,837 us | 539.68, slice 2,763 us | MEASURED | as above | as above |
-| .3 the 28,699 PVR vertices alone | 58.91 cycles a vertex, 8,453 us | 59.04 cycles a vertex, 8,473 us | MEASURED | as above | `shz_dce_pvr_project` out of the cache 58.09 (SH4-023, MEASURED h2) |
+| .3 the 28,699 PVR vertices alone | 58.91 cycles a vertex, 8,453 us | 59.04 cycles a vertex, 8,473 us | MEASURED | as above | `ksma_pvr_project` out of the cache 58.09 (SH4-023, MEASURED h2) |
 | .4 interleaved | 11,893 us | 11,694 us | MEASURED | as above | .2 + .3 + interference |
 | .5 extra, .4 − .3 − .2 | 602 us, 117 cycles a ray | 458 us, 89 cycles a ray | DERIVED (by the page) | as above | "27.7 to 40.3 cycles a missing step" (SH4-047), times the number of missing steps (ESTIMATE) |
 | .6 kernel against reference | the same bytes | the same bytes | MEASURED | as above | the host gives the same bytes |
@@ -112,7 +112,7 @@ Cycles a vertex: 256 vectors in the cache, 16,384 out of it (input and output pu
 | Claim | In cache | Out of cache | Status | Photo | Earlier figure |
 |---|---|---|---|---|---|
 | h3.1 `mat_transform` | 13.38 | 42.86 | MEASURED | 135242974 | SH4-020 13.16 in the cache; SH4-022 43.77 out (h2) |
-| h3.2 batch, with prefetch (`shz_dce_xmtrx_project_point3_batch`) | 14.15 | 45.99 | MEASURED | 135242974 | — |
+| h3.2 batch, with prefetch (`ksma_xmtrx_project_point3_batch`) | 14.15 | 45.99 | MEASURED | 135242974 | — |
 | h3.3 batch, no prefetch | 14.14 | 48.14 | MEASURED | 135242974 | — |
 | h3.4 SH4ZAM C loop | 28.60 | 57.12 | MEASURED | 135242974 | SH4-022 28.67 in, 57.30 out |
 | h3.5 batch against C loop: the same bytes; no-prefetch build: the same bytes | — | — | MEASURED | 135242974 | the host gives the same bytes |
@@ -167,7 +167,7 @@ The note under P2.C and P2.D is the same as P2.A's: least of 5 runs, us = cycles
    - At a low sun more of them would be shadowed early and stop at the first hit. That would bring the mean n down (ESTIMATE).
    - So P2's slice numbers do not test 5.9's 16:00 figure. The real receivers' mean n at 16:00 is still OPEN.
    - Nothing on the page counts the rays' steps. A host count of the mean n of these same 1,024 stand-ins at both suns would settle it without a console.
-3. **The SH4ZAM-DCE batch does not beat `mat_transform`** (h3.2 against h3.1: 14.15 against 13.38 in the cache, 45.99 against 42.86 out of it).
+3. **The KOSMOS Maths batch does not beat `mat_transform`** (h3.2 against h3.1: 14.15 against 13.38 in the cache, 45.99 against 42.86 out of it).
    - Its bytes are right, and it is 2.0 times faster than the SH4ZAM C loop in the cache.
    - But under AGENTS.md's rule ("Show a measured gain on a real console for any asm kernel"), it has no measured gain over KOS's own routine.
    - Owner or Senior to decide whether it stays.

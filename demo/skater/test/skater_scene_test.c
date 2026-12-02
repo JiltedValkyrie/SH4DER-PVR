@@ -71,7 +71,7 @@ static void tri(const float a[3], const float b[3], const float c[3], uint32_t c
         }
 }
 
-static void grid(const shz_dce_sqsend_rec_t *src, unsigned off, unsigned cols, unsigned rows, const shz_mat4x4_t *m, float alpha, const uint32_t *argb_override) {
+static void grid(const ksma_sqsend_rec_t *src, unsigned off, unsigned cols, unsigned rows, const shz_mat4x4_t *m, float alpha, const uint32_t *argb_override) {
     unsigned r, c;
     (void)argb_override;
     for (r = 0; r + 1u < rows; r++)
@@ -106,7 +106,7 @@ static void picture(const char *dir, const char *name, float t) {
 
     /* the mohawk: the skin (shell 0) in the head's frame through the head, then the shells as flat translucent layers */
     for (i = 0; i < sk_fur.shells; i++) {
-        shz_dce_sqsend_rec_t w[SK_MO_V];
+        ksma_sqsend_rec_t w[SK_MO_V];
         unsigned k;
 
         sh4der_fur_shell(&shell, &sk_fur, i);

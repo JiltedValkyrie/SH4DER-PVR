@@ -43,7 +43,7 @@
 
 - [Benchmarking](methods/benchmarking.md): how console numbers are taken and reported
 - [Host test first](methods/host-test-first.md): make test, make test-shz, make dc
-- [The SH4ZAM rule](methods/sh4zam-rule.md): all maths through SH4ZAM; hooks in sh4zam-dce
+- [The SH4ZAM rule](methods/sh4zam-rule.md): all maths through SH4ZAM; hooks in kosmaths
 - [Fault catcher](methods/fault-catcher.md): reading a crash or hang screen on a console
 - [Suite 13](methods/suite-13.md): what each program on the suite 13 disc tests, what to read on its pages, the rows they go to
 - [Suite 12](methods/suite-12.md): superseded by suite 13 before it ran

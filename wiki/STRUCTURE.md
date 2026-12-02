@@ -55,7 +55,7 @@ wiki/
     recommended-limits.md    the "do this, not that" table: limit, why, number, status, scene it came from
     scenes.md                the scenes the numbers came from (town, ocean, street, torch walk), with their counts
   status/
-    maturity.md              one row a part (effects, SH4ZAM-DCE kernels, demos, suite tools): PROTOTYPE, ALPHA, BETA, STABLE, the evidence, what would promote it
+    maturity.md              one row a part (effects, KOSMOS Maths kernels, demos, suite tools): PROTOTYPE, ALPHA, BETA, STABLE, the evidence, what would promote it
   hardware/
     README.md                how the ledger works, ID scheme, how to add an entry
     ledger-pvr.md            PVR CORE and TA: depth, blend, bump, fog, punch-through, pack, render to texture, fill
@@ -69,7 +69,7 @@ wiki/
   methods/
     benchmarking.md          console only, one line a number, MEASURED vs ESTIMATE, photos and logs, CDI folder rules
     host-test-first.md       host tests, SH4ZAM software back end, what the host cannot show
-    sh4zam-rule.md           SH4ZAM maths everywhere, asm hooks (sh4zam-dce), C reference beside each, no slow code
+    sh4zam-rule.md           SH4ZAM maths everywhere, asm hooks (kosmaths), C reference beside each, no slow code
     fault-catcher.md         the crash and hang catcher, breadcrumbs, how to read a fault page
     u16-angles.md            a turn as a whole number 0 to 65,535, which rotations it could replace; PROTOTYPE, NOT RUN on a console
   shadows/

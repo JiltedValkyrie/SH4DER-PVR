@@ -27,7 +27,7 @@ The rules are in [`AGENTS.md`](../../AGENTS.md), "Read first".
 | Library | Licence | Rule |
 |---|---|---|
 | SH4ZAM | MIT, Falco Girgis | Use as a library; keep its notice. Never copy its files into this repository; never commit, edit or re-version `third_party/sh4zam` (pull only). SH4ZAM is a separate project by Falco Girgis that SH4DER-PVR depends on. |
-| sh4zam-dce | SH4DER-PVR's own LICENSE (no licence of its own) | Part of this library, a stop-gap for SH4ZAM routines: credit SH4DER-PVR for it. Not affiliated with, endorsed by or maintained by SH4ZAM or Falco Girgis. |
+| kosmaths | SH4DER-PVR's own LICENSE (no licence of its own) | Part of this library, a stop-gap for SH4ZAM routines: credit SH4DER-PVR for it. Not affiliated with, endorsed by or maintained by SH4ZAM or Falco Girgis. |
 | KallistiOS | BSD-style KOS licence, attribution required | Linked, not copied. |
 | Outside research sources | see [Outside sources](../research/outside-sources.md) | Cite only. |
 

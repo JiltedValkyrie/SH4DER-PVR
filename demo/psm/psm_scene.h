@@ -1148,7 +1148,7 @@ static inline void psm_input(psm_state_t *st, const psm_walk_limits_t *lim, cons
    changed. The turn plan's step 4; the same bytes as without it (demo/psm/test/psm_keep_test.c). PROTOTYPE, NOT RUN. */
 #define PSM_PLACE_VIS    16u
 /* PSM_PLACE_SPHERE: PSM_PLACE_GROUND's blocks and PSM_PLACE_BLOCKS's boxes tested as the spheres round them, all of a
-   placement's in one batch (include/sh4der_viewcull.h's sh4der_viewcull_sph_*: SH4ZAM-DCE's shz_dce_planes6_cull_batch, one
+   placement's in one batch (include/sh4der_viewcull.h's sh4der_viewcull_sph_*: KOSMOS Maths's ksma_planes6_cull_batch, one
    FTRV and two FIPR a sphere) in place of the box and eight-corner tests. Looser: it keeps every block the box keeps, and
    some more (demo/psm/test/psm_place_cmp.c counts them); the picture is the same. PROTOTYPE, NOT RUN. */
 #define PSM_PLACE_SPHERE 32u
@@ -2437,7 +2437,7 @@ static inline void psm_place_geo(psm_frame_t *f, const psm_scene_t *s) {
 #define PSM_COLOUR_TABLE 1u
 #define PSM_COLOUR_SEEN  2u
 /* PSM_COLOUR_GROUND (with the baked occlusion): the ground's colours through include/sh4der_colour.h's
-   sh4der_colour_ground (SH4ZAM-DCE's shz_dce_colour_ground: the next bytes prefetched, each whole line of gcol taken with
+   sh4der_colour_ground (KOSMOS Maths's ksma_colour_ground: the next bytes prefetched, each whole line of gcol taken with
    MOVCA and not read from RAM). The same bytes as the loop (demo/psm/test/psm_colour_test.c). The models keep mlut_a and
    mlut_s with PSM_PAD_LUT between them (the 512-byte model palette was tried and dropped, 2026-11-28).
    PROTOTYPE, NOT RUN on a console in the town. */

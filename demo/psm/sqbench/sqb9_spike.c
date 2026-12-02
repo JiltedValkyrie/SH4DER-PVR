@@ -1,25 +1,25 @@
 /* SH4DER-PVR: placement, and the Route B compare with the uniform map, timed on one console.
    demo/psm/sqbench/sqb9_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_planes.h, shz_dce_pvr.h, shz_dce_shadow.h).
+   Needs: SH4ZAM & KOSMOS Maths (ksma_planes.h, ksma_pvr.h, ksma_shadow.h).
 
    Benchmarks the fixed placement and the uniform-map Route B prototype in one short run:
    Part A — Placement (stage (c) keeps gclip/gscr alive, so the compiler cannot drop the work):
      (a1) vc box 256      sh4der_viewcull_box (18 FIPR/box)
-     (a2) vc pl6 256      shz_dce_planes6_cull_batch (1 FTRV + 2 FIPR)
+     (a2) vc pl6 256      ksma_planes6_cull_batch (1 FTRV + 2 FIPR)
      (a3) plc SoA 3k      per-point FTRV+FSRRA SoA (gclip & gscr consumed, 0 DSE!)
-     (a4) plc dce 3k      shz_dce_pvr_project (cold OC, 64 B/pt)
-     (a5) plc dce warm    shz_dce_pvr_project (warm 12 KB OC-resident, 192 pts x 16 = 3,072)
+     (a4) plc dce 3k      ksma_pvr_project (cold OC, 64 B/pt)
+     (a5) plc dce warm    ksma_pvr_project (warm 12 KB OC-resident, 192 pts x 16 = 3,072)
 
    Part B — Route B compare (4,000 recv verts, 256x256 uniform depth map, identical bias_b):
      (b1) scalar  b0 p0   sh4der_psm_raster_lit_plane (bias_b=0.0, pcf=0)
-     (b2) batch   b0 p0   sh4der_psm_raster_lit_n -> shz_dce_shadow_compare_batch (bias_b=0.0, pcf=0)
-     (b3) uniform b0 p0   shz_dce_shadow_compare_uniform (bias_b=0.0, pcf=0)
+     (b2) batch   b0 p0   sh4der_psm_raster_lit_n -> ksma_shadow_compare_batch (bias_b=0.0, pcf=0)
+     (b3) uniform b0 p0   ksma_shadow_compare_uniform (bias_b=0.0, pcf=0)
      (b4) scalar  b.5 p0  per-point lit_plane + texel_ (bias_b=0.5, pcf=0)
-     (b5) batch   b.5 p0  sh4der_psm_raster_lit_n -> shz_dce_shadow_compare_batch (bias_b=0.5, pcf=0)
-     (b6) uniform b.5 p0  shz_dce_shadow_compare_uniform (bias_b=0.5, pcf=0)
-     (b7) batch   b.5 p1  sh4der_psm_raster_lit_n -> shz_dce_shadow_compare_batch (bias_b=0.5, pcf=1)
-     (b8) uniform b.5 p1  shz_dce_shadow_compare_uniform (bias_b=0.5, pcf=1)
+     (b5) batch   b.5 p0  sh4der_psm_raster_lit_n -> ksma_shadow_compare_batch (bias_b=0.5, pcf=0)
+     (b6) uniform b.5 p0  ksma_shadow_compare_uniform (bias_b=0.5, pcf=0)
+     (b7) batch   b.5 p1  sh4der_psm_raster_lit_n -> ksma_shadow_compare_batch (bias_b=0.5, pcf=1)
+     (b8) uniform b.5 p1  ksma_shadow_compare_uniform (bias_b=0.5, pcf=1)
 
    Also prints on-console byte-match counts between uniform and batch across all 4,000 vertices.
 */
@@ -29,9 +29,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <sh4zam/shz_sh4zam.h>
-#include <sh4zam_dce/shz_dce_planes.h>
-#include <sh4zam_dce/shz_dce_pvr.h>
-#include <sh4zam_dce/shz_dce_shadow.h>
+#include <kosmaths/ksma_planes.h>
+#include <kosmaths/ksma_pvr.h>
+#include <kosmaths/ksma_shadow.h>
 
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"
@@ -80,7 +80,7 @@ static inline uint64_t ns_now(void) {
 
 /* Part A: Placement & Viewcull buffers (spaced mod 16 KB to avoid direct-mapped aliasing) */
 static sh4der_viewcull_t vc;
-static shz_dce_planes6_t pl6 __attribute__((aligned(32)));
+static ksma_planes6_t pl6 __attribute__((aligned(32)));
 static float blo[BLOCKS][3]  __attribute__((aligned(32)));
 static float bhi[BLOCKS][3]  __attribute__((aligned(32)));
 static float bsph[BLOCKS][4] __attribute__((aligned(32)));
@@ -137,8 +137,8 @@ static __attribute__((noinline)) void run_a1_vc_box(void) {
 }
 
 static __attribute__((noinline)) void run_a2_vc_pl6(void) {
-    shz_dce_planes6_load(&pl6);
-    shz_dce_planes6_cull_batch(vout, &pl6, &bsph[0][0], sizeof(bsph[0]), BLOCKS);
+    ksma_planes6_load(&pl6);
+    ksma_planes6_cull_batch(vout, &pl6, &bsph[0][0], sizeof(bsph[0]), BLOCKS);
 }
 
 /* Stage (c): pass volatile pointers or consume gclip/gscr outside the timed section
@@ -161,13 +161,13 @@ static __attribute__((noinline)) void run_a3_place_soa(float (*SHZ_RESTRICT clip
 
 static __attribute__((noinline)) void run_a4_place_dce_cold(void) {
     shz_xmtrx_load_4x4(&cam_m);
-    shz_dce_pvr_project(pv_out, pv_in, PTS);
+    ksma_pvr_project(pv_out, pv_in, PTS);
 }
 
 static __attribute__((noinline)) void run_a5_place_dce_warm(void) {
     unsigned rep;
     shz_xmtrx_load_4x4(&cam_m);
-    for (rep = 0u; rep < WREPS; rep++) shz_dce_pvr_project(w_pv.out, w_pv.in, WPTS);
+    for (rep = 0u; rep < WREPS; rep++) ksma_pvr_project(w_pv.out, w_pv.in, WPTS);
 }
 
 /* ---- Part B runners (all take identical bias_b and pcf for apples-to-apples!) ---- */
@@ -186,12 +186,12 @@ static __attribute__((noinline)) void run_b2_batch_b0_p0(uint8_t *out) {
 }
 
 static __attribute__((noinline)) void run_b3_uni_b0_p0(uint8_t *out) {
-    shz_dce_shadow_map_t m;
+    ksma_shadow_map_t m;
     m.depth = rast.depth; m.size = rast.size; m.key_scale = rast.key_scale;
     m.slope_max = SH4DER_PSM_RASTER_SLOPE_MAX; m.bias_a = 0.04f; m.bias_b = 0.0f;
     m.texel_max = SH4DER_PSM_RASTER_TEXEL_MAX; m.texel_step = SH4DER_PSM_RASTER_DELTA;
     m.w_eps = SH4DER_PSM_TRI_EPS; m.pcf = 0;
-    shz_dce_shadow_compare_uniform(out, 1u, &rpos[0][0], sizeof(rpos[0]), RECV_N, &m, rast.m, g_t1, g_t2);
+    ksma_shadow_compare_uniform(out, 1u, &rpos[0][0], sizeof(rpos[0]), RECV_N, &m, rast.m, g_t1, g_t2);
 }
 
 static __attribute__((noinline)) void run_b4_scalar_b5_p0(uint8_t *out) {
@@ -220,12 +220,12 @@ static __attribute__((noinline)) void run_b5_batch_b5_p0(uint8_t *out) {
 }
 
 static __attribute__((noinline)) void run_b6_uni_b5_p0(uint8_t *out) {
-    shz_dce_shadow_map_t m;
+    ksma_shadow_map_t m;
     m.depth = rast.depth; m.size = rast.size; m.key_scale = rast.key_scale;
     m.slope_max = SH4DER_PSM_RASTER_SLOPE_MAX; m.bias_a = 0.04f; m.bias_b = 0.5f;
     m.texel_max = SH4DER_PSM_RASTER_TEXEL_MAX; m.texel_step = SH4DER_PSM_RASTER_DELTA;
     m.w_eps = SH4DER_PSM_TRI_EPS; m.pcf = 0;
-    shz_dce_shadow_compare_uniform(out, 1u, &rpos[0][0], sizeof(rpos[0]), RECV_N, &m, rast.m, g_t1, g_t2);
+    ksma_shadow_compare_uniform(out, 1u, &rpos[0][0], sizeof(rpos[0]), RECV_N, &m, rast.m, g_t1, g_t2);
 }
 
 static __attribute__((noinline)) void run_b7_batch_b5_p1(uint8_t *out) {
@@ -233,12 +233,12 @@ static __attribute__((noinline)) void run_b7_batch_b5_p1(uint8_t *out) {
 }
 
 static __attribute__((noinline)) void run_b8_uni_b5_p1(uint8_t *out) {
-    shz_dce_shadow_map_t m;
+    ksma_shadow_map_t m;
     m.depth = rast.depth; m.size = rast.size; m.key_scale = rast.key_scale;
     m.slope_max = SH4DER_PSM_RASTER_SLOPE_MAX; m.bias_a = 0.04f; m.bias_b = 0.5f;
     m.texel_max = SH4DER_PSM_RASTER_TEXEL_MAX; m.texel_step = SH4DER_PSM_RASTER_DELTA;
     m.w_eps = SH4DER_PSM_TRI_EPS; m.pcf = 1;
-    shz_dce_shadow_compare_uniform(out, 1u, &rpos[0][0], sizeof(rpos[0]), RECV_N, &m, rast.m, g_t1, g_t2);
+    ksma_shadow_compare_uniform(out, 1u, &rpos[0][0], sizeof(rpos[0]), RECV_N, &m, rast.m, g_t1, g_t2);
 }
 
 typedef struct { unsigned us, nsi; } res_t;
@@ -290,7 +290,7 @@ static void init_data(void) {
     sh4der_viewcull_prepare(&vc, cm, 0.1f, 80.0f);
     for (i = 0u; i < 6u; i++)
         pl[i] = shz_vec4_init(vc.pl[i][0], vc.pl[i][1], vc.pl[i][2], vc.pl[i][3]);
-    shz_dce_planes6_set(&pl6, pl);
+    ksma_planes6_set(&pl6, pl);
 
     for (i = 0u; i < BLOCKS; i++) {
         const float x = -30.0f + (float)(i & 15u) * 4.0f;

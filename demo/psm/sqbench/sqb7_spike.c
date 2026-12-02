@@ -2,15 +2,15 @@
    xmtrx form, and pvr_prim, on the same 11,000 vertices a frame.
    demo/psm/sqbench/sqb7_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
-   Needs: SH4ZAM & SH4ZAM-DCE (shz_dce_sqsend.h).
+   Needs: SH4ZAM & KOSMOS Maths (ksma_sqsend.h).
 
    Same 11,000 vertices/frame (6,000 ground + 5,000 model strips) and same idle-PVR wait (sh4der_pvrx_wait_idle) as the
    other store-queue runs. Short autorun: 15 warm-up + 120 counted frames/stage.
 
    Seven stages in one run:
      (1) KOS pvr_dr          pvr_dr_target/commit (AoS + SHZ_PREFETCH + peeled EOL)
-     (2) dce reg-C           shz_dce_sqsend_ground_aos / _model_aos (32B/16B AoS)
-     (3) FMOV.D v1           baseline (shz_dce_sqsend_ground_fmovd / _model_fmovd)
+     (2) dce reg-C           ksma_sqsend_ground_aos / _model_aos (32B/16B AoS)
+     (3) FMOV.D v1           baseline (ksma_sqsend_ground_fmovd / _model_fmovd)
      (4) FMOV.D v2 SWP       software-pipelined dr0..dr14, 0 redundant mov.l, model PREF, 1 fschg/batch
      (5) shz_sq_memcpy32     SH4ZAM shz_sq_memcpy32 (pre-ordered strip buffers)
      (6) shz_sq_memcpy32_xm  SH4ZAM shz_sq_memcpy32_xmtrx (pre-ordered; CLOBBERS XMTRX!)
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sh4zam/shz_sh4zam.h>
-#include <sh4zam_dce/shz_dce_sqsend.h>
+#include <kosmaths/ksma_sqsend.h>
 
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"
@@ -80,10 +80,10 @@ static float    m_scr[M_VERTS * 3u] __attribute__((aligned(32)));
 static uint32_t m_col[M_VERTS]      __attribute__((aligned(32)));
 static uint16_t m_idx[M_STRIPS * M_SLEN] __attribute__((aligned(32)));
 
-static shz_dce_sqsend_gvtx_t g_aos[G_VERTS] __attribute__((aligned(32)));
-static shz_dce_sqsend_mvtx_t m_aos[M_VERTS] __attribute__((aligned(32)));
-static shz_dce_sqsend_rec_t  g_rec[G_VERTS] __attribute__((aligned(32)));
-static shz_dce_sqsend_rec_t  m_rec[M_VERTS] __attribute__((aligned(32)));
+static ksma_sqsend_gvtx_t g_aos[G_VERTS] __attribute__((aligned(32)));
+static ksma_sqsend_mvtx_t m_aos[M_VERTS] __attribute__((aligned(32)));
+static ksma_sqsend_rec_t  g_rec[G_VERTS] __attribute__((aligned(32)));
+static ksma_sqsend_rec_t  m_rec[M_VERTS] __attribute__((aligned(32)));
 
 static pvr_vertex_t pre_g[G_OUT] __attribute__((aligned(32)));
 static pvr_vertex_t pre_m[M_OUT] __attribute__((aligned(32)));
@@ -116,8 +116,8 @@ static unsigned layout_mean_us;
 static __attribute__((noinline)) void build_strip_order(void) {
     unsigned r, c, s, i, out_g = 0u, out_m = 0u;
     for (r = 0u; r < G_STRIPS; r++) {
-        const shz_dce_sqsend_rec_t *r0 = &g_rec[r * G_COLS];
-        const shz_dce_sqsend_rec_t *r1 = &g_rec[(r + 1u) * G_COLS];
+        const ksma_sqsend_rec_t *r0 = &g_rec[r * G_COLS];
+        const ksma_sqsend_rec_t *r1 = &g_rec[(r + 1u) * G_COLS];
         for (c = 0u; c < G_COLS; c++) {
             pvr_vertex_t *a = &pre_g[out_g++], *b = &pre_g[out_g++];
             if (c + 2u < G_COLS) { SHZ_PREFETCH(&r0[c + 2u]); SHZ_PREFETCH(&r1[c + 2u]); }
@@ -141,7 +141,7 @@ static __attribute__((noinline)) void send_s1_dr(void) {
     unsigned r, c, s, i;
     pvr_prim(&hdr_ground, sizeof hdr_ground);
     for (r = 0u; r < G_STRIPS; r++) {
-        const shz_dce_sqsend_gvtx_t *r0 = &g_aos[r * G_COLS], *r1 = &g_aos[(r + 1u) * G_COLS];
+        const ksma_sqsend_gvtx_t *r0 = &g_aos[r * G_COLS], *r1 = &g_aos[(r + 1u) * G_COLS];
         SHZ_PREFETCH(&r0[0]); SHZ_PREFETCH(&r1[0]);
         for (c = 0u; c + 1u < G_COLS; c++) {
             pvr_vertex_t *o;
@@ -171,7 +171,7 @@ static __attribute__((noinline)) void send_s1_dr(void) {
     for (s = 0u; s < M_STRIPS; s++) {
         const uint16_t *idx = &m_idx[s * M_SLEN];
         for (i = 0u; i + 1u < M_SLEN; i++) {
-            const shz_dce_sqsend_mvtx_t *v = &m_aos[idx[i]];
+            const ksma_sqsend_mvtx_t *v = &m_aos[idx[i]];
             pvr_vertex_t *o;
             if (i + 2u < M_SLEN) SHZ_PREFETCH(&m_aos[idx[i + 2u]]);
             o = pvr_dr_target();
@@ -180,7 +180,7 @@ static __attribute__((noinline)) void send_s1_dr(void) {
             pvr_dr_commit(o);
         }
         {
-            const shz_dce_sqsend_mvtx_t *v = &m_aos[idx[M_SLEN - 1u]];
+            const ksma_sqsend_mvtx_t *v = &m_aos[idx[M_SLEN - 1u]];
             pvr_vertex_t *o = pvr_dr_target();
             o->flags = PVR_CMD_VERTEX_EOL; o->x = v->x; o->y = v->y; o->z = v->iw;
             o->u = 0.0f; o->v = 0.0f; o->argb = v->argb; o->oargb = 0u;
@@ -193,44 +193,44 @@ static __attribute__((noinline)) void send_s2_regc(void) {
     unsigned r, s;
     uint32_t sq;
     pvr_prim(&hdr_ground, sizeof hdr_ground);
-    sq = shz_dce_sqsend_begin();
+    sq = ksma_sqsend_begin();
     for (r = 0u; r < G_STRIPS; r++)
-        sq = shz_dce_sqsend_ground_aos(sq, &g_aos[r * G_COLS], &g_aos[(r + 1u) * G_COLS], G_COLS);
-    shz_dce_sqsend_end(sq);
+        sq = ksma_sqsend_ground_aos(sq, &g_aos[r * G_COLS], &g_aos[(r + 1u) * G_COLS], G_COLS);
+    ksma_sqsend_end(sq);
     pvr_prim(&hdr_model, sizeof hdr_model);
-    sq = shz_dce_sqsend_begin();
+    sq = ksma_sqsend_begin();
     for (s = 0u; s < M_STRIPS; s++)
-        sq = shz_dce_sqsend_model_aos(sq, m_aos, &m_idx[s * M_SLEN], M_SLEN);
-    shz_dce_sqsend_end(sq);
+        sq = ksma_sqsend_model_aos(sq, m_aos, &m_idx[s * M_SLEN], M_SLEN);
+    ksma_sqsend_end(sq);
 }
 
 static __attribute__((noinline)) void send_s3_v1(void) {
     unsigned r, s;
     uint32_t sq;
     pvr_prim(&hdr_ground, sizeof hdr_ground);
-    sq = shz_dce_sqsend_begin();
+    sq = ksma_sqsend_begin();
     for (r = 0u; r < G_STRIPS; r++)
-        sq = shz_dce_sqsend_ground_fmovd(sq, &g_rec[r * G_COLS], &g_rec[(r + 1u) * G_COLS], G_COLS);
-    shz_dce_sqsend_end(sq);
+        sq = ksma_sqsend_ground_fmovd(sq, &g_rec[r * G_COLS], &g_rec[(r + 1u) * G_COLS], G_COLS);
+    ksma_sqsend_end(sq);
     pvr_prim(&hdr_model, sizeof hdr_model);
-    sq = shz_dce_sqsend_begin();
+    sq = ksma_sqsend_begin();
     for (s = 0u; s < M_STRIPS; s++)
-        sq = shz_dce_sqsend_model_fmovd(sq, m_rec, &m_idx[s * M_SLEN], M_SLEN);
-    shz_dce_sqsend_end(sq);
+        sq = ksma_sqsend_model_fmovd(sq, m_rec, &m_idx[s * M_SLEN], M_SLEN);
+    ksma_sqsend_end(sq);
 }
 
 static __attribute__((noinline)) void send_s4_v2swp(void) {
     unsigned r;
     uint32_t sq;
     pvr_prim(&hdr_ground, sizeof hdr_ground);
-    sq = shz_dce_sqsend_begin();
+    sq = ksma_sqsend_begin();
     for (r = 0u; r < G_STRIPS; r++)
-        sq = shz_dce_sqsend_ground_fmovd_swp(sq, &g_rec[r * G_COLS], &g_rec[(r + 1u) * G_COLS], G_COLS);
-    shz_dce_sqsend_end(sq);
+        sq = ksma_sqsend_ground_fmovd_swp(sq, &g_rec[r * G_COLS], &g_rec[(r + 1u) * G_COLS], G_COLS);
+    ksma_sqsend_end(sq);
     pvr_prim(&hdr_model, sizeof hdr_model);
-    sq = shz_dce_sqsend_begin();
-    sq = shz_dce_sqsend_model_batch_fmovd_swp(sq, m_rec, m_idx, M_STRIPS, M_SLEN);
-    shz_dce_sqsend_end(sq);
+    sq = ksma_sqsend_begin();
+    sq = ksma_sqsend_model_batch_fmovd_swp(sq, m_rec, m_idx, M_STRIPS, M_SLEN);
+    ksma_sqsend_end(sq);
 }
 
 static __attribute__((noinline)) void send_s5_shzsq(void) {
@@ -281,10 +281,10 @@ static __attribute__((noinline)) void build_scene(void) {
         const unsigned base = (s * 5u) % (M_VERTS - M_SLEN);
         for (i = 0u; i < M_SLEN; i++) m_idx[s * M_SLEN + i] = (uint16_t)(base + i);
     }
-    shz_dce_sqsend_pack_ground(g_aos, g_scr, g_uv, g_col, NULL, G_VERTS);
-    shz_dce_sqsend_pack_model(m_aos, m_scr, m_col, M_VERTS);
-    shz_dce_sqsend_pack_ground_rec(g_rec, g_scr, g_uv, g_col, G_VERTS);
-    shz_dce_sqsend_pack_model_rec(m_rec, m_scr, m_col, M_VERTS);
+    ksma_sqsend_pack_ground(g_aos, g_scr, g_uv, g_col, NULL, G_VERTS);
+    ksma_sqsend_pack_model(m_aos, m_scr, m_col, M_VERTS);
+    ksma_sqsend_pack_ground_rec(g_rec, g_scr, g_uv, g_col, G_VERTS);
+    ksma_sqsend_pack_model_rec(m_rec, m_scr, m_col, M_VERTS);
 
     build_strip_order();
     t0 = ns_now();

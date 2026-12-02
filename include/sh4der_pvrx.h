@@ -38,7 +38,7 @@
 
     | Call | What KallistiOS does | What this does |
     |---|---|---|
-    | sh4der_pvrx_wait_render_done_poll | pvr_wait_render_done sleeps; it wakes on the scheduler tick, after the render is done | spins on this layer's count of render-done events |
+    | sh4der_pvrx_wait_render_done_poll | pvr_wait_render_done sleeps; it wakes on the scheduler tick, after the render is done | the same sleeping wait; the hook's handler wakes the sleeper at once |
     | sh4der_pvrx_vram_download | no call | PVR-DMA, video memory to RAM |
     | sh4der_pvrx_ta_errors | hooks the TA's error events only under PVR_RENDER_DBG, and only logs | counts them after KallistiOS's handler, gives an overflow flag |
     | sh4der_pvrx_revision | no call | reads REVISION and SB_REVISION |
@@ -46,8 +46,10 @@
 
     Measurements and recommended settings: wiki/effects/pvrx.md
 
-    When to poll: the polled wait pays where a render-done wait runs on every frame. In a
-    program whose wait runs on only some frames it did not pay. Measure both in your own frame.
+    The waits: sh4der_pvrx_wait_hook(1) after every pvr_init, every scene ended through
+    sh4der_pvrx_scene_finish, sh4der_pvrx_wait_idle where the program waits, and
+    sh4der_pvrx_wait_hook(0) before pvr_shutdown. Each wait is KallistiOS's sleeping one,
+    woken at once by the render-done handler; nothing spins on a clock.
 
     Not in v1 (design only, see the end of this file): a render target pass through a tile
     list cut to the target; the 480-row limit of a target.
@@ -79,17 +81,18 @@ extern "C" {
 
 /** \name Default tuning
     @{ */
-#define SH4DER_PVRX_WAIT_US       100000u   /**< \brief A polled wait gives up after this long (the town's a3e-poll value). */
+#define SH4DER_PVRX_WAIT_US       100000u   /**< \brief sh4der_pvrx_wait_ready_poll's timeout; the woken waits do not read it. */
 #define SH4DER_PVRX_DMA_US        200000u   /**< \brief A download gives up after this long (the benches' limit). */
 #define SH4DER_PVRX_DMA_UNIT      32u       /**< \brief PVR-DMA moves 32-byte units: the destination's alignment and the length's step. */
 /** @} */
 
-/* ---- 1. the polled wait: the count ---------------------------------------------------- */
+/* ---- 1. the wait: the render-done count ----------------------------------------------- */
 
 /** \brief 1 while fewer render-done events were seen than scenes were finished.
     Both are counts that wrap; the difference as a signed number is right as long as fewer
-    than 2^31 scenes are outstanding. From demo/psm/patches/a3e_poll.diff, wait_done_
-    (ran on a console). */
+    than 2^31 scenes are outstanding. `seen` is the render-done events the hook's handler
+    counted, `want` the scenes sh4der_pvrx_scene_finish (or the wrap) counted; a 0 means
+    every finished scene has rendered (ran on a console). */
 static inline int sh4der_pvrx_wait_behind(uint32_t seen, uint32_t want) {
     return (int32_t)(seen - want) < 0;
 }
@@ -240,15 +243,16 @@ static inline int sh4der_pvrx_clip_dummy(float v[3][3]) {
 
 /** \brief Put this layer's handler on the render-done event, KallistiOS's own kept and
     called first; on = 0 puts KallistiOS's back. Call it after pvr_init, and again after any
-    later pvr_init. on = 1: the polled wait. on = 2 (PROTOTYPE, NOT RUN): the waits stay KallistiOS's sleeping ones, and
+    later pvr_init. Any non-zero on (1 or 2 alike; PROTOTYPE, NOT RUN): the waits stay KallistiOS's sleeping ones, and
     the handler also calls thd_schedule(true), so the sleeper resumes at once instead of at the next scheduler tick: no
     spinning, other threads keep their time. The same hook point and the same forward to KallistiOS's handler (an
     idea of Falco Girgis, KallistiOS). 1 when the hook is live; 0 when there was no handler to chain
     (the PVR is not started): the waits then fall back to KallistiOS's. */
 int sh4der_pvrx_wait_hook(int on);
 
-/** \brief pvr_scene_finish, counted: the polled wait waits for one render-done event a
-    finished scene. Use it for EVERY scene (screen and render target) while the hook is on. */
+/** \brief pvr_scene_finish, counted: one finished scene a call while the hook is on (the
+    count sh4der_pvrx_wait_behind reads). Use it for EVERY scene (screen and render target)
+    while the hook is on, or link the wrap below. */
 int sh4der_pvrx_scene_finish(void);
 
 /** \brief OPTIONAL link-time wrap, so a plain pvr_scene_finish is counted too (PROTOTYPE, NOT RUN on a console).
@@ -264,18 +268,19 @@ int sh4der_pvrx_wrapped(void);
     0 ready, -1 timed out (counted). */
 int sh4der_pvrx_wait_ready_poll(uint32_t timeout_us);
 
-/** \brief Wait for the renders of every scene finished so far, with no sleep.
-    0 done, -1 timed out (counted; the count is resynchronised). Not hooked: KallistiOS's
-    pvr_wait_render_done and its result. */
+/** \brief Wait for the render of the last finished scene: KallistiOS's pvr_wait_render_done and its result, hooked or
+    not. With the hook on, the sleeper is woken at once by the render-done handler. 0 done, -1 failed. timeout_us is
+    not used by this wait. */
 int sh4der_pvrx_wait_render_done_poll(uint32_t timeout_us);
 
-/** \brief The whole "no render is reading or writing now" wait in one call: pvr_wait_ready, the polled render-done
-    wait, then KallistiOS's pvr_wait_render_done as a backstop. Use it where code calls
-    pvr_wait_ready() + pvr_wait_render_done() (before a texture or tile-table rewrite, before a render target). With
-    the hook off it is KallistiOS's two waits. 0 done, -1 when a wait failed or timed out (the same as `ready = pvr_wait_ready(); ready |= pvr_wait_render_done();` shows as < 0). The client ends its scenes through sh4der_pvrx_scene_finish or the wrap. */
+/** \brief The whole "no render is reading or writing now" wait in one call: KallistiOS's pvr_wait_ready, then its
+    pvr_wait_render_done (a second call returns at once when no render is busy). Use it where code calls
+    pvr_wait_ready() + pvr_wait_render_done() (before a texture or tile-table rewrite, before a render target, before a
+    level unload or shutdown) and as the wait of a program that waits every frame. With the hook on, each sleeping
+    wait is woken at once by the render-done handler; with it off, they are KallistiOS's two waits as they are. 0 done, -1 when a wait failed or timed out (the same as `ready = pvr_wait_ready(); ready |= pvr_wait_render_done();` shows as < 0). The client ends its scenes through sh4der_pvrx_scene_finish or the wrap. */
 int sh4der_pvrx_wait_idle(void);
 
-/** \brief Polled waits that timed out since the hook. */
+/** \brief Calls of sh4der_pvrx_wait_ready_poll that timed out since the hook (the only wait here with a timeout). */
 unsigned long sh4der_pvrx_wait_timeouts(void);
 
 /** \brief Start a PVR-DMA copy of `bytes` from video memory at `vram` to `dst`.

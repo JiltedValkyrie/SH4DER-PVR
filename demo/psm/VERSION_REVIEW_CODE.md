@@ -25,7 +25,7 @@ The present scale (README:119): v1.00 used in a released game; v0.50 runs on scr
    - code that builds for the Dreamcast and passes its SH-4 path checks;
    - code measured on a console in a bench or spike, but never shown in a demo.
 
-   Examples: warp (timed in h2), `shz_dce_pvr_project` (timed in h2 and c4b), the grid walk (ray1).
+   Examples: warp (timed in h2), `ksma_pvr_project` (timed in h2 and c4b), the grid walk (ray1).
 2. Above v0.50 there is no step for "timed on screen in a demo, with a limit backed by a number" (`wiki/limits/`).
 3. Below v0.10 there is no step for code that compiles but has no host test (bump).
 4. "The demo disc" is too narrow: the town, the ocean and the other demos are their own programs.
@@ -101,21 +101,21 @@ Key to the columns:
 
 The `psm_pvr.h` version sits mid-sentence in its comment (`... the arrays. Version: v0.10`). Move it to its own line, as the others have, so a grep for `^ *Version:` finds it.
 
-## 4. sh4zam-dce
+## 4. kosmaths
 
-**Does it need its own version? Yes.** It is a separate package with its own README, checks and handover. Give it one package version, plus a `Version:` line in `shz_dce.h`, which has none. Name it "sh4zam-dce v0.xx" everywhere, never "SH4ZAM v0.xx", so it cannot be confused with SH4ZAM's own 0.10.0.
+**Does it need its own version? Yes.** It is a separate package with its own README, checks and handover. Give it one package version, plus a `Version:` line in `ksma.h`, which has none. Name it "kosmaths v0.xx" everywhere, never "SH4ZAM v0.xx", so it cannot be confused with SH4ZAM's own 0.10.0.
 
 **Proposed package version: v0.20.** Every header passes host tests and the SH-4 checks (`tests/run_checks.py`; full run `dce_20261125_035023_552751.log` rc=0, as commit 915529d records). Only two of its 37 added names have been timed on a console. The package should not claim more than most of its parts.
 
 | Header | Now | What it holds (README table) | Console | Proposed |
 |---|---|---|---|---|
-| `shz_dce.h` | **none** | umbrella include | — | the package version, **v0.20** |
-| `shz_dce_cdefs.h`, `shz_dce_override.h` | v0.10 | definitions; SH4ZAM names on the reworks | — | **v0.20** |
-| `shz_dce_atan2.h` | v0.10 | now wrappers of SH4ZAM's routines (taken upstream as cff97e8 after its author's console run, REPORTED in `doc/THESIS.md` §7) | the author's run, not ours | **v0.20** (our evidence); SH4ZAM's own version is upstream's business |
-| `shz_dce_sqrt.h`, `_trig.h`, `_vector.h`, `_quat.h`, `_planes.h`, `_gather.h`, `_vertex.h`, `_xform.h`, `_project.h` | v0.10 | batch and reworked routines | **untimed** ("not for hot paths", README:30) | **v0.20** |
-| `shz_dce_pvr.h` | v0.10 | `shz_dce_pvr_project` | **MEASURED, gain shown**: 21.15 against 43.19 cycles in the cache, 58.09 against 74.07 out of it (h2 and c4b, SH4-023; kept) | **v0.30**. Not v0.50: it ran on screen only in the c4 spike, not in a demo |
-| `shz_dce_xmtrx.h` | v0.10 | the batch transforms and projection | the projection MEASURED in ray1 h3: 14.15 / 45.99 against `mat_transform` 13.38 / 42.86; the other three untimed | **v0.30, demoted** (the projection); the README already says "use `mat_transform` on a hot path" |
-| `shz_dce_shadow.h`, `shz_dce_tri_row.h` | v0.10 | stop-gaps until SH4ZAM has its own (README:58) | tri_row: the MODEL only (43 / 12 cycles a texel, thesis F14) | **v0.20**, and mark them "stop-gap" next to the version |
+| `ksma.h` | **none** | umbrella include | — | the package version, **v0.20** |
+| `ksma_cdefs.h`, `ksma_override.h` | v0.10 | definitions; SH4ZAM names on the reworks | — | **v0.20** |
+| `ksma_atan2.h` | v0.10 | now wrappers of SH4ZAM's routines (taken upstream as cff97e8 after its author's console run, REPORTED in `doc/THESIS.md` §7) | the author's run, not ours | **v0.20** (our evidence); SH4ZAM's own version is upstream's business |
+| `ksma_sqrt.h`, `_trig.h`, `_vector.h`, `_quat.h`, `_planes.h`, `_gather.h`, `_vertex.h`, `_xform.h`, `_project.h` | v0.10 | batch and reworked routines | **untimed** ("not for hot paths", README:30) | **v0.20** |
+| `ksma_pvr.h` | v0.10 | `ksma_pvr_project` | **MEASURED, gain shown**: 21.15 against 43.19 cycles in the cache, 58.09 against 74.07 out of it (h2 and c4b, SH4-023; kept) | **v0.30**. Not v0.50: it ran on screen only in the c4 spike, not in a demo |
+| `ksma_xmtrx.h` | v0.10 | the batch transforms and projection | the projection MEASURED in ray1 h3: 14.15 / 45.99 against `mat_transform` 13.38 / 42.86; the other three untimed | **v0.30, demoted** (the projection); the README already says "use `mat_transform` on a hot path" |
+| `ksma_shadow.h`, `ksma_tri_row.h` | v0.10 | stop-gaps until SH4ZAM has its own (README:58) | tri_row: the MODEL only (43 / 12 cycles a texel, thesis F14) | **v0.20**, and mark them "stop-gap" next to the version |
 | `tests/sh4run/sh4run.h` | v0.10 | test harness | — | no version needed (a tool); or v0.20 with the package |
 
 ## 5. README effect table

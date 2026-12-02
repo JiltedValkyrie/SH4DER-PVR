@@ -74,7 +74,7 @@
     triangle wholly inside the map (the same map bytes).
 
     Uniform maps: SH4DER_PSM_RASTER_UNIFORM 1 (SH4ZAM only) compares a receiver batch on a uniform map through one
-    matrix straight into texels: no divide and no square root a point (SH4ZAM-DCE's shz_dce_shadow_compare_uniform).
+    matrix straight into texels: no divide and no square root a point (KOSMOS Maths's ksma_shadow_compare_uniform).
 
     Version and maturity: wiki/status/maturity.md
     The effect: shadows from a small depth map with self-shadowing, on the CPU.
@@ -92,7 +92,7 @@
 
 #include <stdint.h>
 #include "sh4der_psm.h"
-#include <sh4zam_dce/shz_dce_shadow.h>   /* SH4ZAM-DCE: the planar batch compare of sh4der_psm_raster_lit_n */
+#include <kosmaths/ksma_shadow.h>   /* KOSMOS Maths: the planar batch compare of sh4der_psm_raster_lit_n */
 
 #ifdef __cplusplus
 extern "C" {
@@ -111,12 +111,12 @@ extern "C" {
     @{ */
 #ifndef SH4DER_PSM_RASTER_STEP
 /* The row fill. 0: the running-add row below (the default; the loop the library has always had, on every target). 1: the row
-   through sh4zam-dce's shz_dce_tri_row_step: the C form on the host (bit-identical to 0), the SH-4 loop with FIPR on the SH-4.
+   through kosmaths's ksma_tri_row_step: the C form on the host (bit-identical to 0), the SH-4 loop with FIPR on the SH-4.
    1 needs SH4ZAM. */
 #define SH4DER_PSM_RASTER_STEP 0
 #endif
 #if SH4DER_PSM_RASTER_STEP == 1
-#include <sh4zam_dce/shz_dce_tri_row.h>
+#include <kosmaths/ksma_tri_row.h>
 #endif
 /** \brief The smallest 1 / w that counts as a depth. Below it the texel stores depth 1. Set at or above 1.1e-19: the reciprocal is
     FSRRA of its square, and a square below 2^-126 is flushed to zero on the SH-4 (FPSCR.DN), which would make the depth infinite. */
@@ -142,10 +142,10 @@ extern "C" {
 /** \name Uniform map compare
     @{ */
 #ifndef SH4DER_PSM_RASTER_UNIFORM
-/* 0: sh4der_psm_raster_lit_n compares a point at a time (with axes: SH4ZAM-DCE's batch, an FTRV, a divide and, with a
+/* 0: sh4der_psm_raster_lit_n compares a point at a time (with axes: KOSMOS Maths's batch, an FTRV, a divide and, with a
    texel bias, a square root a point; without: sh4der_psm_raster_lit a point), the library as it was. 1, under SH4ZAM only:
-   when the map is uniform (shz_dce_shadow_is_uniform: W the same everywhere, an orthographic sun's map, the town's),
-   SH4ZAM-DCE's shz_dce_shadow_compare_uniform: the divide, the texel size, the bias and the plane's depth
+   when the map is uniform (ksma_shadow_is_uniform: W the same everywhere, an orthographic sun's map, the town's),
+   KOSMOS Maths's ksma_shadow_compare_uniform: the divide, the texel size, the bias and the plane's depth
    slope made once a call, and one FTRV a point straight into texels. A warped map takes the paths of 0. Within rounding of
    them (bytes can differ only where a point lies on a texel's edge or a depth step: test/psm_raster_uniform_test.c counts
    them). XMTRX holds the map's matrix on return either way. PROTOTYPE, NOT RUN on a console in this library. */
@@ -293,7 +293,7 @@ static SH4DER_PSM_RASTER_OUT_ void sh4der_psm_raster_px_(sh4der_psm_raster_t *r,
     }
 #if SH4DER_PSM_RASTER_STEP == 1
     {
-        shz_dce_tri_row_t tri;
+        ksma_tri_row_t tri;
 
         (void)x; (void)dwx; (void)dkx;
         tri.step[0] = e0x; tri.step[1] = e1x; tri.step[2] = e2x; tri.step[3] = -SH4DER_PSM_RASTER_EDGE_EPS;
@@ -305,7 +305,7 @@ static SH4DER_PSM_RASTER_OUT_ void sh4der_psm_raster_px_(sh4der_psm_raster_t *r,
                                     (s2[0] - px) * (s0[1] - py) - (s0[0] - px) * (s2[1] - py),
                                     (s0[0] - px) * (s1[1] - py) - (s1[0] - px) * (s0[1] - py) };
 
-            shz_dce_tri_row_step(r->depth + (size_t)y * r->size + x0, (unsigned)(x1 - x0), edge, &tri, !flat);
+            ksma_tri_row_step(r->depth + (size_t)y * r->size + x0, (unsigned)(x1 - x0), edge, &tri, !flat);
         }
     }
 #else
@@ -583,15 +583,15 @@ static inline float sh4der_psm_raster_texel_(const sh4der_psm_raster_t *r, const
     vertex colour. Under SH4ZAM the map's matrix is loaded into XMTRX once and each transform is one FTRV, and XMTRX
     holds that matrix afterwards (a caller that keeps its own matrix there loads it again before it transforms anything
     else).
-    The planar batch under SH4ZAM is SH4ZAM-DCE's `shz_dce_shadow_compare_batch` (third_party/sh4zam-dce, header
-    shz_dce_shadow.h): the two axes are transformed once per call (FTRV of (t, 0)), the points one FTRV each, and the
+    The planar batch under SH4ZAM is KOSMOS Maths's `ksma_shadow_compare_batch` (third_party/sh4zam-dce, header
+    ksma_shadow.h): the two axes are transformed once per call (FTRV of (t, 0)), the points one FTRV each, and the
     kernel reads XMTRX and does not change it, so XMTRX holds the map's matrix on return exactly as before. Its `_c`
     form is byte-identical to the per-point loop below on the software back end in strict builds and with
-    -fno-unsafe-math-optimizations; under plain -ffast-math it is not (see shz_dce_shadow.h). On the SH-4 see that
+    -fno-unsafe-math-optimizations; under plain -ffast-math it is not (see ksma_shadow.h). On the SH-4 see that
     header too. The
     loop below stays for the non-planar case.
-    With SH4DER_PSM_RASTER_UNIFORM 1 a uniform map's batch, with axes or without, goes through SH4ZAM-DCE's
-    `shz_dce_shadow_compare_uniform` first (one matrix into texels, the per-point divide and root made once a call); the
+    With SH4DER_PSM_RASTER_UNIFORM 1 a uniform map's batch, with axes or without, goes through KOSMOS Maths's
+    `ksma_shadow_compare_uniform` first (one matrix into texels, the per-point divide and root made once a call); the
     map's matrix is loaded into XMTRX again after it. */
 static inline void sh4der_psm_raster_lit_n(const sh4der_psm_raster_t *r, const float *pos, unsigned stride, unsigned n,
                                            const float t1[3], const float t2[3], float a, float b, int pcf,
@@ -600,7 +600,7 @@ static inline void sh4der_psm_raster_lit_n(const sh4der_psm_raster_t *r, const f
     unsigned i;
 
     {
-        shz_dce_shadow_map_t map;
+        ksma_shadow_map_t map;
         float g1[4], g2[4];
 
         map.depth = r->depth; map.size = r->size; map.key_scale = r->key_scale;
@@ -609,7 +609,7 @@ static inline void sh4der_psm_raster_lit_n(const sh4der_psm_raster_t *r, const f
         map.w_eps = SH4DER_PSM_TRI_EPS; map.pcf = pcf;
 #if SH4DER_PSM_RASTER_UNIFORM
         /* a uniform map: the whole batch through its texel matrix; 0 for a warped map, which takes the paths below */
-        if (shz_dce_shadow_compare_uniform(out, out_stride, pos, stride, n, &map, r->m, planar ? t1 : NULL, planar ? t2 : NULL)) {
+        if (ksma_shadow_compare_uniform(out, out_stride, pos, stride, n, &map, r->m, planar ? t1 : NULL, planar ? t2 : NULL)) {
             sh4der_psm_raster_load_(r);                /* it leaves its own matrix in XMTRX: the map's again, as without it */
             return;
         }
@@ -618,7 +618,7 @@ static inline void sh4der_psm_raster_lit_n(const sh4der_psm_raster_t *r, const f
             sh4der_psm_raster_load_(r);
             sh4der_psm_raster_fwd_(r, t1, 0.0f, g1);   /* the surface's axes, once a batch */
             sh4der_psm_raster_fwd_(r, t2, 0.0f, g2);
-            shz_dce_shadow_compare_batch(out, out_stride, pos, stride, n, &map, g1, g2);
+            ksma_shadow_compare_batch(out, out_stride, pos, stride, n, &map, g1, g2);
             return;
         }
     }

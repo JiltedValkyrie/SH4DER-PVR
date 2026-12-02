@@ -2,7 +2,7 @@
 title: Direct store-queue vertex submit
 tags: [method, performance, store-queues]
 updated: 2026-11-29
-sources: [third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_sqsend.h, include/sh4der_sqsend.h, demo/psm/sqbench/sqbench_spike.c, demo/psm/sqbench/sqb8_spike.c, demo/psm/sqbench/SQB11_NOTES.md, third_party/sh4zam-dce/tests/sh4/sqsend_check.c]
+sources: [third_party/sh4zam-dce/include/kosmaths/ksma_sqsend.h, include/sh4der_sqsend.h, demo/psm/sqbench/sqbench_spike.c, demo/psm/sqbench/sqb8_spike.c, demo/psm/sqbench/SQB11_NOTES.md, third_party/sh4zam-dce/tests/sh4/sqsend_check.c]
 ---
 # Direct store-queue vertex submit
 
@@ -11,10 +11,10 @@ sources: [third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_sqsend.h, include/sh
 ## Try this first (the three rules that matter)
 
 1. **Direct lists only, never a vertex-DMA list.** Call the sender only between `pvr_list_begin()` and `pvr_list_end()` of a normal (direct) list. In a DMA list the outboxes point somewhere else (a texture upload leaves them on video memory) and your corners would be written there. A debug build checks it.
-2. **Every corner of a strip but its last holds `PVR_CMD_VERTEX`; the last holds the end-of-strip word.** A record whose first word is 0 (an unfilled array) tells the chip the whole list is over. Or build with `-DSHZ_DCE_SQSEND_STAMP=1`, and the sender writes that word for you. The default is 0 (stays there: the console test sqb11 found no proven gain and its timings are void).
-3. **Keep your arrays on a multiple of 32 bytes** (`__attribute__((aligned(32)))`), and call `shz_dce_sqsend_end` (`sh4der_sqsend_end`) before any `pvr_prim`, `pvr_dr_target` or `pvr_list_end`. Use the library's sender; do not copy it into your program.
+2. **Every corner of a strip but its last holds `PVR_CMD_VERTEX`; the last holds the end-of-strip word.** A record whose first word is 0 (an unfilled array) tells the chip the whole list is over. Or build with `-DKSMA_SQSEND_STAMP=1`, and the sender writes that word for you. The default is 0 (stays there: the console test sqb11 found no proven gain and its timings are void).
+3. **Keep your arrays on a multiple of 32 bytes** (`__attribute__((aligned(32)))`), and call `ksma_sqsend_end` (`sh4der_sqsend_end`) before any `pvr_prim`, `pvr_dr_target` or `pvr_list_end`. Use the library's sender; do not copy it into your program.
 
-Defaults, by name: `shz_dce_sqsend_ground` (textured strips from two rows of 32-byte records), `shz_dce_sqsend_model_batch` (many indexed strips of one length), `shz_dce_sqsend_model` (one indexed strip). The hardware numbers are in the ledger: [BUS-054, BUS-055, BUS-056](../hardware/ledger-bus-dma.md), one console, one run each (MEASURED), and all of them ran the version before v0.13, which is NOT RUN on a console.
+Defaults, by name: `ksma_sqsend_ground` (textured strips from two rows of 32-byte records), `ksma_sqsend_model_batch` (many indexed strips of one length), `ksma_sqsend_model` (one indexed strip). The hardware numbers are in the ledger: [BUS-054, BUS-055, BUS-056](../hardware/ledger-bus-dma.md), one console, one run each (MEASURED), and all of them ran the version before v0.13, which is NOT RUN on a console.
 
 **What you will learn:** how to send thousands of triangles a frame to the Dreamcast graphics chip close to the fastest path measured, and why staging vertices in a RAM buffer was more than twice as slow in our run.
 **For:** anyone whose scene sends hundreds or thousands of vertices per frame and wants to spend less SH-4 time feeding the Tile Accelerator.
@@ -25,7 +25,7 @@ Every triangle vertex the Dreamcast graphics chip draws is a 32-byte record. The
 
 If a program copies vertices into an 8 KB RAM buffer first and flushes that buffer with `pvr_prim`, the CPU writes every vertex twice and pushes useful scene data out of its 16 KB operand cache. If it instead writes each vertex straight into SQ0 and SQ1 in turn, keeps the vertex fields packed into 32-byte (textured) or 16-byte (untextured) records, and prefetches two vertices ahead (`SHZ_PREFETCH`), it came within 1 ns a vertex of `pvr_prim` sending pre-packed records, the fastest path in that run (`sqb1`, one console). Later runs with the graphics chip idle were faster still: the fastest measured is 162 ns a vertex cold and 159 warm (`sqb8`, below).
 
-The routines live in `third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_sqsend.h` (`shz_dce_sqsend_*`), with `include/sh4der_sqsend.h` as a thin forward.
+The routines live in `third_party/sh4zam-dce/include/kosmaths/ksma_sqsend.h` (`ksma_sqsend_*`), with `include/sh4der_sqsend.h` as a thin forward.
 
 ## Run on a console
 
@@ -37,13 +37,13 @@ One console (Holly 2.42), one run each (2026-11-28 and 29, `demo/psm/sqbench/`, 
 | --- | --- | --- | --- |
 | (f) | KOS `pvr_dr_target`/`commit` (SoA) | 2.56 ms | 232 ns |
 | (g) | KOS `pvr_dr_target`/`commit` (AoS + `SHZ_PREFETCH`) | 2.54 ms | 231 ns |
-| (d) | `shz_dce_sqsend_ground_aos` / `_model_aos` (register SQ, C) | 2.14 ms | 195 ns |
-| (h) | `shz_dce_sqsend_ground_fmovd` / `_model_fmovd` (`FSCHG FMOV.D`, the first record kernels; not today's default) | 2.01 ms | 183 ns |
+| (d) | `ksma_sqsend_ground_aos` / `_model_aos` (register SQ, C) | 2.14 ms | 195 ns |
+| (h) | `ksma_sqsend_ground_fmovd` / `_model_fmovd` (`FSCHG FMOV.D`, the first record kernels; not today's default) | 2.01 ms | 183 ns |
 | (e) | Pre-packed 32 B `pvr_vertex_t` via `pvr_prim` (this run's fastest) | 1.85 ms | 168 ns |
 
 ### Which kernel each later row ran (`sqb7`, `sqb8`)
 
-- `sqb7` stage 4 ran today's default ground kernel (`shz_dce_sqsend_ground_fmovd_swp`) with `_model_batch_fmovd_swp`, once. Its figures were not written down.
+- `sqb7` stage 4 ran today's default ground kernel (`ksma_sqsend_ground_fmovd_swp`) with `_model_batch_fmovd_swp`, once. Its figures were not written down.
 - `sqb8`'s "FMOV.D v2 SWP" rows ran `_ground_fmovd_swp_xmtrx` (the back-bank form, which uses the matrix registers) with `_model_batch_fmovd_swp` (`sqb8_spike.c` lines 318 and 323): 162 ns cold, 159 ns warm. So the default ground kernel has no console figure of its own yet.
 - `sqb8`'s "Zen 16B" rows ran `_ground_16b_swp` with `_model_batch_16b_swp_pf2` (lines 342 and 348): 162 / 159 ns.
 - These two pairs, 162 ns cold and 159 warm, are the fastest path measured (one console, one run, BUS-056). That is faster than `pvr_prim` of pre-packed records in any run, and it is not a proven floor of the bus.
@@ -61,7 +61,7 @@ Cold means 352 KB of records; warm means under 14 KB. Figures are ns a vertex, c
 | `_ground_16b_swp` + `_model_batch_16b_swp_pf2` | 162 | 159 |
 | `shz_sq_memcpy32`, `_xmtrx` and `sq_fast_cpy` of pre-ordered records | 168 | 159 |
 
-The same run, cold only, with one kind of strip at a time (from the run notes that were in the head of `third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_sqsend.h`, kept here and in [the SH4ZAM rule](sh4zam-rule.md) section 5.3; **no ledger row yet**):
+The same run, cold only, with one kind of strip at a time (from the run notes that were in the head of `third_party/sh4zam-dce/include/kosmaths/ksma_sqsend.h`, kept here and in [the SH4ZAM rule](sh4zam-rule.md) section 5.3; **no ledger row yet**):
 
 - Models alone, 5,000 vertices: `_model_fmovd` 175; `_model_batch_fmovd_swp` 131; `_model_batch_16b_swp` 130 and `_pf2` 130; `shz_sq_memcpy32` of pre-ordered records 144.
 - Ground alone, 6,000 vertices: `_ground_fmovd`, `_swp_xmtrx`, `_16b_swp` and `shz_sq_memcpy32` all 189.
@@ -73,7 +73,7 @@ The same run, cold only, with one kind of strip at a time (from the run notes th
 | (a) | 8 KB `ta_run` staging (`MOVCA` + out-of-line sink + `pvr_prim` + `OCBI`) | 7.21 ms | 655 ns |
 | (b) | Direct register SQ0/SQ1 ping-pong, separate SoA arrays | 2.84 ms | 258 ns |
 | (c) | Direct SQ + 32 B / 16 B AoS + `SHZ_PREFETCH` (per-strip call) | 2.72 ms | 248 ns |
-| (d) | Inline AoS + `SHZ_PREFETCH` + peeled EOL (`shz_dce_sqsend_*_aos`) | 2.71 ms | 246 ns |
+| (d) | Inline AoS + `SHZ_PREFETCH` + peeled EOL (`ksma_sqsend_*_aos`) | 2.71 ms | 246 ns |
 | (e) | Pre-packed 32 B `pvr_vertex_t` via `pvr_prim` (this run's fastest) | 2.70 ms | 245 ns |
 
 Why `pvr_prim` differs between the two runs (`245 ns/v` against `168 ns/v`): `sqb1` used `pvr_wait_ready()` only, so the previous frame's render was still using the Holly bus while the SH-4 sent (DERIVED from the two set-ups, not tested apart). `sqb5` waited for the PVR to be idle. Neither is a floor: `sqb8`'s kernels went to 162 ns cold and 159 warm.
@@ -90,7 +90,7 @@ The test sent the same ground (6,000 vertices) or models (5,000) once through ea
 
 - **Byte check: MEASURED**, one console (Holly 2.42), 2026-11-30 (video): all 24 senders' vertex bytes equal their C reference, and the control frame differs, so the check can see a change.
 - **Timings: VOID.** The TA's OPB overflowed on every row, so the timings are not evidence, and the stamp's "+0 ns" is not a result.
-- **Speed: no proven gain.** The owner stopped store-queue speed work, so `SHZ_DCE_SQSEND_STAMP` stays 0. 168 ns a vertex is the fastest path measured, not a proven floor.
+- **Speed: no proven gain.** The owner stopped store-queue speed work, so `KSMA_SQSEND_STAMP` stays 0. 168 ns a vertex is the fastest path measured, not a proven floor.
 - The spike files were removed by the owner; `demo/psm/sqbench/SQB11_NOTES.md` is the record.
 
 ### 16-bit texture coordinates: checked on the host, on hold
@@ -104,23 +104,23 @@ Store-queue speed work stopped after `sqb11` by the owner's word, so no sender e
 
 ## Try this first
 
-1. Pack your textured vertices once (or after projection) into a 32-byte-aligned `shz_dce_sqsend_gvtx_t` array with `shz_dce_sqsend_pack_ground`, and untextured vertices into `shz_dce_sqsend_mvtx_t` with `shz_dce_sqsend_pack_model`.
+1. Pack your textured vertices once (or after projection) into a 32-byte-aligned `ksma_sqsend_gvtx_t` array with `ksma_sqsend_pack_ground`, and untextured vertices into `ksma_sqsend_mvtx_t` with `ksma_sqsend_pack_model`.
 2. Inside `pvr_list_begin(...)` .. `pvr_list_end()`:
    - Send your compiled polygon header with `pvr_prim(&hdr, sizeof hdr)`.
-   - Call `uint32_t sq = shz_dce_sqsend_begin();`.
-   - Stream strips with `sq = shz_dce_sqsend_ground_aos(sq, row0, row1, cols)` or `sq = shz_dce_sqsend_model_aos(sq, verts, idx, count)` (or single vertices with `shz_dce_sqsend_vtx` / `shz_dce_sqsend_vtx_col`).
-   - Two calls take 32-byte records (`shz_dce_sqsend_rec_t`), not the packed 16-byte vertices of step 1, so use them only with records, and with each record's flags word right (see "With the record senders" under Rules to keep it safe):
-     - Many strips of one length: `sq = shz_dce_sqsend_model_batch(sq, records, idx, nstrips, slen)` (alias `sh4der_sqsend_model_batch`).
-     - One record by hand: `sq = shz_dce_sqsend_rec_put_c(sq, &record, flags)` (alias `sh4der_sqsend_rec_put_c`). It sends `flags` as the first word and the other seven words of the record as they are, then flushes the queue through KallistiOS's `sq_flush`. The record needs to be on a multiple of 4 bytes only.
+   - Call `uint32_t sq = ksma_sqsend_begin();`.
+   - Stream strips with `sq = ksma_sqsend_ground_aos(sq, row0, row1, cols)` or `sq = ksma_sqsend_model_aos(sq, verts, idx, count)` (or single vertices with `ksma_sqsend_vtx` / `ksma_sqsend_vtx_col`).
+   - Two calls take 32-byte records (`ksma_sqsend_rec_t`), not the packed 16-byte vertices of step 1, so use them only with records, and with each record's flags word right (see "With the record senders" under Rules to keep it safe):
+     - Many strips of one length: `sq = ksma_sqsend_model_batch(sq, records, idx, nstrips, slen)` (alias `sh4der_sqsend_model_batch`).
+     - One record by hand: `sq = ksma_sqsend_rec_put_c(sq, &record, flags)` (alias `sh4der_sqsend_rec_put_c`). It sends `flags` as the first word and the other seven words of the record as they are, then flushes the queue through KallistiOS's `sq_flush`. The record needs to be on a multiple of 4 bytes only.
    - Both aliases exist on a Dreamcast build only. On a host (SH4ZAM's software back end) there is no store-queue sender of any kind, only the packers and the plain-C references (`sh4der_sqsend_*_ref`) that the senders are checked against.
-   - Hand the pointer back with `shz_dce_sqsend_end(sq);` before the next `pvr_prim` or `pvr_list_end()`.
+   - Hand the pointer back with `ksma_sqsend_end(sq);` before the next `pvr_prim` or `pvr_list_end()`.
 
 ## Rules to keep it safe
 
-- **Never call outside `pvr_list_begin()` .. `pvr_list_end()`, and never in a vertex-DMA list.** KallistiOS points the store queues at the Tile Accelerator (the QACR0 and QACR1 registers set to `0x10`, `sq_lock` in `pvr_scene.c`) for a direct list only. In a DMA list the queues still point wherever the last store-queue user left them (a texture upload points them at video memory), and the vertices go there. A debug build checks both registers in `shz_dce_sqsend_begin` (DERIVED from reading KallistiOS; NOT RUN on a console).
-- **With the record senders, every record but a strip's last holds `PVR_CMD_VERTEX`.** The default senders send each record's first word as the Tile Accelerator's command. A zeroed buffer's `0` is the command that ends the whole list, so everything after it is lost. A debug build stops on such a word; define `SHZ_DCE_SQSEND_STAMP` 1 to have the senders write the command themselves (tag `sqb11` found no proven gain; its timings are void).
+- **Never call outside `pvr_list_begin()` .. `pvr_list_end()`, and never in a vertex-DMA list.** KallistiOS points the store queues at the Tile Accelerator (the QACR0 and QACR1 registers set to `0x10`, `sq_lock` in `pvr_scene.c`) for a direct list only. In a DMA list the queues still point wherever the last store-queue user left them (a texture upload points them at video memory), and the vertices go there. A debug build checks both registers in `ksma_sqsend_begin` (DERIVED from reading KallistiOS; NOT RUN on a console).
+- **With the record senders, every record but a strip's last holds `PVR_CMD_VERTEX`.** The default senders send each record's first word as the Tile Accelerator's command. A zeroed buffer's `0` is the command that ends the whole list, so everything after it is lost. A debug build stops on such a word; define `KSMA_SQSEND_STAMP` 1 to have the senders write the command themselves (tag `sqb11` found no proven gain; its timings are void).
 - **The 16-byte senders leave three of each vertex's eight words as the store queue already holds them** (the queue keeps what was written to it). Each call writes all eight words first, so nothing else may use the store queues during one of their calls (an interrupt handler that does would change those words).
-- **Always call `shz_dce_sqsend_end(sq)` before any KallistiOS `pvr_prim` or `pvr_dr_*` call**, so KallistiOS sees the updated SQ ping-pong phase.
+- **Always call `ksma_sqsend_end(sq)` before any KallistiOS `pvr_prim` or `pvr_dr_*` call**, so KallistiOS sees the updated SQ ping-pong phase.
 - **Keep AoS arrays 32-byte aligned** (`__attribute__((aligned(32)))`) so each `SHZ_PREFETCH` pulls one full textured vertex (or two untextured vertices) with zero cache-line splits.
 - **Skip for tiny draws.** A pass that only sends a few quads (for example 4–24 vertices) gains less than 10 microseconds; keep plain `pvr_prim` there.
 

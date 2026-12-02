@@ -15,7 +15,7 @@
                  and the same slice interleaved with the projection (8 rays, then the vertices' share)
        P9        the proxy pass at 16:00: 8 people (capsules) and 4 hens (spheres) at their load places, each against
                  the 0.5 m ground points in its shadow run (7.41 m for a person), against the slice
-       h3        the transform: mat_transform, SH4ZAM-DCE's projecting batch built with and without its prefetch, and the
+       h3        the transform: mat_transform, KOSMOS Maths's projecting batch built with and without its prefetch, and the
                  plain SH4ZAM loop; 256 vectors in the cache, 16,384 not
      group 2 (START)
        P2.3-4    the slice with the grid in OC-RAM (the operand cache's half as RAM), batched and interleaved, at 14:00
@@ -41,7 +41,7 @@
 #include <stdarg.h>
 
 #include "sh4zam/shz_sh4zam.h"
-#include "sh4zam_dce/shz_dce.h"
+#include "kosmaths/ksma.h"
 #include "ray_kernels.h"
 
 #define SH4DER_FAULT_IMPL
@@ -287,7 +287,7 @@ static uint64_t run_interleaved(const uint8_t *grid, const ray_sun_t *s) {
         const unsigned v0 = r * NV / PK, v1 = (r + 8u) * NV / PK;
 
         ray_slice(grid, s, (const float (*)[4])(RAYS + r), LIT + r, 8u);
-        shz_dce_pvr_project(VOUT + v0 * 32u, VIN + v0 * 32u, v1 - v0);
+        ksma_pvr_project(VOUT + v0 * 32u, VIN + v0 * 32u, v1 - v0);
     }
     return cyc() - c0;
 }
@@ -322,7 +322,7 @@ static void t_p2(const char *id, unsigned sun, unsigned ocram) {
     }
     for (r = 0; r < 3u; r++) {
         purge_all(GRID);
-        c0 = cyc(); shz_dce_pvr_project(VOUT, VIN, NV); alone = least(alone, cyc() - c0);
+        c0 = cyc(); ksma_pvr_project(VOUT, VIN, NV); alone = least(alone, cyc() - c0);
     }
     for (r = 0; r < 3u; r++) {
         purge_all(GRID);
@@ -396,7 +396,7 @@ static void __attribute__((noinline)) h3_c_loop(const vector_t *in, vector_t *ou
     }
 }
 
-static void __attribute__((noinline)) h3_project(void *out, const void *in, unsigned n) { shz_dce_xmtrx_project_point3_batch(out, 16u, in, 16u, n); }
+static void __attribute__((noinline)) h3_project(void *out, const void *in, unsigned n) { ksma_xmtrx_project_point3_batch(out, 16u, in, 16u, n); }
 static void __attribute__((noinline)) h3_kos(void *out, const void *in, unsigned n) { mat_transform((const vector_t *)in, (vector_t *)out, (int)n, sizeof(vector_t)); }
 static void h3_c(void *out, const void *in, unsigned n) { h3_c_loop((const vector_t *)in, (vector_t *)out, n); }
 

@@ -14,10 +14,10 @@ sources: [include/sh4der_pvrx.h, src/sh4der_pvrx.c, test/pvrx_test.c, AGENTS.md 
 ## Try this first
 
 1. After every `pvr_init`, call `sh4der_pvrx_wait_hook(1)`. Before every `pvr_shutdown`, call `sh4der_pvrx_wait_hook(0)` (include/sh4der_pvrx.h; AGENTS.md "Call order: pvrx").
-2. End EVERY scene, the screen's and each render target's, with `sh4der_pvrx_scene_finish`, never plain `pvr_scene_finish`. A scene that is not counted lets the wait return while the picture is still being drawn.
+2. End EVERY scene, the screen's and each render target's, with `sh4der_pvrx_scene_finish`, never plain `pvr_scene_finish` (or link the wrap, `src/sh4der_pvrx_wrap.c` with `-Wl,--wrap=pvr_scene_finish`). It counts each finished scene for the layer's render-done count.
 3. Where code waits for the PVR, call `sh4der_pvrx_wait_idle()` in place of `pvr_wait_ready(); pvr_wait_render_done();`. With the hook off it is KallistiOS's own two waits.
 4. To read a render target back: wait for its render, then `sh4der_pvrx_vram_download(dst, target, bytes, SH4DER_PVRX_AREA_64, SH4DER_PVRX_END_POLL, SH4DER_PVRX_DMA_US)`. `dst` is 32-byte aligned RAM and `bytes` is a multiple of 32.
-5. Settings: `SH4DER_PVRX_WAIT_US` = 100000u and `SH4DER_PVRX_DMA_US` = 200000u (include/sh4der_pvrx.h). ADVISED: the town's values; no test sets them.
+5. Settings: `SH4DER_PVRX_WAIT_US` = 100000u and `SH4DER_PVRX_DMA_US` = 200000u (include/sh4der_pvrx.h). ADVISED: the town's values; no test sets them. Only `sh4der_pvrx_wait_ready_poll` reads `SH4DER_PVRX_WAIT_US` and only the download reads `SH4DER_PVRX_DMA_US`; the woken waits have no timeout.
 
 Which program gains: only one that waits for the PVR on every frame (a render target pass a frame). Check how often your wait runs before you change it, and compare the frame time before and after on a console. Where it is [on the guides](../start-here/genre-tools-and-safety.md): "PVR extras".
 
@@ -33,7 +33,7 @@ Header: [include/sh4der_pvrx.h](../../include/sh4der_pvrx.h). Build: `src/sh4der
 | `sh4der_pvrx_revision` | no call | reads the chip's REVISION and the system block's SB_REVISION | two test programs |
 | `sh4der_pvrx_clip_set` | the user clip command is the client's to send | sends a dummy polygon, then the clip (a workaround for a bug in Sega's list) | NOT RUN on a console |
 
-The wait paragraphs of AGENTS.md ("Waiting for the PVR") are the rule: the polled wait is dropped and the woken wait is the one. `sh4der_pvrx_wait_hook(1)` or `(2)` installs the chained handler that also calls `thd_schedule(true)` (Falco Girgis's idea); every wait stays KallistiOS's sleeping wait, woken at once. Nobody polls a clock for render-done. The polled calls (`sh4der_pvrx_wait_render_done_poll`, `sh4der_pvrx_wait_ready_poll`) stay in the header as the history of the first result below.
+The wait paragraphs of AGENTS.md ("Waiting for the PVR") are the rule: the polled wait is dropped and the woken wait is the one. `sh4der_pvrx_wait_hook(1)` or `(2)` installs the chained handler that also calls `thd_schedule(true)` (Falco Girgis's idea); every wait stays KallistiOS's sleeping wait, woken at once. Nobody polls a clock for render-done. `sh4der_pvrx_wait_hook` takes any non-zero value (1 and 2 alike) for this wait. `sh4der_pvrx_wait_render_done_poll` is KallistiOS's `pvr_wait_render_done`, woken at once while the hook is on; `sh4der_pvrx_wait_ready_poll` spins on `pvr_check_ready` and is the only wait here with a timeout (`SH4DER_PVRX_WAIT_US`, counted by `sh4der_pvrx_wait_timeouts`).
 
 The inline part of the header (alignment, addresses, the counters' arithmetic, the clip words, the revision table) is plain C with no KallistiOS in it; `test/pvrx_test.c` checks it on a host. The maths uses SH4ZAM where it needs any.
 

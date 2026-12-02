@@ -176,7 +176,7 @@ Changes, all under the SH4ZAM rule (`shz_*` calls only, SH4ZAM used as a library
    - The send then copies records (ground strips are already in order; the models' strip runs are index lists) with `shz_sq_memcpy32_1` or one `shz_sq_memcpy32` a run.
    - UNMEASURED GUESS: the send drops from about 258 ns toward 144 ns a vertex, about 3 ms of 28,699 vertices, less the extra build writes.
    - RAM cost: 32 bytes x vertex count. For the town, 8,700 model and about 4,000 ground vertices (my count; `PSM_GV_MAX` depends on the rows) is about 400 KB.
-   - Senior's hook already does the transform half: `shz_dce_pvr_project(out, in, count)` in `third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_pvr.h`.
+   - Senior's hook already does the transform half: `ksma_pvr_project(out, in, count)` in `third_party/sh4zam-dce/include/kosmaths/ksma_pvr.h`.
      - It takes 32-byte PVR records whose x, y, z are still in world space, runs them through XMTRX and the FSRRA divide, and leaves TA-ready records in RAM (the other five words kept). Then one SQ load sends the block.
      - Senior's figure: 19.5 cycles a vertex, an ESTIMATE, checked on the host and the SH-4 interpreter, with no console number.
      - The near-plane test, the cell decision and the strip order stay ours.
@@ -193,11 +193,11 @@ Changes, all under the SH4ZAM rule (`shz_*` calls only, SH4ZAM used as a library
 
 Risk: change 1 touches the shared send walk that the host tests count (`psm_send.h`, `test/psm_town_test.c` budget and sweep). Those tests must keep the same vertex and byte counts.
 
-## Later, a separate change: the model placement through `shz_dce_pvr_project` (proposal, nothing built)
+## Later, a separate change: the model placement through `ksma_pvr_project` (proposal, nothing built)
 
 Why not now:
 
-- `shz_dce_pvr_project` assumes every vertex has W > 0 and returns screen x, y and 1/W only.
+- `ksma_pvr_project` assumes every vertex has W > 0 and returns screen x, y and 1/W only.
 - `psm_place_geo` needs clip X, Y and W for every vertex, for four things:
   - the near-plane test (`mclip[..][2] > PSM_NEAR`);
   - the area guard (`sh4der_tri_area_ok` on clip coordinates);
@@ -215,7 +215,7 @@ The route, per object:
    - Wholly in front means: the smallest W is over `PSM_NEAR` plus a margin, and, with a DRAW DISTANCE set, the largest W is under it.
 3. **An object wholly in front** takes the fast path:
    - Its vertices live as 32-byte records (world x, y, z; the colour word written by `psm_colour`).
-   - One call, `shz_dce_pvr_project(out, in, vn)`, gives TA-ready records.
+   - One call, `ksma_pvr_project(out, in, vn)`, gives TA-ready records.
    - Its triangles take a screen-space area guard: the same signed-area threshold on screen x, y, in place of the clip form.
    - Every vertex is marked in `mvis`. There is no cut.
 4. **Any other object** (across the near plane, past the draw distance, or partly cut) keeps today's path unchanged.

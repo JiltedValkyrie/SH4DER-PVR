@@ -2,7 +2,7 @@
 """SH4DER-PVR: the disc's credits text (demo/psm/psm_credits.h), written from the licences themselves.
 Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-    python tools/make_credits.py --kos <KallistiOS tree> [--sh4zam third_party/sh4zam] [--check]
+    python tools/make_credits.py --kos <KallistiOS tree> [--sh4zam third_party/sh4zam] [--check] [--out <file>]
     python tools/make_credits.py --self-test     (fixture licences in a temporary folder; writes nothing)
 
 Every third-party notice on the disc's CREDITS screen is taken from its source's own file, word for word, and only
@@ -14,7 +14,8 @@ What this script writes itself (our own notice, the list of what is linked in, t
 OWN below; change it there. The street demo's art list is a copy of demo/pl4nar/CREDITS.md's table: when that table
 changes, change it here.
 
-Without --check it writes demo/psm/psm_credits.h. With --check it writes nothing and fails when the file on disk is
+Without --check it writes demo/psm/psm_credits.h, or the file given by --out (a client that must not touch this tree
+writes its own copy). With --check it writes nothing and fails when the file on disk is
 not what it would write (the suite's build runs this when it can find the trees), or when a line is over 64 columns.
 No game or engine name goes into the text: SH4DER-PVR's own LICENSE file is named, not copied.
 """
@@ -83,7 +84,7 @@ def build(kos, sh4zam):
                      "Dreamcast math: SH4ZAM, by Falco Girgis (MIT License), a separate project that SH4DER-PVR depends on.")
     t += ["", "THIRD-PARTY SOFTWARE IN THE PROGRAMS", ""]
     t += ["SH4ZAM (the SH-4 maths), by Falco Girgis, MIT License", mit_notice, ""]
-    t += wrap("SH4ZAM, by Falco Girgis, is a separate project that SH4DER-PVR depends on. The SH4ZAM-DCE layer is part of "
+    t += wrap("SH4ZAM, by Falco Girgis, is a separate project that SH4DER-PVR depends on. The KOSMOS Maths layer is part of "
               "SH4DER-PVR under its LICENSE, and is not affiliated with or maintained by SH4ZAM or Falco Girgis.")
     t += [PAGE, "SH4ZAM: MIT License", mit_notice]              # no blank lines to spare: the terms fill the page
     t += wrap(mit_terms)
@@ -209,6 +210,7 @@ def main():
     ap.add_argument("--kos", default=os.environ.get("KOS_BASE"))
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--out", default=OUT, help="the file to write or check (default demo/psm/psm_credits.h)")
     a = ap.parse_args()
     if not a.kos or not os.path.isfile(os.path.join(a.kos, "doc", "license", "LICENSE.KOS")):
         raise SystemExit("no KallistiOS tree (--kos or KOS_BASE) with doc/license/LICENSE.KOS")
@@ -216,14 +218,14 @@ def main():
         raise SystemExit("no SH4ZAM LICENSE at %s (--sh4zam)" % a.sh4zam)
     text = render(*build(a.kos, a.sh4zam))
     if a.check:
-        have = read(OUT) if os.path.isfile(OUT) else ""
+        have = read(a.out) if os.path.isfile(a.out) else ""
         if have != text:
-            raise SystemExit("demo/psm/psm_credits.h is not what the licences give now: run tools/make_credits.py and look at the difference")
-        print("psm_credits.h: matches the licences' files (%u lines of text)" % text.count("\n"))
+            raise SystemExit("%s is not what the licences give now: run tools/make_credits.py and look at the difference" % a.out)
+        print("%s: matches the licences' files (%u lines of text)" % (os.path.basename(a.out), text.count("\n")))
         return 0
-    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+    with open(a.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
-    print("wrote %s" % OUT)
+    print("wrote %s" % a.out)
     return 0
 
 

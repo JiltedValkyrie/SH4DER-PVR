@@ -24,7 +24,7 @@ Every number and every claim about hardware carries one of these marks.
 | **MEASURED** | Read on a real Dreamcast by this project. One console, one run, unless the row says otherwise. Emulator results are never counted as evidence. |
 | **DOC** | Sega's own documents, read in full: *Dreamcast/Dev.Box System Architecture* (1999, "SysArc"), the *SH4 access* table (1999), the *Holly TA&CORE* notes. |
 | **REP** | Reported: KallistiOS source and headers, forums, emulator source, manuals we have not read. |
-| **MODEL** | The cycle count of sh4zam-dce's SH7750 pipeline interpreter (`third_party/sh4zam-dce/KERNEL_GUIDE.md` §4), with every memory access assumed a cache hit. A model, not a console. |
+| **MODEL** | The cycle count of kosmaths's SH7750 pipeline interpreter (`third_party/sh4zam-dce/KERNEL_GUIDE.md` §4), with every memory access assumed a cache hit. A model, not a console. |
 | **FILE** | A constant in this repo, named with its file. |
 | **DERIVED** | Arithmetic on the marks above, with no new input. |
 | **ESTIMATE** | Our own count or arithmetic that adds an input of its own (an instruction count, a guessed share). Its inputs are named next to it. |
@@ -134,7 +134,7 @@ Every row is a fact this design leans on. "Source" is the file that records it.
 | F10 | Punch-through test (C3): texture alpha x vertex alpha, ref 64 | every pixel drawn (c1; c3b 5b and 5c the same). **Cause found in c4 test 6:** those headers used blend ONE / ZERO, which writes the pixels that fail the test as well (F22, PVR-061) | same; `compare/NOTES.md` "Hardware result c4: the result pages (second run)" | MEASURED (c1, c3b, c4; one run each) |
 | F11 | Palette | one value a scene | same | MEASURED |
 | F12 | One modifier volume | exact (11,008 px, 0 differ); no render-time cost seen (3,151 us with and without) | same | MEASURED |
-| F13 | Shadow compare kernel, per point | 489 cycles (2 x 2 PCF, texel bias) / 184 (plain) at -O3 | `KERNEL_GUIDE.md`, `shz_dce_shadow_compare_batch` | MODEL |
+| F13 | Shadow compare kernel, per point | 489 cycles (2 x 2 PCF, texel bias) / 184 (plain) at -O3 | `KERNEL_GUIDE.md`, `ksma_shadow_compare_batch` | MODEL |
 | F14 | Depth raster, per texel | perspective covered 43, rejected 12 cycles (-O3) | `KERNEL_GUIDE.md`, `tri_row` | MODEL |
 | F15 | FPU latencies used by the model | FIPR 4; FTRV 5–7, FPU busy 4; FSRRA 5; FSCA 6–7 | `KERNEL_GUIDE.md` §4 | MODEL (some "assumed" there) |
 | F16 | Store-queue write to VRAM | 38 bus clocks per 32 B (about 84 MB/s) | Sega *SH4 access* table | DOC |
@@ -188,7 +188,7 @@ Naming: **candidate C1 / C2 / C3** are the compare routes in `compare/NOTES.md`:
 
 ## 5. Proposed method
 
-The equations in this section are Senior's (sent 2026-11-25), placed and lightly edited here. Their tags: **MEASURED** and **DOC** as above; **FILE** = a constant in this repo; **DERIVED** = arithmetic on the others; **ESTIMATE** = an instruction count, not measured. Senior's cycle counts use SH-4 latencies he holds from memory of the SH7750 manual: FIPR about 4, FTRV about 7, FSRRA about 4, FSCA 3 to 5, add / sub / mul 3, divide 10 to 12. Those are "DOC, from memory, to verify". They differ slightly from the sh4zam-dce model's (F15: FTRV 5–7, FSRRA 5). **Every cycle count below is an ESTIMATE until a bench replaces it.** Benches h1 and h2 have run and measured the cache, the transform and the bus (F23 to F25); none has yet timed a ray step, a slice or a proxy.
+The equations in this section are Senior's (sent 2026-11-25), placed and lightly edited here. Their tags: **MEASURED** and **DOC** as above; **FILE** = a constant in this repo; **DERIVED** = arithmetic on the others; **ESTIMATE** = an instruction count, not measured. Senior's cycle counts use SH-4 latencies he holds from memory of the SH7750 manual: FIPR about 4, FTRV about 7, FSRRA about 4, FSCA 3 to 5, add / sub / mul 3, divide 10 to 12. Those are "DOC, from memory, to verify". They differ slightly from the kosmaths model's (F15: FTRV 5–7, FSRRA 5). **Every cycle count below is an ESTIMATE until a bench replaces it.** Benches h1 and h2 have run and measured the cache, the transform and the bus (F23 to F25); none has yet timed a ray step, a slice or a proxy.
 
 ### 5.1 The idea
 

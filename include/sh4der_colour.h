@@ -6,7 +6,7 @@
    ╚██████╗╚██████╔╝███████╗╚██████╔╝╚██████╔╝██║  ██║
     ╚═════╝ ╚═════╝ ╚══════╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═╝
 
-   SH4DER-PVR: vertex colours from a small palette and two light bytes (thin forward to SH4ZAM-DCE shz_dce_colour.h)
+   SH4DER-PVR: vertex colours from a small palette and two light bytes (thin forward to KOSMOS Maths ksma_colour.h)
 
    include/sh4der_colour.h
    Copyright (c) 2026 Jilted Valkyrie
@@ -23,9 +23,9 @@
    Do:         rebuild the palette when amb, sunc or the palette changes; keep the output 32-byte aligned
    Do not:     expect the model palette to give the same bytes as two separately rounded tables: within 2 of 255 a channel
                of the float sum (test/colour_test.c counts it); sh4der_colour_ground is bit for bit the table add
-   Maturity:   PROTOTYPE v0.1 (backed by third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_colour.h, host
+   Maturity:   PROTOTYPE v0.1 (backed by third_party/sh4zam-dce/include/kosmaths/ksma_colour.h, host
                tested there: third_party/sh4zam-dce/tests/host/colour_test.c); NOT RUN on a console
-   Needs:      SH4ZAM-DCE (<sh4zam_dce/shz_dce_colour.h>) and SH4ZAM.
+   Needs:      KOSMOS Maths (<kosmaths/ksma_colour.h>) and SH4ZAM.
 
    colour = albedo x (ambient x a + sun x d), a and d bytes 0 .. 255: the palette entry holds round(255 x albedo x ambient)
    and round(255 x albedo x sun) a channel, and the colour is (pa x a + ps x d + 128) / 256, held at 255.
@@ -42,17 +42,17 @@
 #define SH4DER_COLOUR_H
 
 
-#include <sh4zam_dce/shz_dce_colour.h>
+#include <kosmaths/ksma_colour.h>
 
-typedef shz_dce_colour_pal_t sh4der_colour_pal_t;
+typedef ksma_colour_pal_t sh4der_colour_pal_t;
 
-#define sh4der_colour_rgb_add      shz_dce_colour_rgb_add
-#define sh4der_colour_pal_build    shz_dce_colour_pal_build
-#define sh4der_colour_eval_one     shz_dce_colour_eval_one
-#define sh4der_colour_ground       shz_dce_colour_ground
-#define sh4der_colour_ground_c     shz_dce_colour_ground_c
-#define sh4der_colour_models       shz_dce_colour_models
-#define sh4der_colour_models_c     shz_dce_colour_models_c
+#define sh4der_colour_rgb_add      ksma_colour_rgb_add
+#define sh4der_colour_pal_build    ksma_colour_pal_build
+#define sh4der_colour_eval_one     ksma_colour_eval_one
+#define sh4der_colour_ground       ksma_colour_ground
+#define sh4der_colour_ground_c     ksma_colour_ground_c
+#define sh4der_colour_models       ksma_colour_models
+#define sh4der_colour_models_c     ksma_colour_models_c
 
 
 #endif /* SH4DER_COLOUR_H */

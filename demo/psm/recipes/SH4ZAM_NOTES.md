@@ -94,7 +94,7 @@ No live code path does. Searched `include/`, `src/`, `demo/`, `test/`, `example/
 | `include/sh4der_water.h:40`, `demo/ocean_scene.h` | `sh4der_water_exp`, the same series | avoids it (FACT) |
 | `include/sh4der_look.h:137` | log and exp by short series, "Not shz_logf / shz_expf: their fast forms read log(1) = 0.040" | avoids it (FACT) |
 | `include/sh4der_cloudvolume.h:54, 180` | Newton roots; says "shz_powf and shz_expf are within 3 %" | avoids them. Its note understates `shz_powf`: 14.2 % here. The header's text is not wrong for what it uses. |
-| `third_party/sh4zam-dce` | none of these functions; `ldexpf` appears only in a host test of sh4zam-dce (libm, not SH4ZAM) | none |
+| `third_party/sh4zam-dce` | none of these functions; `ldexpf` appears only in a host test of kosmaths (libm, not SH4ZAM) | none |
 | `demo/psm/recipes/recipes.h` | `shz_log2f` with the offset taken out; `shz_powif` instead of `shz_ldexpf` | avoids the error (this folder) |
 
 **Stale text, not code:** three documents still name `shz_expf` where the code uses the library's own series. Lead to decide; this note does not edit them.

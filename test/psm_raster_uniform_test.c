@@ -136,7 +136,7 @@ int main(void) {
         } else {
             CHECK(!(r.m[3] == 0.0f && r.m[7] == 0.0f && r.m[11] == 0.0f));
         }
-        CHECK(shz_dce_shadow_is_uniform(r.m, SH4DER_PSM_TRI_EPS) == !w);   /* the uniform form takes this map, and only this one */
+        CHECK(ksma_shadow_is_uniform(r.m, SH4DER_PSM_TRI_EPS) == !w);   /* the uniform form takes this map, and only this one */
         for (k = 0; k < 3u; k++) {
             int pcf;
 

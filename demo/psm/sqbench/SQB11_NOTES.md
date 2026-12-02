@@ -15,7 +15,7 @@ Spike: `sqb11_spike.c` (with `sqb11_stamp1.c`, `build_sqb11.py`). Findings in le
 
 - `pvr_init` vertex buffer 512 KB -> 1 MB; capture buffer `VB_WORDS` 256 KB -> 512 KB; the scene's vertex counts unchanged.
 - The page shows the TA event counts by kind: per set (timing) and for all kernel stages (byte check).
-- `SHZ_DCE_SQSEND_STAMP` stays 0 until a clean run shows the stamp costs nothing.
+- `KSMA_SQSEND_STAMP` stays 0 until a clean run shows the stamp costs nothing.
 - No disc until the owner asks for one.
 - A compile check from the lead session failed with "build failed (rc 127)": no `sh-elf-gcc` driver was found in the toolchain it used, so the edits are still uncompiled. The check has to be done where the owner's KallistiOS is set up.
 
@@ -40,4 +40,4 @@ sqb11 is stopped: no c3 run, no disc. The c3 ELF and these notes are kept in cas
 
 - Byte equality: MEASURED (all 24 senders equal their C reference on 4 of 4 frames, one console, 2026-11-30, c2, the owner's video as source).
 - Timings: VOID (TA OPB overflow in every timing row). No speed gain over `pvr_prim` is proven (the void figures show about 3% cold, 0 warm).
-- Stamp default: `SHZ_DCE_SQSEND_STAMP` stays 0.
+- Stamp default: `KSMA_SQSEND_STAMP` stays 0.

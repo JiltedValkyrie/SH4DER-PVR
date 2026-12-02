@@ -30,7 +30,7 @@ The library is licensed work, not a free sample. Before using any of it, read [L
 
 ## What it depends on
 
-- **SH4ZAM** (MIT, Falco Girgis): the maths library for the SH-4, version 0.11.0 (the checkout here is v0.11.0-1; [what changed](setup.md#what-sh4zam-0110-changes)). It is upstream, used as a library and never edited here; our own SH-4 kernels live in `sh4zam-dce`, which is part of SH4DER-PVR (under its LICENSE, not affiliated with SH4ZAM or Falco Girgis). Every square root, sine, reciprocal and matrix step goes through it on the Dreamcast. It is not shipped here: see [Setup](setup.md).
+- **SH4ZAM** (MIT, Falco Girgis): the maths library for the SH-4, version 0.11.0 (the checkout here is v0.11.0-1; [what changed](setup.md#what-sh4zam-0110-changes)). It is upstream, used as a library and never edited here; our own SH-4 kernels live in `kosmaths`, which is part of SH4DER-PVR (under its LICENSE, not affiliated with SH4ZAM or Falco Girgis). Every square root, sine, reciprocal and matrix step goes through it on the Dreamcast. It is not shipped here: see [Setup](setup.md).
 - **KallistiOS** (KOS): the Dreamcast operating system and drawing library the `.c` files call.
 
 SH4ZAM is required. Host tools and tests run on its software back end.

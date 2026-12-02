@@ -1,8 +1,8 @@
 ---
 title: "Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex"
-tags: [effect, light, routine, prototype, sh4zam-dce]
+tags: [effect, light, routine, prototype, kosmaths]
 updated: 2026-12-01
-sources: [third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_normal.h, third_party/sh4zam-dce/tests/host/normal_test.c, third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_vertex.h]
+sources: [third_party/sh4zam-dce/include/kosmaths/ksma_normal.h, third_party/sh4zam-dce/tests/host/normal_test.c, third_party/sh4zam-dce/include/kosmaths/ksma_vertex.h]
 ---
 # Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex
 
@@ -13,20 +13,20 @@ sources: [third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_normal.h, third_part
 
 ## Try this first
 
-1. Make the word once, at load: `shz_dce_normal_pack(n)` for each unit normal. Keep an array of them next to the vertices.
-2. One light: `shz_dce_normal_lit1(out, words, count, light, ambient, sun)`; `light` is a unit vector toward the light, `ambient` and `sun` 0 .. 1, `out` a byte a vertex (0 .. 255) for the vertex colour. A good starting pair is ambient 0.30 and sun 0.70 (an invented example, not a measured setting).
-3. Four lights: `shz_dce_normal_lights4_make(&L, lights, n)` once for the object's light set, then `shz_dce_normal_lit4(out4, words, count, &L)`: four bytes a vertex, one a light. You mix them with your lights' colours. It uses XMTRX, so load your own matrix afterwards.
-4. If your mesh already goes through `shz_dce_vertex20_unpack`, its two 16-bit normal numbers are an octahedral normal: `shz_dce_normal_oct_decode(nu, nv, n)` gives the unit vector (about 0.004 degrees off), so you do not need the word.
+1. Make the word once, at load: `ksma_normal_pack(n)` for each unit normal. Keep an array of them next to the vertices.
+2. One light: `ksma_normal_lit1(out, words, count, light, ambient, sun)`; `light` is a unit vector toward the light, `ambient` and `sun` 0 .. 1, `out` a byte a vertex (0 .. 255) for the vertex colour. A good starting pair is ambient 0.30 and sun 0.70 (an invented example, not a measured setting).
+3. Four lights: `ksma_normal_lights4_make(&L, lights, n)` once for the object's light set, then `ksma_normal_lit4(out4, words, count, &L)`: four bytes a vertex, one a light. You mix them with your lights' colours. It uses XMTRX, so load your own matrix afterwards.
+4. If your mesh already goes through `ksma_vertex20_unpack`, its two 16-bit normal numbers are an octahedral normal: `ksma_normal_oct_decode(nu, nv, n)` gives the unit vector (about 0.004 degrees off), so you do not need the word.
 
-Header: [shz_dce_normal.h](../../third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_normal.h). Genre guide: [Light and glow](../start-here/genre-light-and-glow.md); picker: [what do you want](../start-here/what-do-you-want.md).
+Header: [ksma_normal.h](../../third_party/sh4zam-dce/include/kosmaths/ksma_normal.h). Genre guide: [Light and glow](../start-here/genre-light-and-glow.md); picker: [what do you want](../start-here/what-do-you-want.md).
 
 ## Which tier
 
 | Tier | What it does | In this header |
 |---|---|---|
-| T0 | a baked byte through two small tables, no normal at run time | `shz_dce_colour.h` (the colour tables) |
-| T1 | ambient + one directional light | `shz_dce_normal_lit1` |
-| T2 | up to four directional lights, one FTRV a vertex | `shz_dce_normal_lit4` |
+| T0 | a baked byte through two small tables, no normal at run time | `ksma_colour.h` (the colour tables) |
+| T1 | ambient + one directional light | `ksma_normal_lit1` |
+| T2 | up to four directional lights, one FTRV a vertex | `ksma_normal_lit4` |
 | T3 | specular and Fresnel | not built: Gouraud specular on a coarse mesh is not yet checked |
 
 The tier is chosen per model, not per vertex.

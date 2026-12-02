@@ -34,7 +34,7 @@
 #include <string.h>
 
 #include <sh4zam/shz_sh4zam.h>
-#include <sh4zam_dce/shz_dce_pvr.h>
+#include <kosmaths/ksma_pvr.h>
 #include "ao4_scene.h"
 #include "ao4_room.h"
 #include "sh4der_aolook.h"
@@ -85,14 +85,14 @@ typedef struct {
     uint32_t            parts;
     uint32_t            shells;                /* this frame's */
     /* one array then the other, 24,576 bytes apart: not a multiple of the operand cache's 16 KB */
-    shz_dce_sqsend_rec_t shell[SH4DER_BOXFUR_CELLS_MAX * 4u];
-    shz_dce_sqsend_rec_t screen[SH4DER_BOXFUR_CELLS_MAX * 4u];
+    ksma_sqsend_rec_t shell[SH4DER_BOXFUR_CELLS_MAX * 4u];
+    ksma_sqsend_rec_t screen[SH4DER_BOXFUR_CELLS_MAX * 4u];
 } animal_t;
 
 static animal_t cat, mouse;
 static sh4der_chase_t chase;
 static ao4_scene_t room;                       /* the room's mesh, occlusion and sun; about 330 KB */
-static shz_dce_sqsend_rec_t furn_src[FURN_V_MAX], furn_scr[FURN_V_MAX];
+static ksma_sqsend_rec_t furn_src[FURN_V_MAX], furn_scr[FURN_V_MAX];
 static uint16_t furn_vtx[FURN_V_MAX];          /* the room vertex a record is */
 static uint16_t furn_idx[FURN_V_MAX];
 static float    furn_depth[AO4_V_MAX];
@@ -188,7 +188,7 @@ static void draw_room(void) {
         furn_depth[i] = sh4der_dot3_(d, cam.f);
     }
     shz_xmtrx_load_4x4(&cam_mtx);
-    shz_dce_pvr_project(furn_scr, furn_src, furn_tris * 3u);
+    ksma_pvr_project(furn_scr, furn_src, furn_tris * 3u);
     pvr_prim(&h_op, sizeof h_op);
     for (t = 0; t < furn_tris; t++) {
         const uint16_t a = furn_vtx[t * 3u], b = furn_vtx[t * 3u + 1u], c = furn_vtx[t * 3u + 2u];
@@ -261,7 +261,7 @@ static void animal_project(animal_t *a, uint32_t p0, uint32_t p1, const sh4der_f
         shz_xmtrx_load_4x4(&cam_mtx);
         if (droop) { const shz_vec3_t d = sh4der_fur_droop(shell, gravity_world); shz_xmtrx_translate(d.x, d.y, d.z); }
         shz_xmtrx_apply_4x4(&a->pose[p]);
-        shz_dce_pvr_project(&a->screen[v0], &a->shell[v0], n);
+        ksma_pvr_project(&a->screen[v0], &a->shell[v0], n);
     }
 }
 

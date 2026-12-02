@@ -2,7 +2,7 @@
 title: "Off-screen skip [viewcull]: leave out what the camera cannot see before it is placed"
 tags: [effect, viewcull, routine, camera, prototype]
 updated: 2026-11-29
-sources: [include/sh4der_viewcull.h, test/viewcull_test.c, third_party/sh4zam-dce/include/sh4zam_dce/shz_dce_planes.h, demo/psm/psm_scene.h (PSM_PLACE_GROUND, PSM_PLACE_SPHERE), demo/psm/test/psm_place_cmp.c, README.md "The viewcull helper"]
+sources: [include/sh4der_viewcull.h, test/viewcull_test.c, third_party/sh4zam-dce/include/kosmaths/ksma_planes.h, demo/psm/psm_scene.h (PSM_PLACE_GROUND, PSM_PLACE_SPHERE), demo/psm/test/psm_place_cmp.c, README.md "The viewcull helper"]
 ---
 # Off-screen skip [viewcull]: leave out what the camera cannot see before it is placed
 
@@ -37,7 +37,7 @@ For a grid, it makes the box of each block from the block's own points, so the b
 
 Header only. CPU only. The box and grid tests do not load or read the SH-4's matrix register (XMTRX), so the caller's matrix stays loaded.
 
-**Spheres (v0.2).** A ball drawn round each box can be tested against the six planes in one batch: SH4ZAM-DCE's `shz_dce_planes6_cull_batch` puts four planes in XMTRX and the other two in registers, so a sphere is one FTRV and two FIPR. A ball is a little bigger than its box, so it keeps every block the box keeps and a few more; the picture is the same. This one loads XMTRX: load your own matrix again afterwards.
+**Spheres (v0.2).** A ball drawn round each box can be tested against the six planes in one batch: KOSMOS Maths's `ksma_planes6_cull_batch` puts four planes in XMTRX and the other two in registers, so a sphere is one FTRV and two FIPR. A ball is a little bigger than its box, so it keeps every block the box keeps and a few more; the picture is the same. This one loads XMTRX: load your own matrix again afterwards.
 
 Version: PROTOTYPE v0.2, host tested (`test/viewcull_test.c`).
 

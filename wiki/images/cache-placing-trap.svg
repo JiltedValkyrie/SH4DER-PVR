@@ -201,7 +201,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="30" y="694" class="b"><tspan class="k m">[MEASURED SH4-020, 021]</tspan></text>
 <rect x="330" y="646" width="177" height="18" fill="#7fb08e"/><text x="512.9640548228601" y="660" class="b">13.16  clean</text>
 <rect x="330" y="670" width="520" height="18" fill="#d9534f"/><text x="856.0" y="684" class="b">38.67  1 MB apart</text>
-<text x="30" y="730" class="h2">shz_dce_pvr_project</text>
+<text x="30" y="730" class="h2">ksma_pvr_project</text>
 <text x="30" y="748" class="s">cycles a vertex</text>
 <text x="30" y="766" class="b"><tspan class="k m">[MEASURED SH4-023, 046]</tspan></text>
 <rect x="330" y="718" width="83" height="18" fill="#7fb08e"/><text x="419.0037735849057" y="732" class="b">21.15  clean, in cache</text>

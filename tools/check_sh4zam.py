@@ -27,7 +27,7 @@ REQUIRED = [
     "include/sh4zam/shz_version.h",
     "source/sw/shz_xmtrx_sw.c",
 ]
-# names the library or sh4zam-dce calls that came after the 0.10.0 tag (the version number did not move):
+# names the library or kosmaths calls that came after the 0.10.0 tag (the version number did not move):
 # (header, name, the first master commit that has it)
 NEEDED = [
     ("include/sh4zam/shz_scalar.h", "shz_opaquef", "3cdff11"),

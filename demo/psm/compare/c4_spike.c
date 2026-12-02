@@ -16,8 +16,8 @@
              depth code); the target is written as ARGB1555 with the alpha threshold: the alpha bit is the shadow.
      SCREEN  the scene, and one layer textured with the mask that darkens where the bit is set.
 
-   The SH-4's part: cut the bands when the sun moves, put every band vertex on the screen (shz_dce_pvr_project of
-   SH4ZAM-DCE: FTRV and FSRRA, an asm loop), and send the blocks to the tile accelerator by store queue.
+   The SH-4's part: cut the bands when the sun moves, put every band vertex on the screen (ksma_pvr_project of
+   KOSMOS Maths: FTRV and FSRRA, an asm loop), and send the blocks to the tile accelerator by store queue.
 
    It runs its steps once and prints numbers on result pages (A next, B back) and on the serial line ("c4:"):
 
@@ -75,7 +75,7 @@
 #include <kos.h>
 #include <stdarg.h>
 
-#include <sh4zam_dce/shz_dce_pvr.h>
+#include <kosmaths/ksma_pvr.h>
 
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"
@@ -538,7 +538,7 @@ static void bands_build(const c4_light_t *L, const c4_set_t *st, unsigned first,
 /* The band vertices onto the mask's screen: bscr. */
 static void bands_project(void) {
     shz_xmtrx_load_4x4(&cam_mat[0]);
-    shz_dce_pvr_project(bscr, bsrc, nbv);
+    ksma_pvr_project(bscr, bsrc, nbv);
 }
 
 /* ---- the mask pass ------------------------------------------------------------------------ */
@@ -646,7 +646,7 @@ static void faces_build(const c4_light_t *L) {
 /* The scene on the screen, the shadow layer over it (strength 0: none), the map and the mask in two corners. */
 static int screen_pass(unsigned strength, int previews) {
     shz_xmtrx_load_4x4(&cam_mat[1]);
-    shz_dce_pvr_project(facev, facesrc, nfacev);
+    ksma_pvr_project(facev, facesrc, nfacev);
     rect(overv, 0.0f, 0.0f, 640.0f, 480.0f, 50.0f, 0.0f, 0.0f, (float)C4_MASK_W / (float)MASK_TW, (float)C4_MASK_H / (float)MASK_TH, strength << 24, 0u);
     rect(overv + 4, 8.0f, 8.0f, 136.0f, 136.0f, 100.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0xffffffffu, 0u);
     rect(overv + 12, 472.0f, 8.0f, 632.0f, 128.0f, 100.0f, 0.0f, 0.0f, (float)C4_MASK_W / (float)MASK_TW, (float)C4_MASK_H / (float)MASK_TH, 0xffffffffu, 0u);
@@ -1033,8 +1033,8 @@ static void t_cost(void) {
             t0 = ns(); c4_light_fit(&L, 150.0f, 26.5f); fit += ns() - t0;
             t0 = ns(); bands_build(&L, &st, 0u, C4_FACES); cut += ns() - t0;
             shz_xmtrx_load_4x4(&cam_mat[0]);
-            c0 = cyc(); shz_dce_pvr_project(bscr, bsrc, nbv); proj += cyc() - c0;
-            c0 = cyc(); shz_dce_pvr_project_c(bref, bsrc, nbv); projc += cyc() - c0;
+            c0 = cyc(); ksma_pvr_project(bscr, bsrc, nbv); proj += cyc() - c0;
+            c0 = cyc(); ksma_pvr_project_c(bref, bsrc, nbv); projc += cyc() - c0;
         }
         same = !memcmp(bscr, bref, nbv * sizeof bscr[0]);
         if (!map_scene(&L, &st, 0u, C4_FACES)) { say("5 map: NO RENDER END"); return; }

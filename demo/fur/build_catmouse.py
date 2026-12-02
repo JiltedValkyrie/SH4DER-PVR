@@ -2,7 +2,7 @@
 """SH4DER-PVR demo: build the cat-and-mouse ELF (a block cat chases a block mouse round the clay living room, both in shell fur).
 Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
 
-    python demo/fur/build_catmouse.py --tag <new tag> [--sh4zam <dir>] [--sh4zam-dce <dir>] [--out <dir>]
+    python demo/fur/build_catmouse.py --tag <new tag> [--sh4zam <dir>] [--kosmaths <dir>] [--out <dir>]
 
 Source KallistiOS's environ.sh first, in an MSYS2 MINGW64 shell with LC_ALL=C (on Windows, /mingw64/bin on the PATH: the
 toolchain's compiler needs libwinpthread from it). Steps: the room's data (demo/psm/ao/build.py --room-only, into
@@ -47,7 +47,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "fur"))
     ap.add_argument("--host-cc", default=os.environ.get("HOST_CC", "gcc"))
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
-    ap.add_argument("--sh4zam-dce", default=os.path.join(ROOT, "third_party", "sh4zam-dce"))
+    ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "sh4zam-dce"))
     a = ap.parse_args()
 
     kos_cc = find_kos_cc()
@@ -57,8 +57,8 @@ def main():
         raise SystemExit("source KallistiOS environ.sh first")
     if not os.path.isfile(os.path.join(a.sh4zam, "include", "sh4zam", "shz_sh4zam.h")):
         raise SystemExit("no SH4ZAM at %s (see AGENTS.md, or give --sh4zam)" % a.sh4zam)
-    if not os.path.isdir(os.path.join(a.sh4zam_dce, "include", "sh4zam_dce")):
-        raise SystemExit("no SH4ZAM-DCE at %s (git submodule update --init)" % a.sh4zam_dce)
+    if not os.path.isdir(os.path.join(a.kosmaths, "include", "kosmaths")):
+        raise SystemExit("no KOSMOS Maths at %s (git submodule update --init)" % a.kosmaths)
     if os.name == "nt" and os.path.isdir("C:/msys64/mingw64/bin"):
         os.environ["PATH"] = "C:/msys64/mingw64/bin" + os.pathsep + os.environ["PATH"]
     out = os.path.abspath(a.out)
@@ -77,11 +77,11 @@ def main():
 
     print("== host checks", flush=True)
     for name in ("fur_test", "boxfur_test", "chase_test"):
-        host_check(a.host_cc, a.sh4zam, a.sh4zam_dce, out, os.path.join(ROOT, "test", name + ".c"), name)
-    host_check(a.host_cc, a.sh4zam, a.sh4zam_dce, out, os.path.join(HERE, "test", "catmouse_scene_test.c"), "catmouse_scene_test", (ao, HERE, room))
+        host_check(a.host_cc, a.sh4zam, a.kosmaths, out, os.path.join(ROOT, "test", name + ".c"), name)
+    host_check(a.host_cc, a.sh4zam, a.kosmaths, out, os.path.join(HERE, "test", "catmouse_scene_test.c"), "catmouse_scene_test", (ao, HERE, room))
 
     lib = os.path.join(a.sh4zam, "build", "libsh4zam.a")
-    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.sh4zam_dce, "include"),
+    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.kosmaths, "include"),
            "-I" + ao, "-I" + HERE, "-I" + room]
     flags = ["-O3", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-ffast-math", "-mfsrra", "-mfsca", "-std=gnu11"] + inc   # the page kit and the suite are header-only: what a program does not call is left unused
     argv = kos_cc + flags + [os.path.join(HERE, "catmouse.c"), os.path.join(ROOT, "src", "sh4der_pvrx.c")] + \

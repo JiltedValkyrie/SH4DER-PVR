@@ -35,7 +35,7 @@
 #include "sh4der_fault.h"
 #include "sh4der_suite.h"
 #include "sh4der_pvrx.h"
-#include <sh4zam_dce/shz_dce_sqsend.h>
+#include <kosmaths/ksma_sqsend.h>
 #include "sh4der_sqsend.h"
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
@@ -133,7 +133,7 @@ static const char *const stage_name[STAGES] = {
     "(a) ta_run",
     "(b) SQ SoA",
     "(c) SQ AoS+PREF",
-    "(d) shz_dce_sq",
+    "(d) ksma_sq",
     "(e) bus floor",
 };
 
@@ -300,25 +300,25 @@ static __attribute__((noinline)) void send_stage_c(void) {
     sh4der_sqsend_end(sq);
 }
 
-/* ---- Stage (d): sh4zam-dce shz_dce_sqsend.h inline AoS + PREF + branchless EOL -------- */
+/* ---- Stage (d): kosmaths ksma_sqsend.h inline AoS + PREF + branchless EOL -------- */
 
 static __attribute__((noinline)) void send_stage_d(void) {
     unsigned r, s;
     uint32_t sq;
 
     pvr_prim(&hdr_ground, sizeof hdr_ground);
-    sq = shz_dce_sqsend_begin();
+    sq = ksma_sqsend_begin();
     for (r = 0u; r < G_STRIPS; r++) {
-        sq = shz_dce_sqsend_ground_aos(sq, &g_aos[r * G_COLS], &g_aos[(r + 1u) * G_COLS], G_COLS);
+        sq = ksma_sqsend_ground_aos(sq, &g_aos[r * G_COLS], &g_aos[(r + 1u) * G_COLS], G_COLS);
     }
-    shz_dce_sqsend_end(sq);
+    ksma_sqsend_end(sq);
 
     pvr_prim(&hdr_model, sizeof hdr_model);
-    sq = shz_dce_sqsend_begin();
+    sq = ksma_sqsend_begin();
     for (s = 0u; s < M_STRIPS; s++) {
-        sq = shz_dce_sqsend_model_aos(sq, m_aos, &m_idx[s * M_SLEN], M_SLEN);
+        sq = ksma_sqsend_model_aos(sq, m_aos, &m_idx[s * M_SLEN], M_SLEN);
     }
-    shz_dce_sqsend_end(sq);
+    ksma_sqsend_end(sq);
 }
 
 /* ---- Stage (e): pre-packed 32 B pvr_vertex_t bus-floor reference (pvr_prim) ----------- */

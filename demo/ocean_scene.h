@@ -7,8 +7,8 @@
 #include "sh4der_water.h"
 #include "sh4der_warp.h"
 #include "sh4dow_heightfield.h"
-/* SH4ZAM-DCE: fused transform + projection, FSRRA normalize. Include path: SH4ZAM_DCE. */
-#include <sh4zam_dce/shz_dce.h>
+/* KOSMOS Maths: fused transform + projection, FSRRA normalize. Include path: KOSMATHS. */
+#include <kosmaths/ksma.h>
 #define OCEAN_X 120
 #define OCEAN_Z 96
 #define OCEAN_ENV 512
@@ -101,7 +101,7 @@ static float ocean_rows[OCEAN_Z+1];
 static float ocean_cols[OCEAN_X+1]; /* screen-side factor per column, x f gives metres */
 /* Crest transmission (sh4der_sss): sun-coloured light, water absorption / m. */
 static sh4der_sss_t ocean_sss;
-/* One water row through shz_dce_project_vertices: 24 B source (side, dy, f + 3
+/* One water row through ksma_project_vertices: 24 B source (side, dy, f + 3
  * unused words), 32 B records out. Row-sized: 7.4 KB, stays in cache. */
 static float ocean_proj_in[(OCEAN_X+1)*6] __attribute__((aligned(32)));
 static float ocean_proj_out[(OCEAN_X+1)*8] __attribute__((aligned(32)));
@@ -109,7 +109,7 @@ static uint32_t ocean_proj_words[OCEAN_X+1] __attribute__((aligned(32)));
 static uint8_t ocean_proj_codes[OCEAN_X+1] __attribute__((aligned(32)));
 /* Clip off (clip=0): every water vertex has depth >= ~3 m by construction
  * (rows start at 3.2 m, pitch clamped to -0.20..0.08). sz = 1/z'. */
-static const shz_dce_view4_t ocean_view = {1.0f,-1.0f,1.0f,-1.0f,0.0f,240.0f,320.0f,0.01f,OCEAN_FOCAL,1.0f};
+static const ksma_view4_t ocean_view = {1.0f,-1.0f,1.0f,-1.0f,0.0f,240.0f,320.0f,0.01f,OCEAN_FOCAL,1.0f};
 #ifdef _arch_dreamcast
 static float ocean_cpu_us, ocean_frame_us, ocean_worst_us;
 static unsigned ocean_over;
@@ -286,9 +286,9 @@ static void ocean_scene_update(const ocean_settings_t *s) {
             v->argb=ocean_rgb(texweight,texweight,texweight); v->oargb=ocean_rgb(rgb[0],rgb[1],rgb[2])&0x00ffffffu;
         }
         /* XMTRX = pitch rotation from the sine and cosine held above, set per row right before use. Then
-         * FTRV + FSRRA + FMAC screen point (SH4ZAM-DCE), 24 B in -> 32 B out. */
+         * FTRV + FSRRA + FMAC screen point (KOSMOS Maths), 24 B in -> 32 B out. */
         shz_xmtrx_init_rotation_x_yz(-sp,cp);
-        shz_dce_project_vertices(ocean_proj_out,ocean_proj_codes,ocean_proj_words,ocean_proj_in,24,mw+1,&ocean_view,0,0);
+        ksma_project_vertices(ocean_proj_out,ocean_proj_codes,ocean_proj_words,ocean_proj_in,24,mw+1,&ocean_view,0,0);
         for(x=0;x<=mw;++x) { /* copy only: record floats 5..7 = sx, sy, 1/z */
             ocean_vertex_t *v=&ocean_water[z*(mw+1)+x];
             v->x=ocean_proj_out[x*8+5]; v->y=ocean_proj_out[x*8+6]; v->z=ocean_proj_out[x*8+7];

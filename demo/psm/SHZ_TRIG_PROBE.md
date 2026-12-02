@@ -12,9 +12,9 @@ SH4ZAM PR #92, "More accurate shz_asinf(), shz_acosf() and shz_atan2f()" (merged
 |---|---|---|
 | `shz_asinf(x)` | 0.2837 degrees | 0.0003 degrees |
 | `shz_atan2f(y, x)` | 0.5815 degrees | 0.0007 degrees |
-| `shz_dce_atan2f(y, x)` | 0.0007 degrees | 0.0007 degrees |
+| `ksma_atan2f(y, x)` | 0.0007 degrees | 0.0007 degrees |
 
-Plain SH4ZAM now matches `shz_dce_atan2f`. `psm_scene.h` calls `shz_atan2f` and `shz_asinf` directly for the town's sun. The console back end is still unchecked (see "Reading" below).
+Plain SH4ZAM now matches `ksma_atan2f`. `psm_scene.h` calls `shz_atan2f` and `shz_asinf` directly for the town's sun. The console back end is still unchecked (see "Reading" below).
 
 ## Why it came up
 
@@ -22,7 +22,7 @@ Plain SH4ZAM now matches `shz_dce_atan2f`. `psm_scene.h` calls `shz_atan2f` and 
 
 With SH4ZAM v0.10.0's `shz_atan2f` and `shz_asinf`, `make test-shz` fails that check: elevation is out by 0.33 degrees. The 14:00 readout says `SUN 214/26` where the table gives 26.5 (so 27). Since the fix above, `shz_atan2f` and `shz_asinf` pass it.
 
-With `shz_dce_atan2f` (SH4ZAM-DCE), and asin written as `atan2(x, sqrt(1 - x^2))`, the check passes too. The worst errors are then 0.46 degrees in azimuth and 0.05 in elevation, the same as libm.
+With `ksma_atan2f` (KOSMOS Maths), and asin written as `atan2(x, sqrt(1 - x^2))`, the check passes too. The worst errors are then 0.46 degrees in azimuth and 0.05 in elevation, the same as libm.
 
 ## Method
 
@@ -36,7 +36,7 @@ Inputs per call:
 | `shz_asinf` | `x * 0.999` |
 | `shz_tanf` | `x * 1.2` |
 | `shz_sincosf` (sin), `shz_sinf` | `3 x` |
-| `shz_atan2f`, `shz_dce_atan2f` | `(x, 0.37)` |
+| `shz_atan2f`, `ksma_atan2f` | `(x, 0.37)` |
 
 ## Result (worst absolute error)
 
@@ -44,7 +44,7 @@ Inputs per call:
 |---|---|
 | `shz_atan2f(y, x)` | **0.5815 degrees** |
 | `shz_asinf(x)` | **0.2837 degrees** |
-| `shz_dce_atan2f(y, x)` | 0.0007 degrees |
+| `ksma_atan2f(y, x)` | 0.0007 degrees |
 | `shz_sincosf(a).sin` | 0.00000 degrees (on this back end) |
 | `shz_sinf(a)` | 0.00000 degrees (on this back end) |
 | `shz_tanf(a)` | 0.000001 (absolute value) |
@@ -66,7 +66,7 @@ A console run of the same loop, printing the same table, settles both.
 #include <stdio.h>
 #include <math.h>
 #include "sh4zam/shz_sh4zam.h"
-#include "sh4zam_dce/shz_dce_atan2.h"
+#include "kosmaths/ksma_atan2.h"
 
 int main(void) {
     double wa = 0, wt = 0, ws = 0, wc = 0, wd = 0, wi = 0;
@@ -81,7 +81,7 @@ int main(void) {
         e = fabs(shz_tanf(x * 1.2f) - tan(x * 1.2)); if (e > wt) wt = e;
         e = fabs(sc.sin - sin(a)); if (e > ws) ws = e;
         e = fabs(shz_atan2f(x, 0.37f) - atan2(x, 0.37)); if (e > wc) wc = e;
-        e = fabs(shz_dce_atan2f(x, 0.37f) - atan2(x, 0.37)); if (e > wd) wd = e;
+        e = fabs(ksma_atan2f(x, 0.37f) - atan2(x, 0.37)); if (e > wd) wd = e;
         e = fabs(shz_sinf(a) - sin(a)); if (e > wi) wi = e;
     }
     printf("max error, degrees: asin %.4f tan(abs) %.6f sincos.sin %.5f atan2 %.4f dce_atan2 %.5f sinf %.5f\n",

@@ -27,7 +27,7 @@
  *   4. The right half's user clip, then each further shell on the translucent list, clipped to that half:
  *        a. XMTRX = the frame's matrix, then this shell's gravity droop as a translation (the same for every vertex)
  *        b. every vertex's strand (position + normal x puff) and colour
- *        c. shz_dce_pvr_project: transform, divide and 1 / w for the whole shell
+ *        c. ksma_pvr_project: transform, divide and 1 / w for the whole shell
  *        d. the strips into the store queues
  *   5. The dividing line and a label under each half, with no clip.
  *
@@ -39,7 +39,7 @@
 #include <string.h>
 
 #include <sh4zam/shz_sh4zam.h>
-#include <sh4zam_dce/shz_dce_pvr.h>
+#include <kosmaths/ksma_pvr.h>
 #include "sh4der_fur.h"
 #include "sh4der_sqsend.h"
 #include "sh4der_pvrx.h"
@@ -86,8 +86,8 @@ static uint8_t      shade[POINTS];      /* the frame's grey a vertex */
    coordinates and offset colour from startup; a shell rewrites x, y, z and the colour. `screen` goes to the TA as it is.
    The pair is 20,800 bytes, more than the cache: the loops stream, they do not stay resident. */
 static struct {
-    shz_dce_sqsend_rec_t shell [POINTS];
-    shz_dce_sqsend_rec_t screen[POINTS];
+    ksma_sqsend_rec_t shell [POINTS];
+    ksma_sqsend_rec_t screen[POINTS];
 } verts;
 
 /* The labels: "FUR OFF" and "FUR ON" in the page kit's 8 x 16 glyphs, one texture of two 64-pixel cells side by side. */
@@ -114,7 +114,7 @@ static void build_skin(void) {
             const shz_sincos_t slice = shz_sincosf((float)c * (2.0f * SHZ_F_PI / SLICES));
             const shz_vec3_t   n     = shz_vec3_init(ring.sin * slice.cos, ring.cos, ring.sin * slice.sin);
             skin_point_t         *s  = &skin[r * COLS + c];
-            shz_dce_sqsend_rec_t *v  = &verts.shell[r * COLS + c];
+            ksma_sqsend_rec_t *v  = &verts.shell[r * COLS + c];
 
             s->pos    = n;
             s->normal = n;
@@ -218,14 +218,14 @@ static uint32_t draw_shell(uint32_t sq, const sh4der_fur_shell_t *shell) {
 
     for (int i = 0; i < POINTS; i++) {
         const shz_vec3_t strand = sh4der_fur_strand(skin[i].pos, skin[i].normal, shell->puff);
-        shz_dce_sqsend_rec_t *v = &verts.shell[i];
+        ksma_sqsend_rec_t *v = &verts.shell[i];
 
         v->x    = strand.x;
         v->y    = strand.y;
         v->z    = strand.z;
         v->argb = sh4der_fur_argb(shell, shade[i]);
     }
-    shz_dce_pvr_project(verts.screen, verts.shell, POINTS);
+    ksma_pvr_project(verts.screen, verts.shell, POINTS);
 
     for (int r = 0; r < RINGS; r++)
         sq = sh4der_sqsend_ground(sq, &verts.screen[r * COLS], &verts.screen[(r + 1) * COLS], COLS);

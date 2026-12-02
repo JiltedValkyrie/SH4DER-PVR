@@ -21,7 +21,7 @@
                metre of the 64 x 64 texture of sh4der_fur.h. ADVISED, NOT RUN
    Cost:       NOT MEASURED. Counts: a cell is 4 vertices and 2 triangles a shell; a block cat of about 130 cells is about 520
                vertices and 260 triangles a shell. The vertex work a shell is sh4der_fur's; the transform is one
-               shz_dce_pvr_project a part
+               ksma_pvr_project a part
    Status:     PROTOTYPE: host tested (test/boxfur_test.c); NOT RUN on a console
    Do:         add the furry parts first and the bare ones (nose, eyes, a mouse's tail) after; project each part with its own
                matrix into one array and send every cell in one sh4der_sqsend_model_batch call a shell; lower the shell count
@@ -47,7 +47,7 @@
     (sh4der_boxfur_strands, sh4der_boxfur_argbs), projects each part's records with the matrix that is camera x gravity's
     droop x the part's pose, and sends all cells in one batch (strip length 4, indices 0 .. 4 x cells - 1: sh4der_boxfur_idx).
 
-    The records are the caller's (shz_dce_sqsend_rec_t in the demo): the functions write x, y, z and the colour at a stride.
+    The records are the caller's (ksma_sqsend_rec_t in the demo): the functions write x, y, z and the colour at a stride.
 
     Units: metres. Normals are unit length; light directions are unit, from the surface toward the lamp.
 

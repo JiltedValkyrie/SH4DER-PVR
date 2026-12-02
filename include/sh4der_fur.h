@@ -19,7 +19,7 @@
    Start with: sh4der_fur_init's values, 16 shells of 0.25 m with a sway of 0.05 and an ambient of 0.3. The look is from the
                prototype this was ported from; `root` 1 (no darkening at the skin) is its look, a lower root is ADVISED
    Cost:       NOT MEASURED. ESTIMATE, a vertex a shell: three multiply-adds for the strand and one multiply, a shift and a
-               multiply for the colour; the transform and the divide are the caller's (shz_dce_pvr_project). A shell is one
+               multiply for the colour; the transform and the divide are the caller's (ksma_pvr_project). A shell is one
                translucent strip pass over the whole mesh, so the PVR's fill grows with the shells and the mesh's screen area
    Status:     PROTOTYPE: host tested (test/fur_test.c); NOT RUN on a console
    Do:         light the vertices once a frame (sh4der_fur_grey), not once a shell; put the droop in the matrix

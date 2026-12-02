@@ -266,7 +266,7 @@ static void send_hdr_(int kind);
 /* The writer is sh4der_sqsend.h's (sh4der_sqsend_vtx and _vtx_col: one 32-byte vertex into SQ0 or SQ1 and its burst, the
    address turned between them), the run's address from sh4der_sqsend_begin and given back with sh4der_sqsend_end. The
    screen's ground rings and model strips (sink.fast, psm_send_ground and psm_send_models' runs) go the same way, the
-   models' strips from the packed 16-byte records (psm_frame_pack_models) through psm_sq_mstrip_ (sh4zam-dce has no form of
+   models' strips from the packed 16-byte records (psm_frame_pack_models) through psm_sq_mstrip_ (kosmaths has no form of
    its own for a strip given as triangles mt[i][0], mt[i][1], mt[i .. end][2]; this one is its writer, sh4der_sqsend_vtx_col,
    with the next two vertices prefetched and the end peeled out of the loop). */
 static inline __attribute__((always_inline)) uint32_t psm_sq_mstrip_(uint32_t sq, const sh4der_sqsend_mvtx_t *v, const uint16_t (*mt)[3],

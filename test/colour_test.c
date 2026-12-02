@@ -7,7 +7,7 @@
    one, every length 0 .. 40); sh4der_colour_models gives every vertex within 2 of 255 a channel of the float form
    albedo x (ambient x a + sun x d), held at 255, over every pair of bytes in steps of 3 for 64 palette entries, and the
    same bytes as sh4der_colour_eval_one; an entry past the palette takes entry 0; no palette writes nothing. The plain C
-   path and (make test-shz) SH4ZAM-DCE's.
+   path and (make test-shz) KOSMOS Maths's.
 */
 
 #include <stdio.h>

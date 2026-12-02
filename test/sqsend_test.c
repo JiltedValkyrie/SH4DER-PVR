@@ -2,8 +2,8 @@
    test/sqsend_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   Built on SH4ZAM's software back end (the Makefile's SH4ZAM and SH4ZAM-DCE includes); runs the
-   plain C references and packers of shz_dce_sqsend.h, the sh4der_sqsend_* names.
+   Built on SH4ZAM's software back end (the Makefile's SH4ZAM and KOSMOS Maths includes); runs the
+   plain C references and packers of ksma_sqsend.h, the sh4der_sqsend_* names.
 
    Verifies:
    1. Packed AoS struct sizes (32 B ground = 1 OC line, 16 B model = 2/OC line, 32 B TA record).

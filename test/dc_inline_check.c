@@ -12,7 +12,7 @@
 
 #include "sh4der_impact.h"
 #include "sh4der_shake.h"
-#include <sh4zam_dce/shz_dce_exp.h>
+#include <kosmaths/ksma_exp.h>
 
 typedef struct { sh4der_impact_t im; sh4der_shake_params_t shake; sh4der_shake_kick_params_t kick; } dc_inline_check_t;
 
@@ -37,9 +37,9 @@ int dc_inline_check_kick(const dc_inline_check_t *h, float strength, float side,
 
 /* The exponentials alone, and four in one function (as a sum of falloffs holds them). */
 float dc_inline_check_exp(float p) {
-    return shz_dce_expf(p) + shz_dce_exp2f(p);
+    return ksma_expf(p) + ksma_exp2f(p);
 }
 
 float dc_inline_check_exp4(const float *p, float k) {
-    return shz_dce_expf(-p[0] * k) + shz_dce_expf(-p[1] * k) + shz_dce_expf(-p[2] * k) + shz_dce_expf(-p[3] * k);
+    return ksma_expf(-p[0] * k) + ksma_expf(-p[1] * k) + ksma_expf(-p[2] * k) + ksma_expf(-p[3] * k);
 }

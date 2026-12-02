@@ -35,7 +35,7 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 - [effects/campath.md](effects/campath.md) | Test camera walk [campath]: the same camera moves in every stage of a test | effect, campath, routine, test, camera, prototype | 2026-11-29 | how a console test walks its camera the same way, at the same speed, in every stage, so the stages can be compared frame by frame.
 - [effects/cloudvolume.md](effects/cloudvolume.md) | Cloud deck [cloudvolume] (a cloud slab you fly through) | effect, cloudvolume | 2026-11-29 | how the SH-4 ray-marches a cloud layer into a small buffer that the PVR draws over the sky, and what that is estimated to cost.
 - [effects/colour.md](effects/colour.md) | Ground colours [colour]: a vertex's colour from two small tables, the output written a whole line at a time | effect, colour, routine, cache, prototype | 2026-11-29 | how the shadow demo colours thousands of ground vertices a frame from two small tables, why writing the colours a whole cache line at a time helps, and what has and has not been proven.
-- [effects/normal-light.md](effects/normal-light.md) | Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex | effect, light, routine, prototype, sh4zam-dce | 2026-12-01 | a normal in 4 bytes, one light or four lights from it, and which to pick; host tested, speed an estimate.
+- [effects/normal-light.md](effects/normal-light.md) | Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex | effect, light, routine, prototype, kosmaths | 2026-12-01 | a normal in 4 bytes, one light or four lights from it, and which to pick; host tested, speed an estimate.
 - [effects/core.md](effects/core.md) | Shared parts [core] (the feather, tube shape, breath tracker and glint) | effect, core | 2026-11-26 | what every other effect borrows from `sh4der_core.h`, and what it costs.
 - [effects/costsweep.md](effects/costsweep.md) | Cost sweep [costsweep]: an effect's own PVR time at each setting, over the same camera walk | effect, costsweep, routine, test, benchmark, prototype | 2026-11-29 | how a console test can find how much of the graphics chip's time one effect takes, when the effect is drawn mixed into the rest of the picture, and how it picks the setting that fits a budget.
 - [effects/deform.md](effects/deform.md) | Dented ground [deform] (ground that keeps a dent) | effect, deform | 2026-11-29 | how feet and wheels press lasting dents into a ground mesh you already draw, and what it costs.
@@ -185,7 +185,7 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 
 ## status
 
-- [status/maturity.md](status/maturity.md) | Maturity: how far along each part is | status, maturity, index, start | 2026-11-29 | for every part of SH4DER-PVR (each effect, the SH4ZAM-DCE kernels, the demos and the suite's test tools), how mature it is, what that rests on, and what would move it up.
+- [status/maturity.md](status/maturity.md) | Maturity: how far along each part is | status, maturity, index, start | 2026-11-29 | for every part of SH4DER-PVR (each effect, the KOSMOS Maths kernels, the demos and the suite's test tools), how mature it is, what that rests on, and what would move it up.
 
 ## images
 

@@ -15,7 +15,7 @@ the images are kept; git ignores it). Steps, each refusing to go on when it fail
 --spike cmp (default tag c1) is the compare by blending; --spike vol (default tag c2) is modifier volumes at scale;
 --spike sub (default tag c3) is the bump unit as a subtract, the frame buffer write threshold, punch-through and fog.
 --spike c4 (default tag c4) is the whole chain: a map the PVR draws, the bump unit as the compare, the mask, the shadow
-layer. It is written on the library's maths helpers (include/sh4der_core.h) and on SH4ZAM-DCE: its host test is built
+layer. It is written on the library's maths helpers (include/sh4der_core.h) and on KOSMOS Maths: its host test is built
 on SH4ZAM's software back end, and its program with SH4ZAM (--sh4zam, default third_party/sh4zam;
 the checkout is only read) and the flags of the library's Dreamcast build.
 --spike r3 (default tag a) is the R3 page, the punch-through product (../recipes/R3_PAGE_SPEC.md): its host test is

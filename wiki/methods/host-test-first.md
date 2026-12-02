@@ -29,9 +29,9 @@ From README:1262-1265:
 3. The Makefile's source, header and test lists.
 4. A row in the README's effect table, and a tuning table. A test checks that every tuning macro is in a table with the same value.
 
-## Assembly hooks (the sh4zam-dce layer)
+## Assembly hooks (the kosmaths layer)
 
-`sh4zam-dce` is part of SH4DER-PVR (under its LICENSE), beside SH4ZAM and not part of it; SH4ZAM itself (upstream, Falco Girgis, MIT) is never edited ([the SH4ZAM rule](sh4zam-rule.md)).
+`kosmaths` is part of SH4DER-PVR (under its LICENSE), beside SH4ZAM and not part of it; SH4ZAM itself (upstream, Falco Girgis, MIT) is never edited ([the SH4ZAM rule](sh4zam-rule.md)).
 
 From `third_party/sh4zam-dce/KERNEL_GUIDE.md`:93-107:
 
@@ -42,7 +42,7 @@ From `third_party/sh4zam-dce/KERNEL_GUIDE.md`:93-107:
 
 ## What a host test cannot prove
 
-- **Speed.** Host cycle numbers are model estimates for comparing two routines, not console times (sh4zam-dce/README.md:27, 31). An assembly kernel is kept only with a measured gain on a console ([the SH4ZAM rule](sh4zam-rule.md)).
+- **Speed.** Host cycle numbers are model estimates for comparing two routines, not console times (kosmaths/README.md:27, 31). An assembly kernel is kept only with a measured gain on a console ([the SH4ZAM rule](sh4zam-rule.md)).
 - **FIPR and FTRV rounding.** They do not round like IEEE; a host-against-console check needs a tolerance. On our console FIPR and FTRV gave the same bits as each other, and were nearer the exact sum than plain C (MEASURED, h2, one console, 2026-11-25; see the [SH-4 ledger](../hardware/ledger-sh4.md)).
 - **The matrix load and the render target.** A console is the only test of these (`AGENTS.md`, pl4nar "Checks").
 - **Hardware faults** an emulator forgives: zero-area triangles, uncompiled headers, unaligned access. See [Send checks](../effects/guard.md).

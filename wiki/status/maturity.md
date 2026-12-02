@@ -6,7 +6,7 @@ sources: [wiki/hardware/ledger-pvr.md, wiki/hardware/ledger-sh4.md, wiki/hardwar
 ---
 # Maturity: how far along each part is
 
-**What you will learn:** for every part of SH4DER-PVR (each effect, the SH4ZAM-DCE kernels, the demos and the suite's test tools), how mature it is, what that rests on, and what would move it up.
+**What you will learn:** for every part of SH4DER-PVR (each effect, the KOSMOS Maths kernels, the demos and the suite's test tools), how mature it is, what that rests on, and what would move it up.
 **For:** anyone deciding what to build on, and agents checking how much proof stands behind a part before they use or change it.
 
 A label here comes from the [hardware ledger](../hardware/README.md) alone: what has run on a real Dreamcast and been written down as a ledger row. Host tests, an emulator, or a claim in a source comment do not raise a label. The version column follows the README scale (below), set by the owner on 2026-11-30; the old version numbers in `README.md` and the headers are resolved under [Version claims, resolved](#version-claims-resolved). Headers do not carry a version: they point here.
@@ -44,10 +44,10 @@ So "PROTOTYPE v0.50" is valid: it runs in a program she has run, and nothing has
 |---|---|
 | STABLE | 0 |
 | BETA | 1 |
-| ALPHA | 26 |
-| PROTOTYPE | 40 |
+| ALPHA | 27 |
+| PROTOTYPE | 58 |
 
-After the re-rank from s8, Mip-map cost test [mip-a] and Corridor filter test [corr-a2] with Parity's second read (below). Two rows keep two versions inside ALPHA (the split of the D1 depth fade, from Glow that meets a wall [d1], build c (file psm-d1-c), is settled at v0.3 after s9b); no label is disputed. Eight rows rest on the written client rule (a demo or a suite program counts), which the owner may change (below): psm, psm_raster, psm_pvr, pl4nar and the baked AO (the s8 re-rank), user clip (after ao4-j), tile cut (after Glow that meets a wall, build c: its callers Full compare chain on a console [c4], Room shading, four ways [ao4] and Glow that meets a wall [d1] are suite programs) and autorun (after the Town view-cost tests [vc-b1] and [vc-b2] (route A turns left out; two turns over the town) and the street demo's tech-hills disc, suite program Car on hills [car-hills]). `shz_dce_pvr_project`'s BETA rests on it too.
+After the re-rank from s8, Mip-map cost test [mip-a] and Corridor filter test [corr-a2] with Parity's second read (below). Two rows keep two versions inside ALPHA (the split of the D1 depth fade, from Glow that meets a wall [d1], build c (file psm-d1-c), is settled at v0.3 after s9b); no label is disputed. Eight rows rest on the written client rule (a demo or a suite program counts), which the owner may change (below): psm, psm_raster, psm_pvr, pl4nar and the baked AO (the s8 re-rank), user clip (after ao4-j), tile cut (after Glow that meets a wall, build c: its callers Full compare chain on a console [c4], Room shading, four ways [ao4] and Glow that meets a wall [d1] are suite programs) and autorun (after the Town view-cost tests [vc-b1] and [vc-b2] (route A turns left out; two turns over the town) and the street demo's tech-hills disc, suite program Car on hills [car-hills]). `ksma_pvr_project`'s BETA rests on it too.
 
 ## The library: effects and shared parts
 
@@ -102,18 +102,19 @@ Every header and source in `AGENTS.md`'s Files list. Where one header holds part
 | sh4dow | Soft shadows on characters per vertex: limb columns, foot cones, a heightfield sun (experimental) | PROTOTYPE | v0.50 | The shade: one REPORTED console run (the client's author, no date); the foot cones and the packed loops are NOT MEASURED Version: the demo disc draws the soft character shadows; run by the owner on a console, no figures. | Console runs of the foot cones and the packed loops, with the bench (`bench/bench.c`) on hardware | The bench on a console, logged in `wiki/hardware/` |
 | raytri (`include/sh4der_raytri.h`) | A ray against a triangle: one kernel for the mesh bake and the ray bench | PROTOTYPE | v0.50 | host tested on plain C and SH4ZAM's software back end (`test/raytri_test.c`); run by the owner on a console through the aomesh bake in the ao4 scenes; the kernel's own time NOT MEASURED Version: run through the aomesh bake in the ao4 scenes and the square. | A console run of the ray bench, logged in `wiki/hardware/` | the ray bench on a console |
 | psm_pvr | Route A: the PVR draws the map | ALPHA | v0.50 | Route A in every town run (PVR-108 onward); PARAM is a full vertex buffer (PVR-149). The same out-of-date line in `AGENTS.md`; the town calls the header's clip, `sh4der_psm_pvr_part_` (`demo/psm/psm_scene.h:1286-1287`), the step inside `sh4der_psm_pvr_tris`; `sh4der_psm_pvr_uv` runs only in the host demo. OPEN: PVR-121, Q77. | As psm | As psm |
+| psm_a | Route A as a library pass: up to four moving casters, one light, a held square patch, the PVR draws the map, the tile cut at a row origin (`sh4der_psm_a.h`) | PROTOTYPE | v0.50 | Host tested (`test/psm_a_test.c`, `test/tilecut_test.c`). Run on a console by the owner in the route A spike: ra2 (per-pass cut, sleeping waits; README figures, no ledger row), and ra6 and ra7 (the earlier polled wait; no ledger row, no figures quoted). The woken wait and held single-table cut (`SH4DER_PSM_A_CUT_HOLD`): no ledger row; whether ra6 or ra7 reached the hold stages is not confirmed. No MEASURED ledger row. | A ledger row for a route A run with the woken wait; the owner confirms which stages ra6 or ra7 reached | The pass's PVR time and the frame time with the woken wait, per-pass cut and held cut |
 | ao | Crease darkening for a bake, a screen cavity cue (`sh4der_ao.h`) | PROTOTYPE | v0.10 | Host tests. No program uses the header: the console AO work is the suite's own code (the "baked AO" row below). Version: no demo or suite program calls it (`suite_14.json`: "Corner darkening" has no program). | A client and a console row Needs a demo or benchmark: run the crease bake or the cavity cue in a program. | The cavity map's cost |
 | ca | The frame texture and chromatic aberration | PROTOTYPE | v0.50 | On the demo disc and in matchlight (the Match Light release: see OBS-001); a render target renders right (PVR-020); the stride limit (VID-003, FACT). No row of its own. Version: the demo disc and matchlight draw it; run by the owner on a console, no figures. | A console row | The 640 KB target and the three copies' cost |
 | shafts | Dark shapes cast away from a light | PROTOTYPE | v1.00 | On the demo disc; no row. Version v1.00 is the owner's call: she says SH4FTS are used in a released game (2026-11-30). Not recorded in the repository; the lead's reading is that SH4FTS means `sh4der_shafts.h`. | A console row | The map read and the mesh's cost |
 
-## SH4ZAM-DCE (our SH-4 kernel layer)
+## KOSMOS Maths (our SH-4 kernel layer)
 
 | Feature | What it is | Label | Version | Evidence | What would promote it | What it needs from a console |
 |---|---|---|---|---|---|---|
-| SH4ZAM-DCE, as a whole | Asm kernels in SH4ZAM's style, with C references and host tests | PROTOTYPE | v0.10 | Two kernels timed on the console (below); the rest host-tested only, so the layer as a whole is capped by its weakest parts. (Scholar's draft had ALPHA v0.3; Parity's reading of the weakest-claim rule is taken.) | Each kernel timed | One bench a kernel |
-| `shz_dce_pvr_project` | 32-byte PVR vertices through XMTRX and the divide | **BETA** | v0.50 | h2: 21.15 cycles a vertex against 43.19 for its C form (SH4-023); Full compare chain on a console: the placing case and its fix (SH4-046, SH4-048); Shadow chain with polled waits [c4g]: 60.0 to 61.2 cycles in two runs, to the tenth (SH4-074). Bytes the same as the C form. Used by Full compare chain on a console. 1 console. | A second console | The same bench on another console |
-| `shz_dce_xmtrx_project_point3_batch` | Points through XMTRX and the divide, three in flight | ALPHA (demoted) | v0.50 | Split: Parity, two runs (SH4-065: "over two runs") meet the v0.4 rule; Scholar, a kernel measured slower than the call it was meant to replace should not read as further along than a kernel with one run. Slower than KallistiOS's `mat_transform` in both runs: 14.15 against 13.38 cycles in the cache, 45.99 against 42.86 out (SH4-050, SH4-065). Kept on record; use `mat_transform`. | Only a rework that beats `mat_transform` | — |
-| `shz_dce_atan2f`, `_asinf`, `_acosf` | Now SH4ZAM's own routines underneath | PROTOTYPE | v0.10 | Host only: 0.0007° worst for atan2 (SH4-019, host, not a console). | A console check of the back end | Worst error on the console |
+| KOSMOS Maths, as a whole | Asm kernels in SH4ZAM's style, with C references and host tests | PROTOTYPE | v0.10 | Two kernels timed on the console (below); the rest host-tested only, so the layer as a whole is capped by its weakest parts. (Scholar's draft had ALPHA v0.3; Parity's reading of the weakest-claim rule is taken.) | Each kernel timed | One bench a kernel |
+| `ksma_pvr_project` | 32-byte PVR vertices through XMTRX and the divide | BETA | v0.50 | h2: 21.15 cycles a vertex against 43.19 for its C form (SH4-023); Full compare chain on a console: the placing case and its fix (SH4-046, SH4-048); Shadow chain with polled waits [c4g]: 60.0 to 61.2 cycles in two runs, to the tenth (SH4-074). Bytes the same as the C form. Used by Full compare chain on a console. 1 console. | A second console | The same bench on another console |
+| `ksma_xmtrx_project_point3_batch` | Points through XMTRX and the divide, three in flight | ALPHA | v0.50 | Demoted. Split: Parity, two runs (SH4-065: "over two runs") meet the v0.4 rule; Scholar, a kernel measured slower than the call it was meant to replace should not read as further along than a kernel with one run. Slower than KallistiOS's `mat_transform` in both runs: 14.15 against 13.38 cycles in the cache, 45.99 against 42.86 out (SH4-050, SH4-065). Kept on record; use `mat_transform`. | Only a rework that beats `mat_transform` | — |
+| `ksma_atan2f`, `_asinf`, `_acosf` | Now SH4ZAM's own routines underneath | PROTOTYPE | v0.10 | Host only: 0.0007° worst for atan2 (SH4-019, host, not a console). | A console check of the back end | Worst error on the console |
 | The other kernels | planes, `xform_vertex32`, `project_vertices`, `vertex20_unpack`, gather, quat, vector, sqrt, `shadow_compare_batch`, `tri_row_step` | PROTOTYPE | v0.10 | Host tests against their C forms and SH4ZAM; no console timing. | A console bench each (AGENTS.md: a speed claim needs a real console) | Cycles a vertex, in and out of the cache |
 
 ## Demos
@@ -254,7 +255,7 @@ Refused:
 
 Scholar, 2026-11-25, from PVR-167 to PVR-182 and VID-016 (`2026-11-25 17-03-40.mkv`, `filtering-bench.mkv`; one console); Parity's second read the same day (blind first, then compared). Where the two differ, both are shown.
 
-**The client rule decides five rows.** The scale says a client is "a program other than the part's own test that calls it as a library (a demo or a suite program)". Read as written, the town counts for psm, psm_raster and psm_pvr, the street demo for pl4nar, and two suite programs for the baked AO: all five are v0.5. If the owner counts only clients outside our demos and suite, those five go back to v0.4, and `shz_dce_pvr_project` (its client is Shadow chain with polled waits, a suite program) drops from BETA to ALPHA v0.4, leaving BETA 0.
+**The client rule decides five rows.** The scale says a client is "a program other than the part's own test that calls it as a library (a demo or a suite program)". Read as written, the town counts for psm, psm_raster and psm_pvr, the street demo for pl4nar, and two suite programs for the baked AO: all five are v0.5. If the owner counts only clients outside our demos and suite, those five go back to v0.4, and `ksma_pvr_project` (its client is Shadow chain with polled waits, a suite program) drops from BETA to ALPHA v0.4, leaving BETA 0.
 
 | Row | Was | Now | Backed by |
 |---|---|---|---|
@@ -282,7 +283,7 @@ Not moved, and why:
 | autorun | ALPHA v0.4 | Town HUD, no debug box did not run again (PVR-179): Q87 open |
 | PVR-DMA download | ALPHA v0.5 | Two more right copies: the one in Mip level as a depth ramp and the fetch of Glow that meets a wall, build b (PVR-167, PVR-171); Q92 still open |
 | hen rays | ALPHA v0.4 | Not run in s8 |
-| SH4ZAM-DCE rows | as they were | No new rows |
+| KOSMOS Maths rows | as they were | No new rows |
 
 ## Parity's re-rank
 
@@ -290,15 +291,15 @@ Parity re-ranked every row from the same ledger, 2026-11-25. Parity's own note: 
 
 | Row | Scholar's draft | Parity | Settled | Why |
 |---|---|---|---|---|
-| SH4ZAM-DCE, as a whole | ALPHA v0.3 | PROTOTYPE v0.1 | PROTOTYPE v0.1 | The weakest-claim rule: most of its kernels have no console row |
+| KOSMOS Maths, as a whole | ALPHA v0.3 | PROTOTYPE v0.1 | PROTOTYPE v0.1 | The weakest-claim rule: most of its kernels have no console row |
 | guard | ALPHA v0.3 | ALPHA v0.2 | ALPHA v0.2 | PVR-080 and PVR-081 are FACT from README; PVR-161's zero does not show it acting |
 | bloom: rings | ALPHA v0.2 | ALPHA v0.3 | ALPHA v0.3 | SH4-083 times the halo loop in Lamp with a lit shade, which uses the library's rings; not the library call alone: a row of its own |
 | sss | ALPHA v0.2 | ALPHA v0.3 | ALPHA v0.3 | SH4-083 times the shade loop in Lamp with a lit shade, which calls the sss maths and normalises; not the library call alone |
 | warp | ALPHA v0.2 | ALPHA v0.3 | ALPHA v0.3 | BUS-004 times the draw calls alone |
-| `shz_dce_xmtrx_project_point3_batch` | ALPHA v0.3 | ALPHA v0.4 | **both shown** | Two runs (rule) against "measured slower than what it replaces" |
+| `ksma_xmtrx_project_point3_batch` | ALPHA v0.3 | ALPHA v0.4 | **both shown** | Two runs (rule) against "measured slower than what it replaces" |
 | D1 depth fade | ALPHA v0.2 | ALPHA v0.3 | **both shown** | Its parts have rows; the fade itself has not run |
 
-Every other row agreed, after Parity rechecked pl4nar, pool, bloom rings, sss, `shz_dce_pvr_project`, the three psm rows, user clip, PVR-DMA, page kit, tile cut and baked AO against the ledger. Parity's host check the same day: `make -k test` exit 0, all 34 test programs passed (binaries already up to date, not a fresh build).
+Every other row agreed, after Parity rechecked pl4nar, pool, bloom rings, sss, `ksma_pvr_project`, the three psm rows, user clip, PVR-DMA, page kit, tile cut and baked AO against the ledger. Parity's host check the same day: `make -k test` exit 0, all 34 test programs passed (binaries already up to date, not a fresh build).
 
 ## Needs a demo or benchmark
 
@@ -323,7 +324,7 @@ Every part still at v0.10 needs a program that runs it on a console. Nothing her
 | dofmip (`sh4der_dofmip.h`) | pick a mip bias from distance in a program and read the level back | the corridor spike (`demo/psm/corr`), which already runs fakeaf |
 | colour (`sh4der_colour.h`) | switch `PSM_COLOUR_GROUND` on in a town build and run it; no run with it on is recorded (the owner is not sure it has run) | the town (`demo/psm/psm_dc.c`, `turncost/build.py --cground`) |
 | viewcull (`sh4der_viewcull.h`) | switch `PSM_PLACE_GROUND` or `PSM_PLACE_SPHERE` on and run it; no run with either on is recorded (the owner is not sure it has run) | the town (`demo/psm/psm_scene.h`, `turncost/build.py`) |
-| SH4ZAM-DCE kernels other than the two timed | a console bench of each against its C form | `bench/bench.c` and `demo/psm/bench` |
+| KOSMOS Maths kernels other than the two timed | a console bench of each against its C form | `bench/bench.c` and `demo/psm/bench` |
 
 ## Version claims, resolved
 

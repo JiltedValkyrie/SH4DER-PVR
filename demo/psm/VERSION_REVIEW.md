@@ -26,13 +26,13 @@ I recommend (b). It keeps v0.50 tied to the demo disc and still records the cons
 | Item | Now | Proposed | Why, in one line |
 |---|---|---|---|
 | `sh4der_psm.h`, `sh4der_psm_raster.h`, `sh4der_psm_pvr.h` ▲ | v0.10 | v0.20 (b) / v0.50 (a) | All three ran on screen in the town demo on a console; 8 MEASURED rows (PVR-108 to PVR-115) |
-| `shz_dce_pvr.h` (`shz_dce_pvr_project`) ▲ | v0.10 | v0.20 (b) / v0.50 (a) | MEASURED gain over its C form on a console (SH4-023); ran in c4, c4b and ray1 (SH4-046, SH4-048, SH4-053) |
+| `ksma_pvr.h` (`ksma_pvr_project`) ▲ | v0.10 | v0.20 (b) / v0.50 (a) | MEASURED gain over its C form on a console (SH4-023); ran in c4, c4b and ray1 (SH4-046, SH4-048, SH4-053) |
 | `sh4der_warp.h`, `src/sh4der_warp.c` ▲ | v0.10 | v0.20 (b) / v0.50 (a) | Drawn on a console in bench h2 and timed (BUS-004, photo `PXL_20261125_072120744`) |
 | `sh4der_guard.h` ▲ | v0.10 | v0.20 (b) / v0.50 (a) | Compiled into every console program that ran (town, ocean); it draws nothing. Its faults are FACT only from README:1304-1306, with no photo |
 | `sh4der_bump.h` | v0.14 | v0.50 **if** a torch-walk photo is filed | The torch walk shows its cost label on a console (REPORTED, `wiki/effects/bump.md:40`); no photo in the ledger. It is not on the demo disc |
 | `sh4der_film.h` | "v0.1" | v0.10 | Typing only: every other line reads v0.10 |
 | `sh4der_water.h` | (no line) | add "Version: v0.50" | README's table says v0.50; the header has no Version line |
-| `shz_dce_xmtrx.h` (`shz_dce_xmtrx_project_point3_batch`) | v0.10 | **keep v0.10**; owner decides whether it stays | Right bytes, but 5.8 % / 7.3 % slower than `mat_transform` on a console (SH4-050): no measured gain under AGENTS.md's rule |
+| `ksma_xmtrx.h` (`ksma_xmtrx_project_point3_batch`) | v0.10 | **keep v0.10**; owner decides whether it stays | Right bytes, but 5.8 % / 7.3 % slower than `mat_transform` on a console (SH4-050): no measured gain under AGENTS.md's rule |
 | Everything else | as now | no change | Details below |
 
 ## Library headers and sources
@@ -79,18 +79,18 @@ I recommend (b). It keeps v0.50 tied to the demo disc and still records the cons
 | `sh4der_psm_pvr.h` ▲ | v0.10 | Host tests (`test/psm_pvr_test.c`). Route A in the town: PVR 15.9 ms, 18 fps (PVR-108 to PVR-111, MEASURED). The header's own note says its render-target pass and layer are "not written yet"; the town demo has its own. | (b) v0.20 now. For v0.50 the library's own target pass and layer should exist, not only the demo's. |
 | The spikes and benches in `demo/psm/` (c1, c3b, c4, c4b, h1, h2, ray1) | no Version lines | The c4 chain is MEASURED (PVR-090 to PVR-107). These are spikes, not library files. | Nothing to version until the chain becomes a header. |
 
-## sh4zam-dce
+## kosmaths
 
 All of these are v0.10. Host tests run through `third_party/sh4zam-dce/tests/run_checks.py`, and the SH-4 build runs in `sh4run` (host; ESTIMATE cycles). The full run on 2026-11-25, `dce_20261125_035023_552751.log`, returned rc=0 (commit 915529d).
 
 | Header | Now | Console evidence | Proposal and next level |
 |---|---|---|---|
-| `shz_dce_pvr.h` ▲ | v0.10 | **MEASURED.** `shz_dce_pvr_project`: 21.15 cycles a vertex against 43.19 for its C form in the cache, 58.09 against 74.07 out of it, same bytes (SH4-023, h2). In c4b, with its arrays placed apart, 60.5-61.7 against 76.7-79.2 (SH4-048). In ray1, 58.91 / 59.04 (SH4-053). It ran on screen in the c4 and c4b live views (PVR-090, PVR-107). It has a measured gain on a console, as AGENTS.md requires of an asm kernel. | (b) v0.20 now. The in-cache figure in a real frame (CACHE_NOTES item 2). |
-| `shz_dce_xmtrx.h` | v0.10 | **MEASURED, no gain.** `shz_dce_xmtrx_project_point3_batch`: 14.15 / 45.99 cycles against `mat_transform`'s 13.38 / 42.86 (SH4-050). | **Keep v0.10.** Under AGENTS.md's rule it has no measured gain; whether it stays is the owner's call. |
-| `shz_dce_project.h` | v0.10 | None found in a console image. | A console bench with a gain. |
-| `shz_dce_trig.h`, `shz_dce_atan2.h`, `shz_dce_sqrt.h` | v0.10 | Host only. SH4ZAM's software back end was checked on the host (SH4-019); the console back end is unchecked. Since 915529d, asinf, acosf and atan2f are wrappers of SH4ZAM's. | The trig probe on a console (Q27). |
-| `shz_dce_override.h`, `shz_dce_cdefs.h` | v0.10 | Infrastructure. `cdefs` is compiled into the c4, c4b and ray1 images through `shz_dce_pvr.h`, so it ran on a console, but there is nothing in it to measure. | Keep. A version step here would follow its users. |
-| `shz_dce_gather.h`, `shz_dce_planes.h`, `shz_dce_quat.h`, `shz_dce_shadow.h`, `shz_dce_tri_row.h`, `shz_dce_vector.h`, `shz_dce_vertex.h`, `shz_dce_xform.h` | v0.10 | Host tests and `sh4run` only. No console image found that includes them. | A console bench each, with a gain against SH4ZAM or KOS. |
+| `ksma_pvr.h` ▲ | v0.10 | **MEASURED.** `ksma_pvr_project`: 21.15 cycles a vertex against 43.19 for its C form in the cache, 58.09 against 74.07 out of it, same bytes (SH4-023, h2). In c4b, with its arrays placed apart, 60.5-61.7 against 76.7-79.2 (SH4-048). In ray1, 58.91 / 59.04 (SH4-053). It ran on screen in the c4 and c4b live views (PVR-090, PVR-107). It has a measured gain on a console, as AGENTS.md requires of an asm kernel. | (b) v0.20 now. The in-cache figure in a real frame (CACHE_NOTES item 2). |
+| `ksma_xmtrx.h` | v0.10 | **MEASURED, no gain.** `ksma_xmtrx_project_point3_batch`: 14.15 / 45.99 cycles against `mat_transform`'s 13.38 / 42.86 (SH4-050). | **Keep v0.10.** Under AGENTS.md's rule it has no measured gain; whether it stays is the owner's call. |
+| `ksma_project.h` | v0.10 | None found in a console image. | A console bench with a gain. |
+| `ksma_trig.h`, `ksma_atan2.h`, `ksma_sqrt.h` | v0.10 | Host only. SH4ZAM's software back end was checked on the host (SH4-019); the console back end is unchecked. Since 915529d, asinf, acosf and atan2f are wrappers of SH4ZAM's. | The trig probe on a console (Q27). |
+| `ksma_override.h`, `ksma_cdefs.h` | v0.10 | Infrastructure. `cdefs` is compiled into the c4, c4b and ray1 images through `ksma_pvr.h`, so it ran on a console, but there is nothing in it to measure. | Keep. A version step here would follow its users. |
+| `ksma_gather.h`, `ksma_planes.h`, `ksma_quat.h`, `ksma_shadow.h`, `ksma_tri_row.h`, `ksma_vector.h`, `ksma_vertex.h`, `ksma_xform.h` | v0.10 | Host tests and `sh4run` only. No console image found that includes them. | A console bench each, with a gain against SH4ZAM or KOS. |
 | `tests/sh4run/sh4run.h` | v0.10 | A host tool; it does not run on a console. | Not on this scale. |
 
 ## What I did not check

@@ -39,7 +39,7 @@ static const char *const psm_credits_text[] = {
     "Copyright (c) 2025, 2026 Falco Girgis and SH4ZAM Contributors",
     "",
     "SH4ZAM, by Falco Girgis, is a separate project that SH4DER-PVR",
-    "depends on. The SH4ZAM-DCE layer is part of SH4DER-PVR under its",
+    "depends on. The KOSMOS Maths layer is part of SH4DER-PVR under its",
     "LICENSE, and is not affiliated with or maintained by SH4ZAM or",
     "Falco Girgis.",
     "\f",

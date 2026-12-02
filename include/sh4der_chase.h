@@ -39,7 +39,7 @@
     any t, forwards or backwards, with nothing kept between frames.
 
     THE CAMERA KIT. sh4der_chase_cam_t is an eye and its three axes; sh4der_chase_cam_point puts a world point on a 640 x 480
-    screen, sh4der_chase_cam_matrix gives the matrix for shz_dce_pvr_project, sh4der_chase_cam_clip cuts a convex polygon at a
+    screen, sh4der_chase_cam_matrix gives the matrix for ksma_pvr_project, sh4der_chase_cam_clip cuts a convex polygon at a
     near plane (so a room can be drawn from inside it), and sh4der_chase_follow puts the eye a set distance from a lagged
     target for a close-up.
 
@@ -289,7 +289,7 @@ static inline float sh4der_chase_cam_point(const sh4der_chase_cam_t *c, const fl
 }
 
 /** \brief The matrix that takes a world point to (X, Y, W) with sx = X / W, sy = Y / W and W the depth: load it into XMTRX and
-    shz_dce_pvr_project gives the screen's x, y and 1 / depth. */
+    ksma_pvr_project gives the screen's x, y and 1 / depth. */
 static inline void sh4der_chase_cam_matrix(const sh4der_chase_cam_t *c, shz_mat4x4_t *m) {
     const float fe = sh4der_dot3_(c->f, c->e), re = sh4der_dot3_(c->r, c->e), ue = sh4der_dot3_(c->u, c->e);
     uint32_t i;

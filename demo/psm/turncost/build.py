@@ -2,7 +2,7 @@
 """SH4DER-PVR: the camera-turn cost test (the turn plan's step 0), build script.  Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
     python demo/psm/turncost/build.py --tag <new tag> [--pad 0|8192] [--pad-mn 0|4096|8192] [--pad-lut 0|256|8192] [--t14] [--sphere] [--split] [--cground] [--uniform] [--no-gtex] [--fade] [--ship] [--keep] [--sink-inline] [--out <dir>] [--cdi-dir <dir>] [--mkdcdisc <exe>]
-                                      [--sh4zam <dir>] [--sh4zam-dce <dir>] [--host-only] [--elf-only]
+                                      [--sh4zam <dir>] [--kosmaths <dir>] [--host-only] [--elf-only]
 
 The program is the walled square (demo/psm/psm_dc.c, SQUARE=square) built with PSM_VIEWCOST and VC_PART 8: it boots into
 the script of demo/psm/psm_viewcost.h (36 stages: routes B and A; the sky, the boot view, down; still, still with the
@@ -34,7 +34,7 @@ The --t14 set (a read of a build's ELF's operand cache sets): --t14 is the cache
 occlusion on 16 KB, so each array's set is its offset); --sphere (every stage +262144, PSM_PLACE_SPHERE), --split
 (SH4DER_PSM_RASTER_SPLIT 1) and --cground (every stage +524288, PSM_COLOUR_GROUND) are the other three switches, one each
 for an A/B; --t14-all is all four. --uniform (SH4DER_PSM_RASTER_UNIFORM 1) compares route B's ground on a uniform map
-through one matrix straight into texels (SH4ZAM-DCE's shz_dce_shadow_compare_uniform); it acts only where route B compares
+through one matrix straight into texels (KOSMOS Maths's ksma_shadow_compare_uniform); it acts only where route B compares
 the ground a vertex, so it is not in --t14-all, and with --short it needs --no-gtex (the short run's ground picture, every
 stage +65536, takes that compare away: host count, no ground vertex is compared a frame with it).
 
@@ -132,7 +132,7 @@ def main():
     ap.add_argument("--host-cc", default=os.environ.get("HOST_CC", "gcc"))
     ap.add_argument("--make", default=os.environ.get("MAKE", "make"))
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
-    ap.add_argument("--sh4zam-dce", default=os.path.join(ROOT, "third_party", "sh4zam-dce"))
+    ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "sh4zam-dce"))
     ap.add_argument("--host-only", action="store_true")
     ap.add_argument("--elf-only", action="store_true")
     a = ap.parse_args()
@@ -161,7 +161,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     exe = ".exe" if os.name == "nt" else ""
     host = [a.host_cc, "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I" + os.path.join(ROOT, "include"),
-            "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.sh4zam_dce, "include")]
+            "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.kosmaths, "include")]
     t1 = os.path.join(out, "psm_viewcost%d_test" % part + exe)
     add = (56 if a.ship else 0) | (256 if a.keep else 0) | (512 if a.bound else 0) | (128 if a.ground else 0) | (1024 if a.vis else 0) | (2048 if a.cast else 0) | (4096 if a.fast else 0) | (8192 if a.sq else 0) | (65536 if a.gtex else 0) | (131072 if a.ckeep else 0) \
         | (262144 if a.sphere else 0) | (524288 if a.cground else 0)
@@ -209,7 +209,7 @@ def main():
                                                                          ", uniform compare" if a.uniform else "", ", no ground picture" if a.short and not a.gtex else "") \
         + (", shadow fade test" if a.fade else "")
     made = os.path.join(bdir, "psm_dc", "sh4der-psm-ab.elf")
-    run("3 elf", [a.make, "BUILD=" + bdir, "SQUARE=" + square, "SH4ZAM=" + a.sh4zam, "SH4ZAM_DCE=" + a.sh4zam_dce, "PSM_DC_EXTRA=" + extra, made])
+    run("3 elf", [a.make, "BUILD=" + bdir, "SQUARE=" + square, "SH4ZAM=" + a.sh4zam, "KOSMATHS=" + a.kosmaths, "PSM_DC_EXTRA=" + extra, made])
     with open(made, "rb") as f:
         data = f.read()
     with open(elf, "xb") as f:                 # never over an ELF that is there

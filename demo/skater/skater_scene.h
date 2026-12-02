@@ -128,8 +128,8 @@ typedef struct { unsigned off, cols, rows; } sk_patch_t;
 
 /* The opaque list's vertices, before and after the projector, in one struct so the two arrays are not a multiple of the
    operand cache's 16 KB apart. SK_V_MAX records is 59,200 bytes, which is not a multiple of 16,384. */
-static struct { shz_dce_sqsend_rec_t src[SK_V_MAX]; shz_dce_sqsend_rec_t scr[SK_V_MAX]; } sk_v;
-static struct { shz_dce_sqsend_rec_t src[SK_MO_V]; shz_dce_sqsend_rec_t scr[SK_MO_V]; } sk_m;
+static struct { ksma_sqsend_rec_t src[SK_V_MAX]; ksma_sqsend_rec_t scr[SK_V_MAX]; } sk_v;
+static struct { ksma_sqsend_rec_t src[SK_MO_V]; ksma_sqsend_rec_t scr[SK_MO_V]; } sk_m;
 
 static sk_patch_t sk_patch[SK_PATCH_MAX];
 static unsigned sk_patches, sk_fig_v;                 /* patches (the floor is the first), figure vertices */
