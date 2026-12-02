@@ -207,6 +207,8 @@ def main():
                          "clang on the PATH, or set HOST_CC (kos-cc builds for the Dreamcast and will not do)")
     if not a.sh4zam or not os.path.isdir(os.path.join(a.sh4zam, "include", "sh4zam")):
         raise SystemExit("--sh4zam: a SH4ZAM checkout (it has include/sh4zam)")
+    sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tools")))
+    __import__("check_kos_abi").require()   # refuses a shell where environ.sh fell back to -m4-single-only
     if not kos_cc():
         raise SystemExit("kos-cc is not on the PATH: source the KallistiOS environment first")
     py = sys.executable

@@ -136,6 +136,8 @@ def find_tool(name):
 def missing_tools(mkdcdisc):
     """One line for each thing a disc build needs and does not find."""
     miss = []
+    sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../tools")))
+    __import__("check_kos_abi").require()   # refuses a shell where environ.sh fell back to -m4-single-only
     if not os.environ.get("KOS_BASE"):
         miss.append("KOS_BASE is not set: source KallistiOS's environ.sh in this shell first")
     if not find_tool("kos-cc") and not os.path.isfile(os.path.join(os.environ.get("KOS_BASE", ""), "utils", "build_wrappers", "kos-cc")):

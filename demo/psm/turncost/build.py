@@ -187,6 +187,8 @@ def main():
         return 0
 
     kos_base = os.environ.get("KOS_BASE", "")
+    sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools")))
+    __import__("check_kos_abi").require()   # refuses a shell where environ.sh fell back to -m4-single-only
     if not kos_base or not any(os.path.isfile(os.path.join(d, "kos-cc")) for d in os.environ.get("PATH", "").split(os.pathsep)):
         raise SystemExit("kos-cc is not on the PATH or KOS_BASE is not set: source the KallistiOS environment first")
     if not has_rtt(kos_base):

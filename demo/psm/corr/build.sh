@@ -14,6 +14,7 @@ mkdir -p "$B"
 "${PY[@]}" "$R/tools/check_credits.py" --root "$R/demo/psm/corr"
 "${PY[@]}" "$R/demo/psm/corr/tools/corr_bake.py" --out "$B/gen"
 . "${KOS_ENV:?KOS_ENV= the KallistiOS environ.sh}"
+"${PY[@]}" "$R/tools/check_kos_abi.py"
 Z=${SH4ZAM:?SH4ZAM= the SH4ZAM tree}
 LIB=""; [ -f "$Z/build/libsh4zam.a" ] && LIB="$Z/build/libsh4zam.a"
 kos-cc -O3 -Wall -Wextra -ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno -I"$R/include" \

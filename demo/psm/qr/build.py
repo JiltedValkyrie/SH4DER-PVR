@@ -77,6 +77,8 @@ def main():
         return 0
 
     kos_cc = find_kos_cc()
+    sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools")))
+    __import__("check_kos_abi").require()   # refuses a shell where environ.sh fell back to -m4-single-only
     if not os.environ.get("KOS_BASE") or not kos_cc:
         raise SystemExit("kos-cc is not on the PATH or KOS_BASE is not set: source the KallistiOS environment first")
     run("2 elf", kos_cc + ["-O2", "-Wall", "-Wextra", "-I" + DL, "-I" + os.path.join(ROOT, "include"), "-DQR_TAG=%s" % a.tag, os.path.join(HERE, "qr_spike.c"), enc, "-o", elf])

@@ -17,6 +17,10 @@ endif
 ifneq ($(findstring -m4-single-only,$(KOS_CFLAGS)),)
 $(error KOS_CFLAGS has -m4-single-only, not -m4-single: put the toolchain on PATH before sourcing environ.sh)
 endif
+KOS_ABI_MSG := $(shell $(or $(PYTHON),python) ../../tools/check_kos_abi.py 2>&1)
+ifneq ($(KOS_ABI_MSG),)
+$(error $(KOS_ABI_MSG))
+endif
 LIB        ?= ../..
 SH4ZAM_LIB  = $(SH4ZAM)/build/libsh4zam.a
 DEMO_BUILD ?= 0

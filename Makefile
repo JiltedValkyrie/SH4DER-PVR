@@ -12,12 +12,14 @@
 CC      ?= cc
 CFLAGS  ?= -O3
 BUILD    = build
-SRC      = src/sh4dow_dc.c src/sh4dow_foot.c src/sh4der_core.c src/sh4der_blade.c src/sh4der_holo.c src/sh4der_bloom.c src/sh4der_glow.c src/sh4der_frame.c src/sh4der_warp.c src/sh4der_trail.c src/sh4der_lens.c src/sh4der_focus.c src/sh4der_visor.c src/sh4der_torch.c src/sh4der_ca.c src/sh4der_shafts.c src/sh4der_spark.c src/sh4der_pl4nar.c src/sh4der_bolt.c src/sh4der_motes.c src/sh4der_pvrx.c src/sh4der_psm_a.c
+SRC      = src/sh4dow_dc.c src/sh4dow_foot.c src/sh4der_core.c src/sh4der_blade.c src/sh4der_holo.c src/sh4der_bloom.c src/sh4der_glow.c src/sh4der_frame.c src/sh4der_warp.c src/sh4der_trail.c src/sh4der_lens.c src/sh4der_focus.c src/sh4der_visor.c src/sh4der_torch.c src/sh4der_ca.c src/sh4der_shafts.c src/sh4der_spark.c src/sh4der_pl4nar.c src/sh4der_bolt.c src/sh4der_motes.c src/sh4der_pvrx.c src/sh4der_psm_a.c src/sh4der_impact.c
 HDR      = include/sh4der_core.h include/sh4der_menu.h include/sh4der_fakeaf.h include/sh4der_ground.h include/sh4der_hexheat.h include/sh4der_pvrx.h include/sh4der_sqsend.h include/sh4der_blade.h include/sh4der_holo.h include/sh4der_bloom.h include/sh4der_look.h include/sh4der_taa.h include/sh4der_frame.h include/sh4der_glow.h include/sh4der_warp.h include/sh4der_trail.h include/sh4der_lens.h include/sh4der_focus.h include/sh4der_visor.h include/sh4der_torch.h include/sh4der_ao.h include/sh4der_ca.h include/sh4der_shafts.h include/sh4der_guard.h include/sh4der_tilecut.h include/sh4der_split.h include/sh4der_fault.h include/sh4der_aobake.h include/sh4der_aosky.h include/sh4der_uvwarp.h include/sh4der_sss.h include/sh4der_spark.h include/sh4der_pl4nar.h include/sh4der_pool.h include/sh4der_ramp.h include/sh4der_distfade.h include/sh4der_campath.h include/sh4der_costsweep.h include/sh4der_aolook.h include/sh4der_viewcull.h include/sh4der_colour.h include/sh4der_psm.h include/sh4der_psm_raster.h include/sh4der_psm_pvr.h include/sh4der_psm_a.h include/sh4der_bolt.h include/sh4der_motes.h include/sh4der_deform.h include/sh4der_mist.h include/sh4der_rise.h include/sh4der_film.h include/sh4der_timebase.h include/sh4der_cloudvolume.h include/sh4dow_dc.h include/sh4dow_heightfield.h demo/matchlight/matchlight_scene.h include/sh4der_aomesh.h include/sh4der_raytri.h include/sh4der_normalmap.h include/sh4der_bump.h include/sh4der_fxlabel.h include/sh4der_page.h include/sh4der_qrpage.h include/sh4der_softfade.h include/sh4der_suite.h include/sh4der_water.h
 
 # kos-cc and kos-ar are the KallistiOS wrappers: they add its flags, its include paths and, when linking, its libraries.
 # Not named KOS_CC / KOS_AR: the KallistiOS environment already sets those to the bare compiler and archiver.
-DC_CC   ?= kos-cc
+# Each Dreamcast compile first runs tools/check_kos_abi.py: it refuses a shell where environ.sh fell back to
+# -m4-single-only (KallistiOS itself is -m4-single, so float arguments would land in the wrong registers).
+DC_CC   ?= $(PYTHON) tools/check_kos_abi.py && kos-cc
 DC_AR   ?= kos-ar
 # SH4ZAM (MIT, Falco Girgis) is a git submodule of this repository at third_party/sh4zam, pinned to one commit of its master (0.11.0 now): `git submodule update --init` fetches it, `make check-sh4zam` says so when it is empty.
 # Override SH4ZAM to use another checkout.
@@ -30,7 +32,7 @@ HOST_SW  = $(wildcard $(SH4ZAM)/source/sw/*.c)
 HOST_CC  = $(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f -Iinclude -I$(SH4ZAM)/include $(DCE_INC)
 # The soft character shadows are in this repository (src/sh4dow_dc.c, src/sh4dow_foot.c; the column feather every effect here uses is include/sh4dow_dc.h)
 DC_FLAGS = -O3 -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno
-TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test deform_test mist_test rise_test film_test timebase_test hexheat_test cloudvolume_test matchlight_scene_test boxfig_test skate_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test waitrun_test music_test sqsend_test fur_test boxfur_test chase_test
+TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test deform_test mist_test rise_test film_test timebase_test hexheat_test cloudvolume_test matchlight_scene_test boxfig_test skate_test shake_test impact_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test waitrun_test music_test sqsend_test fur_test boxfur_test chase_test
 # Soft character shadows: examples (make test builds and runs them; defined before the test: rule reads it)
 EXAMPLES_SH4DOW = $(BUILD)/example $(BUILD)/quickstart $(BUILD)/feet $(BUILD)/sqsend
 
@@ -41,6 +43,7 @@ check-sh4zam:
 	$(PYTHON) tools/check_sh4zam_dce.py --self-test
 	$(PYTHON) tools/check_sh4zam_dce.py
 	$(PYTHON) tools/check_sh4zam.py --self-test
+	$(PYTHON) tools/check_kos_abi.py --self-test
 	$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)
 
 # Fails when a README tuning table row is not its header's SH4DER_* value, names nothing, or is not a number; a macro with no
@@ -145,6 +148,8 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(BUILD)/chase_test
 	$(BUILD)/boxfig_test
 	$(BUILD)/skate_test
+	$(BUILD)/shake_test
+	$(BUILD)/impact_test
 	$(BUILD)/film_test
 	$(BUILD)/timebase_test
 	$(BUILD)/hexheat_test
@@ -419,6 +424,8 @@ $(BUILD)/boxfur_test: test/boxfur_test.c include/sh4der_boxfur.h include/sh4der_
 $(BUILD)/chase_test: test/chase_test.c include/sh4der_chase.h
 $(BUILD)/boxfig_test: test/boxfig_test.c include/sh4der_boxfig.h
 $(BUILD)/skate_test: test/skate_test.c include/sh4der_skate.h
+$(BUILD)/shake_test: test/shake_test.c include/sh4der_shake.h
+$(BUILD)/impact_test: test/impact_test.c include/sh4der_impact.h include/sh4der_impact_rocket.h include/sh4der_shake.h include/sh4der_spark.h include/sh4der_motes.h
 $(BUILD)/film_test: test/film_test.c
 $(BUILD)/timebase_test: test/timebase_test.c
 $(BUILD)/hexheat_test: test/hexheat_test.c
@@ -471,9 +478,10 @@ $(BUILD)/libsh4der_core.a: $(SRC) $(HDR)
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_spark.c -o $(BUILD)/sh4der_spark.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_pvrx.c -o $(BUILD)/sh4der_pvrx.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_psm_a.c -o $(BUILD)/sh4der_psm_a.o
+	$(DC_CC) $(DC_FLAGS) -c src/sh4der_impact.c -o $(BUILD)/sh4der_impact.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4dow_dc.c -o $(BUILD)/sh4dow_dc.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4dow_foot.c -o $(BUILD)/sh4dow_foot.o
-	$(DC_AR) rcs $@ $(BUILD)/sh4dow_dc.o $(BUILD)/sh4dow_foot.o $(BUILD)/sh4der_ca.o $(BUILD)/sh4der_shafts.o $(BUILD)/sh4der_frame.o $(BUILD)/sh4der_core.o $(BUILD)/sh4der_blade.o $(BUILD)/sh4der_holo.o $(BUILD)/sh4der_bloom.o $(BUILD)/sh4der_glow.o $(BUILD)/sh4der_warp.o $(BUILD)/sh4der_trail.o $(BUILD)/sh4der_lens.o $(BUILD)/sh4der_focus.o $(BUILD)/sh4der_visor.o $(BUILD)/sh4der_torch.o $(BUILD)/sh4der_spark.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/sh4der_pvrx.o $(BUILD)/sh4der_psm_a.o
+	$(DC_AR) rcs $@ $(BUILD)/sh4dow_dc.o $(BUILD)/sh4dow_foot.o $(BUILD)/sh4der_ca.o $(BUILD)/sh4der_shafts.o $(BUILD)/sh4der_frame.o $(BUILD)/sh4der_core.o $(BUILD)/sh4der_blade.o $(BUILD)/sh4der_holo.o $(BUILD)/sh4der_bloom.o $(BUILD)/sh4der_glow.o $(BUILD)/sh4der_warp.o $(BUILD)/sh4der_trail.o $(BUILD)/sh4der_lens.o $(BUILD)/sh4der_focus.o $(BUILD)/sh4der_visor.o $(BUILD)/sh4der_torch.o $(BUILD)/sh4der_spark.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/sh4der_pvrx.o $(BUILD)/sh4der_psm_a.o $(BUILD)/sh4der_impact.o
 
 # Every disc image a build writes goes to CDI_DIR (out/cdi at the top of the repository; git ignores it).
 CDI_DIR ?= out/cdi

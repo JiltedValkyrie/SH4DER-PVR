@@ -49,6 +49,8 @@ Every module in `include/`. Cost is RAM / VRAM / CPU as the section or header st
 | chase | A cat-and-mouse chase as a pure function of time (stalk, crouch, pounce, land, dart, idle round a loop of resting places) and a small camera kit: eye and axes, a point on the screen, a matrix for the projector, a near-plane cut for a room, a follow shot. | Pets and toys in a room, one thing chasing another, a looping scene that is the same on every run. | no RAM but the caller's; per frame a few sines and cosines (counts, not measured) | `sh4der_chase.h` | header comment |
 | boxfig | Block characters: a figure from boxes on a skeleton, posed by three angles a joint, with a grid of points and a unit normal on each face and a two-bone reach. | Cartoon or toy characters that a per-vertex shadow must read cleanly. | RAM none of its own; no video memory; a matrix product a part (counts, not measured) | `sh4der_boxfig.h` | header comment |
 | skate | Skateboard run: a rider's push, roll, crouch, ollie and kickflip as a pure function of the time, on a ring path. | A skater demo, a wheeled toy. | none; a few multiplies, two sine-cosines and an arc tangent a call (counts, not measured) | `sh4der_skate.h` | header comment |
+| shake | Camera shake: an offset and a small roll from an impact's strength, age and distance, two sines an axis, faded by distance and age; nothing under a cutoff, so a bullet costs nothing. | A rocket, an explosion or a heavy landing near the camera. | none; 8 sine-cosines and 2 reciprocals a call (counts, not measured) | `sh4der_shake.h` | header comment |
+| impact | Impacts: a bullet's dust, sparks and hole; a rocket's flash, fireball, smoke, ground ring, tumbling debris and scorch. Kept as a short list of hits; every particle is worked out from the hit's age, so nothing is stored a particle. | Shooting ranges, war games, mortars and grenades on flat ground. | RAM 1,216 B of hits; VRAM an 8 KB sheet; at most 115 quads (460 vertices) and 3 headers a frame (counts, not measured) | `sh4der_impact.h` | header comment |
 | film | The wear of old film in a projector: a brightness that swings a few per cent (never a strobe: at most 8 % peak to peak and 3 hertz), thin scratches that come and go, dust specks, and a gate weave of a pixel. Nothing stored: every value is computed from the time and a seed. | Old newsreel, silent film, flashback, found footage; with the lens vignette and grain for the whole look. | RAM 92 B parameter block; VRAM 0 of its own; one multiply rectangle, up to 3 lines and 12 small squares a frame on the translucent list; two sines a frame (counts, not measured) | `sh4der_film.h` | header comment |
 | timebase | A video tape deck's line timing errors as a television shows them: for one field, how far each row of the picture sits sideways (the head switching step on the bottom rows, the drum's flutter, the top hook of a tape under the wrong tension, all seen through the set's horizontal lock loop). A port to C of the time-base model of NTSCRT by Finn McKenty (MIT; the notice is in the header). Draw the frame texture as bands with `sh4der_ca_channel_rows` and move each band by its row's shift. | A tape look for a cutscene, a security monitor, a flashback, a broken broadcast. | RAM 40 B parameter block and 4 B state; about 4.2 KB of stack during a call; VRAM 0; two sines a line and, with the line noise on, a logarithm and six hashes a line (counts, not measured) | `sh4der_timebase.h` | header comment |
 | hexheat | Heat haze as a lattice of small hexagons fixed on the screen over a hot far view. Each hexagon carries the picture behind it and is moved a little (about a quarter of its size, 2 pixels at the defaults, at the haze's far line; never more than 0.32 of it, 2.56 pixels) by a smooth wave field that rises through the lattice, goes with the far picture in a turn and streams toward the camera as it drives: a shimmer, no hexagon leaves its place and nothing is rolled at random (in a turn the offsets change faster: about 1 pixel a frame at 0.5 rad/s, host). Each cell is judged at its world point, found by a ray from the camera through the cell to the ground (the step a strategy game uses to find where the mouse points). The picture is this frame's: the client draws the far world a second time into a 256 x 128 band of a render target it already fills (no copy, no frame late). | A road's or a runway's far end by day, a desert horizon, the air over a far fire. | VRAM the band, 64 KB at 16 bit, in a target already allocated; RAM 8 B state and a 192 B view; SH-4 about 160 cells walked a frame (158 in the street demo's view: a ray each, and two exp and a root for a cell that passes the fade), 131 of them drawn there (3 sine-cosine pairs each), and the far world sent again into the band; TA 131 hexagons, 786 strip vertices a frame there (counts on the host, not measured) | `sh4der_hexheat.h` | header comment |
@@ -80,6 +82,8 @@ Every module in `include/`. Cost is RAM / VRAM / CPU as the section or header st
 | chase | `sh4der_chase.h` | A cat-and-mouse chase as a function of time, and a camera kit for it | none (maths only) | v0.10 |
 | boxfig | `sh4der_boxfig.h` | Block characters: a figure from boxes on a skeleton, posed by three angles a bone | the client draws the figure's quads | v0.10 |
 | skate | `sh4der_skate.h` | Skateboard run: a rider's push, roll, crouch, ollie and kickflip as a function of time | nothing: pose and board numbers | v0.10 |
+| shake | `sh4der_shake.h` | Camera shake: an offset and a small roll from an impact's strength, age and distance, and a launch kick | nothing: camera numbers | v0.10 |
+| impact | `sh4der_impact.h` | Bullet and rocket impacts: dust, sparks, a hole; a flash, fireball, smoke, a ground ring, debris, a scorch | textured translucent quads (blended, then added) and punch-through debris, from one 64 x 64 sheet | v0.10 |
 | music | `sh4der_music.h` | Menu music: tracks streamed from the disc in a loop | nothing: sound data | v0.10 |
 | visor | Visor looks as number tables (night, amber, thermal): a tint through the look grade, grain, scanlines, a thermal ramp and a fade. | Helmet and goggle overlays. | VRAM 2 KB grain + 128 B scanlines; RAM 128 B ramp | `sh4der_visor.h` + `sh4der_visor.c` | [section](#the-visor-effect) |
 | warp | The frame as a texture through a mesh: shockwave ring, heat haze column, underwater wobble, radial blur, pixelate and dither. | Shockwaves, heat haze, underwater, speed blur. | VRAM the frame texture: 160 KB at 320 x 240, 640 KB at 640 x 480 | `sh4der_warp.h` + `sh4der_warp.c` | [section](#the-warp-effect) |
@@ -1985,6 +1989,35 @@ The look is the fields of `sh4der_fur_params_t` (`sh4der_fur_init` gives the pro
 | SH4DER_SKATE_PUSHES | 3 | Pushes in the push share |
 
 The settings are the fields of `sh4der_skate_params_t` (`sh4der_skate_init`): `radius` 3.2, `speed` 2.6, `cycle_s` 6.4, `hop` 0.32, `breathe` 0.25. ADVISED, NOT RUN.
+
+## The shake effect (camera shake)
+
+`include/sh4der_shake.h`, header only; the effect table above says what it does. `test/shake_test.c` is its test. NOT RUN on a console.
+
+The settings are the fields of `sh4der_shake_params_t` (`sh4der_shake_init`): `reach` 40, `time_s` 0.8, `freq` 13, `offset` 0.08, `roll` 0.03, `cutoff` 0.05. ADVISED, NOT RUN.
+
+The launch kick, `sh4der_shake_kick_at(&k, strength, side, age, seed, &out)` with `sh4der_shake_kick_params_t` (`sh4der_shake_kick_init`): one heavy low jolt (a shove along the camera's x toward `side`, -1 .. 1, a dip, a small push back along z, a lean the way of the shove, one swing back) that adds to an impact's shake through `sh4der_shake_add`. Fields: `push` 0.4, `back` 0.04, `down` 0.1, `roll` 0.03, `vary` 0.25, `time_s` 0.5, `freq` 3, `rise_s` 0.06, `decay` 5. ADVISED, NOT RUN.
+
+## The impact effect (bullet and rocket hits)
+
+`include/sh4der_impact.h`, `include/sh4der_impact_rocket.h` (the rocket's layers) and `src/sh4der_impact.c` (the KallistiOS draw, Dreamcast only); the effect table above says what it does. `test/impact_test.c` is its host test. The camera shake it uses is `include/sh4der_shake.h`. NOT RUN on a console.
+
+### Impact tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_IMPACT_BULLETS | 48 | Bullet hits kept, each with its hole; the oldest is replaced |
+| SH4DER_IMPACT_ROCKETS | 2 | Rocket hits kept, each with its scorch |
+| SH4DER_IMPACT_PARTICLES | 64 | Camera-facing quads a frame at most |
+| SH4DER_IMPACT_MARKS | 48 | Blended flat quads a frame at most |
+| SH4DER_IMPACT_GLOWS | 3 | Added flat quads a frame at most |
+| SH4DER_IMPACT_GRAVITY | 9.8 | Metres a second squared, down |
+| SH4DER_IMPACT_MAX_PX | 160 | Largest half size of a camera-facing quad on screen, pixels |
+| SH4DER_IMPACT_SHAKE_ROCKET | 1.0 | A rocket's shake strength (0 .. 1) |
+| SH4DER_IMPACT_SHAKE_BULLET | 0.02 | A bullet's shake strength (under the shake's cutoff: none) |
+| SH4DER_IMPACT_SHEET | 64 | The sheet's side, texels (2 x 2 cells) |
+
+The look is the layer tables in the two headers (a look spec's first guess). ADVISED, NOT RUN.
 
 ## The film effect (the wear of old film)
 

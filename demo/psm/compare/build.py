@@ -92,6 +92,8 @@ def main():
         return 0
 
     kos_cc = find_kos_cc()
+    sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools")))
+    __import__("check_kos_abi").require()   # refuses a shell where environ.sh fell back to -m4-single-only
     if not os.environ.get("KOS_BASE") or not kos_cc:
         raise SystemExit("kos-cc is not on the PATH or KOS_BASE is not set: source the KallistiOS environment first")
     if a.spike in ("c4", "r3"):            # the library's Dreamcast flags; SH4ZAM's compiled half only if the checkout has built it

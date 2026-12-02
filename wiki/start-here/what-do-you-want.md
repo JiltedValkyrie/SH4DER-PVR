@@ -39,6 +39,9 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | A small cartoon character built from boxes | Block characters [boxfig] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A character that skates, pushes, hops and flips by itself | Skateboard run [skate] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A mirror-like floor, car paint or a wet road | Planar reflection [pl4nar] | [Surfaces and materials](genre-surfaces-and-materials.md) |
+| The camera shakes when a rocket or explosion hits near it | Camera shake [shake] | [Surfaces and materials](genre-surfaces-and-materials.md) |
+| The camera is shoved to one side by a launcher or a big gun's kick (one heavy jolt, not a buzz) | Camera shake [shake], the launch kick | [Surfaces and materials](genre-surfaces-and-materials.md) |
+| Bullets that kick up dust and leave holes, or rockets with a fireball, debris and a scorch | Impacts [impact] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | Bumps that catch a moving light | Normal map [normalmap] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A flag or a force field with a scrolling ripple | Texture ripple [uvwarp] | [Surfaces and materials](genre-surfaces-and-materials.md) |
 | A soft light inside a translucent body | Inner light [holo] | [Surfaces and materials](genre-surfaces-and-materials.md) |

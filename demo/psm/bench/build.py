@@ -95,6 +95,8 @@ def main():
         raise SystemExit("refuse existing image: %s (pick a new --tag)" % image)
 
     kos_cc = find_kos_cc()
+    sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools")))
+    __import__("check_kos_abi").require()   # refuses a shell where environ.sh fell back to -m4-single-only
     if not os.environ.get("KOS_BASE") or not kos_cc:
         raise SystemExit("kos-cc is not on the PATH or KOS_BASE is not set: source the KallistiOS environment first")
     if os.path.basename(a.src) == "bench_h2.c":

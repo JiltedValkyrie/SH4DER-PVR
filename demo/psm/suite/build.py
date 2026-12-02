@@ -366,6 +366,8 @@ def main():
         raise SystemExit("the menu fields of %s:\n  %s" % (a.list, "\n  ".join(bad)))
     kos_cc, objcopy = find_kos_cc(), find_tool("sh-elf-objcopy")
     if not os.environ.get("KOS_BASE") or not kos_cc or not objcopy:
+    sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools")))
+    __import__("check_kos_abi").require()   # refuses a shell where environ.sh fell back to -m4-single-only
         raise SystemExit("kos-cc or sh-elf-objcopy is not on the PATH, or KOS_BASE is not set: source the KallistiOS environment first")
 
     files = set(["MENU.BIN", "1ST_READ.BIN"])
