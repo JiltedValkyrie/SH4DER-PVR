@@ -19,7 +19,7 @@
    It prints a row an object and a verdict: the sign to use, and the objects that cannot be drawn one side. It fails
    (exit 1) only on its own faults; open casters are a finding, not a failure, unless AO_CASTERS_STRICT is defined.
 
-   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -DPSM_HAVE_TOWN -I<town mesh dir> -I<sky dir> -I<cow dir>
+   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -DPSM_HAVE_TOWN -I<town mesh dir> -I<sky dir> -I<cow dir>
           -Iinclude demo/psm/ao/test/ao_casters_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
 
 #include <math.h>

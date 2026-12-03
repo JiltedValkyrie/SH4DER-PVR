@@ -3,7 +3,7 @@
    demo/psm/ao/test/mip_model_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   Compile: cc -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude
+   Compile: cc -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -Iinclude
             demo/psm/ao/test/mip_model_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
 
 #include <math.h>

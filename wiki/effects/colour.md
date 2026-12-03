@@ -2,7 +2,7 @@
 title: "Ground colours [colour]: a vertex's colour from two small tables, the output written a whole line at a time"
 tags: [effect, colour, routine, cache, prototype]
 updated: 2026-11-29
-sources: [include/sh4der_colour.h, test/colour_test.c, third_party/sh4zam-dce/include/kosmaths/ksma_colour.h, demo/psm/psm_scene.h (PSM_COLOUR_GROUND), demo/psm/test/psm_colour_test.c, README.md "The colour helper"]
+sources: [include/sh4der_colour.h, test/colour_test.c, third_party/kosmaths/include/kosmaths/ksma_colour.h, demo/psm/psm_scene.h (PSM_COLOUR_GROUND), demo/psm/test/psm_colour_test.c, README.md "The colour helper"]
 ---
 # Ground colours [colour]: a vertex's colour from two small tables, the output written a whole line at a time
 
@@ -48,7 +48,7 @@ Version: PROTOTYPE v0.1, host tested.
 
 ## Kernel figures in the header
 
-The header of the KOSMOS Maths kernel [`ksma_colour_ground`] (`third_party/sh4zam-dce/include/kosmaths/ksma_colour.h`, lines 39-44) gives the figures below. They are not in the ledger yet. Each row copies the header's own status word.
+The header of the KOSMOS Maths kernel [`ksma_colour_ground`] (`third_party/kosmaths/include/kosmaths/ksma_colour.h`, lines 39-44) gives the figures below. They are not in the ledger yet. Each row copies the header's own status word.
 
 | Figure, as the header gives it | Status word | Console and date | Ledger row |
 |---|---|---|---|

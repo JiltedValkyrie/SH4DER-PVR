@@ -27,7 +27,7 @@ With `ksma_atan2f` (KOSMOS Maths), and asin written as `atan2(x, sqrt(1 - x^2))`
 ## Method
 
 - **Program.** One C file, about 20 lines. It compares each call with the libm double function at 2,001 points, i = -1000 .. 1000, x = i / 1000. The source is reproduced below.
-- **Build.** `cc -O2 -std=gnu11 -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include probe.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm`. Run in MSYS2 mingw64, with SH4ZAM v0.10.0 checked out in `third_party/sh4zam`.
+- **Build.** `cc -O2 -std=gnu11 -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include probe.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm`. Run in MSYS2 mingw64, with SH4ZAM v0.10.0 checked out in `third_party/sh4zam`.
 
 Inputs per call:
 

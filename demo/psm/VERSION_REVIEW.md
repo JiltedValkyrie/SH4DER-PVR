@@ -12,7 +12,7 @@ Written 2026-11-25 by Scholar from the wiki ledgers, the effect pages and the de
 
 - **MEASURED**: a ledger row from our console, with its photo.
 - **On screen (REPORTED)**: a program that includes the header is said to have run on a console, but no photo or ledger row backs it.
-- **Host**: host tests only, or the `sh4run` SH-4 interpreter. `sh4run` checks alignment, registers and bit-exact FPU models on the host. It is not a console, and its cycle counts are ESTIMATE (`third_party/sh4zam-dce/tests/sh4run/sh4run.h:1-35`).
+- **Host**: host tests only, or the `sh4run` SH-4 interpreter. `sh4run` checks alignment, registers and bit-exact FPU models on the host. It is not a console, and its cycle counts are ESTIMATE (`third_party/kosmaths/tests/sh4run/sh4run.h:1-35`).
 
 **Decision 1 for the owner (the scale).** The scale names one disc, `demo/main.c`. Several headers have run, MEASURED, on a console in other programs: the town shadow demo, the h2 bench, the c4 spikes. By the letter of the scale these stay at v0.10. Two ways to read it:
 
@@ -81,7 +81,7 @@ I recommend (b). It keeps v0.50 tied to the demo disc and still records the cons
 
 ## kosmaths
 
-All of these are v0.10. Host tests run through `third_party/sh4zam-dce/tests/run_checks.py`, and the SH-4 build runs in `sh4run` (host; ESTIMATE cycles). The full run on 2026-11-25, `dce_20261125_035023_552751.log`, returned rc=0 (commit 915529d).
+All of these are v0.10. Host tests run through `third_party/kosmaths/tests/run_checks.py`, and the SH-4 build runs in `sh4run` (host; ESTIMATE cycles). The full run on 2026-11-25, `dce_20261125_035023_552751.log`, returned rc=0 (commit 915529d).
 
 | Header | Now | Console evidence | Proposal and next level |
 |---|---|---|---|

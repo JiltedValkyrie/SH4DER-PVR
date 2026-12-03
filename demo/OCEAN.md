@@ -68,7 +68,7 @@ KOSMOS Maths `ksma_project_vertices` per row (FTRV + FSRRA + FMAC, 24 B in,
 32 B records, 7.4 KB row buffers). Sky rays: `shz_xmtrx_init_rotation_y` +
 `shz_xmtrx_rotate_x`, `shz_xmtrx_transform_vec3`. Normalize: KOSMOS Maths
 `ksma_vec3_normalize_safe`. KOSMOS Maths is a header include
-(included in `third_party/sh4zam-dce`). Plain host build keeps a marked mirror.
+(included in `third_party/kosmaths`). Plain host build keeps a marked mirror.
 b7 adds SH4DOW sweep: shz_lerpf + hoisted shz_invf(feather). Host preview,
 SH4ZAM path, b5 vs b7: max 1/255 per channel, mean 0.0002.
 

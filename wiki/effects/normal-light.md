@@ -2,7 +2,7 @@
 title: "Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex"
 tags: [effect, light, routine, prototype, kosmaths]
 updated: 2026-12-01
-sources: [third_party/sh4zam-dce/include/kosmaths/ksma_normal.h, third_party/sh4zam-dce/tests/host/normal_test.c, third_party/sh4zam-dce/include/kosmaths/ksma_vertex.h]
+sources: [third_party/kosmaths/include/kosmaths/ksma_normal.h, third_party/kosmaths/tests/host/normal_test.c, third_party/kosmaths/include/kosmaths/ksma_vertex.h]
 ---
 # Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex
 
@@ -18,7 +18,7 @@ sources: [third_party/sh4zam-dce/include/kosmaths/ksma_normal.h, third_party/sh4
 3. Four lights: `ksma_normal_lights4_make(&L, lights, n)` once for the object's light set, then `ksma_normal_lit4(out4, words, count, &L)`: four bytes a vertex, one a light. You mix them with your lights' colours. It uses XMTRX, so load your own matrix afterwards.
 4. If your mesh already goes through `ksma_vertex20_unpack`, its two 16-bit normal numbers are an octahedral normal: `ksma_normal_oct_decode(nu, nv, n)` gives the unit vector (about 0.004 degrees off), so you do not need the word.
 
-Header: [ksma_normal.h](../../third_party/sh4zam-dce/include/kosmaths/ksma_normal.h). Genre guide: [Light and glow](../start-here/genre-light-and-glow.md); picker: [what do you want](../start-here/what-do-you-want.md).
+Header: [ksma_normal.h](../../third_party/kosmaths/include/kosmaths/ksma_normal.h). Genre guide: [Light and glow](../start-here/genre-light-and-glow.md); picker: [what do you want](../start-here/what-do-you-want.md).
 
 ## Which tier
 
@@ -33,6 +33,6 @@ The tier is chosen per model, not per vertex.
 
 ## Evidence
 
-- Host test `third_party/sh4zam-dce/tests/host/normal_test.c` (strict and fast-math builds): a packed normal is within sqrt(3) / 1022 = 0.0017 of the original; every lit byte of T1 and T2 is within 1 of the byte the float normal gives; the SH4ZAM and FTRV forms are within 1 of the plain-C references; an unused T2 light gives 0; the octahedral decode of 16-bit components is within 0.004 degrees. The header also compiles for the SH-4 at -O2 and -O3, strict and fast-math, with no warning.
+- Host test `third_party/kosmaths/tests/host/normal_test.c` (strict and fast-math builds): a packed normal is within sqrt(3) / 1022 = 0.0017 of the original; every lit byte of T1 and T2 is within 1 of the byte the float normal gives; the SH4ZAM and FTRV forms are within 1 of the plain-C references; an unused T2 light gives 0; the octahedral decode of 16-bit components is within 0.004 degrees. The header also compiles for the SH-4 at -O2 and -O3, strict and fast-math, with no warning.
 - Speed: ESTIMATE only. There is no SH-4 assembly and no console run. Whether the smaller normals help the hero's light (0.40 ms a frame for 1,465 vertices, SH4-079, MEASURED) is not known; the cold-read share decides, and nobody has measured it.
 - Console: NOT RUN.

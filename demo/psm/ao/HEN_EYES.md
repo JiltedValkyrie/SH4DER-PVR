@@ -169,7 +169,7 @@ hen_agents_separate(pos, HENS, cfg.radius, &stats);
 ## Test
 
 ```
-gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Idemo/psm/ao \
+gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -Idemo/psm/ao \
     demo/psm/ao/test/hen_eyes_test.c third_party/sh4zam/source/sw/*.c -lm -o build/hen_eyes/hen_eyes_test
 build/hen_eyes/hen_eyes_test --report
 ```

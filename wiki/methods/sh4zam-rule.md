@@ -2,7 +2,7 @@
 title: The SH4ZAM rule
 tags: [method, sh4]
 updated: 2026-11-29
-sources: [AGENTS.md "Maths and speed: standing rule for every agent", third_party/sh4zam-dce/README.md, third_party/sh4zam-dce/include/kosmaths/ksma.h, third_party/sh4zam-dce/include/kosmaths/ksma_atan2.h, third_party/sh4zam-dce/include/kosmaths/ksma_cdefs.h, third_party/sh4zam-dce/include/kosmaths/ksma_colour.h, third_party/sh4zam-dce/include/kosmaths/ksma_gather.h, third_party/sh4zam-dce/include/kosmaths/ksma_override.h, third_party/sh4zam-dce/include/kosmaths/ksma_planes.h, third_party/sh4zam-dce/include/kosmaths/ksma_project.h, third_party/sh4zam-dce/include/kosmaths/ksma_pvr.h, third_party/sh4zam-dce/include/kosmaths/ksma_quat.h, third_party/sh4zam-dce/include/kosmaths/ksma_shadow.h, third_party/sh4zam-dce/include/kosmaths/ksma_sqrt.h, third_party/sh4zam-dce/include/kosmaths/ksma_tri_row.h, third_party/sh4zam-dce/include/kosmaths/ksma_trig.h, third_party/sh4zam-dce/include/kosmaths/ksma_vector.h, third_party/sh4zam-dce/include/kosmaths/ksma_vertex.h, third_party/sh4zam-dce/include/kosmaths/ksma_xform.h, third_party/sh4zam-dce/include/kosmaths/ksma_xmtrx.h]
+sources: [AGENTS.md "Maths and speed: standing rule for every agent", third_party/kosmaths/README.md, third_party/kosmaths/include/kosmaths/ksma.h, third_party/kosmaths/include/kosmaths/ksma_atan2.h, third_party/kosmaths/include/kosmaths/ksma_cdefs.h, third_party/kosmaths/include/kosmaths/ksma_colour.h, third_party/kosmaths/include/kosmaths/ksma_gather.h, third_party/kosmaths/include/kosmaths/ksma_override.h, third_party/kosmaths/include/kosmaths/ksma_planes.h, third_party/kosmaths/include/kosmaths/ksma_project.h, third_party/kosmaths/include/kosmaths/ksma_pvr.h, third_party/kosmaths/include/kosmaths/ksma_quat.h, third_party/kosmaths/include/kosmaths/ksma_shadow.h, third_party/kosmaths/include/kosmaths/ksma_sqrt.h, third_party/kosmaths/include/kosmaths/ksma_tri_row.h, third_party/kosmaths/include/kosmaths/ksma_trig.h, third_party/kosmaths/include/kosmaths/ksma_vector.h, third_party/kosmaths/include/kosmaths/ksma_vertex.h, third_party/kosmaths/include/kosmaths/ksma_xform.h, third_party/kosmaths/include/kosmaths/ksma_xmtrx.h]
 ---
 # The SH4ZAM rule
 
@@ -11,7 +11,7 @@ sources: [AGENTS.md "Maths and speed: standing rule for every agent", third_part
 
 The rule is in [`AGENTS.md`](../../AGENTS.md), "Maths and speed". In plain words:
 
-**Whose code is whose.** SH4ZAM is upstream: Falco Girgis's library, MIT licence, at [github.com/gyrovorbis/sh4zam](https://github.com/gyrovorbis/sh4zam). `third_party/sh4zam` is a plain checkout of its master branch: we never edit it, never change or pin its version, never commit it; we only `git pull`. It is v0.11.0-1 here; what 0.11.0 changed for us is in [Setup](../start-here/setup.md#what-sh4zam-0110-changes). `kosmaths` (`third_party/sh4zam-dce`, names `ksma_*`) is **our own layer** beside it: part of SH4DER-PVR under its LICENSE (it has no licence of its own), a stop-gap for SH4ZAM routines, and not affiliated with, endorsed by or maintained by SH4ZAM or Falco Girgis. It is not part of SH4ZAM: it follows SH4ZAM's style and calls SH4ZAM, and its optional override header puts SH4ZAM's names on our routines at compile time without touching SH4ZAM's files. What we measure or find about SH4ZAM (SH4-019, SH4-022) is our notes; a fix we think upstream could use is offered to its author, never applied to the checkout.
+**Whose code is whose.** SH4ZAM is upstream: Falco Girgis's library, MIT licence, at [github.com/gyrovorbis/sh4zam](https://github.com/gyrovorbis/sh4zam). `third_party/sh4zam` is a plain checkout of its master branch: we never edit it, never change or pin its version, never commit it; we only `git pull`. It is v0.11.0-1 here; what 0.11.0 changed for us is in [Setup](../start-here/setup.md#what-sh4zam-0110-changes). `kosmaths` (`third_party/kosmaths`, names `ksma_*`) is **our own layer** beside it: part of SH4DER-PVR under its LICENSE (it has no licence of its own), a stop-gap for SH4ZAM routines, and not affiliated with, endorsed by or maintained by SH4ZAM or Falco Girgis. It is not part of SH4ZAM: it follows SH4ZAM's style and calls SH4ZAM, and its optional override header puts SH4ZAM's names on our routines at compile time without touching SH4ZAM's files. What we measure or find about SH4ZAM (SH4-019, SH4-022) is our notes; a fix we think upstream could use is offered to its author, never applied to the checkout.
 
 ## 1. SH4ZAM everywhere on the Dreamcast path
 
@@ -34,12 +34,12 @@ There is no plain-C path: on a host the same calls run on SH4ZAM's software back
 ## 2. When SH4ZAM has no call for it, write a hook
 
 - Write a thin SH-4 assembly (or inline assembly) kernel in our own file.
-- Use SH4ZAM's style and naming (`ksma_`) and put it in our `kosmaths` layer (`third_party/sh4zam-dce`), never in SH4ZAM's checkout. Call it from C.
+- Use SH4ZAM's style and naming (`ksma_`) and put it in our `kosmaths` layer (`third_party/kosmaths`), never in SH4ZAM's checkout. Call it from C.
 - Keep a C reference beside it, and a host test that checks the two agree.
 - Do not copy SH4ZAM's files here. Keep Falco Girgis's MIT notice with SH4ZAM.
 - Offer a hook that proves useful to SH4ZAM's author; whether it goes upstream is their call.
 
-Our hooks that exist so far are listed in `third_party/sh4zam-dce/README.md`. One example is `ksma_pvr_project`, which transforms and projects vertices for the PVR.
+Our hooks that exist so far are listed in `third_party/kosmaths/README.md`. One example is `ksma_pvr_project`, which transforms and projects vertices for the PVR.
 
 ## 3. No slow code
 
@@ -66,7 +66,7 @@ The rule also cuts the other way. In Ray bench, run one [ray1] (one console, one
 
 ## 5. Kernel figures from the kosmaths headers
 
-**What is here.** The numbers that the comments in `third_party/sh4zam-dce/include/kosmaths/` give about how fast a routine is, and about its tests. Each row copies the header's own status word. A console run that has a ledger row is pointed to, not copied. Every other figure is written here, so the page keeps it when a header drops it.
+**What is here.** The numbers that the comments in `third_party/kosmaths/include/kosmaths/` give about how fast a routine is, and about its tests. Each row copies the header's own status word. A console run that has a ledger row is pointed to, not copied. Every other figure is written here, so the page keeps it when a header drops it.
 
 Two rules for reading the rows:
 

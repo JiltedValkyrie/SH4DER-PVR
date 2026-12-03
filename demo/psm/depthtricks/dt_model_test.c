@@ -26,7 +26,7 @@
        at tessellations 8 x 6, 16 x 12 and 32 x 24.
 
    Build (from the repository's root):
-     gcc -std=gnu11 -O2 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude demo/psm/depthtricks/dt_model_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm -o build/dt_model_test
+     gcc -std=gnu11 -O2 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -Iinclude demo/psm/depthtricks/dt_model_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm -o build/dt_model_test
 */
 
 #include <math.h>

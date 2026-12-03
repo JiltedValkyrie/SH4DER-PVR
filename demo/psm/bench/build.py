@@ -55,7 +55,7 @@ def build_h2(kos_cc, a, out, elf):
     if not os.path.isfile(os.path.join(a.sh4zam, "include", "sh4zam", "shz_sh4zam.h")):
         raise SystemExit("no SH4ZAM at %s (see AGENTS.md for the clone line, or give --sh4zam)" % a.sh4zam)
     inc = ["-I" + os.path.join(ROOT, "include"),
-           "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "sh4zam-dce", "include")]
+           "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "kosmaths", "include")]
     objs = []
     for prim, way in ((1, "prim"), (0, "sq")):
         obj = os.path.join(out, "h2_warp_%s.o" % way)
@@ -71,7 +71,7 @@ def build_ray(kos_cc, a, out, elf):
     """bench_ray.c and bench_ray_np.c, with SH4ZAM and KOSMOS Maths, the library's Dreamcast flags."""
     if not os.path.isfile(os.path.join(a.sh4zam, "include", "sh4zam", "shz_sh4zam.h")):
         raise SystemExit("no SH4ZAM at %s (see AGENTS.md for the clone line, or give --sh4zam)" % a.sh4zam)
-    inc = ["-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "sh4zam-dce", "include")]
+    inc = ["-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "kosmaths", "include")]
     run("1 elf", kos_cc + LIB_FLAGS + inc + [os.path.join(HERE, "bench_ray.c"), os.path.join(HERE, "bench_ray_np.c"),
         os.path.join(a.sh4zam, "source", "sh4", "shz_mem_sh4.s"), "-o", elf])
 

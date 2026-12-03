@@ -583,7 +583,7 @@ static inline float sh4der_psm_raster_texel_(const sh4der_psm_raster_t *r, const
     vertex colour. Under SH4ZAM the map's matrix is loaded into XMTRX once and each transform is one FTRV, and XMTRX
     holds that matrix afterwards (a caller that keeps its own matrix there loads it again before it transforms anything
     else).
-    The planar batch under SH4ZAM is KOSMOS Maths's `ksma_shadow_compare_batch` (third_party/sh4zam-dce, header
+    The planar batch under SH4ZAM is KOSMOS Maths's `ksma_shadow_compare_batch` (third_party/kosmaths, header
     ksma_shadow.h): the two axes are transformed once per call (FTRV of (t, 0)), the points one FTRV each, and the
     kernel reads XMTRX and does not change it, so XMTRX holds the map's matrix on return exactly as before. Its `_c`
     form is byte-identical to the per-point loop below on the software back end in strict builds and with

@@ -24,7 +24,7 @@ Every number and every claim about hardware carries one of these marks.
 | **MEASURED** | Read on a real Dreamcast by this project. One console, one run, unless the row says otherwise. Emulator results are never counted as evidence. |
 | **DOC** | Sega's own documents, read in full: *Dreamcast/Dev.Box System Architecture* (1999, "SysArc"), the *SH4 access* table (1999), the *Holly TA&CORE* notes. |
 | **REP** | Reported: KallistiOS source and headers, forums, emulator source, manuals we have not read. |
-| **MODEL** | The cycle count of kosmaths's SH7750 pipeline interpreter (`third_party/sh4zam-dce/KERNEL_GUIDE.md` §4), with every memory access assumed a cache hit. A model, not a console. |
+| **MODEL** | The cycle count of kosmaths's SH7750 pipeline interpreter (`third_party/kosmaths/KERNEL_GUIDE.md` §4), with every memory access assumed a cache hit. A model, not a console. |
 | **FILE** | A constant in this repo, named with its file. |
 | **DERIVED** | Arithmetic on the marks above, with no new input. |
 | **ESTIMATE** | Our own count or arithmetic that adds an input of its own (an instruction count, a guessed share). Its inputs are named next to it. |
@@ -666,7 +666,7 @@ Repo files (this repository unless named):
 - `demo/psm/TOWN_STORY.md`, `TOWN_MOCKUP.md`, `TOWN_LOOK.md`: the scene, its budget, its palette
 - `demo/psm/psm_scene.h`, `psm_send.h`, `psm_town.h`, `psm_dc.c`: buffer sizes, the ground grid, the clock, how the HUD's times are taken
 - `README.md`, "The psm effect"
-- `third_party/sh4zam-dce/KERNEL_GUIDE.md`: the cycle model and the compare and raster kernels
+- `third_party/kosmaths/KERNEL_GUIDE.md`: the cycle model and the compare and raster kernels
 - `include/sh4dow_heightfield.h`: the heightfield sweep
 - `dc-halo/README.md`, `dc-halo/third_party/JBrooksBSI/NOTICE.md`, `dc-halo/docs/archive/campaign/CAMPAIGN_PRESENTATION.md` (sibling repo)
 

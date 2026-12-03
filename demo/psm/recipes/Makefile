@@ -19,7 +19,7 @@ test: $(addprefix $(BUILD)/shz/,$(TESTS))
 
 $(BUILD)/shz/%: %.c recipes.h
 	@mkdir -p $(BUILD)/shz
-	$(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -DSH4DER_TEST_TOL=0.0005f $(INC) -I$(SH4ZAM)/include -I$(ROOT)/third_party/sh4zam-dce/include $< $(wildcard $(SH4ZAM)/source/sw/*.c) -lm -o $@
+	$(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -DSH4DER_TEST_TOL=0.0005f $(INC) -I$(SH4ZAM)/include -I$(ROOT)/third_party/kosmaths/include $< $(wildcard $(SH4ZAM)/source/sw/*.c) -lm -o $@
 
 clean:
 	rm -rf $(BUILD)

@@ -4,7 +4,7 @@ Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
     python -I demo/psm/sqbench/test/sqb12_interp.py [--build <folder>] [--hw-model auto|off|<folder>]
 
-Builds sqb12_sh4_kernels.c with sh-elf-gcc in the four flag sets of third_party/sh4zam-dce/tests/run_checks.py
+Builds sqb12_sh4_kernels.c with sh-elf-gcc in the four flag sets of third_party/kosmaths/tests/run_checks.py
 (-O2 and -O3, strict and -ffast-math with -mfsrra -mfsca), builds sqb12_sh4_check.c for the host with the
 interpreter, and runs each ELF. It uses that script's environment (KOS_CC_BASE and MINGW_BIN from the environment or
 config/config.local), its flags and its interpreter; nothing of it is changed. Prints "sqb12_interp OK" when every
@@ -16,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-sys.path.insert(0, str(ROOT / "third_party" / "sh4zam-dce" / "tests"))
+sys.path.insert(0, str(ROOT / "third_party" / "kosmaths" / "tests"))
 import run_checks as rc  # noqa: E402
 
 

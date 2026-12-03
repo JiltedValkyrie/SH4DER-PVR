@@ -11,7 +11,7 @@
    With a folder as the argument it writes pictures there (PPM, 640 x 480): a software draw of what the Dreamcast program
    sends, the fur's shells as flat translucent layers. A PICTURE FROM THE HOST: the look, not the PVR's picture, no cost.
 
-   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include
+   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include
               -Idemo/skater demo/skater/test/skater_scene_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
 
 #include <math.h>

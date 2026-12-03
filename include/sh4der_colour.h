@@ -23,8 +23,8 @@
    Do:         rebuild the palette when amb, sunc or the palette changes; keep the output 32-byte aligned
    Do not:     expect the model palette to give the same bytes as two separately rounded tables: within 2 of 255 a channel
                of the float sum (test/colour_test.c counts it); sh4der_colour_ground is bit for bit the table add
-   Maturity:   PROTOTYPE v0.1 (backed by third_party/sh4zam-dce/include/kosmaths/ksma_colour.h, host
-               tested there: third_party/sh4zam-dce/tests/host/colour_test.c); NOT RUN on a console
+   Maturity:   PROTOTYPE v0.1 (backed by third_party/kosmaths/include/kosmaths/ksma_colour.h, host
+               tested there: third_party/kosmaths/tests/host/colour_test.c); NOT RUN on a console
    Needs:      KOSMOS Maths (<kosmaths/ksma_colour.h>) and SH4ZAM.
 
    colour = albedo x (ambient x a + sun x d), a and d bytes 0 .. 255: the palette entry holds round(255 x albedo x ambient)

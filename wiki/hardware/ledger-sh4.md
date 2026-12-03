@@ -2,7 +2,7 @@
 title: "Ledger: SH-4 processor"
 tags: [hardware, ledger, sh4]
 updated: 2026-11-26
-sources: [demo/psm/bench/NOTES.md, demo/psm/SHZ_TRIG_PROBE.md, third_party/sh4zam-dce/README.md]
+sources: [demo/psm/bench/NOTES.md, demo/psm/SHZ_TRIG_PROBE.md, third_party/kosmaths/README.md]
 ---
 # Ledger: SH-4 processor
 

@@ -2,7 +2,7 @@
 title: "Off-screen skip [viewcull]: leave out what the camera cannot see before it is placed"
 tags: [effect, viewcull, routine, camera, prototype]
 updated: 2026-11-29
-sources: [include/sh4der_viewcull.h, test/viewcull_test.c, third_party/sh4zam-dce/include/kosmaths/ksma_planes.h, demo/psm/psm_scene.h (PSM_PLACE_GROUND, PSM_PLACE_SPHERE), demo/psm/test/psm_place_cmp.c, README.md "The viewcull helper"]
+sources: [include/sh4der_viewcull.h, test/viewcull_test.c, third_party/kosmaths/include/kosmaths/ksma_planes.h, demo/psm/psm_scene.h (PSM_PLACE_GROUND, PSM_PLACE_SPHERE), demo/psm/test/psm_place_cmp.c, README.md "The viewcull helper"]
 ---
 # Off-screen skip [viewcull]: leave out what the camera cannot see before it is placed
 

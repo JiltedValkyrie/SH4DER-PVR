@@ -1,6 +1,6 @@
 /* SH4DER-PVR: hero1's model, clips and file, host test.  Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   cc -O2 -std=gnu11 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude -Idemo/psm/hero \
+   cc -O2 -std=gnu11 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -Iinclude -Idemo/psm/hero \
       demo/psm/hero/test/hero_model_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm -o hero_model_test && ./hero_model_test [out.bin]
 
    Checks the built hero (counts in budget, indices, weights, unit normals, the clips loop), that the bind pose skins to

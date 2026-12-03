@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Fail, with how to get it, when third_party/sh4zam-dce is empty or incomplete.
+"""Fail, with how to get it, when third_party/kosmaths is empty or incomplete.
 
 KOSMOS Maths (https://github.com/JiltedValkyrie/kosmaths) is its own repository, a git submodule of this one
 pinned to one commit. A plain `git clone` leaves the folder empty; `git submodule update --init` fills it.
 
-usage: check_kosmaths.py [folder]    (default: third_party/sh4zam-dce next to this repo)
+usage: check_kosmaths.py [folder]    (default: third_party/kosmaths next to this repo)
        check_kosmaths.py --self-test the checks of this script, against made-up folders
 
 Exit 0 when the folder is usable, 1 otherwise (the reason and the fix on stderr).
@@ -31,7 +31,7 @@ def check(folder):
         print("KOSMOS Maths at %s" % folder)
         return 0
     sys.stderr.write("KOSMOS Maths is missing or incomplete at %s (no %s).\n"
-                     "It is a git submodule: run  git submodule update --init third_party/sh4zam-dce\n"
+                     "It is a git submodule: run  git submodule update --init third_party/kosmaths\n"
                      "(or clone this repository with --recurse-submodules).\n" % (folder, ", ".join(gone)))
     return 1
 
@@ -57,7 +57,7 @@ def main(argv):
         err = self_test()
         print("check_kosmaths self-test: %s" % ("ok" if err is None else "FAILED: " + err))
         return 0 if err is None else 1
-    return check(argv[1] if len(argv) > 1 else os.path.join(ROOT, "third_party", "sh4zam-dce"))
+    return check(argv[1] if len(argv) > 1 else os.path.join(ROOT, "third_party", "kosmaths"))
 
 
 if __name__ == "__main__":

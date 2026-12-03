@@ -176,7 +176,7 @@ Changes, all under the SH4ZAM rule (`shz_*` calls only, SH4ZAM used as a library
    - The send then copies records (ground strips are already in order; the models' strip runs are index lists) with `shz_sq_memcpy32_1` or one `shz_sq_memcpy32` a run.
    - UNMEASURED GUESS: the send drops from about 258 ns toward 144 ns a vertex, about 3 ms of 28,699 vertices, less the extra build writes.
    - RAM cost: 32 bytes x vertex count. For the town, 8,700 model and about 4,000 ground vertices (my count; `PSM_GV_MAX` depends on the rows) is about 400 KB.
-   - Senior's hook already does the transform half: `ksma_pvr_project(out, in, count)` in `third_party/sh4zam-dce/include/kosmaths/ksma_pvr.h`.
+   - Senior's hook already does the transform half: `ksma_pvr_project(out, in, count)` in `third_party/kosmaths/include/kosmaths/ksma_pvr.h`.
      - It takes 32-byte PVR records whose x, y, z are still in world space, runs them through XMTRX and the FSRRA divide, and leaves TA-ready records in RAM (the other five words kept). Then one SQ load sends the block.
      - Senior's figure: 19.5 cycles a vertex, an ESTIMATE, checked on the host and the SH-4 interpreter, with no console number.
      - The near-plane test, the cell decision and the strip order stay ours.

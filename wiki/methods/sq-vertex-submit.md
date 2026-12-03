@@ -2,7 +2,7 @@
 title: Direct store-queue vertex submit
 tags: [method, performance, store-queues]
 updated: 2026-11-29
-sources: [third_party/sh4zam-dce/include/kosmaths/ksma_sqsend.h, include/sh4der_sqsend.h, demo/psm/sqbench/sqbench_spike.c, demo/psm/sqbench/sqb8_spike.c, demo/psm/sqbench/SQB11_NOTES.md, third_party/sh4zam-dce/tests/sh4/sqsend_check.c]
+sources: [third_party/kosmaths/include/kosmaths/ksma_sqsend.h, include/sh4der_sqsend.h, demo/psm/sqbench/sqbench_spike.c, demo/psm/sqbench/sqb8_spike.c, demo/psm/sqbench/SQB11_NOTES.md, third_party/kosmaths/tests/sh4/sqsend_check.c]
 ---
 # Direct store-queue vertex submit
 
@@ -25,7 +25,7 @@ Every triangle vertex the Dreamcast graphics chip draws is a 32-byte record. The
 
 If a program copies vertices into an 8 KB RAM buffer first and flushes that buffer with `pvr_prim`, the CPU writes every vertex twice and pushes useful scene data out of its 16 KB operand cache. If it instead writes each vertex straight into SQ0 and SQ1 in turn, keeps the vertex fields packed into 32-byte (textured) or 16-byte (untextured) records, and prefetches two vertices ahead (`SHZ_PREFETCH`), it came within 1 ns a vertex of `pvr_prim` sending pre-packed records, the fastest path in that run (`sqb1`, one console). Later runs with the graphics chip idle were faster still: the fastest measured is 162 ns a vertex cold and 159 warm (`sqb8`, below).
 
-The routines live in `third_party/sh4zam-dce/include/kosmaths/ksma_sqsend.h` (`ksma_sqsend_*`), with `include/sh4der_sqsend.h` as a thin forward.
+The routines live in `third_party/kosmaths/include/kosmaths/ksma_sqsend.h` (`ksma_sqsend_*`), with `include/sh4der_sqsend.h` as a thin forward.
 
 ## Run on a console
 
@@ -61,7 +61,7 @@ Cold means 352 KB of records; warm means under 14 KB. Figures are ns a vertex, c
 | `_ground_16b_swp` + `_model_batch_16b_swp_pf2` | 162 | 159 |
 | `shz_sq_memcpy32`, `_xmtrx` and `sq_fast_cpy` of pre-ordered records | 168 | 159 |
 
-The same run, cold only, with one kind of strip at a time (from the run notes that were in the head of `third_party/sh4zam-dce/include/kosmaths/ksma_sqsend.h`, kept here and in [the SH4ZAM rule](sh4zam-rule.md) section 5.3; **no ledger row yet**):
+The same run, cold only, with one kind of strip at a time (from the run notes that were in the head of `third_party/kosmaths/include/kosmaths/ksma_sqsend.h`, kept here and in [the SH4ZAM rule](sh4zam-rule.md) section 5.3; **no ledger row yet**):
 
 - Models alone, 5,000 vertices: `_model_fmovd` 175; `_model_batch_fmovd_swp` 131; `_model_batch_16b_swp` 130 and `_pf2` 130; `shz_sq_memcpy32` of pre-ordered records 144.
 - Ground alone, 6,000 vertices: `_ground_fmovd`, `_swp_xmtrx`, `_16b_swp` and `shz_sq_memcpy32` all 189.
@@ -80,9 +80,9 @@ Why `pvr_prim` differs between the two runs (`245 ns/v` against `168 ns/v`): `sq
 
 ### Checked off the console
 
-Every sender's 32-byte store-queue transfers equal its plain C reference's, word for word, in the queue order, in the SH-4 interpreter (it models the two store queues): `third_party/sh4zam-dce/tests/sh4/sqsend_check.c`, and `sqsendnd_check.c` for a release build (`NDEBUG`), four compiler flag sets each. That run also enters every assembly sender with the FPU in double mode, sends records off a multiple of 8 and on the stack, and fills a buffer through `uint64_t` before a send (the v0.12 bug: GCC dropped that fill at `-O2`). This is an interpreter result, not a console one.
+Every sender's 32-byte store-queue transfers equal its plain C reference's, word for word, in the queue order, in the SH-4 interpreter (it models the two store queues): `third_party/kosmaths/tests/sh4/sqsend_check.c`, and `sqsendnd_check.c` for a release build (`NDEBUG`), four compiler flag sets each. That run also enters every assembly sender with the FPU in double mode, sends records off a multiple of 8 and on the stack, and fills a buffer through `uint64_t` before a send (the v0.12 bug: GCC dropped that fill at `-O2`). This is an interpreter result, not a console one.
 
-**The plain C path for records off a multiple of 8 (ESTIMATE, not a console run).** The ground's cycles are 2.7 times the assembly's, and a batch's 1.8 to 2.4 times (`third_party/sh4zam-dce/tests/sh4/sqsend_bench.c`). This is the fallback a record takes when it is misaligned, so keep records on a multiple of 32 bytes.
+**The plain C path for records off a multiple of 8 (ESTIMATE, not a console run).** The ground's cycles are 2.7 times the assembly's, and a batch's 1.8 to 2.4 times (`third_party/kosmaths/tests/sh4/sqsend_bench.c`). This is the fallback a record takes when it is misaligned, so keep records on a multiple of 32 bytes.
 
 ### The console byte check (`sqb11`): ran, bytes equal, timings void
 

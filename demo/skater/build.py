@@ -45,7 +45,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "skater"))
     ap.add_argument("--host-cc", default=os.environ.get("HOST_CC", "gcc"))
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
-    ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "sh4zam-dce"))
+    ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "kosmaths"))
     a = ap.parse_args()
 
     kos_cc = find_kos_cc()

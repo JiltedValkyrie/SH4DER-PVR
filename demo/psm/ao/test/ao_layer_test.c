@@ -14,7 +14,7 @@
    With -DAO_TEST_TOWN (and the town's include paths) it also runs psm_ao2_send over a small scene through a counting
    sink.
 
-   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude
+   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -Iinclude
           demo/psm/ao/test/ao_layer_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
 
 #include <math.h>

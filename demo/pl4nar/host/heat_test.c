@@ -1,7 +1,7 @@
 /* Host test of the heat shimmer's maths (src/heat.h, version 2): the gate, the anchor, the 1 : 1 window and copy, the
    drift (small, smooth, slow), the mesh and its fade, the slip of a turn, and which frame's picture the copy holds.
    Plain C:
-   gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude demo/pl4nar/host/heat_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
+   gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -Iinclude demo/pl4nar/host/heat_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
 
 #include <math.h>
 #include <stdio.h>

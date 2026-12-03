@@ -101,7 +101,7 @@ def main():
 
     exe = ".exe" if os.name == "nt" else ""
     host = [a.host_cc, "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I" + os.path.join(ROOT, "include"),
-            "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "sh4zam-dce", "include")]
+            "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "kosmaths", "include")]
     for name in ("psm_a_test", "tilecut_test", "pvrx_test"):
         test = os.path.join(out, name + exe)
         run("1 host test %s (compile)" % name, host + [os.path.join(ROOT, "test", name + ".c"), os.path.join(a.sh4zam, "source", "sw", "shz_xmtrx_sw.c"), "-o", test, "-lm"])
@@ -125,7 +125,7 @@ def main():
         raise SystemExit("refuse existing ELF: %s (pick a new --tag)" % elf)
     head, branch, tree, files = tree_state()
     lib = os.path.join(a.sh4zam, "build", "libsh4zam.a")
-    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "sh4zam-dce", "include")]
+    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "kosmaths", "include")]
     run("3 elf", kos_cc + ["-O3", "-Wall", "-Wextra", "-ffast-math", "-ffp-contract=fast", "-mfsrra", "-mfsca", "-fno-math-errno"] + inc +
         ["-DROUTEA_TAG=" + a.tag, "-DROUTEA_LIB=" + head[:12], "-DROUTEA_DIFF=" + tree[:12]] + (["-DROUTEA_PLAIN_FINISH"] if a.wrap else []) +
         [os.path.join(HERE, "routea_spike.c"), os.path.join(ROOT, "src", "sh4der_psm_a.c"), os.path.join(ROOT, "src", "sh4der_pvrx.c")] +

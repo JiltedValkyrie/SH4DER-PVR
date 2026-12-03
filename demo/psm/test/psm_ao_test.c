@@ -1,7 +1,7 @@
 /* Host test of the baked occlusion (demo/psm/psm_ao.h over include/sh4der_aomesh.h), its colours (psm_colour in psm_scene.h), the AO row and the
    one-press hide (psm_input, psm_send_hud). Plain C, on the town or the square's mesh:
 
-   cc -std=gnu11 -O2 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -DPSM_HAVE_TOWN -I<mesh dir> -I<sky dir> -Iinclude \
+   cc -std=gnu11 -O2 -Wall -Wextra -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -DPSM_HAVE_TOWN -I<mesh dir> -I<sky dir> -Iinclude \
       demo/psm/test/psm_ao_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm -o psm_ao_test */
 
 #include <math.h>

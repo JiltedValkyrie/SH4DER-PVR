@@ -2,7 +2,7 @@
 title: Host test first
 tags: [method, test]
 updated: 2026-11-29
-sources: [README.md "Adding an effect", README.md build section, AGENTS.md, third_party/sh4zam-dce/KERNEL_GUIDE.md, third_party/sh4zam-dce/README.md]
+sources: [README.md "Adding an effect", README.md build section, AGENTS.md, third_party/kosmaths/KERNEL_GUIDE.md, third_party/kosmaths/README.md]
 ---
 # Host test first
 
@@ -33,7 +33,7 @@ From README:1262-1265:
 
 `kosmaths` is part of SH4DER-PVR (under its LICENSE), beside SH4ZAM and not part of it; SH4ZAM itself (upstream, Falco Girgis, MIT) is never edited ([the SH4ZAM rule](sh4zam-rule.md)).
 
-From `third_party/sh4zam-dce/KERNEL_GUIDE.md`:93-107:
+From `third_party/kosmaths/KERNEL_GUIDE.md`:93-107:
 
 - Each batch routine has three forms: `_c` (plain C on SH4ZAM's public calls, the reference), `_sh4` (the assembly) and the plain name (checks alignment, then dispatches).
 - A host test compares against an exact reference in double or integers. A bit-identical routine is compared byte for byte over a large sweep. A routine that is not bit-identical prints how often it differs and shows every difference is inside the bound.

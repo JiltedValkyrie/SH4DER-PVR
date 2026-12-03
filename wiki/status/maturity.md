@@ -2,7 +2,7 @@
 title: "Maturity: how far along each part is"
 tags: [status, maturity, index, start]
 updated: 2026-11-30
-sources: [wiki/hardware/ledger-pvr.md, wiki/hardware/ledger-sh4.md, wiki/hardware/ledger-bus-dma.md, wiki/hardware/ledger-video.md, wiki/effects/README.md, README.md effect table, include/*.h version lines, AGENTS.md Files, third_party/sh4zam-dce/README.md]
+sources: [wiki/hardware/ledger-pvr.md, wiki/hardware/ledger-sh4.md, wiki/hardware/ledger-bus-dma.md, wiki/hardware/ledger-video.md, wiki/effects/README.md, README.md effect table, include/*.h version lines, AGENTS.md Files, third_party/kosmaths/README.md]
 ---
 # Maturity: how far along each part is
 

@@ -24,8 +24,8 @@ DC_AR   ?= kos-ar
 # SH4ZAM (MIT, Falco Girgis) is a git submodule of this repository at third_party/sh4zam, pinned to one commit of its master (0.11.0 now): `git submodule update --init` fetches it, `make check-sh4zam` says so when it is empty.
 # Override SH4ZAM to use another checkout.
 SH4ZAM  ?= third_party/sh4zam
-# KOSMOS Maths (header-only, on top of SH4ZAM) is included in third_party/sh4zam-dce; the ocean demo needs it. Override KOSMATHS to use another checkout.
-KOSMATHS ?= third_party/sh4zam-dce
+# KOSMOS Maths (header-only, on top of SH4ZAM) is included in third_party/kosmaths; the ocean demo needs it. Override KOSMATHS to use another checkout.
+KOSMATHS ?= third_party/kosmaths
 DCE_INC  = $(if $(KOSMATHS),-I$(KOSMATHS)/include)
 # Every host test and host tool builds the one way: SH4ZAM's headers with its software back-end (its source/sw files linked), gnu11 as SH4ZAM needs.
 HOST_SW  = $(wildcard $(SH4ZAM)/source/sw/*.c)
@@ -463,7 +463,7 @@ dc: $(BUILD)/libsh4der_core.a dc-check
 DC_CHECK_FLAGS = -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -mfsrra -mfsca -fno-math-errno
 .PHONY: dc-check
 dc-check: $(BUILD)/dc_inline_check.stamp
-$(BUILD)/dc_inline_check.stamp: test/dc_inline_check.c $(HDR) include/sh4der_impact.h include/sh4der_shake.h third_party/sh4zam-dce/include/kosmaths/ksma_exp.h
+$(BUILD)/dc_inline_check.stamp: test/dc_inline_check.c $(HDR) include/sh4der_impact.h include/sh4der_shake.h third_party/kosmaths/include/kosmaths/ksma_exp.h
 	@mkdir -p $(BUILD)
 	@for o in -O1 -O2 -O3 -Os; do for f in -fno-fast-math -ffast-math; do 	  echo "dc-check $$o $$f"; $(DC_CC) $$o $$f $(DC_CHECK_FLAGS) -c test/dc_inline_check.c -o $(BUILD)/dc_inline_check.o || exit 1; 	done; done
 	@touch $@

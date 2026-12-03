@@ -74,7 +74,7 @@ def main():
     src = os.path.join(HERE, "test", "%s_model_test.c" % a.spike)
     test = os.path.join(out, "%s_model_test%s" % (a.spike, exe))
     lib_inc = ["-I" + os.path.join(ROOT, "include")]
-    shz_inc = ["-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "sh4zam-dce", "include")]
+    shz_inc = ["-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "kosmaths", "include")]
     if a.spike == "c4":
         if not os.path.isfile(os.path.join(a.sh4zam, "include", "sh4zam", "shz_sh4zam.h")):
             raise SystemExit("no SH4ZAM at %s (see AGENTS.md for the clone line, or give --sh4zam)" % a.sh4zam)

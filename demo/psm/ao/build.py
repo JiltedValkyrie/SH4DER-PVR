@@ -91,7 +91,7 @@ def main():
 
     exe = ".exe" if os.name == "nt" else ""
     lib_inc = ["-I" + os.path.join(ROOT, "include")]
-    shz_inc = ["-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "sh4zam-dce", "include")]
+    shz_inc = ["-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(ROOT, "third_party", "kosmaths", "include")]
     host = [a.host_cc, "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Werror"] + lib_inc + shz_inc
     host_sw = [os.path.join(a.sh4zam, "source", "sw", "shz_xmtrx_sw.c")]
     room_inc = []

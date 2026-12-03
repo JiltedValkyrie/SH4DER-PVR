@@ -7,7 +7,7 @@
    (every texel must read right, either way up), one drawn as plain blending would (it must read wrong). It tests the
    program's reading of a target; it says nothing of what the PVR draws.
 
-   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include demo/psm/ao/test/ao0_model_test.c */
+   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include demo/psm/ao/test/ao0_model_test.c */
 
 #include <stdio.h>
 #include "../ao0_model.h"

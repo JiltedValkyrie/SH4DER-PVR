@@ -1,5 +1,5 @@
-[submodule "third_party/sh4zam-dce"]
-	path = third_party/sh4zam-dce
+[submodule "third_party/kosmaths"]
+	path = third_party/kosmaths
 	url = https://github.com/JiltedValkyrie/kosmaths.git
 [submodule "third_party/sh4zam"]
 	path = third_party/sh4zam

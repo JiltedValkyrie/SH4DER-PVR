@@ -4,7 +4,7 @@ For: lead, to compare with Scholar's evidence side (`VERSION_REVIEW.md`). Writte
 
 Read for this:
 
-- every `Version:` line in `include/`, `src/` and `third_party/sh4zam-dce/include/`;
+- every `Version:` line in `include/`, `src/` and `third_party/kosmaths/include/`;
 - the README effect table (README:91-119);
 - the `TESTS` list in the `Makefile`;
 - which demo calls which effect (the `#include` lines and the calls actually made);

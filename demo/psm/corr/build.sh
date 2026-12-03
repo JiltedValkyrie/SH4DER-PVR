@@ -18,7 +18,7 @@ mkdir -p "$B"
 Z=${SH4ZAM:?SH4ZAM= the SH4ZAM tree}
 LIB=""; [ -f "$Z/build/libsh4zam.a" ] && LIB="$Z/build/libsh4zam.a"
 kos-cc -O3 -Wall -Wextra -ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno -I"$R/include" \
-  -I"$Z/include" -I"$R/third_party/sh4zam-dce/include" -I"$B/gen" -DCORR_TAG=$TAG \
+  -I"$Z/include" -I"$R/third_party/kosmaths/include" -I"$B/gen" -DCORR_TAG=$TAG \
   "$R/demo/psm/corr/corr_spike.c" $LIB -o "$B/sh4der-corr-$TAG.elf" > "$B/elf.log" 2>&1 || { cat "$B/elf.log"; exit 1; }
 echo "warnings: $(grep -c 'warning:' "$B/elf.log" || true)"
 sha256sum "$B/sh4der-corr-$TAG.elf"

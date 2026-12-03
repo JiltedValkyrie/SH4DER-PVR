@@ -21,7 +21,7 @@ SH4ZAM (Falco Girgis, MIT) does the maths of the render, as everywhere in this l
 
 From the repository root, with the room data already made (`python demo/psm/ao/build.py --room-only --out build/psm_ao/room`):
 
-    gcc -O2 -std=gnu11 -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude -Ibuild/psm_ao/room -DAO4_TEST_ROOM \
+    gcc -O2 -std=gnu11 -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -Iinclude -Ibuild/psm_ao/room -DAO4_TEST_ROOM \
         demo/psm/ao/test/ao4_scene_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -o build/ao4_scene_test -lm
     build/ao4_scene_test <folder> boxart 3  3.3 2.0 3.7  0.0 0.2 0.3  800  4 1 7
 

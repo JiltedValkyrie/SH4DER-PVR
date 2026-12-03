@@ -132,7 +132,7 @@ def main():
     ap.add_argument("--host-cc", default=os.environ.get("HOST_CC", "gcc"))
     ap.add_argument("--make", default=os.environ.get("MAKE", "make"))
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
-    ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "sh4zam-dce"))
+    ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "kosmaths"))
     ap.add_argument("--host-only", action="store_true")
     ap.add_argument("--elf-only", action="store_true")
     a = ap.parse_args()

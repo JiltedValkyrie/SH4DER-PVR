@@ -624,7 +624,7 @@ What stays and what is demoted. This is a recommendation; the owner decides.
 | `ksma_xmtrx_transform_vec4_batch`, `_point3_batch`, `_vec3_batch` | Never timed on a console. | **Not proven.** No hot-path use until a console page shows a gain over the best KallistiOS or SH4ZAM call for the same job. |
 | The `ksma_` wrappers over SH4ZAM (asinf, acosf, atan2f and the others, from the audit of 2026-11-25) | They are not our asm; they call SH4ZAM. | They stay. The asm rule does not apply. |
 
-**Not changed by this note.** Nothing in `third_party/sh4zam-dce` is deleted or edited. The header comment and the README change only after the owner decides.
+**Not changed by this note.** Nothing in `third_party/kosmaths` is deleted or edited. The header comment and the README change only after the owner decides.
 
 **One thing to try before demoting for good** (ESTIMATE, not built).
 - `mat_transform` keeps one vector in flight, with its loads interleaved.

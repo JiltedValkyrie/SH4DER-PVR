@@ -10,7 +10,7 @@
    Dreamcast program is meant to show, split left | right. A PICTURE FROM THE HOST: it shows the look, it is not the
    PVR's picture and no cost.
 
-   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/sh4zam-dce/include -Iinclude
+   Build: gcc -O2 -std=gnu11 -Wall -Wextra -Werror -Ithird_party/sh4zam/include -Ithird_party/kosmaths/include -Iinclude
           demo/psm/ao/test/ao4_scene_test.c third_party/sh4zam/source/sw/shz_xmtrx_sw.c -lm */
 
 #include <math.h>

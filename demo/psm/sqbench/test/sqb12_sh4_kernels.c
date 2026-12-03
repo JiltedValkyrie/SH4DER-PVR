@@ -5,7 +5,7 @@
    Needs: SH4ZAM
 
    Built by sh-elf-gcc (-ml -m4-single, -O3, the -ffast-math -mfsrra -mfsca flags the spike uses) by sqb12_interp.py and run
-   by sqb12_sh4_check.c through the SH-4 interpreter of third_party/sh4zam-dce/tests/sh4run (bit-exact FSCA, FTRV, FIPR,
+   by sqb12_sh4_check.c through the SH-4 interpreter of third_party/kosmaths/tests/sh4run (bit-exact FSCA, FTRV, FIPR,
    FSRRA models when its model folder is there). KallistiOS is not linked. */
 
 #include <stdint.h>
