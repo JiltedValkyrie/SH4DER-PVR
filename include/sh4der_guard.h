@@ -30,6 +30,13 @@
       product of two edges. A triangle with a point at or behind the near plane
       is not judged here (its projection is meaningless): it returns "ok" and
       the caller's clipper cuts it first.
+    - Slivers in a projected strip (sh4der_tri_area_px_ok, sh4der_strip_rows_keep,
+      sh4der_strip_run). A grid sent as strips between two rows (water, ground)
+      has triangles with almost no area where two rows land on the same screen
+      line: far rows packed at the horizon, or a wave crest that folds one row
+      over the next. Judge each triangle in screen pixels, then send each run
+      of kept triangles as its own strip. A run that starts on an odd triangle
+      is wound the other way: draw the strips with culling off.
     - An uncompiled polygon header (sh4der_poly_hdr_ok). A header that was never
       filled in is all zeros, and the first word of a header is the command: 0
       is "end of list" to the tile accelerator, in the middle of the list. An
@@ -67,6 +74,7 @@ extern "C" {
 /** \name Default tuning
     @{ */
 #define SH4DER_GUARD_MIN_AREA2   1.0e-7f   /**< \brief Twice the (x / z, y / z) area below which a triangle is dropped: about 0.01 square pixel at 640 x 480 with a 90 degree field: only a triangle with no area at all. */
+#define SH4DER_GUARD_MIN_AREA2_PX 0.5f     /**< \brief Twice the screen area, in square pixels, below which a strip triangle is dropped: a quarter of a pixel, so the hole it leaves is under one pixel. */
 /** @} */
 
 /** \brief 1: send this triangle; 0: it has no screen area (or a non-finite point), drop it.
@@ -88,6 +96,50 @@ static inline int sh4der_tri_area_ok(const float a[3], const float b[3], const f
         const float fx = c[0] * ic - a[0] * ia, fy = c[1] * ic - a[1] * ia;
         return shz_fabsf(ex * fy - ey * fx) >= min_area2;
     }
+}
+
+/** \brief 1: send this triangle; 0: it has under min_area2_px of twice its screen area (or a
+    non-finite point), drop it. (ax, ay), (bx, by), (cx, cy) are the projected points in pixels,
+    as they go to the PVR. min_area2_px: SH4DER_GUARD_MIN_AREA2_PX. */
+static inline int sh4der_tri_area_px_ok(float ax, float ay, float bx, float by, float cx, float cy, float min_area2_px) {
+    const float area2 = shz_vec2_cross(shz_vec2_init(bx - ax, by - ay), shz_vec2_init(cx - ax, cy - ay));
+
+    return sh4der_finite_(area2) && shz_fabsf(area2) >= min_area2_px;
+}
+
+/** \brief Judges the 2 (cols - 1) triangles of the strip that zigzags between two rows of projected
+    points: strip point i is column i / 2 of row0 (i even) or row1 (i odd), triangle t is points
+    t, t + 1, t + 2. row0 and row1 point at the first point's screen x, with its y the next float;
+    stride is the floats from one point to the next (8 for a 32-byte vertex). keep[t] gets 1 to send,
+    0 to drop (sh4der_tri_area_px_ok). Returns the triangles kept; cols under 2 returns 0. */
+static inline unsigned sh4der_strip_rows_keep(const float *row0, const float *row1, unsigned stride, unsigned cols,
+                                              float min_area2_px, uint8_t keep[]) {
+    unsigned t, kept = 0;
+
+    if (cols < 2u) return 0;
+    for (t = 0; t < 2u * (cols - 1u); t++) {
+        const float *p0 = ((t & 1u) ? row1 : row0) + (t >> 1) * stride;
+        const float *p1 = ((t & 1u) ? row0 : row1) + ((t + 1u) >> 1) * stride;
+        const float *p2 = ((t & 1u) ? row1 : row0) + ((t + 2u) >> 1) * stride;
+
+        keep[t] = (uint8_t)sh4der_tri_area_px_ok(p0[0], p0[1], p1[0], p1[1], p2[0], p2[1], min_area2_px);
+        kept += keep[t];
+    }
+    return kept;
+}
+
+/** \brief The next run of kept triangles of a strip of ntri: from *t on, the dropped ones are
+    skipped, *first gets the run's first triangle and *t the triangle after the run. Returns the
+    run's length, 0 when none is left. Send strip points *first .. *first + length + 1 as one strip
+    (end of strip on the last). */
+static inline unsigned sh4der_strip_run(const uint8_t keep[], unsigned ntri, unsigned *t, unsigned *first) {
+    unsigned a = *t, b;
+
+    while (a < ntri && !keep[a]) a++;
+    for (b = a; b < ntri && keep[b]; b++) {}
+    *first = a;
+    *t = b;
+    return b - a;
 }
 
 /** \brief 1: this polygon header was compiled; 0: it is all zeros or its command word is not a

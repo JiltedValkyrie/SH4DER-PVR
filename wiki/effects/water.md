@@ -1,7 +1,7 @@
 ---
 title: Water waves [water]
 tags: [effect, water]
-updated: 2026-11-26
+updated: 2026-12-04
 sources: [include/sh4der_water.h, README.md "The water effect", demo/OCEAN.md]
 ---
 # Water waves [water]
@@ -68,6 +68,7 @@ The ocean demo's own budget, from `demo/OCEAN.md`:
 ## Pitfalls
 
 - `sh4der_water.h` does not check the wave pointer for NULL (water.h:61).
+- A water grid sent as row strips has slivers: triangles thin as a hair where far rows pile up at the horizon or a crest folds a row over the next. A real console can draw one as a line across the sea. Send each row through `sh4der_strip_rows_keep` and `sh4der_strip_run`, as `demo/ocean.c` does ([Send checks](guard.md)).
 
 ## Open
 

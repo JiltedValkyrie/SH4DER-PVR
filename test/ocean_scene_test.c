@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "../demo/ocean_scene.h"
+#include "sh4der_guard.h"
 #define OCEAN_SKY_CHUNK_TEST 8
 int main(void){
     ocean_settings_t s={6,0,-0.045f,1,1,1,1,0,0};
@@ -101,5 +102,44 @@ int main(void){
       }
       ocean_eye_set(OCEAN_EYE);assert(ocean_eye==OCEAN_EYE&&ocean_row_scale==1.0f); }
     puts("ocean_scene: PASS presets: original mesh, sun and eye by default, sun steps, chunked sky rebuild, every water triangle step, eye height");
+    /* slivers: the water rows sent as whole strips hold triangles with almost no screen area (far rows packed at the horizon, crests that
+     * fold a row over the next); the rows cut by sh4der_strip_rows_keep send none of them and every other triangle once */
+    { static const unsigned steps[3]={8,60,OCEAN_MESH_ORIGINAL};
+      static const float eyes[3]={OCEAN_EYE_MIN,OCEAN_EYE,OCEAN_EYE_MAX},yaws[3]={-0.65f,0.0f,0.65f},pitches[3]={-0.20f,-0.045f,0.08f};
+      unsigned long slivers=0,tris=0,runs=0,low_eye=0;unsigned si,ei,yi,pi;
+      for(si=0;si<3;++si)for(ei=0;ei<3;++ei){
+        ocean_mesh_set(steps[si]);ocean_eye_set(eyes[ei]);
+        for(yi=0;yi<3;++yi)for(pi=0;pi<3;++pi){
+          ocean_settings_t q={13.7f,yaws[yi],pitches[pi],1,1,1,1,0,0};
+          const unsigned w=ocean_mesh_w,ntri=2*w;unsigned y,t,first,n;
+          ocean_scene_update(&q);
+          for(y=0;y<ocean_mesh_h;++y){
+            uint8_t keep[2*OCEAN_X],sent[2*OCEAN_X];unsigned kept=0,whole=0;
+            const ocean_vertex_t *row0=&ocean_water[y*(w+1)],*row1=&ocean_water[(y+1)*(w+1)];
+            for(t=0;t<ntri;++t){ /* the strip as ocean_submit sent it before the cut: point i is row i & 1, column i / 2 */
+              const ocean_vertex_t *p0=(t&1?row1:row0)+(t>>1),*p1=(t&1?row0:row1)+((t+1)>>1),*p2=(t&1?row1:row0)+((t+2)>>1);
+              const double a2=((double)p1->x-p0->x)*((double)p2->y-p0->y)-((double)p1->y-p0->y)*((double)p2->x-p0->x);
+              if(fabs(a2)<SH4DER_GUARD_MIN_AREA2_PX){ ++whole; if(ei==0) ++low_eye; }
+            }
+            kept=sh4der_strip_rows_keep(&row0->x,&row1->x,sizeof(ocean_vertex_t)/sizeof(float),w+1,SH4DER_GUARD_MIN_AREA2_PX,keep);
+            assert(kept+whole==ntri); /* the cut drops exactly the slivers the double-precision area finds */
+            memset(sent,0,sizeof(sent));
+            for(t=0;(n=sh4der_strip_run(keep,ntri,&t,&first))!=0;++runs){
+              unsigned k;
+              for(k=first;k<first+n;++k){
+                const ocean_vertex_t *p0=(k&1?row1:row0)+(k>>1),*p1=(k&1?row0:row1)+((k+1)>>1),*p2=(k&1?row1:row0)+((k+2)>>1);
+                assert(!sent[k]&&sh4der_tri_area_px_ok(p0->x,p0->y,p1->x,p1->y,p2->x,p2->y,SH4DER_GUARD_MIN_AREA2_PX));
+                sent[k]=1;
+              }
+            }
+            for(t=0;t<ntri;++t)assert(sent[t]==keep[t]);
+            slivers+=whole;tris+=ntri;
+          }
+        }
+      }
+      assert(slivers>0&&low_eye>0); /* the mesh does make them: the cut is needed */
+      ocean_mesh_set(OCEAN_MESH_ORIGINAL);ocean_eye_set(OCEAN_EYE);
+      printf("ocean_scene: PASS slivers: %lu of %lu water triangles under %.2f square pixels (twice the area), %lu at the lowest eye; none sent, %lu strips\n",
+             slivers,tris,(double)SH4DER_GUARD_MIN_AREA2_PX,low_eye,runs); }
     return 0;
 }
