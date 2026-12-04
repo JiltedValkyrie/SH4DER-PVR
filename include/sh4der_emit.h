@@ -225,8 +225,8 @@ static inline void sh4der_emit_sink(sh4der_emit_t *emit, sh4der_emit_send_fn sen
    call: sh4der_emit_preset
    stage: setup
    arg: emit runtime
-   arg: kind kind "Preset" default=SH4DER_EMIT_RAIN
-   kind: kind RAIN=SH4DER_EMIT_RAIN DRIZZLE=SH4DER_EMIT_DRIZZLE SNOW=SH4DER_EMIT_SNOW ASH=SH4DER_EMIT_ASH SPARKS=SH4DER_EMIT_SPARKS EMBERS=SH4DER_EMIT_EMBERS
+   arg: kind choice "Preset" default=SH4DER_EMIT_RAIN
+   choice: kind RAIN=SH4DER_EMIT_RAIN DRIZZLE=SH4DER_EMIT_DRIZZLE SNOW=SH4DER_EMIT_SNOW ASH=SH4DER_EMIT_ASH SPARKS=SH4DER_EMIT_SPARKS EMBERS=SH4DER_EMIT_EMBERS
    tune: SH4DER_EMIT_SWAY_HZ
    see: wiki/effects/emit.md
 */
@@ -247,7 +247,7 @@ static inline int sh4der_emit_preset(sh4der_emit_t *emit, int kind) {
    call: sh4der_emit_shape
    stage: frame
    arg: emit runtime
-   arg: shape kind "Shape" default=SH4DER_EMIT_STREAK
+   arg: shape choice "Shape" default=SH4DER_EMIT_STREAK
    arg: length float "Length" min=0.01 max=2 default=0.36 unit=m
    arg: width float "Width" min=0.5 max=4 default=1.2 unit=px
    arg: size float "Size" min=0.005 max=0.3 default=0.03 unit=m
@@ -257,7 +257,7 @@ static inline int sh4der_emit_preset(sh4der_emit_t *emit, int kind) {
    arg: wind float "Wind share" min=0 max=1 default=1
    arg: density float "Density" min=0 max=1 default=1
    arg: alpha float "Alpha" min=0 max=1 default=0.35
-   kind: shape STREAK=SH4DER_EMIT_STREAK SPECK=SH4DER_EMIT_SPECK
+   choice: shape STREAK=SH4DER_EMIT_STREAK SPECK=SH4DER_EMIT_SPECK
    tune: SH4DER_EMIT_SPEED_JIT
    tune: SH4DER_EMIT_MIN_PX
    tune: SH4DER_EMIT_SPECK_MAX_PX
@@ -295,8 +295,8 @@ static inline void sh4der_emit_shape(sh4der_emit_t *emit, int shape, float lengt
    arg: g float "Green" min=0 max=1 default=0.80
    arg: b float "Blue" min=0 max=1 default=0.85
    arg: a float "Alpha" min=0 max=1 default=1
-   arg: blend kind "Blend" default=SH4DER_EMIT_BLEND
-   kind: blend BLEND=SH4DER_EMIT_BLEND ADD=SH4DER_EMIT_ADD
+   arg: blend choice "Blend" default=SH4DER_EMIT_BLEND
+   choice: blend BLEND=SH4DER_EMIT_BLEND ADD=SH4DER_EMIT_ADD
    see: wiki/effects/emit.md
 */
 /** \brief The colour, four floats 0..1 (held to the range; a value that is not finite is ignored), and the blend. */
@@ -314,8 +314,8 @@ static inline void sh4der_emit_colour(sh4der_emit_t *emit, float r, float g, flo
    call: sh4der_emit_contacts
    stage: frame
    arg: emit runtime
-   arg: contacts kind "Contacts" default=SH4DER_EMIT_CONTACT_SPLASH
-   kind: contacts NONE=SH4DER_EMIT_CONTACT_NONE RINGS=SH4DER_EMIT_CONTACT_RINGS SPLASH=SH4DER_EMIT_CONTACT_SPLASH
+   arg: contacts choice "Contacts" default=SH4DER_EMIT_CONTACT_SPLASH
+   choice: contacts NONE=SH4DER_EMIT_CONTACT_NONE RINGS=SH4DER_EMIT_CONTACT_RINGS SPLASH=SH4DER_EMIT_CONTACT_SPLASH
    see: wiki/effects/emit.md
 */
 /** \brief What a particle leaves where it meets the ground: NONE, RINGS (a ring where it lands in a puddle) or SPLASH
@@ -427,9 +427,9 @@ void sh4der_emit_free(sh4der_emit_t *emit);
    list: TR
    arg: emit runtime
    arg: world runtime
-   arg: mode kind "Mode" default=SH4DER_EMIT_TRI
+   arg: mode choice "Mode" default=SH4DER_EMIT_TRI
    arg: weight float "Weight" min=0 max=1 default=1
-   kind: mode TRI=SH4DER_EMIT_TRI QUAD=SH4DER_EMIT_QUAD
+   choice: mode TRI=SH4DER_EMIT_TRI QUAD=SH4DER_EMIT_QUAD
    tune: SH4DER_EMIT_MAX_DRAW
    tune: SH4DER_FX_CELL
    tune: SH4DER_FX_REACH

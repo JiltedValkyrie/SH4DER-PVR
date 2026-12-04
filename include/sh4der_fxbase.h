@@ -75,17 +75,28 @@
       id      the node's stable name (never changed once published)
       title   the words on the node
       call    the C function, which follows the block
-      stage   setup, step or frame
+      stage   setup (once, at load), step (in a game step), frame (while the frame is built: the runtime makes the
+              call, so a frame block has no out) or pure (usable any time, no flow pins: no list, no raises, at least
+              one out)
       list    TR, PT or OP: the display list the runtime has open when it makes the call (every call that submits)
       arg     one line a C parameter, in order: "name runtime", "name tune MACRO", or "name type "Label"" followed by
               optional min=, max=, default= (a number or a tuning macro) and unit=. Types: float, int, bool, vec3,
-              colour, kind. A colour is four float args, 0..1 each. A call that submits takes weight last:
-              weight float "Weight" min=0 max=1 default=1, and 0 submits nothing
-      kind    "arg VALUE=C_NAME ...": the values of a kind arg, each tied to its C enum name
+              colour, choice, entity. A pin is passed by value: a vec3 is one shz_vec3_t, a colour is four float args,
+              0..1 each, an entity (the runtime's handle of a body) takes no option. A call that submits takes weight
+              last: weight float "Weight" min=0 max=1 default=1, and 0 submits nothing
+      out     an output, "name type "Label"" with the arg's options (default= is the value the runtime starts the
+              output at, for a call that may leave it unwritten). A pointer parameter (shz_vec3_t *, float *, an int
+              type *) sits in C order among the arg lines; the return value is "return", after the last arg
+      choice  "arg VALUE=C_NAME ...": the values of a choice arg, each tied to its C enum name
       tune    a tuning macro the node shows (its default and meaning are the #define's)
+      raises  the id of an event block the node can raise
       static_light, needs, see   as the KOSMOS node catalogue says
+    An event block starts with the line "kosmos:event" and holds id, title, see, out lines (one a value the event
+    carries) and "read: CALL": the call that hands out one firing a call (it returns 0 when none is left), each out a
+    pointer parameter of it. Node and event ids are one set.
     tools/check_nodes.py (in make test) checks each block against the prototype under it (the call's name, every arg's
-    name, order and count), each macro against its #define and README row, and each kind name against the header.
+    and out's name, order and count, each pin's C type), each macro against its #define and README row, each choice
+    name against the header, each raises against the event blocks and each read call against the headers.
 
     Units: metres, seconds, radians (the wind's direction and the slant are degrees, as their pins say).
 
@@ -356,8 +367,17 @@ static inline float sh4der_fx_weight_at(const sh4der_fxworld_t *world, float x, 
     return wet * (1.0f - dry);
 }
 
+/* kosmos:node
+   id: sh4der.fx.eye_weight
+   title: Weight at the eye
+   call: sh4der_fx_eye_weight
+   stage: pure
+   arg: world runtime
+   out: return float "Weight" min=0 max=1
+   see: wiki/effects/fxbase.md
+*/
 /** \brief The weight at the eye (the camera's x, z): for sound, and to know whether the player stands in the effect.
-    0 before the first camera. C only, not a node. */
+    0 before the first camera. Reads the world only. */
 static inline float sh4der_fx_eye_weight(const sh4der_fxworld_t *world) {
     return world->cam_ok ? sh4der_fx_weight_at(world, world->eye[0], world->eye[2], 0, 0) : 0.0f;
 }

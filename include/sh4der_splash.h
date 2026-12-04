@@ -162,8 +162,8 @@ static inline void sh4der_splash_shape(sh4der_splash_t *splash, float size, floa
    arg: g float "Green" min=0 max=1 default=0.88
    arg: b float "Blue" min=0 max=1 default=0.90
    arg: a float "Alpha" min=0 max=1 default=1
-   arg: blend kind "Blend" default=SH4DER_EMIT_BLEND
-   kind: blend BLEND=SH4DER_EMIT_BLEND ADD=SH4DER_EMIT_ADD
+   arg: blend choice "Blend" default=SH4DER_EMIT_BLEND
+   choice: blend BLEND=SH4DER_EMIT_BLEND ADD=SH4DER_EMIT_ADD
    see: wiki/effects/splash.md
 */
 /** \brief The colour, four floats 0..1 (held to the range; a value that is not finite is ignored), and the blend (ADD

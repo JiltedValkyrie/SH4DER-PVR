@@ -1884,7 +1884,7 @@ unsigned sh4der_motes_draw_flat(const sh4der_motes_draw_t *d, unsigned n, const 
 - **Clock and drift.** The clock wraps at `SH4DER_FX_CLOCK_WRAP` seconds and every rate is a whole number of cycles in it, so the wrap does not jump. The wind carries the field by a drift kept as whole cells plus a remainder, one for each wind share an emitter asks for (`SH4DER_FX_DRIFTS`), so a long run keeps its precision.
 - **Contacts.** `sh4der_fx_contact_begin` and `sh4der_fx_contact_next` walk the same field's ground contacts: every falling particle that met the ground less than a given time ago, within a reach, placed and culled where it landed (the splashes use it).
 - **Camera.** `sh4der_fx_camera(world, ex, ey, ez, yaw, pitch, fov_y, w, h)`: world +y is up, yaw 0 looks along +z, a positive yaw turns toward +x, a positive pitch looks up, radians. `sh4der_fx_depth` sets the depth key pair the world's own geometry sends.
-- **Node blocks.** Every public call carries a `kosmos:node` block for a node graph (the format is in the header). `tools/check_nodes.py` checks each block against the prototype under it, its macros against the header and this README, and its kind names against the header's enums; `make test` runs it.
+- **Node blocks.** Every public call a graph may place carries a `kosmos:node` block (the format is in the header): its stage (setup, step, frame or pure), its arg and out lines, its choice values, its tuning macros, the events it raises; an event block (`kosmos:event`) names the call that reads one firing at a time. `tools/check_nodes.py` checks each block against the prototype under it (names, order and C types), its macros against the header and this README, its choice names against the header's enums and each raises against the event blocks; `make test` runs it.
 
 ```c
 void  sh4der_fx_init(sh4der_fxworld_t *world, int seed);                                              /* setup */
@@ -1895,7 +1895,7 @@ void  sh4der_fx_depth(sh4der_fxworld_t *world, float z_base, float z_scale);
 void  sh4der_fx_wind(sh4der_fxworld_t *world, float gust, float ahead, float dir, float base, float peak); /* step */
 void  sh4der_fx_step(sh4der_fxworld_t *world, float dt);                                              /* step */
 float sh4der_fx_weight_at(const sh4der_fxworld_t *world, float x, float z, float *ground, float *band);
-float sh4der_fx_eye_weight(const sh4der_fxworld_t *world);
+float sh4der_fx_eye_weight(const sh4der_fxworld_t *world);   /* a pure node */
 int   sh4der_fx_field_begin(sh4der_fx_iter_t *it, sh4der_fxworld_t *world, const sh4der_fx_field_t *f);  /* an emitter's walk */
 int   sh4der_fx_field_next(sh4der_fx_iter_t *it, sh4der_fx_particle_t *out);
 int   sh4der_fx_contact_begin(sh4der_fx_iter_t *it, sh4der_fxworld_t *world, const sh4der_fx_field_t *f, float reach);

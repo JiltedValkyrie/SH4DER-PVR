@@ -31,7 +31,7 @@ sources: [include/sh4der_fxbase.h, test/fxbase_test.c, test/fx_harness.h, tools/
 
 ## Node blocks (for a node graph)
 
-Every public call has a `kosmos:node` comment above it: its stage (setup, step or frame), its arguments with labels, ranges, defaults and units, its kinds and the tuning macros it shows. `tools/check_nodes.py` checks every block against the C code under it; `make test` runs it.
+Every public call a graph may place has a `kosmos:node` comment above it: its stage (setup, step, frame or pure: a pure node can be read any time and only gives a value back), its arguments with labels, ranges, defaults and units, its outputs, its choices (a choice pin: rain, drizzle or snow, say) and the tuning macros it shows. The weight at the eye (`sh4der_fx_eye_weight`, "is the player in the rain?") is a pure node. `tools/check_nodes.py` checks every block against the C code under it; `make test` runs it.
 
 ## Cost
 
