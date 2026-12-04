@@ -117,6 +117,16 @@ Status: PROTOTYPE v0.1, host tested, NOT RUN on a console in a client. About 9 %
 
 Status: PROTOTYPE v0.1, host tested, NOT RUN on a console. This part has no row on the [maturity](../status/maturity.md) page.
 
+### Effect world camera for the scene [fxcam]
+**What it looks like:** nothing of its own: the scene's ground and walls drawn from the same camera as the rain, so drops fall behind a wall and in front of the street, and the ground at your feet is cut, not dropped.
+**Use it when:** a scene draws its own quads next to the effect world's particles, or a test walk drives the effect world's camera.
+**Where it is:** [header](../../include/sh4der_fxcam.h) and [effect page](../effects/fxcam.md).
+**Starting settings:**
+- No tuning macros (README "The fxcam helper"). A near depth of 0.1 m, the puddles' `SH4DER_PUDDLE_NEAR` (README "Puddle tuning"). ADVISED.
+- `sh4der_fxcam_pose` once a frame from the walk's pose, then `sh4der_fxcam_quad` for each of the scene's quads. ADVISED.
+
+Status: host tested, NOT RUN on a console. This part has no row on the [maturity](../status/maturity.md) page.
+
 ### Cost sweep [costsweep]
 **What it looks like:** two result pages: each setting's frame time and its effect's own graphics-chip time on each camera move, and the setting that stays inside the budget.
 **Use it when:** you must pick a setting (a distance, a size, a count) that keeps one effect inside a time budget.

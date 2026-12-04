@@ -82,3 +82,4 @@ The whole table is in README "Emit tuning".
 - [Effect world [fxbase]](fxbase.md): where the particles are and how the wind moves them.
 - [Sparks and tracers [spark]](spark.md): single bursts at a point, not a field.
 - [Drifting specks [motes]](motes.md): a field round a source.
+- [The weather cost run](../../demo/weather/README.md): a night street in rain, splashes and puddles, timed at four weights in TRI and QUAD (NOT RUN on a console).

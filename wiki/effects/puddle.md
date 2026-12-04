@@ -75,3 +75,5 @@ The whole table is in README "Puddle tuning".
 - [Rain splashes [splash]](splash.md): the atlas the puddles are drawn from.
 - [Emitter [emit]](emit.md): the rain whose drops ring the puddles.
 - [Effect world [fxbase]](fxbase.md): the rainy and dry boxes, and the walk that finds the landings.
+- [Effect world camera for the scene [fxcam]](fxcam.md): the near cut the puddles are drawn through.
+- [The weather cost run](../../demo/weather/README.md): a night street in rain, splashes and puddles, timed at four weights in TRI and QUAD (NOT RUN on a console).

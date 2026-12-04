@@ -1,0 +1,29 @@
+{
+  "note": "The suite card for the weather cost run, in the fields of demo/psm/suite/suite_14.json. Add 'test' to the list's tests and 'effect_headings_add' to its effect_headings; set order to the list's.",
+  "test": {
+    "name": "weather",
+    "file": "WEATHER.BIN",
+    "elf": "build/weather/sh4der-weather-w2.elf",
+    "order": 9,
+    "what": "Rain, splashes and puddles on a night street, timed at four weights in two modes",
+    "read": "runs by itself, then two result pages: the weather's own PVR ms a setting and move (page 1), the vertices, the verdict and the walk into the rain's edge (page 2)",
+    "group": "tests",
+    "title": "Weather cost run",
+    "shows": "a night street under one lamp in rain, a house whose doorway opens on a dry room, puddles that ring where drops land, splashes on the ground",
+    "menu_group": "Weather",
+    "effects": [
+      { "heading": "WEATHER", "text": "Rain from the emitter (RAIN, TRI and QUAD)" },
+      { "heading": "WEATHER", "text": "Splashes where the drops land" },
+      { "heading": "WEATHER", "text": "Puddles and the rings in them" },
+      { "heading": "WEATHER", "text": "Gusts of wind from a table, a dry room under a roof, a soft edge to the rain" }
+    ],
+    "card": {
+      "what": "A night street with one lamp, in rain. First the same three camera moves (a walk, a turn on the spot, a circle) with the weather off, then at weight 0.25, 0.5 and 1, drawn as triangles and as textured quads, each move once for the frame time and once waiting for every render. Then a walk from a dry room out through its doorway and across the street into the rain's soft edge, and back.",
+      "controls": "Automatic, no controller needed. On the result pages A and B turn the pages; Start on the last page runs it all again. A held for two seconds on the last page, or A+B+X+Y anywhere, goes back to the menu.",
+      "cost": "Not measured yet: first console run of this test"
+    }
+  },
+  "effect_headings_add": [
+    { "heading": "WEATHER", "demos": ["weather"] }
+  ]
+}

@@ -18,9 +18,8 @@
    opens or closes a list or a scene, waits for the PVR, loads XMTRX or changes the wetness. */
 
 #include "sh4der_puddle.h"
+#include "sh4der_fxcam.h"
 
-#define PUDDLE_CMD_VERTEX     0xE0000000u   /* the tile accelerator's vertex command */
-#define PUDDLE_CMD_VERTEX_EOL 0xF0000000u   /* and the last vertex of a strip */
 #define PUDDLE_RING_LINE      0.75f         /* the ring cell's line, a share of the cell's half side */
 
 /* one record out through the hook, counted */
@@ -34,75 +33,32 @@ static uint32_t puddle_argb_(float r, float g, float b, float a) {
            ((uint32_t)(sh4der_sat_(g) * 255.0f + 0.5f) << 8) | (uint32_t)(sh4der_sat_(b) * 255.0f + 0.5f);
 }
 
-/* a view-space point with its texture place */
-typedef struct { float v[3], u, t; } puddle_pt_t;
-
-/* the part of a convex polygon at or past the near depth; returns its corners (at most n + 1) */
-static unsigned puddle_cut_(const puddle_pt_t *in, unsigned n, puddle_pt_t *out) {
-    unsigned i, m = 0u;
-
-    for (i = 0; i < n; i++) {
-        const puddle_pt_t *a = &in[i], *b = &in[(i + 1u) % n];
-        const int ai = a->v[2] >= SH4DER_PUDDLE_NEAR, bi = b->v[2] >= SH4DER_PUDDLE_NEAR;
-
-        if (ai) out[m++] = *a;
-        if (ai != bi) {
-            const float k = (SH4DER_PUDDLE_NEAR - a->v[2]) * sh4der_div_(1.0f, b->v[2] - a->v[2]);
-            puddle_pt_t *c = &out[m++];
-            unsigned j;
-
-            for (j = 0; j < 3u; j++) c->v[j] = sh4der_lerp_(a->v[j], b->v[j], k);
-            c->v[2] = SH4DER_PUDDLE_NEAR;
-            c->u = sh4der_lerp_(a->u, b->u, k);
-            c->t = sh4der_lerp_(a->t, b->t, k);
-        }
-    }
-    return m;
-}
-
-/* a flat quad of half side half at (x, y, z) from atlas cell `cell`, cut at the near plane and sent as one strip
-   behind the header; 1 when sent */
+/* a flat quad of half side half at (x, y, z) from atlas cell `cell`, cut at the near plane (sh4der_fxcam_quad) and sent
+   as one strip behind the header; 1 when sent */
 static int puddle_quad_(sh4der_puddle_t *s, const sh4der_fxworld_t *w, int *hdr_sent, float x, float y, float z,
                         float half, unsigned cell, uint32_t argb) {
     const float inset = 0.5f / (float)SH4DER_SPLASH_ATLAS_SIDE;
     const float u0 = 0.5f * (float)(cell & 1u) + inset, u1 = u0 + 0.5f - 2.0f * inset;
     const float t0 = 0.5f * (float)(cell >> 1) + inset, t1 = t0 + 0.5f - 2.0f * inset;
-    puddle_pt_t q[4], c[5];
+    float p[4][3], uv[4][2];
+    uint32_t col[4];
     sh4der_emit_rec_t r[5];
-    unsigned i, n, order[5];
-    float p[3];
+    unsigned i, n;
 
     for (i = 0; i < 4u; i++) {
-        p[0] = x + (i == 1u || i == 2u ? half : -half);
-        p[1] = y;
-        p[2] = z + (i >= 2u ? half : -half);
-        sh4der_fx_to_view(w, p, q[i].v);
-        q[i].u = i == 1u || i == 2u ? u1 : u0;
-        q[i].t = i >= 2u ? t1 : t0;
+        p[i][0] = x + (i == 1u || i == 2u ? half : -half);
+        p[i][1] = y;
+        p[i][2] = z + (i >= 2u ? half : -half);
+        uv[i][0] = i == 1u || i == 2u ? u1 : u0;
+        uv[i][1] = i >= 2u ? t1 : t0;
+        col[i] = argb;
     }
-    n = puddle_cut_(q, 4u, c);
+    n = sh4der_fxcam_quad(w, p, uv, col, SH4DER_PUDDLE_NEAR, r);
     if (n < 3u) return 0;
-    /* a convex polygon as a strip: 0, 1, n-1, 2, n-2, ... */
-    order[0] = 0u;
-    for (i = 1; i < n; i++) order[i] = (i & 1u) ? (i + 1u) / 2u : n - i / 2u;
-    for (i = 0; i < n; i++) {
-        const puddle_pt_t *v = &c[order[i]];
-        const float iz = shz_invf(v->v[2]);
-
-        r[i].x = sh4der_fma_(v->v[0] * iz, w->focal_px, w->cx);
-        r[i].y = sh4der_fma_(v->v[1] * iz, -w->focal_px, w->cy);
-        r[i].z = sh4der_fma_(w->z_scale, iz, w->z_base);
-        r[i].u = v->u; r[i].v = v->t;
-        r[i].argb = argb;
-        r[i].oargb = 0u;
-    }
     for (i = 2; i < n; i++)
         if (!sh4der_tri_area_px_ok(r[i - 2u].x, r[i - 2u].y, r[i - 1u].x, r[i - 1u].y, r[i].x, r[i].y, SH4DER_GUARD_MIN_AREA2_PX)) return 0;
     if (!*hdr_sent) { puddle_send_(s, s->hdr, 32u); *hdr_sent = 1; }
-    for (i = 0; i < n; i++) {
-        r[i].flags = i + 1u == n ? PUDDLE_CMD_VERTEX_EOL : PUDDLE_CMD_VERTEX;
-        puddle_send_(s, &r[i], (uint32_t)sizeof(r[i]));
-    }
+    for (i = 0; i < n; i++) puddle_send_(s, &r[i], (uint32_t)sizeof(r[i]));
     s->verts += n;
     return 1;
 }

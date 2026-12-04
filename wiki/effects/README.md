@@ -52,6 +52,7 @@ sources: [README.md effect table, README.md:119 versions, include/*.h version li
 | [Emitter [emit]](emit.md) | Rain, drizzle, snow, falling sparks, ash and rising embers from the effect world: streaks and specks, blended or added | v0.10 | no: NOT RUN on a console |
 | [Rain splashes [splash]](splash.md) | Little crowns of water where rain lands, from the emitter's own drops and a few extra | v0.10 | no: NOT RUN on a console |
 | [Puddles [puddle]](puddle.md) | Wet patches that fill in the rain and dry after, with rings where drops land | v0.10 | no: NOT RUN on a console |
+| [Effect world camera for the scene [fxcam]](fxcam.md) | The rain's camera for your own ground and walls, a walk's yaw turned into it, and a quad cut at the near plane | v0.10 | no: NOT RUN on a console |
 | [Fur on a block animal [boxfur]](boxfur.md) | Fur on a mesh of boxes, a blocky pattern a face cell; `sh4der_critter.h` holds the cat and mouse | v0.10 | no: NOT RUN on a console |
 | [Cat and mouse chase [chase]](chase.md) | A cat-and-mouse chase and its camera as a function of time | v0.10 | no: NOT RUN on a console |
 | [Menu music [music]](music.md) | Tracks streamed from the disc, looping | v0.10 | no: NOT RUN on a console |

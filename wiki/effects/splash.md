@@ -73,3 +73,4 @@ The whole table is in README "Splash tuning".
 - [Effect world [fxbase]](fxbase.md): where it rains, and the walk that finds the landings.
 - [Sparks and tracers [spark]](spark.md): the quad the crowns are drawn with.
 - [Puddles [puddle]](puddle.md): the rings drizzle and rain leave in puddles, from the same atlas.
+- [The weather cost run](../../demo/weather/README.md): a night street in rain, splashes and puddles, timed at four weights in TRI and QUAD (NOT RUN on a console).
