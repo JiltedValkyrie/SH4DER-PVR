@@ -46,9 +46,12 @@
     Blend. SH4DER_EMIT_BLEND (source alpha over the picture) or SH4DER_EMIT_ADD (source alpha added: a glow). The colour
     is four floats 0..1, packed here; the alpha byte is colour alpha x the shape's alpha x the particle's.
 
-    Presets. A preset is a row of shape, motion, colour and blend (sh4der_emit_preset_t). sh4der_emit_preset applies one
-    of this header's rows (ASH, SPARKS, EMBERS); another header (weather) keeps its own rows and applies them with
-    sh4der_emit_preset_apply. The shape and colour calls change a row's values after it.
+    Presets. A preset is a row of shape, motion, colour, blend and contacts (sh4der_emit_preset_t). sh4der_emit_preset
+    applies one of the rows (RAIN, DRIZZLE, SNOW, ASH, SPARKS, EMBERS); a client with its own row applies it with
+    sh4der_emit_preset_apply. The shape, colour and contacts calls change a row's values after it.
+
+    Contacts. What a particle leaves where it meets the ground: nothing, a ring on a puddle (sh4der_puddle.h) or a splash
+    (sh4der_splash.h, which also rings a puddle). The emitter only holds the choice; those headers draw it.
 
     Sending. A draw builds each vertex as the 32-byte record the tile accelerator takes (sh4der_emit_rec_t, the same words
     as KallistiOS's pvr_vertex_t) and hands the header and the records to the emitter's send hook: on the Dreamcast
@@ -61,7 +64,7 @@
 
     Version and maturity: wiki/status/maturity.md
     The effect: rain, snow, ash, falling sparks or rising embers round the player, drifting with the wind.
-    Developed for: the weather emitters; the presets here are the ones that are not weather.
+    Developed for: the weather emitters (rain, drizzle, snow) and any other world-filling particles.
     Use it for: any field of small falling or rising particles over an area, with sh4der_fxbase.h's volumes.
 
     \author Jilted Valkyrie
@@ -105,8 +108,14 @@ enum { SH4DER_EMIT_STREAK = 0, SH4DER_EMIT_SPECK = 1 };
 enum { SH4DER_EMIT_BLEND = 0, SH4DER_EMIT_ADD = 1 };
 /** \brief Draw modes. */
 enum { SH4DER_EMIT_TRI = 0, SH4DER_EMIT_QUAD = 1 };
-/** \brief This header's presets (weather's are in its own header). */
-enum { SH4DER_EMIT_ASH = 0, SH4DER_EMIT_SPARKS = 1, SH4DER_EMIT_EMBERS = 2, SH4DER_EMIT_PRESETS = 3 };
+/** \brief What a particle leaves where it meets the ground. */
+enum { SH4DER_EMIT_CONTACT_NONE = 0, SH4DER_EMIT_CONTACT_RINGS = 1, SH4DER_EMIT_CONTACT_SPLASH = 2 };
+/** \brief The presets. */
+enum {
+    SH4DER_EMIT_ASH = 0, SH4DER_EMIT_SPARKS = 1, SH4DER_EMIT_EMBERS = 2,
+    SH4DER_EMIT_RAIN = 3, SH4DER_EMIT_DRIZZLE = 4, SH4DER_EMIT_SNOW = 5,
+    SH4DER_EMIT_PRESETS = 6
+};
 /** \brief The compiled headers an emitter holds. */
 enum {
     SH4DER_EMIT_HDR_TRI_BLEND = 0, SH4DER_EMIT_HDR_TRI_ADD, SH4DER_EMIT_HDR_STREAK_BLEND, SH4DER_EMIT_HDR_STREAK_ADD,
@@ -125,7 +134,7 @@ typedef void (*sh4der_emit_send_fn)(void *user, const void *data, uint32_t bytes
 
 /** \brief A preset row. */
 typedef struct sh4der_emit_preset {
-    uint32_t shape, blend;
+    uint32_t shape, blend, contacts;
     float speed, length, width, size, sway, sway_hz, wind, alpha;
     float r, g, b, a;
 } sh4der_emit_preset_t;
@@ -137,6 +146,7 @@ typedef struct sh4der_emit {
     void *user;                /**< \brief Handed to send. */
     void *tex_streak, *tex_dot, *tex_mask;   /**< \brief Video memory of the three textures (Dreamcast). */
     uint32_t shape, blend, preset;
+    uint32_t contacts;         /**< \brief SH4DER_EMIT_CONTACT_*: what a particle leaves on the ground. */
     float length;              /**< \brief Streak length, metres. */
     float width;               /**< \brief Streak width, pixels. */
     float size;                /**< \brief Speck side, metres. */
@@ -152,13 +162,16 @@ typedef struct sh4der_emit {
     uint32_t drawn, verts, bytes;   /**< \brief The last draw's particles, vertices and bytes sent. */
 } sh4der_emit_t;
 
-/** \brief This header's preset rows (invented starting values, to tune by eye). */
+/** \brief The preset rows (invented starting values, to tune by eye). RAIN is the shape and colour pins' defaults. */
 static inline const sh4der_emit_preset_t *sh4der_emit_preset_row(int kind) {
     static const sh4der_emit_preset_t rows[SH4DER_EMIT_PRESETS] = {
-        /* shape                blend              speed  length width size   sway  hz    wind  alpha  colour */
-        { SH4DER_EMIT_SPECK,  SH4DER_EMIT_BLEND,  0.5f,  0.02f, 1.2f, 0.02f, 0.4f, 0.4f, 1.0f, 0.6f,  0.55f, 0.55f, 0.55f, 1.0f },   /* ASH */
-        { SH4DER_EMIT_STREAK, SH4DER_EMIT_ADD,    4.0f,  0.15f, 1.2f, 0.02f, 0.0f, 0.0f, 0.2f, 1.0f,  1.0f,  0.70f, 0.30f, 1.0f },   /* SPARKS */
-        { SH4DER_EMIT_SPECK,  SH4DER_EMIT_ADD,   -0.8f,  0.02f, 1.2f, 0.02f, 0.2f, 1.0f, 0.6f, 1.0f,  1.0f,  0.45f, 0.15f, 1.0f },   /* EMBERS */
+        /* shape                blend              contacts                     speed  length width size   sway  hz    wind  alpha  colour */
+        { SH4DER_EMIT_SPECK,  SH4DER_EMIT_BLEND, SH4DER_EMIT_CONTACT_NONE,    0.5f,  0.02f, 1.2f, 0.02f, 0.4f, 0.4f, 1.0f, 0.6f,  0.55f, 0.55f, 0.55f, 1.0f },   /* ASH */
+        { SH4DER_EMIT_STREAK, SH4DER_EMIT_ADD,   SH4DER_EMIT_CONTACT_SPLASH,  4.0f,  0.15f, 1.2f, 0.02f, 0.0f, 0.0f, 0.2f, 1.0f,  1.0f,  0.70f, 0.30f, 1.0f },   /* SPARKS */
+        { SH4DER_EMIT_SPECK,  SH4DER_EMIT_ADD,   SH4DER_EMIT_CONTACT_NONE,   -0.8f,  0.02f, 1.2f, 0.02f, 0.2f, 1.0f, 0.6f, 1.0f,  1.0f,  0.45f, 0.15f, 1.0f },   /* EMBERS */
+        { SH4DER_EMIT_STREAK, SH4DER_EMIT_BLEND, SH4DER_EMIT_CONTACT_SPLASH,  9.0f,  0.36f, 1.2f, 0.03f, 0.0f, 0.0f, 1.0f, 0.35f, 0.75f, 0.80f, 0.85f, 1.0f },   /* RAIN */
+        { SH4DER_EMIT_STREAK, SH4DER_EMIT_BLEND, SH4DER_EMIT_CONTACT_RINGS,   3.0f,  0.06f, 1.0f, 0.02f, 0.0f, 0.0f, 1.0f, 0.18f, 0.78f, 0.80f, 0.82f, 1.0f },   /* DRIZZLE */
+        { SH4DER_EMIT_SPECK,  SH4DER_EMIT_BLEND, SH4DER_EMIT_CONTACT_NONE,    1.0f,  0.03f, 1.2f, 0.03f, 0.3f, 0.8f, 1.0f, 0.9f,  0.95f, 0.96f, 1.0f,  1.0f },   /* SNOW */
     };
 
     return kind >= 0 && kind < SH4DER_EMIT_PRESETS ? &rows[kind] : 0;
@@ -167,7 +180,7 @@ static inline const sh4der_emit_preset_t *sh4der_emit_preset_row(int kind) {
 /** \brief Applies a preset row (this header's or another's). C only. */
 static inline void sh4der_emit_preset_apply(sh4der_emit_t *emit, const sh4der_emit_preset_t *row) {
     if (!emit || !row) return;
-    emit->shape = row->shape; emit->blend = row->blend;
+    emit->shape = row->shape; emit->blend = row->blend; emit->contacts = row->contacts;
     emit->speed = row->speed; emit->length = row->length; emit->width = row->width; emit->size = row->size;
     emit->sway = row->sway; emit->sway_hz = row->sway_hz > 0.0f ? row->sway_hz : SH4DER_EMIT_SWAY_HZ; emit->alpha = row->alpha;
     emit->wind = row->wind;
@@ -183,8 +196,8 @@ static inline void sh4der_emit_preset_apply(sh4der_emit_t *emit, const sh4der_em
    arg: seed int "Seed" min=0 max=65535 default=1
    see: wiki/effects/emit.md
 */
-/** \brief Empties the emitter and gives it the shape pins' defaults: a STREAK 0.36 m long and 1.2 px wide, speck 0.03 m,
-    9 m/s down, no slant or sway, wind share 1, density 1, alpha 0.35, colour (0.75, 0.80, 0.85, 1), BLEND. No header is compiled and
+/** \brief Empties the emitter and gives it the shape pins' defaults, the RAIN row's look: a STREAK 0.36 m long and 1.2 px wide, speck 0.03 m,
+    9 m/s down, no slant or sway, wind share 1, density 1, alpha 0.35, colour (0.75, 0.80, 0.85, 1), BLEND, contacts SPLASH. No header is compiled and
     nothing is sent until sh4der_emit_setup (or sh4der_emit_sink on a host). seed: give each emitter its own. */
 static inline void sh4der_emit_init(sh4der_emit_t *emit, int seed) {
     unsigned i;
@@ -192,6 +205,7 @@ static inline void sh4der_emit_init(sh4der_emit_t *emit, int seed) {
 
     for (i = 0; i < sizeof(*emit); i++) b[i] = 0;
     emit->shape = SH4DER_EMIT_STREAK; emit->blend = SH4DER_EMIT_BLEND; emit->preset = SH4DER_EMIT_PRESETS;
+    emit->contacts = SH4DER_EMIT_CONTACT_SPLASH;
     emit->length = 0.36f; emit->width = 1.2f; emit->size = 0.03f; emit->speed = 9.0f;
     emit->sway_hz = SH4DER_EMIT_SWAY_HZ; emit->wind = 1.0f; emit->density = 1.0f; emit->alpha = 0.35f;
     emit->r = 0.75f; emit->g = 0.80f; emit->b = 0.85f; emit->a = 1.0f;
@@ -211,13 +225,13 @@ static inline void sh4der_emit_sink(sh4der_emit_t *emit, sh4der_emit_send_fn sen
    call: sh4der_emit_preset
    stage: setup
    arg: emit runtime
-   arg: kind kind "Preset" default=SH4DER_EMIT_ASH
-   kind: kind ASH=SH4DER_EMIT_ASH SPARKS=SH4DER_EMIT_SPARKS EMBERS=SH4DER_EMIT_EMBERS
+   arg: kind kind "Preset" default=SH4DER_EMIT_RAIN
+   kind: kind RAIN=SH4DER_EMIT_RAIN DRIZZLE=SH4DER_EMIT_DRIZZLE SNOW=SH4DER_EMIT_SNOW ASH=SH4DER_EMIT_ASH SPARKS=SH4DER_EMIT_SPARKS EMBERS=SH4DER_EMIT_EMBERS
    tune: SH4DER_EMIT_SWAY_HZ
    see: wiki/effects/emit.md
 */
-/** \brief Applies one of this header's rows (SH4DER_EMIT_ASH, _SPARKS, _EMBERS). Returns 1, or 0 for another kind
-    (nothing changes). */
+/** \brief Applies one of the rows (SH4DER_EMIT_RAIN, _DRIZZLE, _SNOW, _ASH, _SPARKS, _EMBERS). Returns 1, or 0 for
+    another kind (nothing changes). */
 static inline int sh4der_emit_preset(sh4der_emit_t *emit, int kind) {
     const sh4der_emit_preset_t *row = sh4der_emit_preset_row(kind);
 
@@ -292,6 +306,23 @@ static inline void sh4der_emit_colour(sh4der_emit_t *emit, float r, float g, flo
     if (sh4der_finite_(b)) emit->b = sh4der_sat_(b);
     if (sh4der_finite_(a)) emit->a = sh4der_sat_(a);
     if (blend == SH4DER_EMIT_BLEND || blend == SH4DER_EMIT_ADD) emit->blend = (uint32_t)blend;
+}
+
+/* kosmos:node
+   id: sh4der.emit.contacts
+   title: Emitter contacts
+   call: sh4der_emit_contacts
+   stage: frame
+   arg: emit runtime
+   arg: contacts kind "Contacts" default=SH4DER_EMIT_CONTACT_SPLASH
+   kind: contacts NONE=SH4DER_EMIT_CONTACT_NONE RINGS=SH4DER_EMIT_CONTACT_RINGS SPLASH=SH4DER_EMIT_CONTACT_SPLASH
+   see: wiki/effects/emit.md
+*/
+/** \brief What a particle leaves where it meets the ground: NONE, RINGS (a ring where it lands in a puddle) or SPLASH
+    (a splash, and a ring in a puddle). Another value is ignored. */
+static inline void sh4der_emit_contacts(sh4der_emit_t *emit, int contacts) {
+    if (contacts == SH4DER_EMIT_CONTACT_NONE || contacts == SH4DER_EMIT_CONTACT_RINGS || contacts == SH4DER_EMIT_CONTACT_SPLASH)
+        emit->contacts = (uint32_t)contacts;
 }
 
 /** \brief The packed vertex colour for a particle of alpha k (0..1): the colour, alpha = a x the shape's alpha x k. */

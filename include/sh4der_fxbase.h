@@ -706,6 +706,40 @@ static inline int sh4der_fx_next_column_(sh4der_fx_iter_t *it) {
     return 0;
 }
 
+/* the walk's next slot: its hash, prefix fade, speed, fall share u (0 at the band's top, 1 at the ground) and place
+   (x, z with the sway); 0 when the walk is over */
+static inline int sh4der_fx_slot_(sh4der_fx_iter_t *it, uint32_t *h, float *fade, float *spd, float *u, float *x, float *z) {
+    const sh4der_fxworld_t *w = it->w;
+    float jit, rate;
+
+    while (it->slot >= it->nslot) if (!sh4der_fx_next_column_(it)) { it->rmax = -1; return 0; }
+    *h = sh4der_fx_hash_slot(it->hcol, it->slot);
+    *fade = sh4der_sat_(it->need - (float)it->slot);
+    it->slot++;
+    jit = sh4der_fma_(it->f.jitter, 2.0f * sh4der_fx_byte01(*h, 3) - 1.0f, 1.0f);
+    *spd = it->f.speed * jit;
+    rate = sh4der_fx_rate_(*spd * sh4der_div_(1.0f, it->band));
+    *u = sh4der_frac_(sh4der_fma_(rate, w->clock, sh4der_fx_byte01(*h, 2)));
+    *x = it->cx0 + (sh4der_fx_byte01(*h, 0) + (0.5f / 256.0f)) * SH4DER_FX_CELL;
+    *z = it->cz0 + (sh4der_fx_byte01(*h, 1) + (0.5f / 256.0f)) * SH4DER_FX_CELL;
+    if (it->f.sway > 0.0f) {
+        float s, c;
+
+        sh4der_sincos_(it->sway_s * w->clock + 2.0f * SHZ_F_PI * sh4der_fx_byte01(*h, 3), &s, &c);
+        *x = sh4der_fma_(it->f.sway, s, *x);
+        *z = sh4der_fma_(0.5f * it->f.sway, c, *z);
+    }
+    return 1;
+}
+
+/* 1 when a world point is in the view: not nearer than SH4DER_FX_NEAR, not more than SH4DER_FX_MARGIN off the sides */
+static inline int sh4der_fx_seen_(const sh4der_fxworld_t *w, const float p[3], float view[3]) {
+    sh4der_fx_to_view(w, p, view);
+    if (view[2] < SH4DER_FX_NEAR) return 0;
+    return !(sh4der_abs_(view[0]) > sh4der_fma_(view[2], w->tan_x, SH4DER_FX_MARGIN) ||
+             sh4der_abs_(view[1]) > sh4der_fma_(view[2], w->tan_y, SH4DER_FX_MARGIN));
+}
+
 /** \brief The next particle of the walk, nearest columns first. Returns 1 and fills out, or 0 when the walk is over.
     A particle with no alpha (far fade 0), nearer than SH4DER_FX_NEAR or more than SH4DER_FX_MARGIN outside the view's
     sides is skipped, not returned. */
@@ -715,34 +749,13 @@ static inline int sh4der_fx_field_next(sh4der_fx_iter_t *it, sh4der_fx_particle_
     if (it->rmax < 0) return 0;
     for (;;) {
         uint32_t h;
-        float jit, spd, rate, u, x, z, y, dx, dz, far, fade, view[3];
+        float spd, u, x, z, far, fade, view[3];
 
-        while (it->slot >= it->nslot) if (!sh4der_fx_next_column_(it)) { it->rmax = -1; return 0; }
-        h = sh4der_fx_hash_slot(it->hcol, it->slot);
-        fade = sh4der_sat_(it->need - (float)it->slot);
-        it->slot++;
-        jit = sh4der_fma_(it->f.jitter, 2.0f * sh4der_fx_byte01(h, 3) - 1.0f, 1.0f);
-        spd = it->f.speed * jit;
-        rate = sh4der_fx_rate_(spd * sh4der_div_(1.0f, it->band));
-        u = sh4der_frac_(sh4der_fma_(rate, w->clock, sh4der_fx_byte01(h, 2)));
-        x = it->cx0 + (sh4der_fx_byte01(h, 0) + (0.5f / 256.0f)) * SH4DER_FX_CELL;
-        z = it->cz0 + (sh4der_fx_byte01(h, 1) + (0.5f / 256.0f)) * SH4DER_FX_CELL;
-        y = it->ground + it->band * (1.0f - u);
-        if (it->f.sway > 0.0f) {
-            float s, c;
-
-            sh4der_sincos_(it->sway_s * w->clock + 2.0f * SHZ_F_PI * sh4der_fx_byte01(h, 3), &s, &c);
-            x = sh4der_fma_(it->f.sway, s, x);
-            z = sh4der_fma_(0.5f * it->f.sway, c, z);
-        }
-        dx = x - w->eye[0]; dz = z - w->eye[2];
-        far = sh4der_ramp_down(&it->far, sh4der_sqrt_(sh4der_len2_(dx, dz)));
+        if (!sh4der_fx_slot_(it, &h, &fade, &spd, &u, &x, &z)) return 0;
+        far = sh4der_ramp_down(&it->far, sh4der_sqrt_(sh4der_len2_(x - w->eye[0], z - w->eye[2])));
         if (!(far > 0.0f)) continue;
-        out->p[0] = x; out->p[1] = y; out->p[2] = z;
-        sh4der_fx_to_view(w, out->p, view);
-        if (view[2] < SH4DER_FX_NEAR) continue;
-        if (sh4der_abs_(view[0]) > sh4der_fma_(view[2], w->tan_x, SH4DER_FX_MARGIN) ||
-            sh4der_abs_(view[1]) > sh4der_fma_(view[2], w->tan_y, SH4DER_FX_MARGIN)) continue;   /* off the sides */
+        out->p[0] = x; out->p[1] = it->ground + it->band * (1.0f - u); out->p[2] = z;
+        if (!sh4der_fx_seen_(w, out->p, view)) continue;
         out->depth = view[2];
         out->alpha = fade * far;
         out->vel[0] = it->vx; out->vel[1] = -spd; out->vel[2] = it->vz;
@@ -756,6 +769,51 @@ static inline int sh4der_fx_field_next(sh4der_fx_iter_t *it, sh4der_fx_particle_
             out->contact = -1.0f;
             out->hit[0] = x; out->hit[1] = z;
         }
+        return 1;
+    }
+}
+
+/** \brief Starts a walk over the same field's ground contacts, out to reach metres from the eye (at most SH4DER_FX_REACH):
+    the same columns, slots and weight prefix as sh4der_fx_field_begin, so a contact belongs to a particle that the
+    field draws at the same weight. Returns 1 when a contact may follow, 0 when none can. */
+static inline int sh4der_fx_contact_begin(sh4der_fx_iter_t *it, sh4der_fxworld_t *world, const sh4der_fx_field_t *f, float reach) {
+    if (!sh4der_fx_field_begin(it, world, f)) return 0;
+    if (!(reach > 0.0f)) { it->rmax = -1; return 0; }
+    reach = shz_fminf(reach, SH4DER_FX_REACH);
+    it->rmax = (int32_t)shz_ceilf(reach * (1.0f / SH4DER_FX_CELL)) + 1;
+    sh4der_ramp_make(&it->far, reach - shz_fminf(SH4DER_FX_FADE_W, 0.5f * reach), reach);
+    return 1;
+}
+
+/** \brief The next ground contact of the walk, nearest columns first: a falling particle that met the ground less than
+    life seconds ago. out->p is the place it met the ground (out->hit[0], out->ground, out->hit[1]), out->contact its age
+    in seconds, out->depth the view depth of that place, out->alpha its prefix fade times the fade to the reach. A
+    contact out of view (as sh4der_fx_field_next judges a particle) or past the reach is skipped. Returns 0 when the
+    walk is over. */
+static inline int sh4der_fx_contact_next(sh4der_fx_iter_t *it, float life, sh4der_fx_particle_t *out) {
+    const sh4der_fxworld_t *w = it->w;
+
+    if (it->rmax < 0) return 0;
+    for (;;) {
+        uint32_t h;
+        float spd, u, x, z, t, far, fade, view[3];
+
+        if (!sh4der_fx_slot_(it, &h, &fade, &spd, &u, &x, &z)) return 0;
+        if (!(spd > 0.0f)) continue;
+        t = u * it->band * sh4der_div_(1.0f, spd);
+        if (!(t < life)) continue;
+        out->hit[0] = sh4der_fma_(-it->vx, t, x);
+        out->hit[1] = sh4der_fma_(-it->vz, t, z);
+        far = sh4der_ramp_down(&it->far, sh4der_sqrt_(sh4der_len2_(out->hit[0] - w->eye[0], out->hit[1] - w->eye[2])));
+        if (!(far > 0.0f)) continue;
+        out->p[0] = out->hit[0]; out->p[1] = it->ground; out->p[2] = out->hit[1];
+        if (!sh4der_fx_seen_(w, out->p, view)) continue;
+        out->depth = view[2];
+        out->alpha = fade * far;
+        out->vel[0] = it->vx; out->vel[1] = -spd; out->vel[2] = it->vz;
+        out->ground = it->ground;
+        out->contact = t;
+        out->hash = h;
         return 1;
     }
 }

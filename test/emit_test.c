@@ -230,7 +230,22 @@ static void pins_and_presets(void) {
     }
     FXH_CHECK(sh4der_emit_preset_row(SH4DER_EMIT_EMBERS)->speed < 0.0f, "embers rise");
     FXH_CHECK(near_(sh4der_emit_preset_row(SH4DER_EMIT_SPARKS)->wind, 0.2f, 1e-6f), "sparks follow the wind a little");
-    FXH_CHECK(!sh4der_emit_preset(&e, SH4DER_EMIT_PRESETS) && !sh4der_emit_preset(&e, -1) && e.preset == SH4DER_EMIT_EMBERS, "unknown preset changes nothing");
+    FXH_CHECK(!sh4der_emit_preset(&e, SH4DER_EMIT_PRESETS) && !sh4der_emit_preset(&e, -1) && e.preset == (uint32_t)(SH4DER_EMIT_PRESETS - 1),
+              "unknown preset changes nothing");
+    {
+        const sh4der_emit_preset_t *rain = sh4der_emit_preset_row(SH4DER_EMIT_RAIN), *dz = sh4der_emit_preset_row(SH4DER_EMIT_DRIZZLE);
+        const sh4der_emit_preset_t *snow = sh4der_emit_preset_row(SH4DER_EMIT_SNOW);
+        sh4der_emit_t d;
+
+        sh4der_emit_init(&d, 3);
+        FXH_CHECK(rain->shape == d.shape && rain->blend == d.blend && rain->speed == d.speed && rain->length == d.length && rain->width == d.width &&
+                  rain->alpha == d.alpha && rain->wind == d.wind && rain->r == d.r && rain->g == d.g && rain->b == d.b && rain->a == d.a,
+                  "RAIN is the pins' defaults");
+        FXH_CHECK(dz->shape == SH4DER_EMIT_STREAK && dz->speed < rain->speed && dz->length < rain->length && dz->alpha < rain->alpha,
+                  "drizzle: slower, shorter and fainter than rain");
+        FXH_CHECK(snow->shape == SH4DER_EMIT_SPECK && snow->speed > 0.0f && snow->speed < dz->speed && snow->sway > 0.0f && snow->sway_hz > 0.0f,
+                  "snow: specks that fall slowly and sway");
+    }
     sh4der_emit_shape(&e, 5, 9.0f, 9.0f, 9.0f, 99.0f, 90.0f, 5.0f, 2.0f, 2.0f, 2.0f);
     FXH_CHECK(e.shape == SH4DER_EMIT_SPECK && e.length == 2.0f && e.width == 4.0f && e.size == 0.3f && e.speed == 20.0f && e.slant == 45.0f &&
               e.sway == 1.0f && e.wind == 1.0f && e.density == 1.0f && e.alpha == 1.0f, "shape held to the pins' ranges");
@@ -258,6 +273,32 @@ static void textures(void) {
     FXH_CHECK((dt[8 * SH4DER_EMIT_DOT_SIDE + 8] >> 12) >= 13u && (dt[0] >> 12) == 0u, "the dot: full middle, clear corner");
 }
 
+/* each weather row draws in both modes: whole strips, the header first, XMTRX kept, the right vertices a particle */
+static void weather_presets(void) {
+    static const int kinds[3] = { SH4DER_EMIT_RAIN, SH4DER_EMIT_DRIZZLE, SH4DER_EMIT_SNOW };
+    static const char *const names[3] = { "rain", "drizzle", "snow" };
+    sh4der_fxworld_t w;
+    sh4der_emit_t e;
+    fxh_count_t c;
+    unsigned k, m;
+
+    setup_(&w, &e, &c);
+    fxh_xm_load();
+    for (k = 0; k < 3u; k++) {
+        FXH_CHECK(sh4der_emit_preset(&e, kinds[k]), "%s preset", names[k]);
+        for (m = 0; m < 2u; m++) {
+            const unsigned per = (e.shape == SH4DER_EMIT_STREAK && m == SH4DER_EMIT_TRI) ? 3u : 4u;
+            unsigned n;
+
+            fxh_count_reset(&c);
+            n = sh4der_emit_draw(&e, &w, (int)m, 1.0f);
+            FXH_CHECK(n > 20u && c.bad == 0u && c.short_strips == 0u && c.hdrs == 1u && c.verts == per * n && fxh_xm_same(),
+                      "%s mode %u: %u particles, %u vertices, %u bad", names[k], m, n, c.verts, c.bad);
+            printf("emit_test: %s %s: %u particles, %u bytes\n", names[k], m ? "QUAD" : "TRI", n, c.bytes);
+        }
+    }
+}
+
 int main(void) {
     draw_counts();
     nothing_sent();
@@ -265,6 +306,7 @@ int main(void) {
     gusts();
     lean_cap();
     pins_and_presets();
+    weather_presets();
     textures();
     if (fxh_fails) { printf("emit_test: %d FAILED\n", fxh_fails); return 1; }
     printf("emit_test: ok\n");
