@@ -145,20 +145,25 @@ static void ocean_headers(void) {
     c.blend.src=PVR_BLEND_SRCALPHA;c.blend.dst=PVR_BLEND_INVSRCALPHA;
     pvr_poly_compile(&hud_header,&c);
 }
-/* KOS direct-render path: aligned 32-byte vertices, no hand store-queue code. */
+/* KOS direct-render path: aligned 32-byte vertices, no hand store-queue code. Each row is a strip, cut round its slivers
+ * (sh4der_strip_rows_keep): the PVR draws a triangle with no screen area as a line. Culling is off, so a run's winding does not matter. */
 static void ocean_submit(const ocean_vertex_t *grid,unsigned w,unsigned h,const pvr_poly_hdr_t *hdr) {
-    unsigned x,y,k;
+    unsigned y,i,t,first,n;
     uint32_t words[8];
+    uint8_t keep[2*OCEAN_X];
     memcpy(words,hdr,sizeof(words));
-    if(!sh4der_poly_hdr_ok(words)) return;
+    if(!sh4der_poly_hdr_ok(words)||w>OCEAN_X) return;
     pvr_prim(hdr,sizeof(*hdr));
-    for(y=0;y<h;++y) for(x=0;x<=w;++x) for(k=0;k<2;++k) {
-        const ocean_vertex_t *v=grid+(y+k)*(w+1)+x;
-        pvr_vertex_t *out=pvr_dr_target();
-        out->flags=(x==w&&k)?PVR_CMD_VERTEX_EOL:PVR_CMD_VERTEX;
-        out->x=v->x;out->y=v->y;out->z=v->z;out->u=v->u;out->v=v->v;
-        out->argb=v->argb;out->oargb=v->oargb;
-        pvr_dr_commit(out);
+    for(y=0;y<h;++y) {
+        sh4der_strip_rows_keep(&grid[y*(w+1)].x,&grid[(y+1)*(w+1)].x,sizeof(ocean_vertex_t)/sizeof(float),w+1,SH4DER_GUARD_MIN_AREA2_PX,keep);
+        for(t=0;(n=sh4der_strip_run(keep,2*w,&t,&first))!=0;) for(i=first;i<first+n+2;++i) {
+            const ocean_vertex_t *v=grid+(y+(i&1))*(w+1)+(i>>1);
+            pvr_vertex_t *out=pvr_dr_target();
+            out->flags=i==first+n+1?PVR_CMD_VERTEX_EOL:PVR_CMD_VERTEX;
+            out->x=v->x;out->y=v->y;out->z=v->z;out->u=v->u;out->v=v->v;
+            out->argb=v->argb;out->oargb=v->oargb;
+            pvr_dr_commit(out);
+        }
     }
 }
 static void ocean_value(const ocean_settings_t *s,int row,char *out,size_t n) {
