@@ -1,7 +1,7 @@
 ---
 title: Effects index
 tags: [effect, index]
-updated: 2026-11-29
+updated: 2026-12-04
 sources: [README.md effect table, README.md:119 versions, include/*.h version lines]
 ---
 # Effects index
@@ -48,6 +48,8 @@ sources: [README.md effect table, README.md:119 versions, include/*.h version li
 | [Skateboard run [skate]](skate.md) | A skater's push, roll, hop and kickflip as a function of the clock | v0.10 | no: NOT RUN on a console |
 | [Camera shake [shake]](shake.md) | A camera jolt from an impact's strength, age and distance, and a launch kick | v0.10 | no: NOT RUN on a console |
 | [Impacts [impact]](impact.md) | Dust, sparks and a hole for a bullet; a fireball, ring, debris and scorch for a rocket | v0.10 | no: NOT RUN on a console |
+| [Effect world [fxbase]](fxbase.md) | Where rain, snow, ash and embers fall, and how the wind moves them: wet and dry boxes with soft edges, a field fixed to the world | v0.10 | no: NOT RUN on a console |
+| [Emitter [emit]](emit.md) | Falling sparks, ash and rising embers from the effect world: streaks and specks, blended or added | v0.10 | no: NOT RUN on a console |
 | [Fur on a block animal [boxfur]](boxfur.md) | Fur on a mesh of boxes, a blocky pattern a face cell; `sh4der_critter.h` holds the cat and mouse | v0.10 | no: NOT RUN on a console |
 | [Cat and mouse chase [chase]](chase.md) | A cat-and-mouse chase and its camera as a function of time | v0.10 | no: NOT RUN on a console |
 | [Menu music [music]](music.md) | Tracks streamed from the disc, looping | v0.10 | no: NOT RUN on a console |

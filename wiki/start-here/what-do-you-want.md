@@ -24,6 +24,7 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | A sea or a lake | Water waves [water] | [Water and weather](genre-water-and-weather.md) |
 | A bank of fog, or mist that has a shape | Mist bank [mist] | [Water and weather](genre-water-and-weather.md) |
 | Dust, embers, pollen or snow in the air | Drifting specks [motes] | [Water and weather](genre-water-and-weather.md) |
+| Ash, falling sparks or rising embers all round the player, that start softly as you walk in and lean with the wind | Effect world [fxbase], Emitter [emit] | [Water and weather](genre-water-and-weather.md) |
 | Lanterns that lift off and become stars | Rising lights [rise] | [Water and weather](genre-water-and-weather.md) |
 | Clouds you fly through | Cloud deck [cloudvolume] | [Water and weather](genre-water-and-weather.md) |
 | Footprints or tyre tracks in snow or mud | Dented ground [deform] | [Water and weather](genre-water-and-weather.md) |
