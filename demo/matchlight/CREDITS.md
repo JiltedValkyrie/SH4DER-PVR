@@ -39,3 +39,8 @@ Svovlstikkerne" (first published December 1845, Danish; public domain). Beats ch
 Christian Andersen" (Philadelphia: J. B. Lippincott, 1899; translator not named; public domain by 1899 publication in the
 US; archive.org item fairytalesofhans00ande, retrieved 2026-11-23; sha256 pins in `audio_public.json`, "references"). No
 translated text is quoted or shipped.
+
+## SH4DER-PVR's terms
+
+- **SH4DER-PVR**, Copyright (c) 2026 Jilted Valkyrie: under the terms of the `LICENSE` file of SH4DER-PVR (this repository). SH4DER-PVR is not MIT. The original implementation, or substantially similar derivatives, may not be sold as standalone shading or effect source code, libraries, plugins, or software packages. A program built from this demo credits SH4DER-PVR and its author in its own credits, and keeps the copyright and licence notices with the source.
+- **KOSMOS Maths** (`third_party/kosmaths`): a bridge layer on top of SH4ZAM, its own repository (https://github.com/JiltedValkyrie/kosmaths), MIT License, Copyright (c) 2026 Jilted Valkyrie. It is not owned by, maintained by, endorsed by or affiliated with Falco Girgis or the SH4ZAM project.

@@ -31,7 +31,14 @@ sources: [include/sh4der_fxbase.h, test/fxbase_test.c, test/fx_harness.h, tools/
 
 ## Node blocks (for a node graph)
 
-Every public call a graph may place has a `kosmos:node` comment above it: its stage (setup, step, frame or pure: a pure node can be read any time and only gives a value back), its arguments with labels, ranges, defaults and units (a direction may be left unwired and take the sun's, and a table of settings the build fills, such as per-layer fade distances, is an array with its count beside it), its outputs, its choices (a choice pin: rain, drizzle or snow, say) and the tuning macros it shows. The weight at the eye (`sh4der_fx_eye_weight`, "is the player in the rain?") is a pure node. `tools/check_nodes.py` checks every block against the C code under it; `make test` runs it.
+Every public call a graph may place has a `kosmos:node` comment above it: its stage (setup, step, frame or pure: a pure node can be read any time and only gives a value back), its arguments with labels, ranges, defaults and units (a direction may be left unwired and take the sun's, and a table of settings the build fills, such as per-layer fade distances, is an array with its count beside it), its outputs, its choices (a choice pin: rain, drizzle or snow, say; an output can be a choice too, such as a material) and the tuning macros it shows. The weight at the eye (`sh4der_fx_eye_weight`, "is the player in the rain?") is a pure node. `tools/check_nodes.py` checks every block against the C code under it; `make test` runs it.
+
+The words a block uses:
+
+- **The camera's field of view** (`fov_y`, given to `sh4der_fx_camera`): the whole height of the view, from the top edge of the screen to the bottom, as an angle in radians, 0.05 to 3. The library halves it itself.
+- **The sun** (`runtime=sun`, on a direction pin left unwired): the direction from the surface toward the sun, one unit long. The light vectors of the sub-surface, shadow-map and light calls point that way, toward the light. The soft shadows (`sh4dow_prepare`, and `away` in the foot cones) take the way the light travels instead, so the shadow falls that way.
+- **Needs a texture** (`needs: texture`, on a setup call): the effect's drawing uses a texture in video memory that this call makes, or that another setup made (the puddles use the splash atlas). Make the call after every `pvr_init` and count the video memory it makes. If it returns 0 the texture is not there, and the textured drawing sends nothing; the emitter's TRI mode still draws.
+- **Static light** (`static_light: yes`, on a call that draws): the drawing reads no light direction. Its colour is a pin, so a light that moves costs it nothing. A node that takes a light has a sun pin instead, and that is where the fixed-light rule ([static lights](../methods/static-lights.md)) applies. A block with no `static_light` line says nothing either way.
 
 ## Cost
 

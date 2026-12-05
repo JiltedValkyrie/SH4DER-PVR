@@ -83,25 +83,40 @@
               optional min=, max=, default= (a number or a tuning macro) and unit=. Types: float, int, bool, vec3,
               colour, choice, entity, array. A pin is passed by value: a vec3 is one shz_vec3_t, a colour is four
               float args, 0..1 each, an entity (the runtime's handle of a body) takes no option. A vec3 may be
-              "optional runtime=NAME": left unwired, the runtime gives it the value NAME (sun: the sun's direction),
-              and it takes no min=, max= or default=. An array is a table the build fills, never wired:
+              "optional runtime=NAME": left unwired, the runtime gives it the value NAME, and it takes no min=, max=
+              or default=. The one NAME is sun: the unit vector from the surface toward the sun, the sense of a light
+              vector in sh4der_sss_rgb, sh4der_psm's light and ksma_light's L (the soft shadows, sh4dow_prepare and
+              the foot cones' away, take the way the light travels instead), length 1. An array is a table the build fills, never wired:
               "name array "Label" fields=a:int,b:float count=n", its C parameter a const pointer to a struct with
               exactly those fields in that order, and the next arg "n runtime", the entry count, an int type by
               value. A call that submits ends on its weight: a last arg NAME float "LABEL" min=0 max=1 default=1
               (the name and label are the node's own words, "Weight" or "Wetness"), and 0 submits nothing
       out     an output, "name type "Label"" with the arg's options (default= is the value the runtime starts the
               output at, for a call that may leave it unwritten). A pointer parameter (shz_vec3_t *, float *, an int
-              type *) sits in C order among the arg lines; the return value is "return", after the last arg
-      choice  "arg VALUE=C_NAME ...": the values of a choice arg, each tied to its C enum name
+              type *) sits in C order among the arg lines; the return value is "return", after the last arg. An out
+              of type choice is an int type (through its pointer, or the return) holding one of its choice: values
+      choice  "name VALUE=C_NAME ...": the values of a choice arg or a choice out (name "return" for the return
+              value), each tied to its C enum name
       tune    a tuning macro the node shows (its default and meaning are the #define's)
       raises  the id of an event block the node can raise
-      static_light, needs, see   as the KOSMOS node catalogue says
+      needs   what the node's draws use that a setup call puts there. One value: texture, on a setup block: the
+              call makes a texture in video memory, or compiles a header over one another setup made (the puddles
+              use the splash atlas). The runtime makes the call after every pvr_init, in the order the headers say,
+              and counts that video memory in its budget. The call returns 0 when the texture is not there (video
+              memory was short, or the setup it uses returned 0): the textured draws then send nothing (the emitter's
+              TRI mode still draws)
+      static_light  One value: yes, on a call that draws. It reads no light direction: its colour is a pin, so a
+              light that moves costs it nothing and nothing is made again (the library's lights are fixed at build:
+              wiki/methods/static-lights.md). A runtime shows its fixed-light line only on a node that takes a light
+              (a runtime=sun pin); a block with no static_light key makes no claim
+      see     the node's wiki page
     An event block starts with the line "kosmos:event" and holds id, title, see, out lines (one a value the event
     carries) and "read: CALL": the call that hands out one firing a call (it returns 0 when none is left), each out a
     pointer parameter of it. Node and event ids are one set.
     tools/check_nodes.py (in make test) checks each block against the prototype under it (the call's name, every arg's
     and out's name, order and count, each pin's C type), each macro against its #define and README row, each choice
-    name against the header, each raises against the event blocks and each read call against the headers.
+    name against the header, each raises against the event blocks and each read call against the headers, needs on a
+    setup block and static_light on a drawing one with no light pin.
 
     Units: metres, seconds, radians (the wind's direction and the slant are degrees, as their pins say).
 
@@ -408,7 +423,7 @@ static inline float sh4der_fx_eye_weight(const sh4der_fxworld_t *world) {
     The axes: world +y is up. The eye is (ex, ey, ez), metres. Yaw and pitch are radians. Yaw 0 looks along +z; a positive
     yaw turns the view toward +x (seen from above, +x to the right of +z: clockwise when +z points up the page and +x to
     the right). Pitch 0 looks level; a positive pitch looks up. On the screen, the camera's right is world +x at yaw 0
-    and pitch 0, its up world +y. fov_y is the full vertical field of view, radians (0.05 .. 3); w and h the screen's
+    and pitch 0, its up world +y. fov_y is the whole vertical field of view, top edge to bottom edge, radians (0.05 .. 3; halved inside); w and h the screen's
     size, pixels (square pixels). This is the same as sh4der_cloudvolume.h's view.
 
     Returns 1, or 0 for a value that is not finite or out of range: the frame then draws nothing. */
