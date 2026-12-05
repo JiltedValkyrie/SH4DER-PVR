@@ -79,7 +79,8 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(PYTHON) tools/make_credits.py --self-test
 	$(PYTHON) tools/grit_gen.py --self-test
 	$(PYTHON) tools/check_coupe.py --self-test
-	$(PYTHON) tools/check_credits.py --root demo/pl4nar
+	$(PYTHON) tools/check_credits.py --self-test
+	for d in $(CREDITS_DIRS); do $(PYTHON) tools/check_credits.py --root $$d || exit 1; done
 	$(BUILD)/page_test
 	$(BUILD)/fxlabel_test
 	$(BUILD)/blade_test
@@ -299,6 +300,8 @@ $(BUILD)/psm_town_test: test/psm_town_test.c $(PSM_TOWN_DEPS) $(SRC) $(HDR)
 # tools/bake.py: fetched art, Pillow, Blender) and SH4ZAM's software matrix file; without either it is not run and a
 # line says so. The street layout only. psm_place_cmp draws 432 pictures: about 20 s.
 DEMO_T          = $(BUILD)/demo_test
+# every demo folder with a CREDITS.md; tools/check_credits.py checks each one's terms (and its art rows)
+CREDITS_DIRS    = demo/fur demo/matchlight demo/pl4nar demo/psm demo/psm/ao demo/psm/corr demo/psm/suite/boxart demo/skater demo/weather
 DEMO_CC         = $(HOST_CC) $(HOST_SW)
 DEMO_TESTS      = heat_test heat_hex_test suite_ui_test suite_view_test psm_viewcost_test psm_viewcost8_test psm_viewcost8s_test psm_viewcost9_test psm_colour_test psm_plan_test psm_plan_inline_test psm_keep_test psm_bound_test psm_mapfast_test psm_gsize_test psm_fade_test psm_uv16_test psm_gtex_test psm_ao_test psm_place_cmp ao_bake_test fx_tables_test skater_scene_test weather_scene_test
 CONTROLS_TESTS  = controls_street controls_map controls_hills controls_wet controls_street_drive controls_map_drive controls_hills_drive

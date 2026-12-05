@@ -2897,9 +2897,11 @@ SH4DER-PVR is by Jilted Valkyrie, 2026. GitHub: [JiltedValkyrie](https://github.
 
 The soft shadows, the foot cones and the heightfield sun are part of this library, under its LICENSE.
 
+SH4DER-PVR is not MIT: its terms are the [LICENSE](LICENSE) file. The original implementation, or substantially similar derivatives, may not be sold as standalone shading or effect source code, libraries, plugins, or software packages.
+
 Dreamcast math: [SH4ZAM](https://github.com/gyrovorbis/sh4zam), a separate project by Falco Girgis that SH4DER-PVR depends on, Copyright (c) 2025, 2026 Falco Girgis, MIT. Keep that notice with SH4ZAM.
 
-Dreamcast kernels: [KOSMOS Maths](third_party/kosmaths) is its own repository (a git submodule pinned to one commit, MIT, Copyright (c) 2026 Jilted Valkyrie), a bridge that is not owned by, maintained by or affiliated with Falco Girgis or the SH4ZAM project. Clone with `git clone --recurse-submodules`, or run `git submodule update --init`. It holds routines SH4ZAM does not have: it uses SH4ZAM as its library and adds the batch and array kernels, and where SH4ZAM has a routine it only wraps it. **It is not affiliated with, endorsed by or maintained by Falco Girgis or the SH4ZAM project: report problems with it here, not to them.** The ocean demo uses `ksma_project_vertices` and `ksma_vec3_normalize_safe`.
+Dreamcast kernels: [KOSMOS Maths](third_party/kosmaths) is its own repository (a git submodule pinned to one commit, MIT, Copyright (c) 2026 Jilted Valkyrie), a bridge that is not owned by, maintained by, endorsed by or affiliated with Falco Girgis or the SH4ZAM project. Clone with `git clone --recurse-submodules`, or run `git submodule update --init`. It holds routines SH4ZAM does not have: it uses SH4ZAM as its library and adds the batch and array kernels, and where SH4ZAM has a routine it only wraps it. **It is not affiliated with, endorsed by or maintained by Falco Girgis or the SH4ZAM project: report problems with it here, not to them.** The ocean demo uses `ksma_project_vertices` and `ksma_vec3_normalize_safe`.
 
 QR codes: the QR Code generator library (C) by Project Nayuki, MIT License (https://www.nayuki.io/page/qr-code-generator-library). The QR test set (`include/sh4der_qrpage.h`) uses it as a library; its two files are not in this repository (`demo/psm/tools/fetch.py` downloads them, sha256 checked), and its copyright and permission notice stays in them.
 

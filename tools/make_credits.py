@@ -2,12 +2,14 @@
 """SH4DER-PVR: the disc's credits text (demo/psm/psm_credits.h), written from the licences themselves.
 Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-    python tools/make_credits.py --kos <KallistiOS tree> [--sh4zam third_party/sh4zam] [--check] [--out <file>]
+    python tools/make_credits.py --kos <KallistiOS tree> [--sh4zam third_party/sh4zam] [--kosmaths third_party/kosmaths]
+                                 [--check] [--out <file>]
     python tools/make_credits.py --self-test     (fixture licences in a temporary folder; writes nothing)
 
 Every third-party notice on the disc's CREDITS screen is taken from its source's own file, word for word, and only
 re-wrapped to the screen's 64 columns:
   SH4ZAM       <sh4zam>/LICENSE, the whole file (MIT)
+  KOSMOS Maths <kosmaths>/LICENSE, the whole file (MIT)
   KallistiOS   <kos>/doc/license/LICENSE.KOS from "All of the documentation" to the end (the KOS License), and the
                contributors' names of <kos>/AUTHORS (their years are left out and the text says so)
 What this script writes itself (our own notice, the list of what is linked in, the art of the street demo) is in
@@ -59,12 +61,17 @@ def read(path):
         return f.read().replace("\r\n", "\n")
 
 
-def build(kos, sh4zam):
-    mit = read(os.path.join(sh4zam, "LICENSE"))
-    m = re.match(r"MIT License\s+(Copyright \(c\) [^\n]+)\n(.*)", mit, re.S)
+def mit_of(path, who):
+    """(the copyright line, the terms) of an MIT LICENSE file"""
+    m = re.match(r"MIT License\s+(Copyright \(c\) [^\n]+)\n(.*)", read(path), re.S)
     if not m:
-        raise SystemExit("SH4ZAM's LICENSE does not start as expected")
-    mit_notice, mit_terms = m.group(1).strip(), m.group(2)
+        raise SystemExit("%s's LICENSE does not start as expected" % who)
+    return m.group(1).strip(), m.group(2)
+
+
+def build(kos, sh4zam, kosmaths=None):
+    mit_notice, mit_terms = mit_of(os.path.join(sh4zam, "LICENSE"), "SH4ZAM")
+    ksma_notice, ksma_terms = mit_of(os.path.join(kosmaths or os.path.join(ROOT, "third_party", "kosmaths"), "LICENSE"), "KOSMOS Maths")
     koslic = read(os.path.join(kos, "doc", "license", "LICENSE.KOS"))
     at = koslic.find("All of the documentation and software")
     if at < 0:
@@ -80,14 +87,19 @@ def build(kos, sh4zam):
     t += ["SH4DER-PVR", "Copyright (c) 2026 Jilted Valkyrie", ""]
     t += wrap("Every program on this disc is part of SH4DER-PVR and is under the licence in the LICENSE file of its source. "
               "Wherever SH4DER-PVR is used, attribution to its author is required in a credits or notices section such as this one.")
-    t += [""] + wrap("SH4DER-PVR, Copyright (c) 2026 Jilted Valkyrie, under the terms of its LICENSE file. "
-                     "Dreamcast math: SH4ZAM, by Falco Girgis (MIT License), a separate project that SH4DER-PVR depends on.")
-    t += ["", "THIRD-PARTY SOFTWARE IN THE PROGRAMS", ""]
+    t += [""] + wrap("SH4DER-PVR, Copyright (c) 2026 Jilted Valkyrie, under the terms of its LICENSE file. SH4DER-PVR is not MIT. "
+                     "The original implementation, or substantially similar derivatives, may not be sold as standalone shading "
+                     "or effect source code, libraries, plugins, or software packages.")
+    t += [PAGE, "THIRD-PARTY SOFTWARE IN THE PROGRAMS", ""]
     t += ["SH4ZAM (the SH-4 maths), by Falco Girgis, MIT License", mit_notice, ""]
-    t += wrap("SH4ZAM, by Falco Girgis, is a separate project that SH4DER-PVR depends on. The KOSMOS Maths layer is part of "
-              "SH4DER-PVR under its LICENSE, and is not affiliated with or maintained by SH4ZAM or Falco Girgis.")
+    t += wrap("SH4ZAM, by Falco Girgis, is a separate project that SH4DER-PVR depends on.")
+    t += ["", "KOSMOS Maths (SH-4 kernels over SH4ZAM), MIT License", ksma_notice, ""]
+    t += wrap("KOSMOS Maths is its own repository, a bridge to SH4ZAM. It is not owned by, maintained by, endorsed by or "
+              "affiliated with Falco Girgis or the SH4ZAM project.")
     t += [PAGE, "SH4ZAM: MIT License", mit_notice]              # no blank lines to spare: the terms fill the page
     t += wrap(mit_terms)
+    t += [PAGE, "KOSMOS Maths: MIT License", ksma_notice]
+    t += wrap(ksma_terms)
     cut = kos_terms.find("THIS SOFTWARE IS PROVIDED")
     if cut < 0:
         raise SystemExit("LICENSE.KOS: its disclaimer was not found")
@@ -180,8 +192,12 @@ def self_test():
     check(all(len(ln) <= COLS for ln in wrap("word " * 40)), "wrap is 64 columns or less")
     with tempfile.TemporaryDirectory() as d:
         sh = os.path.join(d, "sh4zam")
+        km = os.path.join(d, "kosmaths")
         kos = os.path.join(d, "kos")
         os.makedirs(sh)
+        os.makedirs(km)
+        with open(os.path.join(km, "LICENSE"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("MIT License\n\nCopyright (c) 2021 Bridge Author\n\nPermission is hereby granted, free of charge.\n")
         os.makedirs(os.path.join(kos, "doc", "license"))
         with open(os.path.join(sh, "LICENSE"), "w", encoding="utf-8", newline="\n") as f:
             f.write("MIT License\n\nCopyright (c) 2020 Fixture Author\n\nPermission is hereby granted, free of charge.\n")
@@ -191,11 +207,17 @@ def self_test():
                     "THIS SOFTWARE IS PROVIDED BY THE AUTHORS AS IS.\n")
         with open(os.path.join(kos, "AUTHORS"), "w", encoding="utf-8", newline="\n") as f:
             f.write("Header\n\nContributors list\n-----------------\n" + "".join("Name %02d: 2001-2020\n" % i for i in range(22)))
-        text = render(*build(kos, sh))
+        text = render(*build(kos, sh, km))
         check("SH4ZAM (the SH-4 maths), by Falco Girgis, MIT License" in text, "render names SH4ZAM")
+        check("Copyright (c) 2021 Bridge Author" in text, "render carries KOSMOS Maths's own notice")
+        words = " ".join(" ".join(part) for part in build(kos, sh, km))     # the screen's words, the wrap undone
+        check("SH4DER-PVR is not MIT" in words, "the text says SH4DER-PVR is not MIT")
+        check("may not be sold as standalone shading or effect source code" in words, "the text carries the no-sale line")
+        check("not owned by, maintained by, endorsed by or affiliated with Falco Girgis" in words, "the text says the bridge is not SH4ZAM's")
+        check("part of SH4DER-PVR under" not in words, "the text does not put KOSMOS Maths under SH4DER-PVR's LICENSE")
         check("Name 21" in text, "render lists the contributors")
         check(text.count("\\f") >= 5, "page breaks present (written as the escape \\f in the C text)")
-        check(text == render(*build(kos, sh)), "render is deterministic")
+        check(text == render(*build(kos, sh, km)), "render is deterministic")
     if fails:
         print("make_credits --self-test: FAILED: " + "; ".join(fails))
         return 1
@@ -209,6 +231,7 @@ def main():
     ap = argparse.ArgumentParser(description="Write or check demo/psm/psm_credits.h.")
     ap.add_argument("--kos", default=os.environ.get("KOS_BASE"))
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
+    ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "kosmaths"))
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--out", default=OUT, help="the file to write or check (default demo/psm/psm_credits.h)")
     a = ap.parse_args()
@@ -216,7 +239,9 @@ def main():
         raise SystemExit("no KallistiOS tree (--kos or KOS_BASE) with doc/license/LICENSE.KOS")
     if not os.path.isfile(os.path.join(a.sh4zam, "LICENSE")):
         raise SystemExit("no SH4ZAM LICENSE at %s (--sh4zam)" % a.sh4zam)
-    text = render(*build(a.kos, a.sh4zam))
+    if not os.path.isfile(os.path.join(a.kosmaths, "LICENSE")):
+        raise SystemExit("no KOSMOS Maths LICENSE at %s (--kosmaths)" % a.kosmaths)
+    text = render(*build(a.kos, a.sh4zam, a.kosmaths))
     if a.check:
         have = read(a.out) if os.path.isfile(a.out) else ""
         if have != text:

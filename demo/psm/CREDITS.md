@@ -21,5 +21,6 @@ The QR reading test (`demo/psm/qr`, image `psm-qr-q1`) makes its codes with the 
 
 ## Libraries the program is built with
 
-- **SH4DER-PVR**, Copyright (c) 2026 Jilted Valkyrie: under the terms of its `LICENSE` file (this repository).
+- **SH4DER-PVR**, Copyright (c) 2026 Jilted Valkyrie: under the terms of its `LICENSE` file (this repository). SH4DER-PVR is not MIT. The original implementation, or substantially similar derivatives, may not be sold as standalone shading or effect source code, libraries, plugins, or software packages. A program built from this demo credits SH4DER-PVR and its author in its own credits, and keeps the copyright and licence notices with the source.
+- **KOSMOS Maths** (`third_party/kosmaths`): a bridge layer on top of SH4ZAM, its own repository (https://github.com/JiltedValkyrie/kosmaths), MIT License, Copyright (c) 2026 Jilted Valkyrie. It is not owned by, maintained by, endorsed by or affiliated with Falco Girgis or the SH4ZAM project.
 - **SH4ZAM**, Copyright (c) 2025, 2026 Falco Girgis and SH4ZAM Contributors: the SH-4 maths (`shz_*`), MIT License. It is used as a library, a separate project that SH4DER-PVR depends on; none of its files are in this repository. Its notice is on the disc's CREDITS screen.
