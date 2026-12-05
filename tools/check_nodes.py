@@ -21,7 +21,8 @@ Reported, each with file:line:
             that order, or a count= that is not the next arg, a runtime arg passed as an int type by value
   OUT       an out line that cannot be read, on a frame block, on a parameter that is not a pointer to its type, or
             a return the function does not give; out: return not after the last arg
-  CHOICE    a choice arg with no choice: line, a choice: line for no choice arg, or a C name that no header's enum holds
+  CHOICE    a choice arg or out with no choice: line, a choice: line for no choice arg or out, or a C name that no
+            header's enum holds
   TUNE      a tune: (or an arg's tune MACRO) that no header defines, or that has no row in README.md
   ID        a missing id, or an id used twice (node and event ids are one set)
   EVENT     an event block with no read:, a read call declared in no header, an out: return, or an out that is not a
@@ -29,6 +30,8 @@ Reported, each with file:line:
   RAISES    a raises: that names no event block of the headers
   SEE       a see: path that does not exist
   KEY       a key this script does not know
+  VALUE     needs: that is not texture or is not on a setup block; static_light: that is not yes, is on a block with
+            no list, or is on a block with a runtime=sun pin
 
 usage: check_nodes.py [repo]        (default: the repo this script is in)
        check_nodes.py --self-test   the checks of this script, on made-up text (nothing is written)
@@ -48,6 +51,8 @@ TYPES = {"float", "int", "bool", "vec3", "colour", "choice", "entity", "array"}
 OPTS = {"min", "max", "default", "unit", "runtime", "fields", "count"}
 FLAGS = {"optional"}
 RUNTIME_NAMES = {"sun"}     # the values the runtime supplies to an optional pin left unwired
+NEEDS = {"texture"}
+STATIC_LIGHT = {"yes"}
 WEIGHT = re.compile(r'^\w+ float "[^"]+" min=0 max=1 default=1$')
 WEIGHT_TEXT = 'NAME float "LABEL" min=0 max=1 default=1'
 # the C types an out (through a pointer, or the return) may have; an entity's is the runtime's and is not checked
@@ -337,7 +342,7 @@ def check_text(files, readme, exists):
                         out_type_ok(rel, ln, name, typ, params[name][1], params[name][2], 1)
                 continue
 
-            one = {}
+            one, needs = {}, []
             pins, choices = [], {}                                     # pins: (key, value, line) of arg and out
             for key, val, off in items:
                 ln = at + off
@@ -358,12 +363,27 @@ def check_text(files, readme, exists):
                         out.append(("SEE", rel, ln, "%s does not exist" % val))
                 elif key == "raises":
                     raised.append((rel, ln, val))
+                elif key == "needs":
+                    needs.append((val, ln))
                 else:
                     one.setdefault(key, (val, ln))
             id_ok(rel, at, one.get("id"))
             stage = one.get("stage")
             if not stage or stage[0] not in STAGES:
                 out.append(("STAGE", rel, stage[1] if stage else at, "stage %r" % (stage[0] if stage else None)))
+            for val, ln in needs:
+                if val not in NEEDS:
+                    out.append(("VALUE", rel, ln, "needs: %s is not one of %s" % (val, ", ".join(sorted(NEEDS)))))
+                elif not stage or stage[0] != "setup":
+                    out.append(("VALUE", rel, ln, "needs: goes on the setup block that puts it there"))
+            light = one.get("static_light")
+            if light:
+                if light[0] not in STATIC_LIGHT:
+                    out.append(("VALUE", rel, light[1], "static_light: %s is not one of %s" % (light[0], ", ".join(sorted(STATIC_LIGHT)))))
+                elif not one.get("list"):
+                    out.append(("VALUE", rel, light[1], "static_light: goes on a call that draws (one with a list)"))
+                elif any(re.search(r"\bruntime=sun\b", v) for k, v, _ in pins if k == "arg"):
+                    out.append(("VALUE", rel, light[1], "static_light: yes says no light is read, but the block takes the sun"))
             args = [(v, ln) for k, v, ln in pins if k == "arg"]
             outs = [(v, ln) for k, v, ln in pins if k == "out"]
             lst = one.get("list")
@@ -397,6 +417,8 @@ def check_text(files, readme, exists):
                         names.append("?")
                         continue
                     name, typ = o
+                    if typ == "choice":
+                        choice_args.add(name)
                     if name == "return":
                         returned = True
                         if ret is not None and (stage is None or stage[0] != "frame"):
@@ -444,10 +466,10 @@ def check_text(files, readme, exists):
                             after = (nm.group(1), nm.group(2), byname.get(nm.group(1)))
                     array_ok(rel, ln, name, vals, byname.get(name), after)
             for name in choice_args - set(choices):
-                out.append(("CHOICE", rel, at, "choice arg %s has no choice: line" % name))
+                out.append(("CHOICE", rel, at, "choice pin %s has no choice: line" % name))
             for name, (vals, ln) in choices.items():
                 if name not in choice_args:
-                    out.append(("CHOICE", rel, ln, "choice: %s names no choice arg" % name))
+                    out.append(("CHOICE", rel, ln, "choice: %s names no choice arg or out" % name))
                 for v in vals:
                     label, eq, cname = v.partition("=")
                     if not eq or not label or not cname:
@@ -555,6 +577,46 @@ typedef struct t_fade { int32_t layer; float distance, feather; } t_fade_t;
 */
 void t_wet(shz_vec3_t light, const t_fade_t *overrides, int override_count, float wetness);
 '''
+# an out that carries a choice, through a pointer and as the return
+OUTCHOICE = '''
+enum { T_MAT_METAL, T_MAT_WOOD };
+/* kosmos:node
+   id: t.contact
+   title: Contact
+   call: t_contact
+   stage: step
+   arg: body entity "Body"
+   out: material choice "Material" default=T_MAT_METAL
+   out: return choice "Last material"
+   choice: material METAL=T_MAT_METAL WOOD=T_MAT_WOOD
+   choice: return METAL=T_MAT_METAL WOOD=T_MAT_WOOD
+*/
+int t_contact(int body, int *material);
+'''
+# a setup that needs a texture, and a draw that reads no light
+NEEDS_TEXT = '''
+/* kosmos:node
+   id: t.setup
+   title: Setup
+   call: t_setup
+   stage: setup
+   arg: r runtime
+   needs: texture
+*/
+int t_setup(void *r);
+
+/* kosmos:node
+   id: t.draw
+   title: Draw
+   call: t_draw
+   stage: frame
+   list: TR
+   arg: r runtime
+   arg: weight float "Weight" min=0 max=1 default=1
+   static_light: yes
+*/
+unsigned t_draw(void *r, float weight);
+'''
 README = "| `T_TUNE` | 2.0 | x |\n| T_LIM | 3 | y |\n"
 
 
@@ -648,6 +710,44 @@ def self_test():
     expect("count not runtime", GOOD.replace("arg: override_count runtime", 'arg: override_count int "Count"'), ["ARG"])
     expect("count type", GOOD.replace("int override_count", "float override_count"), ["ARG"])
     expect("fields on a float", GOOD.replace('"Wetness" min=0', '"Wetness" fields=a:int min=0'), ["ARG", "LIST"])
+    # an out that carries a choice
+    oc = GOOD + OUTCHOICE
+
+    def ocx(name, a, b, codes):
+        if oc.count(a) != 1:
+            fails.append("%s: the change did not apply" % name)
+            return
+        expect(name, oc.replace(a, b), codes)
+
+    expect("out choice", oc, [])
+    got, n = run(oc)
+    if n != 6:
+        fails.append("out choice: %d blocks read" % n)
+    ocx("out choice name", "WOOD=T_MAT_WOOD\n   choice: return", "WOOD=T_MAT_GLASS\n   choice: return", ["CHOICE"])
+    ocx("out choice C type", "int *material", "float *material", ["OUT"])
+    ocx("return choice C type", "int t_contact(", "float t_contact(", ["OUT"])
+    ocx("out choice no line", "   choice: material METAL=T_MAT_METAL WOOD=T_MAT_WOOD\n", "", ["CHOICE"])
+    ocx("choice line for nothing", "   choice: return METAL", "   choice: colour METAL=T_MAT_METAL\n   choice: return METAL", ["CHOICE"])
+    ocx("out choice on frame", '   stage: step\n   arg: body entity "Body"', '   stage: frame\n   arg: body entity "Body"', ["OUT", "OUT"])
+    ocx("out choice default", "default=T_MAT_METAL", "default=T_LIM", ["CHOICE"])
+    # needs: and static_light:
+    nt = GOOD + NEEDS_TEXT
+
+    def ntx(name, a, b, codes):
+        if nt.count(a) != 1:
+            fails.append("%s: the change did not apply" % name)
+            return
+        expect(name, nt.replace(a, b), codes)
+
+    expect("needs and static light", nt, [])
+    ntx("needs value", "needs: texture", "needs: sound", ["VALUE"])
+    ntx("needs on a draw", "   needs: texture\n", "", [])
+    ntx("needs not on setup", "   static_light: yes\n", "   static_light: yes\n   needs: texture\n", ["VALUE"])
+    ntx("static light value", "static_light: yes", "static_light: no", ["VALUE"])
+    ntx("static light no list", "   needs: texture\n", "   static_light: yes\n", ["VALUE"])
+    expect("static light with the sun", GOOD.replace("   see: wiki/x.md\n*/\nvoid t_wet", "   static_light: yes\n*/\nvoid t_wet")
+           if "   see: wiki/x.md\n*/\nvoid t_wet" in GOOD else GOOD.replace("default=1\n*/\nvoid t_wet", "default=1\n   static_light: yes\n*/\nvoid t_wet"),
+           ["VALUE"])
     for f in fails:
         print("FAIL " + f)
     print("check_nodes self-test: %s" % ("ok" if not fails else "%d failed" % len(fails)))
