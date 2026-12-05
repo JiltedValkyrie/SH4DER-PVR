@@ -112,7 +112,8 @@
       see     the node's wiki page
     An event block starts with the line "kosmos:event" and holds id, title, see, out lines (one a value the event
     carries) and "read: CALL": the call that hands out one firing a call (it returns 0 when none is left), each out a
-    pointer parameter of it. Node and event ids are one set.
+    pointer parameter of it. An out of type choice (a material, say) takes a choice: line as a node's does, and its
+    pointer parameter is to an int type. Node and event ids are one set.
     tools/check_nodes.py (in make test) checks each block against the prototype under it (the call's name, every arg's
     and out's name, order and count, each pin's C type), each macro against its #define and README row, each choice
     name against the header, each raises against the event blocks and each read call against the headers, needs on a
