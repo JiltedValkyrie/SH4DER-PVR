@@ -21,8 +21,8 @@ Reported, each with file:line:
             that order, or a count= that is not the next arg, a runtime arg passed as an int type by value
   OUT       an out line that cannot be read, on a frame block, on a parameter that is not a pointer to its type, or
             a return the function does not give; out: return not after the last arg
-  CHOICE    a choice arg or out with no choice: line, a choice: line for no choice arg or out, or a C name that no
-            header's enum holds
+  CHOICE    a choice arg or out (of a node or an event) with no choice: line, a choice: line for no choice arg or
+            out, or a C name that no header's enum holds
   TUNE      a tune: (or an arg's tune MACRO) that no header defines, or that has no row in README.md
   ID        a missing id, or an id used twice (node and event ids are one set)
   EVENT     an event block with no read:, a read call declared in no header, an out: return, or an out that is not a
@@ -44,7 +44,7 @@ import re
 import sys
 
 KEYS = {"id", "title", "call", "stage", "list", "arg", "out", "choice", "tune", "static_light", "needs", "see", "raises"}
-EVENT_KEYS = {"id", "title", "read", "out", "see"}
+EVENT_KEYS = {"id", "title", "read", "out", "choice", "see"}
 STAGES = {"setup", "step", "frame", "pure"}
 LISTS = {"TR", "PT", "OP"}
 TYPES = {"float", "int", "bool", "vec3", "colour", "choice", "entity", "array"}
@@ -291,6 +291,28 @@ def check_text(files, readme, exists):
         opts_ok(rel, ln, name, typ, opts, choices, "OUT")
         return name, typ
 
+    def choice_line(rel, ln, val, choices):
+        """reads a choice: line into choices"""
+        parts = val.split()
+        if not parts:
+            out.append(("CHOICE", rel, ln, "an empty choice: line"))
+            return
+        choices[parts[0]] = (parts[1:], ln)
+
+    def choices_ok(rel, at, choices, choice_pins):
+        """each choice pin has its choice: line, each line a choice pin, each C name an enumerator"""
+        for name in sorted(choice_pins - set(choices)):
+            out.append(("CHOICE", rel, at, "choice pin %s has no choice: line" % name))
+        for name, (vals, ln) in choices.items():
+            if name not in choice_pins:
+                out.append(("CHOICE", rel, ln, "choice: %s names no choice arg or out" % name))
+            for v in vals:
+                label, eq, cname = v.partition("=")
+                if not eq or not label or not cname:
+                    out.append(("CHOICE", rel, ln, "cannot read %r (VALUE=C_NAME)" % v))
+                elif cname not in enums:
+                    out.append(("CHOICE", rel, ln, "%s is no enumerator of a header" % cname))
+
     def out_type_ok(rel, ln, name, typ, base, ptr, want_ptr):
         if typ == "entity":
             return
@@ -306,13 +328,15 @@ def check_text(files, readme, exists):
             items = parse_block(bm.group(2))
 
             if bm.group(1) == "event":
-                one, outs = {}, []
+                one, outs, choices, choice_outs = {}, [], {}, set()
                 for key, val, off in items:
                     ln = at + off
                     if key not in EVENT_KEYS:
                         out.append(("KEY", rel, ln, "unknown key %s in an event block" % key))
                     elif key == "out":
                         outs.append((val, ln))
+                    elif key == "choice":
+                        choice_line(rel, ln, val, choices)
                     elif key == "see":
                         if not exists(val):
                             out.append(("SEE", rel, ln, "%s does not exist" % val))
@@ -330,7 +354,9 @@ def check_text(files, readme, exists):
                 else:
                     params = {p[0]: p for p in funcs[read[0]][1]}
                 for val, ln in outs:
-                    o = out_line(rel, ln, val, {})
+                    o = out_line(rel, ln, val, choices)
+                    if o and o[1] == "choice":
+                        choice_outs.add(o[0])
                     if not o or params is None:
                         continue
                     name, typ = o
@@ -340,6 +366,7 @@ def check_text(files, readme, exists):
                         out.append(("EVENT", rel, ln, "%s is no parameter of %s" % (name, read[0])))
                     else:
                         out_type_ok(rel, ln, name, typ, params[name][1], params[name][2], 1)
+                choices_ok(rel, at, choices, choice_outs)
                 continue
 
             one, needs = {}, []
@@ -351,11 +378,7 @@ def check_text(files, readme, exists):
                 elif key in ("arg", "out"):
                     pins.append((key, val, ln))
                 elif key == "choice":
-                    parts = val.split()
-                    if not parts:
-                        out.append(("CHOICE", rel, ln, "an empty choice: line"))
-                        continue
-                    choices[parts[0]] = (parts[1:], ln)
+                    choice_line(rel, ln, val, choices)
                 elif key == "tune":
                     tune_ok(rel, ln, val)
                 elif key == "see":
@@ -465,17 +488,7 @@ def check_text(files, readme, exists):
                         if nm:
                             after = (nm.group(1), nm.group(2), byname.get(nm.group(1)))
                     array_ok(rel, ln, name, vals, byname.get(name), after)
-            for name in choice_args - set(choices):
-                out.append(("CHOICE", rel, at, "choice pin %s has no choice: line" % name))
-            for name, (vals, ln) in choices.items():
-                if name not in choice_args:
-                    out.append(("CHOICE", rel, ln, "choice: %s names no choice arg or out" % name))
-                for v in vals:
-                    label, eq, cname = v.partition("=")
-                    if not eq or not label or not cname:
-                        out.append(("CHOICE", rel, ln, "cannot read %r (VALUE=C_NAME)" % v))
-                    elif cname not in enums:
-                        out.append(("CHOICE", rel, ln, "%s is no enumerator of a header" % cname))
+            choices_ok(rel, at, choices, choice_args)
 
             if not call:
                 out.append(("CALL", rel, at, "no call"))
@@ -617,6 +630,19 @@ int t_setup(void *r);
 */
 unsigned t_draw(void *r, float weight);
 '''
+# an event whose out carries a choice
+EVENTCHOICE = '''
+enum { T_KIND_HARD, T_KIND_SOFT };
+/* kosmos:event
+   id: t.bump
+   title: Bump
+   read: t_bump_next
+   out: at vec3 "Point" unit=m
+   out: kind choice "Kind" default=T_KIND_HARD
+   choice: kind HARD=T_KIND_HARD SOFT=T_KIND_SOFT
+*/
+int t_bump_next(void *it, shz_vec3_t *at, int *kind);
+'''
 README = "| `T_TUNE` | 2.0 | x |\n| T_LIM | 3 | y |\n"
 
 
@@ -730,6 +756,25 @@ def self_test():
     ocx("choice line for nothing", "   choice: return METAL", "   choice: colour METAL=T_MAT_METAL\n   choice: return METAL", ["CHOICE"])
     ocx("out choice on frame", '   stage: step\n   arg: body entity "Body"', '   stage: frame\n   arg: body entity "Body"', ["OUT", "OUT"])
     ocx("out choice default", "default=T_MAT_METAL", "default=T_LIM", ["CHOICE"])
+    # an event's choice out
+    ec = GOOD + EVENTCHOICE
+
+    def ecx(name, a, b, codes):
+        if ec.count(a) != 1:
+            fails.append("%s: the change did not apply" % name)
+            return
+        expect(name, ec.replace(a, b), codes)
+
+    expect("event choice", ec, [])
+    ecx("event choice name", "SOFT=T_KIND_SOFT", "SOFT=T_KIND_WET", ["CHOICE"])
+    ecx("event choice C type", "int *kind", "float *kind", ["OUT"])
+    ecx("event choice not a pointer", "int *kind", "int kind", ["OUT"])
+    ecx("event choice no line", "   choice: kind HARD=T_KIND_HARD SOFT=T_KIND_SOFT\n", "", ["CHOICE"])
+    ecx("event choice line for nothing", "   choice: kind", "   choice: at HARD=T_KIND_HARD\n   choice: kind", ["CHOICE"])
+    ecx("event choice line for no out", "   choice: kind", "   choice: weight HARD=T_KIND_HARD\n   choice: kind", ["CHOICE"])
+    ecx("event choice default", "default=T_KIND_HARD", "default=T_LIM", ["CHOICE"])
+    ecx("event choice bad pair", "SOFT=T_KIND_SOFT", "SOFT", ["CHOICE"])
+
     # needs: and static_light:
     nt = GOOD + NEEDS_TEXT
 
