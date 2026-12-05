@@ -47,6 +47,37 @@ You can make a sea or lake with rolling waves and light that shows through the c
   - `flat_px` = 3.0: specks this wide or less may use the untextured opaque draw (include/sh4der_motes.h:124). Status: ADVISED (a default).
   - Spread the specks: 256 sorted translucent triangles in one tile took 6,385 us, and 82 us spread out (PVR-009, MEASURED, one console). Status: PROVEN ([recommended limits](../limits/recommended-limits.md), Fill).
 
+### Effect world and emitter [fxbase, emit]
+
+- **What it looks like:** rain, drizzle, snow, ash, falling sparks or rising embers filling the air all round the player, starting softly at the edge of an area, leaning and drifting with your game's wind, thicker in a gust.
+- **Use it when:** the particles belong to a place (a rainy yard, a snowy street, a burning street), not to one source. A dry box keeps them out of rooms.
+- **Where it is:** [effect world header](../../include/sh4der_fxbase.h) and [page](../effects/fxbase.md); [emitter header](../../include/sh4der_emit.h) and [page](../effects/emit.md).
+- **Starting settings:** NOT RUN on a console; host tests only.
+  - `SH4DER_FX_FEATHER` = 4.0 m, the soft edge of an area (README "Fx base tuning"). Status: ADVISED (a default).
+  - `SH4DER_FX_REACH` = 12.0 m and `SH4DER_FX_PER_CELL` = 12: how far out and how thick (README "Fx base tuning"). Status: ADVISED (a default).
+  - `SH4DER_EMIT_MAX_DRAW` = 384, the most particles a draw sends (README "Emit tuning"). Status: ADVISED (a default).
+  - Start from a preset: `SH4DER_EMIT_RAIN`, `_DRIZZLE`, `_SNOW`, `_ASH`, `_SPARKS` or `_EMBERS` (invented values, to tune by eye; README "Emit presets"). Status: ADVISED.
+
+### Rain splashes [splash]
+
+- **What it looks like:** little crowns of water jumping up for a fifth of a second where the rain lands, thick on the ground round the player.
+- **Use it when:** you have rain from the emitter and the ground looks dry under it.
+- **Where it is:** [header](../../include/sh4der_splash.h) and [effect page](../effects/splash.md).
+- **Starting settings:** NOT RUN on a console; host tests only.
+  - `SH4DER_SPLASH_REACH` = 6.0 m and `SH4DER_SPLASH_LIFE` = 0.2 s (README "Splash tuning"). Status: ADVISED (a default).
+  - `SH4DER_SPLASH_MAX_DRAW` = 64 splashes a frame (README "Splash tuning"). Status: ADVISED (a default).
+  - The extra pin = 1; lower it first if the ground looks too busy. Status: ADVISED.
+
+### Puddles [puddle]
+
+- **What it looks like:** dark wet patches on the ground that spread while it rains and shrink after it stops, with small rings where drops land in them.
+- **Use it when:** you have rain or drizzle from the emitter and want the ground to get wet over time.
+- **Where it is:** [header](../../include/sh4der_puddle.h) and [effect page](../effects/puddle.md).
+- **Starting settings:** NOT RUN on a console; host tests only.
+  - `SH4DER_PUDDLE_FILL_S` = 60 s to fill and `SH4DER_PUDDLE_DRY_S` = 180 s to dry (README "Puddle tuning"). Status: ADVISED (a default).
+  - `SH4DER_PUDDLE_REACH` = 10.0 m, `SH4DER_PUDDLE_MAX_DRAW` = 32 puddles and `SH4DER_PUDDLE_RING_MAX` = 32 rings a frame (README "Puddle tuning"). Status: ADVISED (a default).
+  - The share pin = 0.25 (a quarter of the 2 m squares hold a puddle); lower it first for a drier street. Status: ADVISED.
+
 ### Rising lights [rise]
 
 - **What it looks like:** points of light that sit still, lift off one after another, drift up with a small sway, shrink and cool, then settle as twinkling stars.
@@ -85,6 +116,9 @@ SH-4 time is the main processor's time. PVR time is the graphics chip's time. FA
 | Water waves [water] | 0 (FACT, include/sh4der_water.h:11) | Sea demo mesh: 2,016 to 23,040 triangles (FACT, demo/OCEAN.md:122-126) | Not measured (OPEN). A count: a sine-cosine pair a wave a point (ESTIMATE, include/sh4der_water.h:11-12) | REPORTED: the sea demo runs on a real console (demo/OCEAN.md:5). Frame time OPEN |
 | Mist bank [mist] | 8 KB, the 64 x 64 16-bit noise texture you make (FACT, include/sh4der_mist.h:14) | 4 triangles a sheet, 48 at the default (FACT, include/sh4der_mist.h:15) | Not measured (OPEN). A count: about 120 multiplies and a sine-cosine pair a sheet (ESTIMATE, include/sh4der_mist.h:16-17) | Run on a console by the owner in Match Light (her test; no measured numbers recorded yet; released in the public Match Light film). Fill OPEN |
 | Drifting specks [motes] | 512 B for the round mask, optional (FACT, include/sh4der_motes.h:34) | 4 vertices a sprite; 96 sprites, 12.3 KB of TA data a frame (FACT, README "The motes effect") | Not measured (OPEN). A count: one hash set and one position a live slot (ESTIMATE, README) | Run on a console by the owner in Match Light (her test; no measured numbers recorded yet; released in the public Match Light film) |
+| Effect world and emitter [fxbase, emit] | 3,072 B for the textured and dot modes, none untextured (FACT, README "The emit effect") | 32 B a vertex, 3 a streak or 4 a quad, at most 384 particles a draw (FACT, README "The emit effect") | Not measured (OPEN). A count: a hash, a fall and a view transform a particle (ESTIMATE, README "The fx base") | NOT RUN on a console; host tests only |
+| Rain splashes [splash] | 8,192 B, the atlas (FACT, README "The splash effect") | 4 vertices a splash, at most 64, 8,224 B of TA data (FACT, README "The splash effect") | Not measured (OPEN). A count: the drops' contact walk plus a hash a square (ESTIMATE) | NOT RUN on a console; host tests only |
+| Puddles [puddle] | None of its own, the splash atlas (FACT, README "The puddle effect") | 3 to 5 vertices a puddle or ring, at most 32 of each, 10,272 B of TA data (FACT, README "The puddle effect") | Not measured (OPEN). A count: a hash a square, the contact walk and a puddle test a contact (ESTIMATE) | NOT RUN on a console; host tests only |
 | Rising lights [rise] | 0 of its own (FACT, include/sh4der_rise.h:14) | At most one quad a light, additive (FACT, include/sh4der_rise.h:15-16) | Not measured (OPEN). A count: about 50 multiplies and 6 hashes a light (ESTIMATE, include/sh4der_rise.h:14-15) | Run on a console by the owner in Match Light (her test; no measured numbers recorded yet; released in the public Match Light film) |
 | Cloud deck [cloudvolume] | 16 KB as an 8-bit palette, or 32 KB as RGB565, at 128 x 128 (FACT, include/sh4der_cloudvolume.h:16-17) | One full-screen quad (FACT, include/sh4der_cloudvolume.h:21) | 14 to 22 ms a frame at the default (ESTIMATE, wiki/effects/cloudvolume.md:32) | No figures. The SH-4 figure is an ESTIMATE |
 | Dented ground [deform] | 0 for the grid (FACT, include/sh4der_deform.h:16) | None of its own: it gives the height under your mesh (README "The deform effect") | Not measured (OPEN). A count: four byte loads a ground vertex (ESTIMATE, include/sh4der_deform.h:19-20) | Run on a console by the owner in Match Light (her test; no measured numbers recorded yet; released in the public Match Light film) |

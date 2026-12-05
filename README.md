@@ -39,6 +39,11 @@ Every module in `include/`. Cost is RAM / VRAM / CPU as the section or header st
 | lens | Overlays that need no frame read: a vignette mesh, mean-neutral film grain, hit direction wedges and a full-screen flash. | Camera look, damage indicators, flashes. | VRAM 8 KB (64 x 64 grain tile); vertex-colour meshes | `sh4der_lens.h` + `sh4der_lens.c` | [section](#the-lens-effect) |
 | look | An eye that adapts to the frame's brightness both ways, a grade (a straight line per channel) and glare in the fog. | Auto exposure and a colour grade for the whole picture. | CPU 4,800 uncached loads + a 64-bin count a frame; VRAM 0; 0 to 6 full-screen quads | `sh4der_look.h` (header only) | [section](#the-look-effect) |
 | motes | A steady field of drifting specks (embers, dust, pollen, ash) with nothing stored per speck. | Ambient floating particles round the player or a source. | RAM no state, 3,072 B collect buffer at 96 sprites; VRAM 512 B mask; at most 96 sprites a frame by default | `sh4der_motes.h` + `sh4der_motes.c` | [section](#the-motes-effect-a-steady-field-of-drifting-specks) |
+| fxbase | The shared base of the effect emitters: wet and dry boxes with soft edges, a particle field fixed to the world, the game's wind and gusts, a clock that wraps without a jump. Draws nothing. | Under any emitter that fills an area round the player: rain, snow, ash, sparks, embers. | RAM 760 B a world (64-bit host); VRAM 0; a hash and a view transform a particle | `sh4der_fxbase.h` (header only) | [section](#the-fx-base-the-shared-base-of-the-effect-emitters) |
+| emit | Particles from the fx base as leaning streaks or specks, blended or added, untextured, textured or as hard dots; presets for rain, drizzle, snow, ash, sparks and embers. | Rain, drizzle and snow round the player, falling sparks, ash, rising embers. | RAM 352 B an emitter (64-bit host); VRAM 3,072 B (none untextured); 32 B a vertex, at most 384 particles a draw | `sh4der_emit.h` + `sh4der_emit.c` | [section](#the-emit-effect-particles-from-the-fx-base) |
+| splash | Small crowns of water where rain meets the ground: the drops' own contacts plus a few untied ones, textured quads from a small atlas made at setup. | Rain on a yard, a road or a roof; a flash where sparks land. | RAM 160 B a splash record (64-bit host); VRAM 8,192 B atlas; at most 64 quads a draw | `sh4der_splash.h` + `sh4der_splash.c` | [section](#the-splash-effect-crowns-where-rain-meets-the-ground) |
+| puddle | Dark puddles that fill while it rains and dry after, at placed and hashed spots held inside the wet boxes, with rings where the emitter's drops land in them; flat quads from the splash atlas, cut at the near plane. | A yard, a street or a path in the rain; a floor under a leak. | RAM 384 B a puddle record (64-bit host); VRAM none of its own (the splash atlas); at most 32 puddles and 32 rings a draw | `sh4der_puddle.h` + `sh4der_puddle.c` | [section](#the-puddle-effect-puddles-that-fill-and-dry) |
+| fxcam | The effect world's camera shared with a scene's own ground and walls: a test walk's yaw turned into the world's, the world's camera at a walk's pose, the chase kit's camera from it, and a world quad cut at a near depth as one strip of 3 to 5 records. A helper: it draws nothing. | Putting the weather into a scene that draws its own street, so the rain and the street meet in depth and the ground under the player is cut, not dropped. | CPU only: four view transforms and a reciprocal a record; 32 B a record, 5 at most; VRAM 0 | `sh4der_fxcam.h` (header only) | [section](#the-fxcam-helper) |
 | dofmip | Focus blur from distance: each polygon or object gets the texture mip bias its depth from a focus plane asks for (nothing in a sharp zone, up to 2.75 levels past it), so a camera's focus pull is one number a polygon. | A cutscene focus pull or rack focus, a soft background behind a close-up, at no pass and no video memory. | RAM 116 B a frame; VRAM 0; CPU one reciprocal and 4 compares a polygon or object (not measured) | `sh4der_dofmip.h` | [section](#the-dofmip-effect-focus-blur-by-mip-bias) |
 | psm route A | A few moving shadows from one light: up to four characters drawn flat from the light by the PVR into a 128 x 128 target (the pass), the ground patch drawn again as a multiply layer that looks the target up. Each caster has a strength 0 .. 1. | Characters and props on a floor, with no depth compare on the SH-4: no self-shadow. | RAM about 5 KB; VRAM 48 KB (128 map, drawn at tile row 2) or 32 KB at row 0; CPU the casters' vertices through one matrix and a clip; PVR map pass in ra2 (one console, MEASURED): 3.2 ms uncut -> 0.2 ms cut at 128 and 0.8 ms at 256, frame 16.6 -> 20.0 ms; cause (sleeping render-done waits) DERIVED from KallistiOS source, to be tested by ra5; per-pass cut with sleeping waits MEASURED (ra2, one console); the pass has also run on a console with the earlier polled wait (ra6, ra7, no ledger row, figures not quoted); the woken wait (`sh4der_pvrx_wait_hook`) as route A's wait: no ledger row; held single-table cut: no ledger row | `sh4der_psm_a.h`, `sh4der_psm_a.c` | [section](#the-psm-route-a-pass-moving-shadows-the-pvr-draws) |
 | deform | A depth grid for soft ground: feet and wheels press dents in, a rim stands up round them, snow keeps the dent and mud closes it; plus a short list of footprint decals. | Footprints and trails in snow, mud, sand or ash under a ground mesh you already draw. | RAM 25 KB for a 160 x 160 window at 0.25 m (one byte a cell), 644 B for 32 decal prints; VRAM 0; four byte loads a ground vertex; no triangles of its own | `sh4der_deform.h` | [section](#the-deform-effect-ground-that-keeps-a-dent) |
@@ -177,6 +182,11 @@ Start with the blade effect: it has a complete example under [First effect](#fir
 | page | `sh4der_page.h` | Result pages for the console tests: text (64 x 22 characters, an 8 x 16 font) with a CRC line, and graphs (lines, bars, a legend) in the title-safe area, drawn after the PVR is shut down | the frame buffer, no PVR state | v0.50 |
 | fxlabel | `sh4der_fxlabel.h` | The effect label line on a result page and a live view: each effect by its field name, who does the work (SH-4, PVR, SH-4/PVR) and when (Baked, Texture, Realtime) | text only (the program draws it) | v0.50 |
 | qrpage | `sh4der_qrpage.h` | The QR test set: 16 codes of known payloads at 10, 8, 6 and 4 pixels a module, each on a light panel, for a photograph test of the page reader | the frame buffer, no PVR state | v0.50 |
+| fxbase | `sh4der_fxbase.h` | The shared base of the effect emitters: wet and dry boxes with soft edges, a particle field fixed to the world walked nearest first, the game's wind and gusts as inputs, a clock that wraps without a jump. Draws nothing | maths only | v0.10 |
+| emit | `sh4der_emit.h`, `src/sh4der_emit.c` | Particles from the fx base: streaks that lean with the wind, specks, blended or added, untextured, textured or as hard dots on the punch-through list, through a send sink | untextured or textured, blended or additive; punch-through dots | v0.10 |
+| splash | `sh4der_splash.h`, `src/sh4der_splash.c` | Crowns of water where an emitter's drops meet the ground (the fx base's contact walk) and untied ones from a hash, camera-facing quads from a 64 x 64 atlas made at setup | textured, blended or additive | v0.10 |
+| puddle | `sh4der_puddle.h`, `src/sh4der_puddle.c` | Puddles at placed and hashed spots, a wetness that fills and dries (`sh4der_puddle_step`), held inside the wet boxes, rings where an emitter's drops land in them (the fx base's contact walk), flat quads from the splash atlas cut at the near plane | textured, blended | v0.10 |
+| fxcam | `sh4der_fxcam.h` | The effect world's camera for the rest of a scene: a walk's yaw as the world's, the world's camera at a walk's pose, the chase kit's camera from it, and a world quad cut at a near depth into one strip of 3 to 5 records. A helper: draws nothing | CPU only; no tuning macros | v0.10 |
 
 Versions: v1.00 is used in a released game. v0.50 runs on screen in a demo or suite program the owner has run on a console. v0.10 passes its maths tests. The evidence and the ledger label of each part are in `wiki/status/maturity.md`. `sh4der_core.h`, the shared parts, is v0.50.
 
@@ -1281,6 +1291,17 @@ wiki/effects/distfade.md.
 
 wiki/effects/campath.md.
 
+## The fxcam helper
+
+`include/sh4der_fxcam.h`, header only; `test/fxcam_test.c` tests it on the host. The effect world's camera (`sh4der_fxbase.h`) shared with the rest of a scene, so a scene's own ground and walls meet the weather in depth.
+
+- **The axes.** World metres, +y up. The effect world's camera faces (sin yaw, cos yaw): yaw 0 along +z. A test walk's pose (`sh4der_campath.h`) faces (sin yaw, -cos yaw): yaw 0 along -z. `sh4der_fxcam_yaw` turns one into the other (pi - yaw, both ways); `sh4der_fxcam_pose` sets the world's camera at a walk's pose, an eye height, a pitch, a field of view and a screen size.
+- **The chase kit.** `sh4der_fxcam_chase` fills a `sh4der_chase_cam_t` (`sh4der_chase.h`) from the world's camera, so `sh4der_chase_cam_point` and the kit's matrix put a point where the effects do. 640 x 480 only (the kit's centre is fixed).
+- **The quad.** `sh4der_fxcam_quad` takes four world corners in order round a convex quad, a texture place and a colour each, cuts it at a near view depth (texture place and each colour channel carried along the cut) and writes one strip of 3 to 5 records, the last ended, with the world's focal length, centre and depth key. A quad wholly behind, or a near not above 0, gives 0. The caller sends the header and the records. The puddles' quads go through it.
+- **Rules.** No allocation, no globals; SH4ZAM maths; nothing loads or reads XMTRX; nothing is sent.
+
+No tuning macros. `test/fxcam_test.c` (through `test/fx_harness.h`): the yaw turned and back, a walk's step going the way the world's camera faces at 16 headings, the chase kit putting a quad's corners where the quad does, a quad in front as one strip of 4, turned squares round the eye cut to 3, 4 or 5 records with none past the plane, a quad behind and a bad near sending nothing, colours and texture places along a cut, XMTRX kept. `demo/weather/` is the client (the street and the house). wiki/effects/fxcam.md.
+
 ## The costsweep helper
 
 `include/sh4der_costsweep.h`, header only; `test/costsweep_test.c` tests it on the host. An effect's PVR time hides under the rest of the picture's: the screen's render time with the effect is the effect and the picture together. This runs every setting of an effect over the same camera moves and takes the rest of the picture off frame by frame. PROTOTYPE v0.1: host tested; the shadow fade sweep ran it (run by the owner, one console, one run; figures in the wiki).
@@ -1852,6 +1873,199 @@ unsigned sh4der_motes_draw_flat(const sh4der_motes_draw_t *d, unsigned n, const 
 | SH4DER_MOTES_SLOTS_MAX | 256 | Slots one emitter holds (rate x life_hi, rounded up, at most this) |
 | SH4DER_MOTES_DRAW_MAX | 128 | Quads one collect call can hold (params.max_draw is at most this) |
 | SH4DER_MOTES_MASK_SIDE | 16 | Side of the round mask texture, texels |
+
+## The fx base (the shared base of the effect emitters)
+
+`include/sh4der_fxbase.h`, header only, maths only: it draws nothing. Every effect emitter that fills an area round the player (rain, snow, ash, falling sparks, rising embers) sits on one `sh4der_fxworld_t` a scene. The world holds where the effect is, the camera, the wind and a clock; an emitter asks it for particles. Nothing here knows a game.
+
+- **Volumes.** Up to `SH4DER_FX_VOLUMES` boxes. A wet box brings the effect, a dry box (a room, a doorway, a bridge) takes it away. Each has a feather: the weight falls from 1 at the box's edge to 0 that far out, so walking into rain starts softly. The weight at a point is the largest wet box's weight times 1 less the largest dry box's. The particles fall through a band from the box's lowest face, as high as the box (at most `SH4DER_FX_HEIGHT`, at least `SH4DER_FX_BAND_MIN`).
+- **The field is fixed to the world.** The ground is cut into square columns of `SH4DER_FX_CELL`. Each column holds `SH4DER_FX_PER_CELL` particles at weight 1, every one made from an integer hash of the column and its slot: place, fall phase, speed share, sway phase. Nothing is stored per particle. The columns are walked in rings out from the eye to `SH4DER_FX_REACH`, nearest first, and a column outside the view is skipped (`sh4der_viewcull.h`). A particle fades out over `SH4DER_FX_FADE_W` before the reach and is not drawn nearer than `SH4DER_FX_NEAR` or more than `SH4DER_FX_MARGIN` outside the view's sides. A weight under 1 keeps the first slots of every column and fades the last one in, so a lower weight is always a part of a higher one: nothing pops.
+- **Wind from the game.** The game owns the gust schedule (its sound plays it too). Once a step, before `sh4der_fx_step`, it calls `sh4der_fx_wind(world, gust, ahead, dir, base, peak)`: this step's gust level 0..1, a level read from the same schedule a lead later (or below 0 when it has none), the direction in degrees (0 blows toward +z, 90 toward +x), and the wind speed at gust 0 and at gust 1 in m/s. The look leads the sound by `SH4DER_FX_LEAD` of the way from gust to ahead; the density rises as a gust rises and falls back with it. There is no gust timer here.
+- **Clock and drift.** The clock wraps at `SH4DER_FX_CLOCK_WRAP` seconds and every rate is a whole number of cycles in it, so the wrap does not jump. The wind carries the field by a drift kept as whole cells plus a remainder, one for each wind share an emitter asks for (`SH4DER_FX_DRIFTS`), so a long run keeps its precision.
+- **Contacts.** `sh4der_fx_contact_begin` and `sh4der_fx_contact_next` walk the same field's ground contacts: every falling particle that met the ground less than a given time ago, within a reach, placed and culled where it landed (the splashes use it).
+- **Camera.** `sh4der_fx_camera(world, ex, ey, ez, yaw, pitch, fov_y, w, h)`: world +y is up, yaw 0 looks along +z, a positive yaw turns toward +x, a positive pitch looks up, radians. `sh4der_fx_depth` sets the depth key pair the world's own geometry sends.
+- **Node blocks.** Every public call a graph may place carries a `kosmos:node` block (the format is in the header): its stage (setup, step, frame or pure), its arg and out lines (a vec3 may be optional with a value the runtime gives, such as the sun; an array is a table the build fills, with its count as the next arg), its choice values, its tuning macros, the events it raises, and its weight as the last arg; an event block (`kosmos:event`) names the call that reads one firing at a time. `tools/check_nodes.py` checks each block against the prototype under it (names, order and C types), its macros against the header and this README, its choice names against the header's enums and each raises against the event blocks; `make test` runs it.
+
+```c
+void  sh4der_fx_init(sh4der_fxworld_t *world, int seed);                                              /* setup */
+int   sh4der_fx_volume(sh4der_fxworld_t *world, int index, float cx, float cy, float cz,
+                       float hx, float hy, float hz, float feather, float weight, int dry);
+int   sh4der_fx_camera(sh4der_fxworld_t *world, float ex, float ey, float ez, float yaw, float pitch, float fov_y, int w, int h);
+void  sh4der_fx_depth(sh4der_fxworld_t *world, float z_base, float z_scale);
+void  sh4der_fx_wind(sh4der_fxworld_t *world, float gust, float ahead, float dir, float base, float peak); /* step */
+void  sh4der_fx_step(sh4der_fxworld_t *world, float dt);                                              /* step */
+float sh4der_fx_weight_at(const sh4der_fxworld_t *world, float x, float z, float *ground, float *band);
+float sh4der_fx_eye_weight(const sh4der_fxworld_t *world);   /* a pure node */
+int   sh4der_fx_field_begin(sh4der_fx_iter_t *it, sh4der_fxworld_t *world, const sh4der_fx_field_t *f);  /* an emitter's walk */
+int   sh4der_fx_field_next(sh4der_fx_iter_t *it, sh4der_fx_particle_t *out);
+int   sh4der_fx_contact_begin(sh4der_fx_iter_t *it, sh4der_fxworld_t *world, const sh4der_fx_field_t *f, float reach);
+int   sh4der_fx_contact_next(sh4der_fx_iter_t *it, float life, sh4der_fx_particle_t *out);  /* a ground contact under life s old */
+```
+
+Cost: RAM 760 B a world, 32 B a field, 136 B an iterator (sizeof on a 64-bit host); VRAM 0; CPU a hash, a fall and a view transform a particle, a box test a column. `test/fxbase_test.c` (through `test/fx_harness.h`): volumes and feathers, the doorway (no particle inside a dry room), the camera's axes, the wind inputs, the drift against a double-precision sum over 100,000 steps, the field fixed to the world across cell wraps, the clock wrap with no jump, a lower weight a part of a higher one, the calm and gust density, a rising field, the ground contact, the column cull.
+
+### Fx base tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_FX_VOLUMES | 8 | Volumes a world holds |
+| SH4DER_FX_FEATHER | 4.0 | A volume's feather, metres: full at the box's edge, 0 this far out |
+| SH4DER_FX_CELL | 2.0 | Side of a column's square cell, metres |
+| SH4DER_FX_REACH | 12.0 | Columns are walked out to this distance from the eye, metres |
+| SH4DER_FX_PER_CELL | 12 | Particles a column holds at weight 1 |
+| SH4DER_FX_HEIGHT | 12.0 | Highest band a particle falls through above its ground, metres |
+| SH4DER_FX_BAND_MIN | 1.0 | Lowest band, metres |
+| SH4DER_FX_NEAR | 0.8 | A particle nearer than this view depth is not drawn, metres |
+| SH4DER_FX_FADE_W | 4.0 | Width of the fade that ends at the reach, metres |
+| SH4DER_FX_MARGIN | 1.0 | A particle further than this outside the view's sides is not drawn, metres |
+| SH4DER_FX_CLOCK_WRAP | 1280.0 | The clock's period, seconds |
+| SH4DER_FX_DT_MAX | 0.25 | Longest step the clock takes, seconds |
+| SH4DER_FX_DRIFTS | 4 | Drifts a world keeps, one a wind share |
+| SH4DER_FX_AHEAD_FRAMES | 6 | Steps ahead the game reads its gust schedule for `ahead` (the agreement with the game) |
+| SH4DER_FX_LEAD | 0.5 | Share of the way from gust to ahead that the look leads by |
+| SH4DER_FX_WIND_TAU | 0.0 | Smoothing of the wind inputs, seconds (0: off) |
+| SH4DER_FX_SLANT_MAX | 60.0 | Largest lean of a streak from upright, degrees |
+
+## The emit effect (particles from the fx base)
+
+`include/sh4der_emit.h` (the emitter record, its pins and presets, inline) and `src/sh4der_emit.c` (the draw: the core builds on a host; the textures and headers are KallistiOS, Dreamcast only). One emitter draws the particles of a field of the fx base as streaks (falling sparks, the base of rain) or specks (ash, embers, the base of snow). It reuses the spark quad (`sh4der_spark_quad`) and the motes quad and mask (`sh4der_motes_quad`, `sh4der_motes_mask_make`); it changes neither.
+
+- **Shapes.** STREAK: a line `length` metres of fall long and `width` pixels wide, leaning with the wind (the wind share over the fall speed, plus `slant`; each streak a little its own, up to `SH4DER_EMIT_LEAN_JIT` at gust 1; never more than `SH4DER_FX_SLANT_MAX`). SPECK: a square `size` metres a side, `SH4DER_EMIT_MIN_PX` to `SH4DER_EMIT_SPECK_MAX_PX` pixels. A part under `SH4DER_EMIT_MIN_PX` keeps its light in fewer pixels.
+- **Modes.** `SH4DER_EMIT_TRI`: untextured, a streak 3 vertices with its tail clear, a speck 4. `SH4DER_EMIT_QUAD`: textured, a streak through the 64 x 16 streak texture, a speck through the 16 x 16 soft dot. `sh4der_emit_draw_dots`: specks as hard dots on the punch-through list over the motes mask (alpha as a dither), for a scene that cannot spend translucent fill.
+- **Blend.** BLEND (source alpha, 1 less source alpha) for ash and dust, ADD (source alpha, one) for sparks and embers.
+- **Gusts.** The density drawn runs from `SH4DER_EMIT_CALM_DENSITY` at gust 0 to all of it at gust 1; the sway grows to `SH4DER_EMIT_GUST_SWAY` times.
+- **Sending.** Every record goes through the emitter's send sink (`sh4der_emit_sink`): `sh4der_emit_setup` points it at `pvr_prim`, a host test at a counter. A draw sends its header before the first vertex and only when it has one; each triangle passes `sh4der_tri_area_px_ok`. A draw never opens or closes a scene or a list and never waits: call `sh4der_emit_draw` inside the translucent list after the world, `sh4der_emit_draw_dots` inside the punch-through list. A weight of 0 sends nothing.
+- **Presets** (invented starting points, to tune by eye; the rows are in "Emit presets" below): RAIN (the pins' defaults), DRIZZLE, SNOW, ASH, SPARKS, EMBERS.
+
+```c
+void     sh4der_emit_init(sh4der_emit_t *emit, int seed);                                   /* setup */
+int      sh4der_emit_setup(sh4der_emit_t *emit);                                            /* Dreamcast, after pvr_init */
+void     sh4der_emit_free(sh4der_emit_t *emit);                                             /* Dreamcast */
+void     sh4der_emit_sink(sh4der_emit_t *emit, sh4der_emit_send_fn send, void *user);
+int      sh4der_emit_preset(sh4der_emit_t *emit, int kind);                                 /* RAIN, DRIZZLE, SNOW, ASH, SPARKS, EMBERS */
+void     sh4der_emit_shape(sh4der_emit_t *emit, int shape, float length, float width, float size, float speed,
+                           float slant, float sway, float wind, float density, float alpha);
+void     sh4der_emit_colour(sh4der_emit_t *emit, float r, float g, float b, float a, int blend);
+void     sh4der_emit_contacts(sh4der_emit_t *emit, int contacts);                          /* NONE, RINGS, SPLASH */
+unsigned sh4der_emit_draw(sh4der_emit_t *emit, sh4der_fxworld_t *world, int mode, float weight);  /* TR list */
+unsigned sh4der_emit_draw_dots(sh4der_emit_t *emit, sh4der_fxworld_t *world, float weight);       /* PT list */
+```
+
+Cost: RAM 352 B an emitter (sizeof on a 64-bit host; seven 32 B headers in it); VRAM 3,072 B (streak 2,048 B, dot 512 B, mask 512 B, ARGB4444 and ARGB1555, not twiddled; TRI needs none); TA at most `SH4DER_EMIT_MAX_DRAW` particles a draw: 32 B a vertex, 3 a TRI streak, 4 a quad, plus one 32 B header. On the host's test scene: 120 particles, 11,552 B in TRI, 15,392 B in QUAD. `test/emit_test.c` (through `test/fx_harness.h`): the counts and bytes of each mode, nothing sent at weight 0, the caps, more particles in a gust, the lean against the cap on screen, the pins and presets, the textures.
+
+### Emit tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_EMIT_MAX_DRAW | 384 | Most particles one draw sends (nearest columns first) |
+| SH4DER_EMIT_DOTS_MAX | 192 | Most dots one dots draw sends |
+| SH4DER_EMIT_SPEED_JIT | 0.15 | Share of the speed each particle varies by |
+| SH4DER_EMIT_CALM_DENSITY | 0.6 | Share of the density drawn at gust 0 |
+| SH4DER_EMIT_GUST_SWAY | 2.0 | Sway at gust 1, times the calm sway |
+| SH4DER_EMIT_LEAN_JIT | 6.0 | Most each streak's own lean differs at gust 1, degrees |
+| SH4DER_EMIT_SWAY_HZ | 0.8 | Sway cycles a second when the preset gives none |
+| SH4DER_EMIT_MIN_PX | 1.0 | Least streak width and speck side on screen, pixels |
+| SH4DER_EMIT_SPECK_MAX_PX | 16.0 | Largest speck side on screen, pixels |
+| SH4DER_EMIT_STREAK_LEN | 64 | Streak texture, texels along the streak |
+| SH4DER_EMIT_STREAK_ACROSS | 16 | Streak texture, texels across it |
+| SH4DER_EMIT_DOT_SIDE | 16 | Soft dot texture, texels a side |
+
+### Emit presets
+
+The rows of `sh4der_emit_preset` (`sh4der_emit_preset_row`), invented starting values to tune by eye. Speed is metres a second downward (negative rises); length and size are metres; width is pixels; sway is metres at the given cycles a second; wind is the share of the wind followed.
+
+| Preset | Shape, blend | Speed | Length / size | Width | Sway | Wind | Alpha | Colour (r, g, b, a) | Contacts |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SH4DER_EMIT_RAIN | STREAK, BLEND | 9 | 0.36 m | 1.2 | 0 | 1 | 0.35 | 0.75, 0.80, 0.85, 1 | SPLASH |
+| SH4DER_EMIT_DRIZZLE | STREAK, BLEND | 3 | 0.06 m | 1.0 | 0 | 1 | 0.18 | 0.78, 0.80, 0.82, 1 | RINGS |
+| SH4DER_EMIT_SNOW | SPECK, BLEND | 1 | 0.03 m | - | 0.3 m at 0.8 Hz | 1 | 0.9 | 0.95, 0.96, 1.0, 1 | NONE |
+| SH4DER_EMIT_ASH | SPECK, BLEND | 0.5 | 0.02 m | - | 0.4 m at 0.4 Hz | 1 | 0.6 | 0.55, 0.55, 0.55, 1 | NONE |
+| SH4DER_EMIT_SPARKS | STREAK, ADD | 4 | 0.15 m | 1.2 | 0 | 0.2 | 1.0 | 1.0, 0.70, 0.30, 1 | SPLASH |
+| SH4DER_EMIT_EMBERS | SPECK, ADD | -0.8 | 0.02 m | - | 0.2 m at 1 Hz | 0.6 | 1.0 | 1.0, 0.45, 0.15, 1 | NONE |
+
+## The splash effect (crowns where rain meets the ground)
+
+`include/sh4der_splash.h` (the record, its pins, the untied splashes and the atlas, inline) and `src/sh4der_splash.c` (the draw: the core builds on a host; the atlas and headers are KallistiOS, Dreamcast only). Small crowns of water where an emitter's drops meet the ground, over the fx base. Only an emitter whose contacts are SPLASH splashes (`sh4der_emit_contacts`; RAIN and SPARKS by their presets).
+
+- **The drops' own.** The fx base's contact walk (`sh4der_fx_contact_begin`, `sh4der_fx_contact_next`) gives every drop of the emitter's field that met the ground less than `SH4DER_SPLASH_LIFE` ago, within `SH4DER_SPLASH_REACH`: the same columns, slots and weight as the drops, culled at the place it landed (a drop that has just landed is at the top of its band again, often out of view, so the drop walk would lose it).
+- **Untied ones.** Seen from the eye, few drops land in view, so every `SH4DER_SPLASH_EXTRA_CELL` square of wet ground also holds `SH4DER_SPLASH_EXTRA_PER_CELL` splashes, each firing `SH4DER_SPLASH_EXTRA_HZ` times a second at a new place from a hash (`sh4der_splash_extra_at`); the count of firings is taken modulo the clock's period, so the wrap moves none. The extra pin scales them.
+- **The look.** A quad facing the camera through `sh4der_spark_quad`, standing on the ground, `size` metres a side: the atlas's first crown for the first half of its life, the wider second crown for the rest, growing by `SH4DER_SPLASH_GROW` and fading to nothing; a fade over `SH4DER_SPLASH_FADE_W` before the reach. The drops' own first, then the untied ones, nearest first, at most `SH4DER_SPLASH_MAX_DRAW`.
+- **The atlas.** `sh4der_splash_atlas_texels`: `SH4DER_SPLASH_ATLAS_SIDE` texels a side, ARGB4444, white with the shape in alpha, four cells: two crowns, a ring and a puddle blot (the last two are the puddles'). Made from a hash and arithmetic; no picture is read.
+- **Sending.** As the emitter: one header before the first vertex, through the splash's send hook (`sh4der_splash_setup` points it at `pvr_prim`), each triangle tested in screen pixels; never a list or a scene opened, never a wait. BLEND, or ADD for a flash where a spark lands.
+
+```c
+void     sh4der_splash_init(sh4der_splash_t *splash, int seed);                            /* setup */
+int      sh4der_splash_setup(sh4der_splash_t *splash);                                     /* Dreamcast, after pvr_init */
+void     sh4der_splash_free(sh4der_splash_t *splash);                                      /* Dreamcast */
+void     sh4der_splash_sink(sh4der_splash_t *splash, sh4der_emit_send_fn send, void *user);
+void     sh4der_splash_shape(sh4der_splash_t *splash, float size, float alpha, float extra);
+void     sh4der_splash_colour(sh4der_splash_t *splash, float r, float g, float b, float a, int blend);
+unsigned sh4der_splash_draw(sh4der_splash_t *splash, const sh4der_emit_t *emit, sh4der_fxworld_t *world, float weight);  /* TR list */
+```
+
+Cost: VRAM 8,192 B (the atlas); TA 4 vertices of 32 B a splash plus one 32 B header, at most 64 splashes (8,224 B). On the host's standing view of rain at weight 1: 42 splashes (7 the drops' own), 5,408 B. `test/splash_test.c` (through `test/fx_harness.h`): the contact walk against the drop walk (the same hits and ages), the contacts a frame against the density, the untied count in a small box against its expectation, the clock's wrap moving no untied splash, a splash living its life, what sends nothing (weight 0, an emitter of rings, snow, no header), one header and whole strips, XMTRX kept, the atlas's cells.
+
+### Splash tuning
+
+These are invented starting values, to tune by eye; none is measured.
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_SPLASH_REACH | 6.0 | Splashes are drawn out to this distance from the eye, metres |
+| SH4DER_SPLASH_LIFE | 0.2 | A splash lasts this long, seconds |
+| SH4DER_SPLASH_EXTRA_PER_CELL | 3 | Untied splashes a ground square holds at weight 1 |
+| SH4DER_SPLASH_EXTRA_CELL | 1.0 | Side of an untied splash's ground square, metres |
+| SH4DER_SPLASH_EXTRA_HZ | 3.0 | Times a second each untied splash fires |
+| SH4DER_SPLASH_GROW | 0.6 | Share of its size a splash grows by over its life |
+| SH4DER_SPLASH_FADE_W | 1.5 | Width of the fade that ends at the reach, metres |
+| SH4DER_SPLASH_MAX_DRAW | 64 | Most splashes one draw sends |
+| SH4DER_SPLASH_ATLAS_SIDE | 64 | The atlas's side, texels (four cells of half the side) |
+
+## The puddle effect (puddles that fill and dry)
+
+`include/sh4der_puddle.h` (the record, its pins, the wetness step, where the puddles are, inline) and `src/sh4der_puddle.c` (the draw: the core builds on a host; the header is KallistiOS, Dreamcast only). Dark wet patches on the ground over the fx base, and rings where drops land in them.
+
+- **Where.** Hashed spots: on `SH4DER_PUDDLE_CELL` squares, a square holds a puddle when its hash says so (the share pin), at a place and a size (0.6 to 1 of the size pin) from the same hash (`sh4der_puddle_cell`). Placed ones: up to `SH4DER_PUDDLE_PLACED` (`sh4der_puddle_place`: centre, height, radius). A puddle's radius is held inside the wet box it stands in and outside every dry box (`sh4der_puddle_room`), so none reaches past a box's edge or under a roof; its colour is faded by `sh4der_fx_weight_at` there.
+- **Wetness.** One level 0..1 in the record, moved only by `sh4der_puddle_step(puddle, world, rain, dt)` once a game step: toward `rain` (the weight the rain is drawn at), up over `SH4DER_PUDDLE_FILL_S`, down over `SH4DER_PUDDLE_DRY_S`. A puddle's radius is its size x the wetness. The draw never changes it; a record never stepped is dry and draws nothing.
+- **Rings.** The emitter's ground contacts (`sh4der_fx_contact_begin` / `_next`) under `SH4DER_PUDDLE_RING_LIFE` old that land inside a puddle (`sh4der_puddle_inside`) each give a ring that grows to the ring pin and fades. Only an emitter whose contacts are RINGS or SPLASH rings a puddle (DRIZZLE, RAIN).
+- **The look.** Flat quads on the ground lifted `SH4DER_PUDDLE_LIFT`, from the splash atlas (`sh4der_splash.h`): the blot cell in the puddle colour, the ring cell in the ring colour. A quad that crosses `SH4DER_PUDDLE_NEAR` is cut there and sent as one strip of 3 to 5 vertices (`sh4der_fxcam_quad`, README "The fxcam helper"), so the puddle at the player's feet stays.
+- **Sending.** As the emitter: one header before the first vertex, through the record's send hook (`sh4der_puddle_setup` compiles it over the splash record's atlas and points the hook at `pvr_prim`), each triangle tested in screen pixels; never a list or a scene opened, never a wait, XMTRX neither loaded nor read.
+
+```c
+void     sh4der_puddle_init(sh4der_puddle_t *puddle, int seed);                            /* setup */
+int      sh4der_puddle_setup(sh4der_puddle_t *puddle, const sh4der_splash_t *splash);      /* Dreamcast, after sh4der_splash_setup */
+void     sh4der_puddle_free(sh4der_puddle_t *puddle);                                      /* Dreamcast */
+void     sh4der_puddle_sink(sh4der_puddle_t *puddle, sh4der_emit_send_fn send, void *user);
+int      sh4der_puddle_place(sh4der_puddle_t *puddle, int index, float cx, float cy, float cz, float radius);
+void     sh4der_puddle_shape(sh4der_puddle_t *puddle, float share, float size, float ring, float alpha);
+void     sh4der_puddle_colour(sh4der_puddle_t *puddle, float r, float g, float b, float a);
+void     sh4der_puddle_ring_colour(sh4der_puddle_t *puddle, float r, float g, float b);
+void     sh4der_puddle_step(sh4der_puddle_t *puddle, const sh4der_fxworld_t *world, float rain, float dt);   /* once a game step */
+unsigned sh4der_puddle_draw(sh4der_puddle_t *puddle, const sh4der_emit_t *emit, sh4der_fxworld_t *world, float weight);  /* TR list */
+```
+
+Cost: VRAM none of its own (the splash atlas); TA 3 to 5 vertices of 32 B a puddle or ring plus one 32 B header, at most 32 puddles and 32 rings (10,272 B). On the host's standing view, wet 1, rain at weight 1: 7 puddles, 6 rings, 52 vertices, 1,696 B. `test/puddle_test.c` (through `test/fx_harness.h`): a record never stepped sends nothing, the fill and dry rates and bad steps, the share of squares that hold a puddle, every puddle inside its wet box and outside a dry one, a placed puddle outside every wet box not drawn, one header and whole strips, XMTRX kept, the rings a frame against the contacts that land in a puddle (RAIN and DRIZZLE), snow leaving no rings, a puddle under the eye cut and drawn.
+
+`demo/weather/` is the client: a night street in rain timed by the cost sweep at the weights 0.25, 0.5 and 1 in TRI and QUAD, and a walk from a dry room into the rain's feather (its README).
+
+### Puddle tuning
+
+These are invented starting values, to tune by eye; none is measured.
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_PUDDLE_PLACED | 16 | Placed puddles a record holds |
+| SH4DER_PUDDLE_CELL | 2.0 | Side of a hashed spot's square, metres |
+| SH4DER_PUDDLE_REACH | 10.0 | Puddles and rings are drawn out to this distance from the eye, metres |
+| SH4DER_PUDDLE_FADE_W | 2.0 | Width of the fade that ends at the reach, metres |
+| SH4DER_PUDDLE_FILL_S | 60.0 | Seconds for the wetness to rise from 0 to 1 in full rain |
+| SH4DER_PUDDLE_DRY_S | 180.0 | Seconds for the wetness to fall from 1 to 0 with no rain |
+| SH4DER_PUDDLE_RING_LIFE | 0.7 | A ring lasts this long, seconds |
+| SH4DER_PUDDLE_MAX_DRAW | 32 | Most puddles one draw sends |
+| SH4DER_PUDDLE_RING_MAX | 32 | Most rings one draw sends |
+| SH4DER_PUDDLE_LIFT | 0.02 | Height of a puddle over its ground, metres |
+| SH4DER_PUDDLE_MIN_R | 0.05 | A puddle smaller than this radius is not drawn, metres |
+| SH4DER_PUDDLE_NEAR | 0.1 | View depth a quad is cut at, metres |
 
 ## The deform effect (ground that keeps a dent)
 
@@ -2595,7 +2809,7 @@ void sh4der_ramp_colours(const float avg[3], float white, float edge[3], float c
 ## Build and test
 
 ```sh
-make test                        # host, SH4ZAM's software back end: test/core_test, test/fakeaf_test, test/ground_test, test/blade_test, test/holo_test, test/bloom_test, test/look_test, test/taa_test, test/frame_test, test/glow_test, test/warp_test, test/trail_test, test/lens_test, test/focus_test, test/visor_test, test/torch_test, test/ao_test, test/guard_test, test/sss_test, test/spark_test, test/bolt_test, test/motes_test, test/pl4nar_test, test/pool_test, test/psm_test, test/psm_raster_test, test/psm_pvr_test, example/blade
+make test                        # host, SH4ZAM's software back end: test/core_test, test/fakeaf_test, test/ground_test, test/blade_test, test/holo_test, test/bloom_test, test/look_test, test/taa_test, test/frame_test, test/glow_test, test/warp_test, test/trail_test, test/lens_test, test/focus_test, test/visor_test, test/torch_test, test/ao_test, test/guard_test, test/sss_test, test/spark_test, test/bolt_test, test/motes_test, test/fxbase_test, test/emit_test, test/splash_test, test/puddle_test, test/fxcam_test, test/pl4nar_test, test/pool_test, test/psm_test, test/psm_raster_test, test/psm_pvr_test, example/blade
 make test-demo                   # host: the demos' own tests alone (make test runs them too); a test whose fetched art is missing says NOT RUN
 make test-shz SH4ZAM=/path/to/sh4zam   # host: another name for make test
 make dc SH4ZAM=/path/to/sh4zam   # Dreamcast: build/libsh4der_core.a (KallistiOS environment sourced)

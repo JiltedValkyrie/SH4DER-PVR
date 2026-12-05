@@ -24,6 +24,12 @@ Pick the thing you want to see. Each row names the effect in plain words first, 
 | A sea or a lake | Water waves [water] | [Water and weather](genre-water-and-weather.md) |
 | A bank of fog, or mist that has a shape | Mist bank [mist] | [Water and weather](genre-water-and-weather.md) |
 | Dust, embers, pollen or snow in the air | Drifting specks [motes] | [Water and weather](genre-water-and-weather.md) |
+| Ash, falling sparks or rising embers all round the player, that start softly as you walk in and lean with the wind | Effect world [fxbase], Emitter [emit] | [Water and weather](genre-water-and-weather.md) |
+| Rain falling where the sky is open, none indoors | Emitter [emit] (RAIN), Effect world [fxbase], Rain splashes [splash], Puddles [puddle] | [Water and weather](genre-water-and-weather.md) |
+| Your own street and walls drawn with the same camera as the rain, cut at your feet | Effect world camera for the scene [fxcam] | [Tools and safety](genre-tools-and-safety.md) |
+| A fine drizzle and wet, grey air | Emitter [emit] (DRIZZLE), Mist bank [mist], Puddles [puddle] | [Water and weather](genre-water-and-weather.md) |
+| Snow falling round the player that drifts and sways | Emitter [emit] (SNOW) | [Water and weather](genre-water-and-weather.md) |
+| Puddles that spread while it rains and dry after, rippling where drops land | Puddles [puddle], Emitter [emit] (RAIN or DRIZZLE) | [Water and weather](genre-water-and-weather.md) |
 | Lanterns that lift off and become stars | Rising lights [rise] | [Water and weather](genre-water-and-weather.md) |
 | Clouds you fly through | Cloud deck [cloudvolume] | [Water and weather](genre-water-and-weather.md) |
 | Footprints or tyre tracks in snow or mud | Dented ground [deform] | [Water and weather](genre-water-and-weather.md) |

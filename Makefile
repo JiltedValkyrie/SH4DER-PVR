@@ -1,6 +1,6 @@
 # SH4DER-PVR (the soft character shadows are in this library: src/sh4dow_dc.c, src/sh4dow_foot.c, include/sh4dow_dc.h, include/sh4dow_heightfield.h)
 #
-#   make test                       host check, on SH4ZAM's software back-end (needs third_party/sh4zam or SH4ZAM=<checkout>; runs check-sh4zam first): test/shade_test, test/foot_test, example/example, example/quickstart, example/feet, test/core_test, test/blade_test, test/holo_test, test/bloom_test, test/look_test, test/taa_test, test/frame_test, test/glow_test, test/warp_test, test/trail_test, test/lens_test, test/focus_test, test/visor_test, test/torch_test, test/ao_test, test/guard_test, test/sss_test, test/spark_test, test/bolt_test, test/motes_test, test/deform_test, test/pl4nar_test, test/pool_test, test/ramp_test, test/distfade_test, test/campath_test, test/costsweep_test, test/aolook_test, test/viewcull_test, test/psm_test, test/psm_raster_test, test/psm_raster_split_test, test/psm_raster_uniform_test, test/colour_test, test/psm_pvr_test, test/page_test, test/fxlabel_test, test/fakeaf_test, test/ground_test, example/blade
+#   make test                       host check, on SH4ZAM's software back-end (needs third_party/sh4zam or SH4ZAM=<checkout>; runs check-sh4zam first): test/shade_test, test/foot_test, example/example, example/quickstart, example/feet, test/core_test, test/blade_test, test/holo_test, test/bloom_test, test/look_test, test/taa_test, test/frame_test, test/glow_test, test/warp_test, test/trail_test, test/lens_test, test/focus_test, test/visor_test, test/torch_test, test/ao_test, test/guard_test, test/sss_test, test/spark_test, test/bolt_test, test/motes_test, test/fxbase_test, test/emit_test, test/splash_test, test/puddle_test, test/fxcam_test, test/deform_test, test/pl4nar_test, test/pool_test, test/ramp_test, test/distfade_test, test/campath_test, test/costsweep_test, test/aolook_test, test/viewcull_test, test/psm_test, test/psm_raster_test, test/psm_raster_split_test, test/psm_raster_uniform_test, test/colour_test, test/psm_pvr_test, test/page_test, test/fxlabel_test, test/fakeaf_test, test/ground_test, example/blade
 #   make test-shz                   the same as make test
 #   make dc SH4ZAM=<checkout>       Dreamcast library build/libsh4der_core.a (KallistiOS environment sourced; includes the soft character shadows and foot cones)
 #   make bench SH4ZAM=<checkout>    Dreamcast timing program build/bench.elf (bench/bench.c, the soft shadows' three vertex loops); run it on the console
@@ -12,8 +12,8 @@
 CC      ?= cc
 CFLAGS  ?= -O3
 BUILD    = build
-SRC      = src/sh4dow_dc.c src/sh4dow_foot.c src/sh4der_core.c src/sh4der_blade.c src/sh4der_holo.c src/sh4der_bloom.c src/sh4der_glow.c src/sh4der_frame.c src/sh4der_warp.c src/sh4der_trail.c src/sh4der_lens.c src/sh4der_focus.c src/sh4der_visor.c src/sh4der_torch.c src/sh4der_ca.c src/sh4der_shafts.c src/sh4der_spark.c src/sh4der_pl4nar.c src/sh4der_bolt.c src/sh4der_motes.c src/sh4der_pvrx.c src/sh4der_psm_a.c src/sh4der_impact.c
-HDR      = include/sh4der_core.h include/sh4der_menu.h include/sh4der_fakeaf.h include/sh4der_ground.h include/sh4der_hexheat.h include/sh4der_pvrx.h include/sh4der_sqsend.h include/sh4der_blade.h include/sh4der_holo.h include/sh4der_bloom.h include/sh4der_look.h include/sh4der_taa.h include/sh4der_frame.h include/sh4der_glow.h include/sh4der_warp.h include/sh4der_trail.h include/sh4der_lens.h include/sh4der_focus.h include/sh4der_visor.h include/sh4der_torch.h include/sh4der_ao.h include/sh4der_ca.h include/sh4der_shafts.h include/sh4der_guard.h include/sh4der_tilecut.h include/sh4der_split.h include/sh4der_fault.h include/sh4der_aobake.h include/sh4der_aosky.h include/sh4der_uvwarp.h include/sh4der_sss.h include/sh4der_spark.h include/sh4der_pl4nar.h include/sh4der_pool.h include/sh4der_ramp.h include/sh4der_distfade.h include/sh4der_campath.h include/sh4der_costsweep.h include/sh4der_aolook.h include/sh4der_viewcull.h include/sh4der_colour.h include/sh4der_psm.h include/sh4der_psm_raster.h include/sh4der_psm_pvr.h include/sh4der_psm_a.h include/sh4der_bolt.h include/sh4der_motes.h include/sh4der_deform.h include/sh4der_mist.h include/sh4der_rise.h include/sh4der_film.h include/sh4der_timebase.h include/sh4der_cloudvolume.h include/sh4dow_dc.h include/sh4dow_heightfield.h demo/matchlight/matchlight_scene.h include/sh4der_aomesh.h include/sh4der_raytri.h include/sh4der_normalmap.h include/sh4der_bump.h include/sh4der_fxlabel.h include/sh4der_page.h include/sh4der_qrpage.h include/sh4der_softfade.h include/sh4der_suite.h include/sh4der_water.h
+SRC      = src/sh4dow_dc.c src/sh4dow_foot.c src/sh4der_core.c src/sh4der_blade.c src/sh4der_holo.c src/sh4der_bloom.c src/sh4der_glow.c src/sh4der_frame.c src/sh4der_warp.c src/sh4der_trail.c src/sh4der_lens.c src/sh4der_focus.c src/sh4der_visor.c src/sh4der_torch.c src/sh4der_ca.c src/sh4der_shafts.c src/sh4der_spark.c src/sh4der_pl4nar.c src/sh4der_bolt.c src/sh4der_motes.c src/sh4der_pvrx.c src/sh4der_psm_a.c src/sh4der_impact.c src/sh4der_emit.c src/sh4der_splash.c src/sh4der_puddle.c
+HDR      = include/sh4der_core.h include/sh4der_menu.h include/sh4der_fakeaf.h include/sh4der_ground.h include/sh4der_hexheat.h include/sh4der_pvrx.h include/sh4der_sqsend.h include/sh4der_blade.h include/sh4der_holo.h include/sh4der_bloom.h include/sh4der_look.h include/sh4der_taa.h include/sh4der_frame.h include/sh4der_glow.h include/sh4der_warp.h include/sh4der_trail.h include/sh4der_lens.h include/sh4der_focus.h include/sh4der_visor.h include/sh4der_torch.h include/sh4der_ao.h include/sh4der_ca.h include/sh4der_shafts.h include/sh4der_guard.h include/sh4der_tilecut.h include/sh4der_split.h include/sh4der_fault.h include/sh4der_aobake.h include/sh4der_aosky.h include/sh4der_uvwarp.h include/sh4der_sss.h include/sh4der_spark.h include/sh4der_pl4nar.h include/sh4der_pool.h include/sh4der_ramp.h include/sh4der_distfade.h include/sh4der_campath.h include/sh4der_costsweep.h include/sh4der_aolook.h include/sh4der_viewcull.h include/sh4der_colour.h include/sh4der_psm.h include/sh4der_psm_raster.h include/sh4der_psm_pvr.h include/sh4der_psm_a.h include/sh4der_bolt.h include/sh4der_motes.h include/sh4der_deform.h include/sh4der_mist.h include/sh4der_rise.h include/sh4der_film.h include/sh4der_timebase.h include/sh4der_cloudvolume.h include/sh4dow_dc.h include/sh4dow_heightfield.h demo/matchlight/matchlight_scene.h include/sh4der_aomesh.h include/sh4der_raytri.h include/sh4der_normalmap.h include/sh4der_bump.h include/sh4der_fxlabel.h include/sh4der_page.h include/sh4der_qrpage.h include/sh4der_softfade.h include/sh4der_suite.h include/sh4der_water.h include/sh4der_fxbase.h include/sh4der_emit.h include/sh4der_splash.h include/sh4der_puddle.h include/sh4der_fxcam.h
 
 # kos-cc and kos-ar are the KallistiOS wrappers: they add its flags, its include paths and, when linking, its libraries.
 # Not named KOS_CC / KOS_AR: the KallistiOS environment already sets those to the bare compiler and archiver.
@@ -32,7 +32,7 @@ HOST_SW  = $(wildcard $(SH4ZAM)/source/sw/*.c)
 HOST_CC  = $(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f -Iinclude -I$(SH4ZAM)/include $(DCE_INC)
 # The soft character shadows are in this repository (src/sh4dow_dc.c, src/sh4dow_foot.c; the column feather every effect here uses is include/sh4dow_dc.h)
 DC_FLAGS = -O3 -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno
-TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test deform_test mist_test rise_test film_test timebase_test hexheat_test cloudvolume_test matchlight_scene_test boxfig_test skate_test shake_test impact_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test waitrun_test music_test sqsend_test fur_test boxfur_test chase_test
+TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test fxbase_test emit_test splash_test puddle_test fxcam_test deform_test mist_test rise_test film_test timebase_test hexheat_test cloudvolume_test matchlight_scene_test boxfig_test skate_test shake_test impact_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test waitrun_test music_test sqsend_test fur_test boxfur_test chase_test
 # Soft character shadows: examples (make test builds and runs them; defined before the test: rule reads it)
 EXAMPLES_SH4DOW = $(BUILD)/example $(BUILD)/quickstart $(BUILD)/feet $(BUILD)/sqsend
 
@@ -141,6 +141,13 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(BUILD)/fault_test
 	$(BUILD)/bolt_test
 	$(BUILD)/motes_test
+	$(BUILD)/fxbase_test
+	$(BUILD)/emit_test
+	$(BUILD)/splash_test
+	$(BUILD)/puddle_test
+	$(BUILD)/fxcam_test
+	$(PYTHON) tools/check_nodes.py --self-test
+	$(PYTHON) tools/check_nodes.py
 	$(BUILD)/deform_test
 	$(BUILD)/mist_test
 	$(BUILD)/rise_test
@@ -293,7 +300,7 @@ $(BUILD)/psm_town_test: test/psm_town_test.c $(PSM_TOWN_DEPS) $(SRC) $(HDR)
 # line says so. The street layout only. psm_place_cmp draws 432 pictures: about 20 s.
 DEMO_T          = $(BUILD)/demo_test
 DEMO_CC         = $(HOST_CC) $(HOST_SW)
-DEMO_TESTS      = heat_test heat_hex_test suite_ui_test suite_view_test psm_viewcost_test psm_viewcost8_test psm_viewcost8s_test psm_viewcost9_test psm_colour_test psm_plan_test psm_plan_inline_test psm_keep_test psm_bound_test psm_mapfast_test psm_gsize_test psm_fade_test psm_uv16_test psm_gtex_test psm_ao_test psm_place_cmp ao_bake_test fx_tables_test skater_scene_test
+DEMO_TESTS      = heat_test heat_hex_test suite_ui_test suite_view_test psm_viewcost_test psm_viewcost8_test psm_viewcost8s_test psm_viewcost9_test psm_colour_test psm_plan_test psm_plan_inline_test psm_keep_test psm_bound_test psm_mapfast_test psm_gsize_test psm_fade_test psm_uv16_test psm_gtex_test psm_ao_test psm_place_cmp ao_bake_test fx_tables_test skater_scene_test weather_scene_test
 CONTROLS_TESTS  = controls_street controls_map controls_hills controls_wet controls_street_drive controls_map_drive controls_hills_drive
 controls_street_F       =
 controls_map_F          = -DPL4NAR_MAP
@@ -334,6 +341,7 @@ test-demo: $(addprefix $(DEMO_T)/,$(DEMO_TESTS) $(CONTROLS_TESTS)) $(HERO_STRIP_
 	$(DEMO_T)/ao_bake_test
 	$(DEMO_T)/fx_tables_test
 	$(DEMO_T)/skater_scene_test
+	$(DEMO_T)/weather_scene_test
 	$(foreach c,$(CONTROLS_TESTS),$(DEMO_T)/$(c) &&) true
 	$(if $(QRPAGE_TEST),mkdir -p $(DEMO_T)/qrpage && $(QRPAGE_TEST) $(DEMO_T)/qrpage && $(PYTHON) tools/qr_check.py --matrices $(DEMO_T)/qrpage/qr_matrices.txt,@echo "qrpage_test: NOT RUN, no demo/psm/assets/_dl/qrcodegen.c (demo/psm/tools/fetch.py)")
 	$(if $(HERO_STRIP_TEST),$(HERO_STRIP_TEST),@echo "hero_strip_test: NOT RUN, no $(HERO_STRIP_ZIP)")
@@ -370,6 +378,9 @@ $(DEMO_T)/fx_tables_test: demo/psm/test/fx_tables_test.c include/sh4der_fxlabel.
 $(DEMO_T)/skater_scene_test: demo/skater/test/skater_scene_test.c demo/skater/skater_scene.h include/sh4der_boxfig.h include/sh4der_skate.h include/sh4der_fur.h include/sh4der_psm_raster.h
 	@mkdir -p $(DEMO_T)
 	$(DEMO_CC) -Idemo/skater $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/weather_scene_test: demo/weather/test/weather_scene_test.c demo/weather/weather_scene.h test/fx_harness.h src/sh4der_emit.c src/sh4der_splash.c src/sh4der_puddle.c include/sh4der_fxbase.h include/sh4der_emit.h include/sh4der_splash.h include/sh4der_puddle.h include/sh4der_costsweep.h include/sh4der_campath.h include/sh4der_chase.h include/sh4der_fxcam.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/weather $(filter %.c,$^) -lm -o $@
 $(DEMO_T)/qrpage_test: test/qrpage_test.c include/sh4der_page.h include/sh4der_qrpage.h demo/psm/assets/_dl/qrcodegen.c
 	@mkdir -p $(DEMO_T)
 	$(DEMO_CC) -Idemo/psm/assets/_dl $(filter %.c,$^) -lm -o $@
@@ -417,6 +428,11 @@ $(DEMO_T)/hero_strip_test: demo/psm/hero/test/hero_strip_test.c demo/psm/hero/he
 	$(DEMO_CC) -Idemo/psm/hero -I$(DEMO_T)/hero $(filter %.c,$^) -lm -o $@
 $(BUILD)/bolt_test: test/bolt_test.c
 $(BUILD)/motes_test: test/motes_test.c
+$(BUILD)/fxbase_test: test/fxbase_test.c test/fx_harness.h
+$(BUILD)/emit_test: test/emit_test.c test/fx_harness.h
+$(BUILD)/splash_test: test/splash_test.c test/fx_harness.h
+$(BUILD)/puddle_test: test/puddle_test.c test/fx_harness.h include/sh4der_fxcam.h
+$(BUILD)/fxcam_test: test/fxcam_test.c test/fx_harness.h include/sh4der_fxcam.h include/sh4der_campath.h include/sh4der_chase.h
 $(BUILD)/deform_test: test/deform_test.c
 $(BUILD)/mist_test: test/mist_test.c
 $(BUILD)/rise_test: test/rise_test.c
@@ -492,9 +508,12 @@ $(BUILD)/libsh4der_core.a: $(SRC) $(HDR)
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_pvrx.c -o $(BUILD)/sh4der_pvrx.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_psm_a.c -o $(BUILD)/sh4der_psm_a.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_impact.c -o $(BUILD)/sh4der_impact.o
+	$(DC_CC) $(DC_FLAGS) -c src/sh4der_emit.c -o $(BUILD)/sh4der_emit.o
+	$(DC_CC) $(DC_FLAGS) -c src/sh4der_splash.c -o $(BUILD)/sh4der_splash.o
+	$(DC_CC) $(DC_FLAGS) -c src/sh4der_puddle.c -o $(BUILD)/sh4der_puddle.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4dow_dc.c -o $(BUILD)/sh4dow_dc.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4dow_foot.c -o $(BUILD)/sh4dow_foot.o
-	$(DC_AR) rcs $@ $(BUILD)/sh4dow_dc.o $(BUILD)/sh4dow_foot.o $(BUILD)/sh4der_ca.o $(BUILD)/sh4der_shafts.o $(BUILD)/sh4der_frame.o $(BUILD)/sh4der_core.o $(BUILD)/sh4der_blade.o $(BUILD)/sh4der_holo.o $(BUILD)/sh4der_bloom.o $(BUILD)/sh4der_glow.o $(BUILD)/sh4der_warp.o $(BUILD)/sh4der_trail.o $(BUILD)/sh4der_lens.o $(BUILD)/sh4der_focus.o $(BUILD)/sh4der_visor.o $(BUILD)/sh4der_torch.o $(BUILD)/sh4der_spark.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/sh4der_pvrx.o $(BUILD)/sh4der_psm_a.o $(BUILD)/sh4der_impact.o $(BUILD)/sh4der_bolt.o $(BUILD)/sh4der_motes.o
+	$(DC_AR) rcs $@ $(BUILD)/sh4dow_dc.o $(BUILD)/sh4dow_foot.o $(BUILD)/sh4der_ca.o $(BUILD)/sh4der_shafts.o $(BUILD)/sh4der_frame.o $(BUILD)/sh4der_core.o $(BUILD)/sh4der_blade.o $(BUILD)/sh4der_holo.o $(BUILD)/sh4der_bloom.o $(BUILD)/sh4der_glow.o $(BUILD)/sh4der_warp.o $(BUILD)/sh4der_trail.o $(BUILD)/sh4der_lens.o $(BUILD)/sh4der_focus.o $(BUILD)/sh4der_visor.o $(BUILD)/sh4der_torch.o $(BUILD)/sh4der_spark.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/sh4der_pvrx.o $(BUILD)/sh4der_psm_a.o $(BUILD)/sh4der_impact.o $(BUILD)/sh4der_bolt.o $(BUILD)/sh4der_motes.o $(BUILD)/sh4der_emit.o $(BUILD)/sh4der_splash.o $(BUILD)/sh4der_puddle.o
 
 # Every disc image a build writes goes to CDI_DIR (out/cdi at the top of the repository; git ignores it).
 CDI_DIR ?= out/cdi
