@@ -81,9 +81,14 @@
       list    TR, PT or OP: the display list the runtime has open when it makes the call (every call that submits)
       arg     one line a C parameter, in order: "name runtime", "name tune MACRO", or "name type "Label"" followed by
               optional min=, max=, default= (a number or a tuning macro) and unit=. Types: float, int, bool, vec3,
-              colour, choice, entity. A pin is passed by value: a vec3 is one shz_vec3_t, a colour is four float args,
-              0..1 each, an entity (the runtime's handle of a body) takes no option. A call that submits takes weight
-              last: weight float "Weight" min=0 max=1 default=1, and 0 submits nothing
+              colour, choice, entity, array. A pin is passed by value: a vec3 is one shz_vec3_t, a colour is four
+              float args, 0..1 each, an entity (the runtime's handle of a body) takes no option. A vec3 may be
+              "optional runtime=NAME": left unwired, the runtime gives it the value NAME (sun: the sun's direction),
+              and it takes no min=, max= or default=. An array is a table the build fills, never wired:
+              "name array "Label" fields=a:int,b:float count=n", its C parameter a const pointer to a struct with
+              exactly those fields in that order, and the next arg "n runtime", the entry count, an int type by
+              value. A call that submits ends on its weight: a last arg NAME float "LABEL" min=0 max=1 default=1
+              (the name and label are the node's own words, "Weight" or "Wetness"), and 0 submits nothing
       out     an output, "name type "Label"" with the arg's options (default= is the value the runtime starts the
               output at, for a call that may leave it unwritten). A pointer parameter (shz_vec3_t *, float *, an int
               type *) sits in C order among the arg lines; the return value is "return", after the last arg
