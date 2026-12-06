@@ -68,4 +68,3 @@ The reference pictures were recycled (restorable from the Recycle Bin). They wer
 
 - [Frame budget, section 6](../limits/frame-budget.md#6-the-car-demo-practices-so-far): the heat haze's cost (ESTIMATE)
 - [Depth shading ideas](depth-shading-ideas.md): X56, the window copy as a general tool
-- [Suite 13](../methods/suite-13.md): no heat stage in its committed list

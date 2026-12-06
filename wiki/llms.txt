@@ -45,8 +45,6 @@
 - [Host test first](methods/host-test-first.md): make test, make test-shz, make dc
 - [The SH4ZAM rule](methods/sh4zam-rule.md): all maths through SH4ZAM; hooks in kosmaths
 - [The fault catcher](methods/fault-catcher.md): reading a crash or hang screen on a console
-- [Suite 13: the car, street and spike test disc](methods/suite-13.md): what each program on the suite 13 disc tests, what to read on its pages, the rows they go to
-- [Suite 12: the car and street test disc](methods/suite-12.md): superseded by suite 13 before it ran
 - [16-bit angles: a turn in 65,536 steps](methods/u16-angles.md): a turn as a whole number 0 to 65,535 for the sine and cosine instruction; PROTOTYPE, NOT RUN on a console
 
 ## Shadows and research

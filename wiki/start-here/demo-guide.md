@@ -2,7 +2,7 @@
 title: "Demo guide: what each program shows"
 tags: [start, demos, names]
 updated: 2026-12-06
-sources: [demo/psm/suite/suite_13.json, wiki/effects/names.md, wiki/methods/suite-13.md, demo/pl4nar/src/demo.c, demo/ocean.c, demo/torchwalk_ab.c, demo/main.c, demo/matchlight/matchlight_scene.h, demo/OCEAN.md]
+sources: [demo/psm/suite/suite_14.json, wiki/effects/names.md, wiki/methods/test-disc.md, demo/pl4nar/src/demo.c, demo/ocean.c, demo/torchwalk_ab.c, demo/main.c, demo/matchlight/matchlight_scene.h, demo/OCEAN.md]
 ---
 # Demo guide: what each program shows
 
@@ -17,7 +17,7 @@ How far each program has been proven is on the [maturity page](../status/maturit
 
 ## The suite disc
 
-The menu titles and descriptions come from the suite list (`demo/psm/suite/suite_13.json`). The code name is the `name` field of that list. [Suite 13](../methods/suite-13.md) says what to look at in each program.
+The menu titles and descriptions come from the suite list (`demo/psm/suite/suite_14.json`). The code name is the `name` field of that list. [The test disc](../methods/test-disc.md) says what to look at in each program.
 
 | Plain name | What you see | Effects it shows | Code | Code name |
 |---|---|---|---|---|
@@ -57,13 +57,13 @@ X steps the heat OFF, LIGHT, STRONG (it starts on STRONG). In `build.py`'s defau
 
 ## Older suites
 
-The lists of earlier suites are in `demo/psm/suite/`. [Suite 12](../methods/suite-12.md) is kept for reference.
+The earlier suite lists are in `demo/psm/suite/` and in git history.
 
 ## Related
 
 - [What do you want to make?](what-do-you-want.md)
 - [Effect index](../effects/README.md)
-- [Suite 13](../methods/suite-13.md)
+- [The test disc](../methods/test-disc.md)
 - [Demo readability](../limits/demo-readability.md)
 - [Names](../effects/names.md)
 - [Shadows guide](../shadows/README.md)
