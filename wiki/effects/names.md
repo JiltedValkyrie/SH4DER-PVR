@@ -1,21 +1,19 @@
 ---
 title: "Names: what each module actually is"
 tags: [effects, names, index, migration]
-updated: 2026-11-29
+updated: 2026-12-06
 sources: [include/, src/, test/, README.md "Effects", AGENTS.md "Files"]
 ---
 # Names: what each module actually is
 
-**What you will learn:** the technique behind each module and demo name, the other names people search for, and the plain names proposed in place of the old ones, with how the old names keep working.
+**What you will learn:** the technique behind each module and demo name, the other names people search for, and the plain names that replace the old ones, with how the old names keep working.
 **For:** anyone looking for an effect by what it does, and anyone who will update code to the plain names.
 
 Many module names come from the first use the module had: "blade", "holo", "visor", "torch". These names say nothing about the technique. This page gives the technique first; the use comes after, as an example only.
 
-**Status: ADOPTED for the menu titles** (lead, for the owner, 2026-11-25): the suite menu's titles take the plain names, from s12 (built, superseded before a run) and in s13. The code is not renamed: the compatibility aliases (the migration lines below) are deferred, so the old names stay the only names in the code until they land.
-
 ## 0. Reader names used on the wiki pages
 
-**Status: ADOPTED for wiki pages** (2026-11-26, the wiki's plain-names pass). Every wiki page calls an effect by its reader name first and puts the module name in brackets once, for example "Glowing tubes [blade]". The code keeps its names, and the file and macro renames in section 2 stay PROPOSED. Genre guides group the effects as shown below.
+Every wiki page calls an effect by its reader name first, and puts the module name in brackets once, for example "Glowing tubes [blade]". The code keeps its names. The renames in section 2 are not in the code yet, except normalmap: its header is `include/sh4der_normalmap.h`, and `include/sh4der_bump.h` forwards the old `sh4der_bump_*` names. The genre guides group the effects as shown below.
 
 Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water and weather](../start-here/genre-water-and-weather.md), [shadows](../start-here/genre-shadows.md), [surfaces and materials](../start-here/genre-surfaces-and-materials.md), [camera and screen](../start-here/genre-camera-and-screen.md), [tools and safety](../start-here/genre-tools-and-safety.md). Each effect sits in one genre.
 
@@ -49,7 +47,7 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 | raytri | A ray against a triangle | One ray-triangle test shared by the mesh bake and the ray bench; no divide where none is needed | Tools and safety |
 | aosky | Sky shading | Darkens flat ground under props, drawn into the sun's shadow target | Shadows |
 | sh4dow | Soft character shadows | Soft shadows on characters from limb columns, foot cones and a heightfield sun | Shadows |
-| bump | Normal map | Lit surface bumps with no bump unit: blend passes | Surfaces and materials |
+| normalmap (old name bump) | Normal map | Lit surface bumps with no bump unit: blend passes | Surfaces and materials |
 | pl4nar | Planar reflection | Mirror reflection of the world in a floor, car paint or a wet road | Surfaces and materials |
 | uvwarp | Texture ripple | Moves texture coordinates per vertex from a small scrolling table | Surfaces and materials |
 | sss | Light through thin parts | Glow where light passes through thin skin, leaves, wax or water (translucency) | Surfaces and materials |
@@ -73,6 +71,7 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 | page | Result page | Text with a checksum line, or a graph (lines, bars), for a console test's numbers | Tools and safety |
 | suite | Test disc menu | A menu program and every test on one disc: a test starts the menu again, the menu starts the next test; a 32-byte mail passes the words between them | Tools and safety |
 | menu | Menu logic | Menu rules with nothing drawn: a list with headings, tabs, a scrolled text, a held button, and the place in one word | Tools and safety |
+| music | Menu music | Looping music tracks streamed from the disc, with the disc reads kept out of the frame | Tools and safety |
 | fxlabel | Effect label line | Each effect by its name, who does the work and when, in small text on a result or live page | Tools and safety |
 | qrpage | QR test set | 16 codes of known payloads, drawn on a result page, to test a photograph reader | Tools and safety |
 | ramp | Distance ramp | A 0 to 1 fade between two distances | Tools and safety |
@@ -88,7 +87,7 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 
 ## 1. What each module is
 
-The "What it actually is" column is also the proposed text for a "What it is" column in README's effect table (section 5).
+The "What it actually is" column gives each module's technique in one line. The last column names the header and the test.
 
 | Module | What it actually is | Other names people search for | Typical uses (examples only) | Header and test |
 |---|---|---|---|---|
@@ -127,6 +126,7 @@ The "What it actually is" column is also the proposed text for a "What it is" co
 | tilecut | A render target pass through a tile table its own size: the screen's tile tables end after the target's tiles for one pass, then every word is put back | tile list trim, region array cut, partial tile render | a mirror, a shadow tile, a small depth or glow target | `sh4der_tilecut.h`; `test/tilecut_test.c` |
 | page | Text pages with a CRC line, and graph pages (lines, bars), drawn into the frame buffer after the PVR is shut down | result page, test page, CRC page, graph page | a console test's numbers on screen | `sh4der_page.h`; `test/page_test.c` |
 | menu | Menu logic: the rules of a menu (a list with headings, tabs, a scrolled text, a held direction, tap or hold, word wrap, the place in one word), with nothing drawn | menu logic, list cursor, scroll bar, press and hold, tabs | a settings page, a result browser, the suite menu | `include/sh4der_menu.h`; `test/menu_test.c` |
+| music | Looping music: track files streamed from the disc through a read-ahead ring, a random first track and then the rest in order, stopped before a program starts | background music, menu music, streamed audio, looping track | a menu's tune, a demo's theme | `sh4der_music.h`; `test/music_test.c`; `tools/music_adpcm.py` |
 | fxlabel | The effect label line: each effect by its name, who does the work and when | effect label, credits line, feature list | a demo screen's label for each mode | `sh4der_fxlabel.h`; `test/fxlabel_test.c`, `demo/psm/test/fx_tables_test.c` |
 | qrpage | 16 QR codes of known payloads at four module sizes, drawn on a result page | QR test, code test page | a photograph test of the page reader | `sh4der_qrpage.h`; `test/qrpage_test.c` (make test-demo) |
 | ramp | A linear 0..1 ramp between two distances: one call, or prepared for a loop | distance fade, range weight, falloff | a shadow's fade by camera distance, a fake AF range weight | `sh4der_ramp.h`; `test/ramp_test.c` |
@@ -143,7 +143,7 @@ The "What it actually is" column is also the proposed text for a "What it is" co
 | psm_a | A pass for up to four moving casters over one ground patch: the PVR draws their outlines from the light into a 128 target, the ground is drawn again with it multiplied on; a strength a caster, a held fit, the tile cut at a row origin | moving shadow, character shadow, route A pass | a few characters' shadows without a depth compare | `sh4der_psm_a.h`, `sh4der_psm_a.c`; `test/psm_a_test.c` |
 | ao | Small-scale occlusion: crease darkening from the angle between faces, for a bake, and a screen cavity cue from a small map | ambient occlusion, AO, cavity, crease shading | corners, folds, contact darkening | `sh4der_ao.h`; `test/ao_test.c` |
 | aobake | A baked AO byte a vertex, cast against exact spheres, boxes and a plane, at load | baked ambient occlusion, contact shadow bake, AO bake | static scenery's vertex colour | `sh4der_aobake.h`; `test/aobake_test.c` |
-| fakeaf | Fake anisotropic filtering: a mip D adjust a polygon from its slope, and distance ranges with copies of the texture squashed along the view | anisotropic filtering, mip bias, texture LOD bias, floor blur | a long floor, corridor or road at a grazing angle | `sh4der_fakeaf.h`; `test/fakeaf_test.c` |
+| fakeaf | Fake anisotropic filtering: a mip bias per polygon from its slope, and distance ranges with copies of the texture squashed along the view | anisotropic filtering, mip bias, texture LOD bias, floor blur | a long floor, corridor or road at a grazing angle | `sh4der_fakeaf.h`; `test/fakeaf_test.c` |
 | dofmip | Depth-driven focus blur by texture mip bias: a bias code a polygon or object from its depth along the view, a sharp zone and a strength | depth of field, focus pull, rack focus, mip bias | a cutscene focus, a soft background | `sh4der_dofmip.h`; `test/dofmip_test.c` |
 | ground | A 64 x 64 RGB565 paving slab texture from an integer hash of a seed, tiling both ways | procedural texture, paving, floor tiles, slabs | a square's or a street's ground without a texture file | `sh4der_ground.h`; `test/ground_test.c` |
 | aomesh | A baked AO byte a vertex, cast against a triangle mesh through a cell grid (12 rays), with a byte grid over the ground, at load | baked occlusion over a mesh, mesh AO bake, ground AO grid | static scenery built from triangles, a walled street | `sh4der_aomesh.h`; `test/aomesh_test.c` |
@@ -152,8 +152,24 @@ The "What it actually is" column is also the proposed text for a "What it is" co
 | ca | The frame texture (the world drawn into a render target, then put on screen) and chromatic aberration through it | chromatic aberration, colour fringe, RGB split, render to texture | a lens edge, a hit, a glitch | `sh4der_ca.h`, `src/sh4der_ca.c`; `test/ca_test.c` |
 | shafts | Screen-space dark rays: the frame's dark shapes cast away from a light, from the frame read | shadow shafts, occlusion rays, volumetric shadows | trees against a low sun, a window | `sh4der_shafts.h`, `src/sh4der_shafts.c`; `test/shafts_test.c` |
 | core | The shared parts: the feather, the tube and blocker shapes, the breath tracker, the glint, the colour ramp, the SH4ZAM switch | — | every module | `sh4der_core.h`, `src/sh4der_core.c`; `test/core_test.c` |
-
-Two helpers that were in `demo/psm` are named by technique already: `fakeaf.h` (fake anisotropic filtering: distance ranges and a mip bias by slope) and `ao/tile_cut.h` (a render target pass through a tile table cut to its own tiles). `fakeaf.h` moved to `include/sh4der_fakeaf.h` on 2026-11-26 (`faf_*` kept, the test `test/fakeaf_test.c`; `demo/psm/fakeaf.h` is a forward); the tile cut moved to `include/sh4der_tilecut.h` on 2026-11-26 (`tile_cut_*` is now `sh4der_tilecut_*`, the test `test/tilecut_test.c`).
+| boxfig | A block character: parts as boxes on a skeleton, posed by three angles a joint, with points and normals on each face, corners for a shadow caster and a two-bone reach | blocky character, voxel figure, skeleton rig, inverse kinematics | a small walking figure, a skater | `sh4der_boxfig.h`; `test/boxfig_test.c` |
+| boxfur | Fur on a block animal: boxes as cells with their own vertices, a patch colour a cell, smoothed normals, one strip a cell, a pose matrix a part | fur on blocks, calico, patchy coat | a cat, a mouse | `sh4der_boxfur.h`; `test/boxfur_test.c` |
+| critter | The cat and the mouse built from boxfur's boxes, with each part's pose at an instant | block cat, block mouse, animal rig | the cat-and-mouse scene | `sh4der_critter.h`; used by `test/boxfur_test.c` |
+| chase | A cat-and-mouse chase as a pure function of the time (stalk, crouch, pounce, land, dart, idle) round waypoints that avoid furniture, plus a camera kit | scripted chase, follow camera, camera clip | a short animated scene | `sh4der_chase.h`; `test/chase_test.c` |
+| colour | Vertex colours from two small tables: an add a vertex, plus an optional model palette. A thin forward to KOSMOS Maths | vertex colour table, colour lookup | colouring a big ground mesh each frame | `sh4der_colour.h`; `test/colour_test.c` |
+| emit | The weather emitter: streaks or specks that fall through the world's boxes, blended or additive, as triangles or quads, in presets (rain, drizzle, snow, ash, sparks, embers) | rain, snow, weather particles, particle emitter | rain on a street, snow, drifting embers | `sh4der_emit.h`, `src/sh4der_emit.c`; `test/emit_test.c` |
+| fxbase | The shared base of the emitters: wet and dry boxes with soft edges, the camera, the wind, a looping clock, and a particle field fixed to the world | particle world, weather volume, wind | what rain, splashes and puddles share | `sh4der_fxbase.h`; `test/fxbase_test.c` |
+| fxcam | The effect world's camera shared with the rest of a scene: yaw and pose conversions and a world quad cut at the near plane | camera bridge, near clip | keeping weather and a scene's camera in step | `sh4der_fxcam.h`; `test/fxcam_test.c` |
+| fur | Shell fur: each shell's size, gravity, alpha and root darkening from its number, strand and droop maths, and a hair texture from a hash | shell fur, fake fur, fuzz | a furry ball, a mohawk | `sh4der_fur.h`; `test/fur_test.c` |
+| impact | Bullet and rocket hits on flat ground: a list of hits, every particle a pure function of the hit and its age, a draw budget, a sheet and a shake sum | explosion, bullet hit, muzzle debris | a rocket blast, sparks on a wall or road | `sh4der_impact.h`, `sh4der_impact_rocket.h`, `src/sh4der_impact.c`; `test/impact_test.c` |
+| puddle | Puddles on the ground: hashed spots and placed ones kept inside wet boxes and outside dry ones, a wetness that rises with rain, and rings where drops land | wet ground, rain puddles, ripples | a rainy street | `sh4der_puddle.h`, `src/sh4der_puddle.c`; `test/puddle_test.c` |
+| shake | Camera shake as a pure function: an impact's strength, age and distance give an offset and a roll; impacts add up | screen shake, camera rumble | an explosion, a heavy landing | `sh4der_shake.h`; `test/shake_test.c` |
+| skate | A skateboard run as a pure function of the time: a ring path, pushes, a crouch, an ollie and a kickflip | skateboard animation, scripted trick | a skater scene | `sh4der_skate.h`; `test/skate_test.c` |
+| splash | Splashes where rain drops meet the ground: camera-facing quads from a small picture made at setup (crowns, a ring, a puddle blot) | rain splash, ground hit | rain on a street | `sh4der_splash.h`, `src/sh4der_splash.c`; `test/splash_test.c` |
+| sqsend | Fast vertex sending: two store queues take packed vertices straight to the graphics chip; on a host the plain-C versions run. A thin forward to KOSMOS Maths | store queue send, fast submit | a draw that sends thousands of vertices a frame | `sh4der_sqsend.h`; `test/sqsend_test.c` |
+| raytri | One ray against a triangle, with the sign taken off once and no divide for the hit | ray triangle test, ray cast | corner-shading bakes | `sh4der_raytri.h`; `test/raytri_test.c` |
+| suite | The start and return of a test disc: a mail found by its mark, the menu's place kept, a start of the next program, and a page loop | disc menu, chaining programs | one disc with many tests | `sh4der_suite.h`; `test/suite_test.c` |
+| waitrun | A timed run for a live program: frame times are recorded, then a text page and a graph show the run | timed test, frame time graph | a demo started from the menu | `sh4der_waitrun.h`; `test/waitrun_test.c` |
 
 ### Demo programs
 
@@ -165,13 +181,13 @@ Two helpers that were in `demo/psm` are named by technique already: `fakeaf.h` (
 | torch walk | A first-person walk over a dark floor: a normal map lit by the screen spotlight and a fired point light, with a cost label | torchwalk, normal map walk | `demo/torchwalk_ab.c`; `make torchwalk-ab`; no tests by design |
 | demo disc | Six screen effects as live rows (exposure and grade, screen bloom, spotlight, dark rays, TAA, chromatic aberration) plus the soft character shadows | sh4der-demo | `demo/main.c`; `make demo` |
 
-The demo folders and make targets keep their names: the ledger cites their paths.
+The demo folders and make targets keep their names.
 
-## 2. Old names and plain names (PROPOSED)
+## 2. Old names and plain names
 
-The plain name is chosen by what the technique is. Each module's header file, function prefix and macro prefix change together: `sh4der_<old>.h`, `sh4der_<old>_*` and `SH4DER_<OLD>_*` become `sh4der_<new>.h`, `sh4der_<new>_*` and `SH4DER_<NEW>_*`. Struct and type names follow the function prefix (`sh4der_<old>_*_t` becomes `sh4der_<new>_*_t`). Field names do not change.
+The plain name is chosen by what the technique is. When the code is renamed, each module's header file, function prefix and macro prefix change together: `sh4der_<old>.h`, `sh4der_<old>_*` and `SH4DER_<OLD>_*` become `sh4der_<new>.h`, `sh4der_<new>_*` and `SH4DER_<NEW>_*`. Struct and type names follow the function prefix (`sh4der_<old>_*_t` becomes `sh4der_<new>_*_t`). Field names do not change. Until then the code keeps the old names.
 
-| Old name (header, functions, macros) | Proposed plain name | Migration line | Need |
+| Old name (header, functions, macros) | Plain name | Migration line | Need |
 |---|---|---|---|
 | `sh4der_blade.h`, `sh4der_blade_`, `SH4DER_BLADE_` | `sh4der_tubeglow.h`, `sh4der_tubeglow_` | Replace `blade` with `tubeglow` in the include, calls and macros | High: "blade" names a use |
 | `sh4der_holo.h`, `sh4der_holo_`, `SH4DER_HOLO_` | `sh4der_innerlight.h`, `sh4der_innerlight_` | Replace `holo` with `innerlight` | High |
@@ -189,7 +205,7 @@ The plain name is chosen by what the technique is. Each module's header file, fu
 | `sh4der_torch.h`, `sh4der_torch_`, `SH4DER_TORCH_` | `sh4der_screenspot.h`, `sh4der_screenspot_` | Replace `torch` with `screenspot` | High |
 | `sh4der_pvrx.h` | no change | — | None: "PVR extras" |
 | `sh4der_guard.h` | no change | — | None |
-| `sh4der_normalmap.h`, `sh4der_normalmap_`, `SH4DER_NORMALMAP_` | `sh4der_normalmap.h`, `sh4der_normalmap_` | Replace `bump` with `normalmap` | High: "bump" suggests the PVR's bump unit, which this does not use |
+| `sh4der_bump.h`, `sh4der_bump_`, `SH4DER_BUMP_` | `sh4der_normalmap.h`, `sh4der_normalmap_`, `SH4DER_NORMALMAP_` | Done: `include/sh4der_bump.h` forwards the old names | High: "bump" suggests the PVR's bump unit, which this does not use |
 | `sh4der_sss.h`, `sh4der_sss_`, `SH4DER_SSS_` | `sh4der_translucency.h`, `sh4der_translucency_` | Replace `sss` with `translucency` | Medium: "sss" promises a scattering solve |
 | `sh4der_uvwarp.h` | no change | — | None |
 | `sh4der_spark.h`, `sh4der_spark_`, `SH4DER_SPARK_` | `sh4der_sprites.h`, `sh4der_sprites_` | Replace `spark` with `sprites` | Medium |
@@ -202,13 +218,13 @@ The plain name is chosen by what the technique is. Each module's header file, fu
 | `sh4der_cloudvolume.h` | no change | — | None |
 | `sh4der_pl4nar.h`, `sh4der_pl4nar_`, `SH4DER_PL4NAR_` | `sh4der_planar.h`, `sh4der_planar_` | Replace `pl4nar` with `planar` | Medium: the spelling hides the word from a search |
 | `sh4der_pool.h`, `sh4der_pool_`, `SH4DER_POOL_` | `sh4der_fandecal.h`, `sh4der_fandecal_` | Replace `pool` with `fandecal` | Medium: "pool" is also the spark pool |
-| `sh4der_psm.h`, `sh4der_psm_raster.h`, `sh4der_psm_pvr.h` | no change proposed | — | None: PSM is the technique's published name (see risks) |
+| `sh4der_psm.h`, `sh4der_psm_raster.h`, `sh4der_psm_pvr.h` | no change | — | None: PSM is the technique's published name (see risks) |
 | `sh4der_ao.h` | no change | — | None |
 | `sh4der_ca.h`, `sh4der_ca_`, `SH4DER_CA_` | `sh4der_chromatic.h`, `sh4der_chromatic_` | Replace `ca` with `chromatic` | Low |
 | `sh4der_shafts.h`, `sh4der_shafts_`, `SH4DER_SHAFTS_` | `sh4der_shadowrays.h`, `sh4der_shadowrays_` | Replace `shafts` with `shadowrays` | Low |
 | `sh4der_core.h` | no change | — | None |
 
-Each migration line ends the same way: **the old name still works until a version the owner names; none is named.**
+Each migration line ends the same way: **the old name keeps working until the owner names a version that drops it; none is named.**
 
 ## 3. How the old names keep working
 
@@ -219,81 +235,23 @@ Owner's rule: nothing breaks for anyone using the old names.
 - **Types:** each old type is a typedef of the new one.
 - **Inline functions:** each old name is a `static inline` wrapper that calls the new one, so it type-checks and its address can still be taken.
 - **Functions in a .c:** each old symbol stays in the library as an alias of the new one (GCC `__attribute__((alias))`), so an object file built against the old header still links.
-- **The one macro a client can override:** `SH4DER_PSM_RASTER_STEP` (`sh4der_psm_raster.h:77`). It is not renamed. If a later rename touches an overridable macro, the new header must honour the old name when a client defines it.
-- **README's tuning tables** move to the new macro names and keep the old name in a note. `tools/check_tuning.py`, once written, must accept both.
+- **The one macro a client can override:** `SH4DER_PSM_RASTER_STEP` (`sh4der_psm_raster.h`). It is not renamed. If a later rename touches an overridable macro, the new header must honour the old name when a client defines it.
+- **README's tuning tables** move to the new macro names and keep the old name in a note. `tools/check_tuning.py`, once the rename is made, must accept both.
 
 ## 4. The rule for old names (for the wiki and AGENTS.md)
 
 1. **Old names are never removed without the owner's word.** No removal date is set until the owner sets one.
-2. **One test per old name.** A compatibility test (proposed: `test/compat_test.c`, run by `make test`) includes each old header, calls each old function and uses each old macro and type, and checks that the result equals the new name's. A rename that breaks an old name fails the suite.
+2. **One test per old name.** A compatibility test (planned: `test/compat_test.c`, to run in `make test`) includes each old header, calls each old function and uses each old macro and type, and checks that the result equals the new name's. A rename that breaks an old name fails the suite.
 3. A new module gets a technique name from the start, by the rule on this page.
 
-## 5. Proposed README text: a "What it is" column
+## 5. Risks and ambiguous names
 
-README's effect table (README:92) gets a column after "Effect": **What it is**. Its text for each row is the "What it actually is" column of section 1, cut at the first colon where it runs long. Examples:
-
-| Effect | What it is |
-|---|---|
-| blade | Animated additive glow: orbiting light tubes masked by a sliding ball |
-| holo | A soft light inside a translucent body, following its breathing |
-| bloom | Bloom made of geometry: a feathered ribbon and disc |
-| look | Auto exposure and colour grade as full-screen layers |
-| visor | Preset screen filters: tint, grain, scanlines, false colour |
-| torch | A spotlight carved in screen space |
-
-The README table today lists 26 modules. It has no rows for bolt, motes, deform, mist, rise, film, cloudvolume, psm_raster or psm_pvr. They should be added in the same edit.
-
-## 6. Header first lines
-
-The proposed first sentence of each header's top comment, technique first, use after:
-
-- blade: Animated additive glow on a material group: tubes of light orbit an axis and a soft ball masks them as it passes (for example a glowing blade).
-- holo: A soft light inside a translucent body that brightens with the pose's breathing (for example a hologram's chest).
-- bloom: Bloom made of geometry: feathered camera-facing polygons round a point or along a line (for example round a blade or a lamp).
-- water: A wave surface from directional sine waves, with normals, Fresnel, a reflected direction and crest transmission.
-- look: Auto exposure and colour grade after the frame is drawn, as full-screen layers and the fog table.
-- frame: Frame readback: the picture on screen read on a grid, and a stamp that says which frame was read.
-- taa: Temporal anti-aliasing maths: jitter, history weight and pan shift.
-- glow: Screen bloom and god rays from a small bright map of the frame.
-- warp: Screen distortion: the frame as a texture through a moving mesh (rings, haze, wobble, radial blur, pixelate).
-- trail: Frame feedback: last frame's picture blended over this one through the front buffer (for example motion blur).
-- lens: Screen overlays with no frame read: vignette, grain, direction wedges, flash.
-- focus: Region blur: a blurred copy of the frame through a mask that keeps one region sharp (a fake depth of field; no depth is read).
-- visor: Preset screen filters as number tables: tint, grain, scanlines, vignette, a false-colour ramp, a fade (for example night or thermal vision).
-- torch: A spotlight carved in screen space: darken outside a circle, boost the core, fog to black for reach (for example a flashlight).
-- pvrx: Extras over KallistiOS's PVR driver: polled waits, VRAM download by DMA, TA error counters, user clip.
-- guard: Checks before a send: no zero-area triangle, no header that was never compiled.
-- bump: Normal mapping by blend passes, with no bump unit.
-- sss: Back-lit transmission per vertex: light through a thin part toward the eye (a stand-in for subsurface scattering).
-- uvwarp: Per-vertex texture coordinate offset from a small scrolling table.
-- spark: A fixed pool of short-lived additive camera-facing quads: billboards and streaks (for example sparks and tracers).
-- bolt: Branching jagged strands that partly re-draw a few times a second (for example lightning).
-- motes: A stateless particle field: each speck from a hash of slot and time (for example dust or embers).
-- deform: A dent grid under a ground mesh, stamped by contacts, with a rim and refill (for example snow or mud).
-- mist: A fog volume as stacked translucent slices with drifting noise.
-- rise: Stateless rising lights that rest, lift, drift, cool and settle as stars (for example lanterns).
-- film: Film wear over a finished picture: flicker, scratches, dust, weave.
-- timebase: A video tape's bent picture: a sideways shift for every row.
-- hexheat: Heat haze as a lattice of hexagons fixed on the screen, each moved a little by a smooth rising wave.
-- cloudvolume: Volumetric clouds by a CPU ray march into a small buffer drawn as one quad.
-- pl4nar: Planar reflection through a small render target, looked up per vertex.
-- softfade: A per-vertex fade of a light near the planes and walls the caller names (for example a halo that dies softly at a wall).
-- pool: Fading fan decals on a plane: a disc or a wedge (for example a lamp's pool or a blob shadow).
-- psm: Shadow map fitting for a directional light: uniform or perspective (PSM).
-- psm_raster: A shadow map rendered on the SH-4 into RAM, compared per vertex.
-- psm_pvr: The SH-4's half of a shadow map the PVR draws.
-- ao: Small-scale ambient occlusion: crease darkening for a bake, and a screen cavity cue.
-- ca: The frame texture, and chromatic aberration through it.
-- shafts: Screen-space dark rays: the frame's dark shapes cast away from a light.
-
-## 7. Risks and ambiguous names
-
-- **v1.00 modules are in a released game** (README:120): blade, holo, bloom, look and core. Their names are the riskiest to move. The aliases must be in place, and tested, before the new names are documented.
+- **Moving the oldest names.** The old names are kept in place and tested; the aliases must be in place, and tested, before the new names are documented.
 - **bloom against glow.** Today `bloom` is geometry and `glow` is the screen effect. In the plain names both have "bloom" in them (`meshbloom`, `screenbloom`), which is clear when new but could confuse a reader of old code. Keep both qualifiers; never shorten either to `bloom`.
 - **Modules that call each other.** visor and torch draw through look's layers (`sh4der_look_solve`); water wraps sss; bolt draws through `sh4der_spark_quad`; blade and bloom use the core's tubes. Rename in dependency order: look, sss and spark first, then the modules that call them, with the aliases of each in place.
-- **sss.** `transmit` would collide with `sh4der_water_transmit`, so the proposal is `translucency`.
-- **psm.** Three headers share the `sh4der_psm_` prefix, the town demo calls them throughout, and dozens of ledger rows name them. PSM is also the published technique name. I propose no rename.
-- **pl4nar.** The ledger, the demo folder and the make target use the name. Rename the API only; the folder and the target stay.
+- **sss.** `transmit` would collide with `sh4der_water_transmit`, so the plain name is `translucency`.
+- **psm.** Three headers share the `sh4der_psm_` prefix, the town demo calls them throughout, and many existing notes and pages name them. PSM is also the published technique name, so no rename is planned.
+- **pl4nar.** The demo folder and the make target use the name. Only the API would be renamed; the folder and the target keep it.
 - **frame.** `frame` is also a struct name in other modules (`sh4der_blade_frame_t`). Only the module prefix changes, not the word in other modules' types.
 - **focus.** "Depth of field" would promise a depth read it does not have; hence `maskblur`.
 - **spark.** `sprites` keeps the function names readable (`sh4der_sprites_billboard`, `sh4der_sprites_streak`, `sh4der_sprites_quad`). `pool` was avoided because it is another module's old name.

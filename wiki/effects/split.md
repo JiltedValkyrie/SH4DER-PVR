@@ -1,74 +1,133 @@
 ---
-title: "Split screen [split]: a movable divider for a left and a right half"
+title: "Split screen [split]: a movable divider for a left and a right half, and how to add it"
 tags: [effect, split, clip, divider]
-updated: 2026-11-29
-sources: [include/sh4der_split.h, test/split_test.c, README.md "The split screen divider", wiki/status/maturity.md "split divider", wiki/hardware/ledger-pvr.md PVR-144, PVR-161]
+updated: 2026-12-06
+sources: [include/sh4der_split.h, test/split_test.c, include/sh4der_pvrx.h, README.md "The split screen divider", README.md "Split tuning"]
 ---
-# Split screen [split]: a movable divider for a left and a right half
+# Split screen [split]: a movable divider for a left and a right half, and how to add it
 
-**What you will learn:** how a screen is cut into two halves at a divider the triggers move, in 32-pixel tile columns, and which clip each half gets.
-**For:** a programmer making a side-by-side comparison (one look on the left, another on the right) who wants the divider to move under the player's hands.
+**What you will learn:** how the divider's place is kept and stepped, what each half's clip rectangle is, how to draw a left look and a right look, and how the automatic sweep works.
+**For:** a programmer who wants two looks side by side, one on the left and one on the right, with a divider the player moves with the triggers, or one that sweeps by itself.
 
-> **In plain words.** The screen is cut into a left half and a right half, with a dividing line the player moves with the triggers. Each half shows its own look, so you can compare two versions side by side. The line moves one column of [tiles](../glossary.md) (32 pixels) at a time. Use it for a before-and-after comparison, and send nothing for a half that is hidden.
+> **In plain words.** The screen is cut into a left half and a right half by a dividing line. Each half shows its own look, so you can compare two versions of a scene. The line moves one column of [tiles](../glossary.md) (32 pixels) at a time, with the triggers or on its own. A half that is hidden, because the line is at the very edge, draws nothing at all.
 
 ## Try this first
 
-It moves a divider between a left half and a right half, and tells you what each half may draw.
+1. The screen grid: `SH4DER_SPLIT_TILE` 32 pixels, `SH4DER_SPLIT_COLS` 20 columns and `SH4DER_SPLIT_ROWS` 15 rows, for a 640 by 480 screen.
+2. Start the line in the middle: `sh4der_split_middle(SH4DER_SPLIT_COLS)`, which gives 10.
+3. Move it each frame with `sh4der_split_step`. A press moves it once. Held, it moves one column every `SH4DER_SPLIT_REPEAT` (6) frames, across the 20 columns. With both triggers down, or neither, it does not move.
+4. Call `sh4der_split_halves` for each half's clip. Send a half's look only when that half is not hidden.
+5. Keep the labels in the title-safe area, from `SH4DER_SPLIT_SAFE_X0` (64) to `SH4DER_SPLIT_SAFE_X1` (576) pixels. `sh4der_split_label_x` gives the place, or -1 when there is no room.
 
-1. Screen grid: `SH4DER_SPLIT_TILE` = 32 pixels, `SH4DER_SPLIT_COLS` = 20 columns and `SH4DER_SPLIT_ROWS` = 15 rows, for a 640 by 480 screen (include/sh4der_split.h:46-48, 7-8; ADVISED).
-2. Start the divider in the middle: `sh4der_split_middle(SH4DER_SPLIT_COLS)` = 10 (include/sh4der_split.h:8-9, 63; ADVISED).
-3. Each frame, move it: `d = sh4der_split_step(&step, d, SH4DER_SPLIT_COLS, lt_down, rt_down)`. A press moves it once; held, it moves every `SH4DER_SPLIT_REPEAT` = 6 frames, the whole way in 2 s (120 frames: 20 steps of 6). Both triggers or neither: no move (include/sh4der_split.h:49, 75-87; ADVISED).
-4. `sh4der_split_halves(d, SH4DER_SPLIT_COLS, SH4DER_SPLIT_ROWS, &left, &right)`. Set each half's clip and send its look when `hidden` is 0, and put the dummy polygon before each change of clip (include/sh4der_split.h:13, 24, 68-73; ADVISED).
-5. Labels: keep them inside `SH4DER_SPLIT_SAFE_X0` = 64 and `SH4DER_SPLIT_SAFE_X1` = 576 pixels with `sh4der_split_label_x(&half, width)`. -1 means no room (include/sh4der_split.h:50-51, 89-100; ADVISED).
-
-On a console: MEASURED for the middle position (PVR-144 and PVR-161, one run each). The page says: "A divider that moves has no console run."
-
-Header: [include/sh4der_split.h](../../include/sh4der_split.h). Call order: [Call order](#call-order).
+Header: [sh4der_split.h](../../include/sh4der_split.h). Guide: [Tools and safety](../start-here/genre-tools-and-safety.md).
 
 ## What it does
 
-The PVR's user clip works in tiles of 32 pixels. On a 640 x 480 screen that is 20 columns and 15 rows, so the divider has 21 places, `d = 0` to `20`. The left half is tile columns `0 .. d - 1`; the right half is `d .. 19`. At `d = 0` the left half is hidden; at `d = 20` the right half is hidden. A hidden half has no clip rectangle, so the program sends nothing for it.
+The PVR's user clip works in 32-pixel tiles. On a 640 by 480 screen that is 20 columns, so the line has 21 places, `d` from 0 to 20. The left half is tile columns 0 to d minus 1. The right half is columns d to 19. At `d` 0 the left half is hidden, and at `d` 20 the right half is hidden. A hidden half has no clip rectangle, so send nothing for it.
 
-The header is maths and held-trigger stepping only. It sends nothing. The program sets each half's clip, and sends that half's look.
+The header is maths and the held-trigger stepping. It sends nothing. Your program sets each half's clip and sends its look. The header needs no SH4ZAM call, only the C library.
 
-Header only, plain C. There is no maths library in it, so there is no SH4ZAM call.
+**The held trigger.** A press moves the line one column, at once. While the trigger stays down, the line moves one column each time the repeat count runs out. If the trigger is let go and pressed again, the count starts over.
 
-Version: ALPHA v0.2 (`include/sh4der_split.h`, RECOMMENDED block at the top).
+**The automatic sweep.** `sh4der_split_sweep` moves the line from the middle to the left end, to the right end, and back to the middle, one column at a time. At the middle it pauses, so both halves can be read, and then it goes again. A trigger held down stops the sweep where it is, and the sweep carries on from there when the trigger is let go. A line the player has moved is picked up from where it stands.
 
-## Call order
+## When to use it
 
-1. Each frame, step the divider: `sh4der_split_step(&step, d, SH4DER_SPLIT_COLS, lt_down, rt_down)`. A press steps once; held, it repeats every `SH4DER_SPLIT_REPEAT` (6) frames. Both triggers down, or neither: no move.
-2. `sh4der_split_halves(d, SH4DER_SPLIT_COLS, SH4DER_SPLIT_ROWS, &left, &right)`.
-3. For each half that is not hidden, set its user clip and send that half's look.
-4. Draw the dividing line at `sh4der_split_x(d)`, unless `sh4der_split_at_end(d, ...)`.
-5. Put each side's label at `sh4der_split_label_x(&half, width)`. It is centred on its half and kept inside the title-safe area (64 to 576 pixels); `-1` means no room.
+- A before-and-after comparison: the same scene with two settings, one on each side.
+- A divider the player moves with the triggers, or the automatic sweep when nobody holds the pad.
 
-## Automatic sweep
+## How to add it
 
-For a comparison nobody has to steer: `sh4der_split_sweep_init` once, then each frame `d = sh4der_split_sweep(&sweep, d, SH4DER_SPLIT_COLS, now_ms, trigger_held)`. The divider goes from the middle to the left end, to the right end, and back to the middle, one column every `SH4DER_SPLIT_SWEEP_STEP_MS` = 150 ms (the whole way in 3 s), and pauses `SH4DER_SPLIT_SWEEP_HOLD_MS` = 2,500 ms at the middle so both halves read. With a trigger held (`trigger_held` 1) it waits where it is, and picks up from the divider's place when the trigger is let go. Both values ADVISED, NOT RUN on a console. Host tested (`test/split_test.c`).
+### What you need
 
-## Cost
+- `include/` on the include path. The header is plain C.
+- A way to set the user clip inside an open list. The [PVR extras [pvrx]](pvrx.md) layer gives `sh4der_pvrx_clip_set`.
+- A dummy polygon header for that list (untextured, any clip mode), compiled once at load.
 
-| Item | Cost | Status |
+### At load
+
+1. Put the line in the middle: `d = sh4der_split_middle(SH4DER_SPLIT_COLS);`
+2. Keep a `sh4der_split_step_t` (zeroed) and two `sh4der_split_half_t` in the program.
+3. Compile the dummy polygon header for the list you draw the looks in.
+4. For the automatic sweep: `sh4der_split_sweep_init(&sweep, now_ms)`, with a `sh4der_split_sweep_t` kept in the program.
+
+### Each frame
+
+5. Step the line: `d = sh4der_split_step(&step, d, SH4DER_SPLIT_COLS, lt_down, rt_down);`, passing each trigger as 1 when down. Or, for the sweep, `d = sh4der_split_sweep(&sweep, d, SH4DER_SPLIT_COLS, now_ms, trigger_held);`.
+6. `sh4der_split_halves(d, SH4DER_SPLIT_COLS, SH4DER_SPLIT_ROWS, &left, &right);`
+7. Inside the open list, for each half that is not hidden: set its clip with `sh4der_pvrx_clip_set(&dummy, tx0, ty0, tx1, ty1)`, then send that half's look. The look's polygon headers must use a user clip mode (`PVR_USERCLIP_INSIDE` or `PVR_USERCLIP_OUTSIDE`), or the clip does nothing.
+8. Draw the dividing line at `sh4der_split_x(d)`, unless `sh4der_split_at_end(d, SH4DER_SPLIT_COLS)` says the line is at an edge.
+9. Put each side's label at `sh4der_split_label_x(&left, width)` and `sh4der_split_label_x(&right, width)`. Draw it only where the result is not -1.
+
+### Code sketch
+
+The looks are your own draws. `draw_look_a` and `draw_look_b` stand for them.
+
+```c
+#include <kos.h>
+#include "sh4der_split.h"
+#include "sh4der_pvrx.h"
+
+static unsigned d;                          /* the line: 0 .. SH4DER_SPLIT_COLS */
+static sh4der_split_step_t step;            /* zeroed */
+static sh4der_split_half_t left, right;
+static pvr_poly_hdr_t dummy;                /* compiled once at load, for the list the looks are in */
+
+void split_init(void) {
+    d = sh4der_split_middle(SH4DER_SPLIT_COLS);
+}
+
+/* Inside the open list. lt, rt: the triggers, 1 when down. */
+void split_frame(int lt, int rt) {
+    d = sh4der_split_step(&step, d, SH4DER_SPLIT_COLS, lt, rt);
+    sh4der_split_halves(d, SH4DER_SPLIT_COLS, SH4DER_SPLIT_ROWS, &left, &right);
+
+    if (!left.hidden) {
+        sh4der_pvrx_clip_set(&dummy, left.tx0, left.ty0, left.tx1, left.ty1);
+        draw_look_a();                      /* its polygon headers use a user clip mode */
+    }
+    if (!right.hidden) {
+        sh4der_pvrx_clip_set(&dummy, right.tx0, right.ty0, right.tx1, right.ty1);
+        draw_look_b();
+    }
+    if (!sh4der_split_at_end(d, SH4DER_SPLIT_COLS))
+        draw_divider(sh4der_split_x(d));    /* your line, at this pixel column */
+}
+
+/* The automatic sweep, in place of the triggers: */
+static sh4der_split_sweep_t sweep;
+/* at load:   sh4der_split_sweep_init(&sweep, now_ms);                        */
+/* each frame: d = sh4der_split_sweep(&sweep, d, SH4DER_SPLIT_COLS, now_ms, trigger_held); */
+```
+
+## Settings that matter
+
+From README "Split tuning". These are the header's macros. All are plain integers, and none is set at run time.
+
+| Macro | Default | What it does |
 |---|---|---|
-| CPU | integer compares per frame | not measured |
-| RAM | two `sh4der_split_half_t` and one `sh4der_split_step_t` on the stack or in the program | by size, as-stated |
-| PVR | the cost of the two halves' own sends; a hidden half is not sent | not measured |
-| VRAM | 0 | |
+| `SH4DER_SPLIT_TILE` | 32 | Tile size in pixels, the PVR's user clip unit. |
+| `SH4DER_SPLIT_COLS` | 20 | Tile columns across the screen (640 / 32). The line has `COLS + 1` places. |
+| `SH4DER_SPLIT_ROWS` | 15 | Tile rows down the screen (480 / 32). |
+| `SH4DER_SPLIT_REPEAT` | 6 | Frames between steps while a trigger is held. |
+| `SH4DER_SPLIT_SWEEP_STEP_MS` | 150 | Automatic sweep: the wait between two steps. One end to the other is 20 columns; middle to an end, to the other end and back to the middle is 40 steps. |
+| `SH4DER_SPLIT_SWEEP_HOLD_MS` | 2500 | Automatic sweep: the pause at the middle at the end of each sweep. |
+| `SH4DER_SPLIT_SAFE_X0` | 64 | Title-safe area, left side, in pixels. |
+| `SH4DER_SPLIT_SAFE_X1` | 576 | Title-safe area, right side, in pixels. |
 
-## Recommended limits
+## Pitfalls
 
-- Start at 20 columns, 15 rows, a repeat of 6 frames. These are the values in the header.
-- Send a hidden half not at all, and never give it a clip rectangle: a rectangle cannot be empty.
-- Set both halves' clips every frame. Put the dummy polygon before each change of clip, as the core takes a new clip one polygon early (the header's note).
+- **A hidden half gets no send and no clip.** A clip rectangle cannot be empty. Leave the half out of the list entirely.
+- **Set both clips every frame.** The PVR takes a new clip one polygon early, so a dummy polygon has to go before each change of clip. `sh4der_pvrx_clip_set` sends the dummy for you. Call it for each half every frame, not once at load.
+- **The clip is in whole tiles, and both ends count.** `tx1` is the last tile column the half keeps. With `d` at 10, the left half's `tx1` is 9.
+- **A look with no user clip ignores the clip.** Its polygon headers must use `PVR_USERCLIP_INSIDE` or `PVR_USERCLIP_OUTSIDE`.
+- **The triggers together do nothing.** Both down, or neither, is no move, by design.
+- **The sweep waits while a trigger is held.** Pass the trigger as `trigger_held`. Do not call the step and the sweep in the same frame: each returns the new place, so the line would move twice.
+- **Labels: -1 means no room.** Check the result before you draw.
+- **The line stops at the ends.** `sh4der_split_step` and the sweep both hold `d` between 0 and `SH4DER_SPLIT_COLS`.
 
-## Evidence
+## Related
 
-- The middle position works on a console: the split's user clip, with the divider drawn, the layer on the left half only (PVR-161; PVR-144 for the user-clip split running in every scene). MEASURED, one run each.
-- A divider that moves has no console run. The status line in `wiki/status/maturity.md` is OPEN for it (Q95). Until a run moves the divider, the stepping is proven by the host test only.
-
-## Test
-
-`test/split_test.c` checks every place of the divider: the two halves cover each tile column once and no column twice, a hidden half is flagged, the rectangles are valid, the trigger stepping (press, repeat, both triggers, the ends), the label places and the automatic sweep (its order, one column a step, the pause, a held trigger, the clock wrapping). It prints `split_test: ok`.
-
-Run it with `make test` (plain C) or `make test-shz` (the SH4ZAM path; the header does not call SH4ZAM, so both agree).
+- [PVR extras [pvrx]](pvrx.md): the clip call and the dummy polygon it sends.
+- [Result pages [page]](page.md): the title-safe area the labels keep to.
+- [Tools and safety](../start-here/genre-tools-and-safety.md): the genre guide.

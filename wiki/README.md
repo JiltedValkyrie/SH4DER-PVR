@@ -58,4 +58,4 @@ Limits are **PROVEN** (a MEASURED number backs them) or **ADVISED** (not yet). S
 
 - After every console run, the agent who owns the run writes each finding into the ledger (see [hardware/README.md](hardware/README.md)).
 - No game or engine names in the wiki. Say "we know of no earlier use", never "first".
-- Do not copy code or tables from `third_party/skmp` (no licence). Do not copy the library's source or tuning tables here; link them.
+- Do not copy code or tables from `third_party/skmp` (a reading reference, kept out of this tree unless the owner says so). Do not copy the library's source or tuning tables here; link them.

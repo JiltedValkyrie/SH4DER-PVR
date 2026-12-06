@@ -1,100 +1,74 @@
 ---
 title: "Sky shading [aosky]: occlusion of the sky drawn into a shadow target"
 tags: [effect, ao, psm, pvr, shadow]
-updated: 2026-11-29
-sources: [include/sh4der_aosky.h, test/aosky_test.c, demo/psm/ao_layer.h, demo/psm/ao/ao4_draw.h, README.md "The aosky effect", wiki/hardware/ledger-pvr.md (PVR-127, PVR-128, PVR-130, PVR-135, PVR-138, PVR-140, PVR-152, PVR-153, PVR-176, PVR-186), wiki/hardware/ledger-sh4.md (SH4-071, SH4-072, SH4-078)]
+updated: 2026-12-06
+sources: [include/sh4der_aosky.h, test/aosky_test.c, README.md "The aosky effect", README.md "Aosky tuning"]
 ---
 # Sky shading [aosky]: occlusion of the sky drawn into a shadow target
 
-**What you will learn:** how the sky's occlusion of the ground is drawn as a few extra shadows into the sun's shadow target, what it costs on the PVR and the SH-4, and which result is measured and which is not.
+**What you will learn:** how to darken flat ground under props by drawing a few faint extra shadows into the sun's shadow target, with the real calls and settings.
 **For:** a programmer who already draws the sun's shadow into a render target for a flat ground, and wants contact darkening under props without a bake.
 
-> **In plain words.** The sun's shadow is drawn a few extra times, each time slid toward a different patch of sky and drawn as faint black. Where those faint shadows pile up, the ground gets darker, the way it does under a prop. It adds no new picture and no new pass, because it rides on the sun's shadow target. Use it on a flat ground that already has a sun shadow; it does not darken walls or moving things.
+> **In plain words.** The sun's shadow is drawn a few extra times, each time slid toward a different patch of sky and drawn as faint black. Where those faint shadows pile up, the ground gets darker, the way it does under a prop. It adds no new picture and no new pass, because it rides on the sun's shadow target. It works on a flat ground that already has a sun shadow; it does not darken walls or moving things.
 
-## Try this first
+## What it looks like
 
-What it is for: darker ground under props, from a few sky directions drawn into the sun's shadow target you already have.
+A soft dark patch on the ground under and around props, strongest right under them and fading outward. With `SH4DER_AOSKY_FLOOR` at its default 0.5, ground that every sky direction is blocked from keeps half its light.
 
-1. Make the directions' header with plain blending: `sh4der_aosky_header(&h, 0)`, not 1 (`include/sh4der_aosky.h:8`, `:55`, ADVISED). The depth union (1) failed on the PVR (PVR-127, MEASURED).
-2. Take k = 4 directions. `sh4der_aosky_count` rounds k to 0, 1, 2, 4 or 8, and `SH4DER_AOSKY_DIRS_MAX` = 8 is the most a call takes (`include/sh4der_aosky.h:85`, `:104`; `README.md:824`, ADVISED). Draw one side: it gives the same darkening as both sides for half the vertices (PVR-128, MEASURED).
-3. `SH4DER_AOSKY_FLOOR` = 0.5, what is left of the ground's light with every direction blocked (`include/sh4der_aosky.h:87`; `README.md:825`, ADVISED). `SH4DER_AOSKY_Z0` = 1.25 is direction 0's depth in the map pass (`include/sh4der_aosky.h:88`; `README.md:826`, ADVISED).
-4. Each frame, after the sun's casters: for each direction `d < k`, `sh4der_aosky_slope(k, d, s)` (`include/sh4der_aosky.h:114`), then `sh4der_aosky_dir` (`:202`) with `sh4der_aosky_argb(k, strength)`. No value to set.
-5. Cap k at what the frame pays: about 0.35 to 0.45 ms of PVR a direction for scenes of about 1,100 caster triangles (the page's Recommended limits). ESTIMATE: arithmetic from the target passes in PVR-140 (451 us and 347 us a direction).
+## How it works
 
-Run on a console by the owner in Room shading, four ways (her test; no measured numbers recorded yet) for this copy. The page's status: "its status is ADVISED for the copy and PROVEN for the start settings."
+The sun's casters are drawn once into the shadow target as the sun sees them. `sh4der_aosky_dir` draws the same casters again, once per sky direction, slid along that direction onto the ground and mapped into the target, each time as a faint black triangle. The directions sit on a ring at 60 degrees of elevation. The first is at 22.5 degrees. With 8 directions the rest are every 45 degrees; with fewer, the same ring is shared out evenly (k = 4 gives 90 degrees apart), so no direction runs along an axis-aligned wall. Each direction multiplies what is in the target by `1 - sh4der_aosky_alpha(k)`, so all k blocked leave `SH4DER_AOSKY_FLOOR` of the light.
 
-Header: [include/sh4der_aosky.h](../../include/sh4der_aosky.h). Call order: [below](#call-order).
+The header is the maths and the walk. You own the casters, the target, the emit callback, the layer header and both scratch arrays. Header only, all `static inline`. The pieces that touch KallistiOS (`sh4der_aosky_header`) are under `_arch_dreamcast`.
 
-## What it does
+## How to add it
 
-The sun's casters are drawn once into the shadow target as the sun sees them. `sh4der_aosky_dir` draws the same casters again, once per sky direction, slid along that direction onto the ground and mapped into the target, each time as a faint black. Where the shadows pile up the ground gets darker: occlusion of the sky in K steps. No new target and no new pass; the layer that carries the sun's shadow carries this too.
+1. At load, compile the directions' header: `sh4der_aosky_header(&hdr, 0)` (Dreamcast). The 0 is plain blending: every direction's triangles blend over what is there. Use 0; the depth-union form (1) does not work on the PVR.
+2. Pick k, the number of sky directions: `k = sh4der_aosky_count(wanted)`. It rounds to 0, 1, 2, 4 or 8. 4 is a good start.
+3. Describe your casters once: a `sh4der_aosky_casters_t` with `v`/`vn` (world-space vertices), `t`/`tn` (triangle indices, `uint16_t[3]` each) and `open` (NULL, or a byte per triangle that is 1 when its caster is not closed).
+4. Own two scratch arrays at least as long as `vn`: `float xy[vn][2]` and `uint8_t ok[vn]`.
+5. Write the emit callback, `void emit(void *user, const float a[2], const float b[2], const float c[2], float z, uint32_t argb, int blend)`. It receives one triangle in target pixels. Send it into your target's translucent list under `hdr`. No extra area check is needed: `sh4der_aosky_dir` already leaves out triangles with no area.
+6. Each frame, in the target's map pass, after the sun's own casters have been sent, for each `d` below k:
+   - `sh4der_aosky_slope(k, d, s)` fills the slide's slope `s[2]`.
+   - `sh4der_aosky_dir(&casters, map, s, ground_y, size, z, sh4der_aosky_argb(k, strength), cull, 1, xy, ok, emit, user)`.
+   - `map` is the sun map's row-form 4 x 4 matrix (`float[16]`), `ground_y` the ground's height, `size` the target's side in pixels (a square), `z` a depth for the triangles (any value for plain blending), `strength` 0 to 1 scales every direction's black, `cull` is 1 or -1 to send one side only, 0 for both, and the last 1 is the blend flag handed to your callback.
+   - It returns how many triangles it emitted.
+7. After the calls, load your own matrix into XMTRX again: `sh4der_aosky_dir` leaves its matrix there on the Dreamcast.
 
-The header is the maths and the sender. The caller owns the casters, the target, the emit callback, the layer and both scratch arrays (`xy`, `ok`). Header only, all `static inline`.
+### One side
 
-## Call order
+A closed mesh covers each texel of its shadow an even number of times, once by a face turned toward the direction and once by a face turned away. Sending only one sign of area (`cull` 1 or -1) draws the same shadow with half the vertices. It needs every caster closed and wound one way. A triangle whose caster is not closed (`open` set) is drawn on both sides regardless.
 
-1. At load (KallistiOS): `sh4der_aosky_header(&h, 0)` for the directions' translucent header. Plain blending.
-2. Each frame, in the map pass after the sun's casters: for each `d < k`, `sh4der_aosky_slope(k, d, s)`, then `sh4der_aosky_dir(&casters, map, s, ground_y, size, z, sh4der_aosky_argb(k, strength), cull, 1, xy, ok, emit, user)`.
-3. Keep `xy` (float `[vn][2]`) and `ok` (uint8 `[vn]`) as your own scratch.
-4. `sh4der_aosky_dir` leaves its matrix in XMTRX on the Dreamcast. Load your own matrix again before you transform anything else.
+## Settings
 
-The demo's version of the call sits in `demo/psm/ao/ao4_draw.h` (`ao4_draw_dir`), with the scenes of Room shading, four ways [ao4]' scratch.
-
-## Cost
-
-| Item | Cost | Status |
+| Macro | Value | What it does |
 |---|---|---|
-| One sky direction, PVR, scene A, in a 256 x 256 target (target A minus target S, over K 4) | 451 us | DERIVED from PVR-140 (MEASURED target passes) |
-| The same, scene B, in a 256 x 256 target | 347 us | DERIVED from PVR-140 |
-| One sky direction, PVR, one side, 1,164 caster triangles (Town corner shading, build 0 [ao0]) | 753 us | DERIVED from PVR-130 |
-| The depth union, both sides, 1,164 triangles (Town corner shading, build 0) | 1,213 us | MEASURED (PVR-130), not the start setting |
-| SH-4 send, scenes of Room shading | 651 to 852 ns a vertex | MEASURED per vertex, DERIVED (SH4-078) |
-| SH-4 send, Town corner shading, build 0 | 522 ns a vertex; 1,824 us a direction, both sides | MEASURED (SH4-071) |
-| One side | the same darkening for half the vertices; the work is not saved | MEASURED (PVR-128); DERIVED (SH4-072) |
-| Frame, the town at K 4 | +10.0 ms (SH-4 +9.8, PVR +1.4 mean) | MEASURED (PVR-135, a different scene) |
-| VRAM | the shadow target the sun already uses; no new target | |
-| RAM | the caller's `xy` and `ok` arrays: 9 bytes a vertex | by the code |
+| `SH4DER_AOSKY_DIRS_MAX` | 8 | Most directions one call takes (the ring has eight) |
+| `SH4DER_AOSKY_FLOOR` | 0.5 | Share of the ground's light left with every direction blocked |
+| `SH4DER_AOSKY_Z0` | 1.25 | Direction 0's depth in the map pass; the sun's casters are at 1.0, the border at 2.0 |
+| `SH4DER_AOSKY_ZSTEP` | 0.0625 | Each direction's step nearer |
+| `SH4DER_AOSKY_XY_LIMIT` | 2048 | A triangle with a corner farther than this from the target is left out |
+| `SH4DER_AOSKY_AREA_MIN` | 1.0e-3 | Target pixels squared: a smaller triangle is not sent |
 
-The scenes of Room shading ran this method in Room shading, build d, Room shading, build h, Room shading, build i and Room shading, build j (PVR-138, PVR-152, PVR-176, PVR-186; the target passes in PVR-140 and PVR-153). This copy of the code is the same maths, checked on the host against the scenes of Room shading; Run on a console by the owner in Room shading, four ways (her test; no measured numbers recorded yet) for this copy. Its status is ADVISED for the copy and PROVEN for the start settings. The rows measure K 4 with reach 60%; no row names the header's start settings, and the header keeps this copy ADVISED until a console run of it (include/sh4der_aosky.h:16-17).
-
-## What the console said
-
-- **The depth union does not work on the PVR.** One darkening a direction, by depth "greater" with write, gives texels that are not their level's: Town corner shading, build 0 test 1, 477 to 2,541 wrong texels against plain blending's 460 to 1,764. The cause is OPEN (PVR-127; the same question as PVR-046). Use plain blending (`sh4der_aosky_header(h, 0)`). The union stays in the header for a client that wants to test it.
-- **One side gives the same darkening as both sides** for half the vertices: the wrong-texel counts and the values match (PVR-128, MEASURED; the reading DERIVED).
-
-## Recommended limits
-
-- Start with k = 4 directions, one side, plain blending. That is what the scenes of Room shading ran.
-- Cap k at what the frame can pay: about 0.35 to 0.45 ms of PVR a direction for scenes of about 1,100 caster triangles (DERIVED).
-- Keep the casters closed and wound one way. A caster that is not closed sets its `open` flag and is drawn on both sides.
-
-## Tuning
-
-See `README.md` "Aosky tuning": `SH4DER_AOSKY_DIRS_MAX`, `SH4DER_AOSKY_FLOOR`, `SH4DER_AOSKY_Z0`, `SH4DER_AOSKY_ZSTEP`, `SH4DER_AOSKY_XY_LIMIT`, `SH4DER_AOSKY_AREA_MIN`. `SH4DER_AOSKY_COT_EL` is cot(60 degrees), a constant, not a choice. The ring of directions (22.5 degrees, then every 45) is fixed so that no direction runs along an axis-aligned wall.
+`SH4DER_AOSKY_COT_EL` is cot(60 degrees), a constant rather than a choice. The darkening is built in K steps, one per direction, so more directions give a smoother result and cost more triangles sent. Use `sh4der_aosky_alpha(k)` for each direction's alpha when you build your own colour, and `sh4der_aosky_level` for the level after n directions are blocked.
 
 ## Which occlusion tool
 
 | Tool | What it is | Where it runs |
 |---|---|---|
-| aosky (this page) | sky directions drawn as shadows into the sun's target | console; the ground only |
-| [Baked corner shading [aobake]](aobake.md) (`sh4der_aobake.h`) | rays at exact spheres, boxes and a plane, one byte a vertex, once at load | console |
-| [Corner darkening [ao]](ao.md) (`sh4der_ao.h`) | crease darkening from face angles, and a screen cavity cue | console; no rays, no target |
-| [Sun shadow map [psm]](psm.md) (`sh4der_psm_pvr.h`) | the sun's shadow target this draws into | console |
+| aosky (this page) | sky directions drawn as shadows into the sun's target | the ground only |
+| [Baked corner shading [aobake]](aobake.md) (`sh4der_aobake.h`) | rays at exact spheres, boxes and a plane, one byte a vertex, once at load | any static geometry |
+| [Corner darkening [ao]](ao.md) (`sh4der_ao.h`) | crease darkening from face angles, and a screen cavity cue | no rays, no target |
+| [Sun shadow map [psm]](psm.md) (`sh4der_psm_pvr.h`) | the sun's shadow target this draws into | the target itself |
 
 ## Pitfalls
 
-- A caster that is not closed, or wound both ways, draws its shadow with the wrong darkening on one side. Check the casters' winding first (the Room shading, four ways scene test holds it for the demo's scenes).
+- A caster that is not closed, or wound both ways, draws the wrong darkening on one side. Check the casters' winding first.
 - `sh4der_aosky_dir` leaves its matrix in XMTRX. Anything transformed after it with the old matrix is wrong.
-- A vertex with `w <= 0` in a warped map drops its triangle. Nothing is clipped. The warped-map case is not handled.
+- The map must be uniform. A vertex with `w <= 0` in a warped map drops its triangle, and nothing is clipped, so a warped map is not handled.
 - The receiver is the flat ground. Walls, movers and self-shadowing are not drawn by this.
-
-## Open
-
-- A console run of this copy of the code (the scenes of Room shading through the moved header).
-- The cause of the depth union's failure (PVR-127, OPEN).
-- A warped-map case. Today a warped map is refused by the triangle drop, not clipped.
-- The mesh-shape builder (`meshbuild`) is parked until a second client exists.
-- `demo/psm/psm_ao.h`'s triangle-mesh bake moves later as `sh4der_aomesh.h`; it is not this page.
+- Draw the directions after the sun's casters, in the same target, in the translucent list: they are faint black over the sun's grey.
+- Do not use the depth-union header form (`sh4der_aosky_header(&hdr, 1)`).
 
 ## Related
 

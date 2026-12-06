@@ -1,87 +1,76 @@
 ---
-title: Normal map [normalmap] (highlight power 2)
+title: "Normal map [normalmap]: relief on a flat surface, lit by a moving light with blend passes"
 tags: [effect, normalmap]
-updated: 2026-11-29
+updated: 2026-12-06
 sources: [include/sh4der_normalmap.h, README.md "The normal map effect", AGENTS.md "Call order: normal map (highlight power 2)", demo/torchwalk_ab.c]
 ---
-# Normal map [normalmap]: Blended passes that simulate complex surface details when a dynamic light source hits a surface with a normal map.
+# Normal map [normalmap]: relief on a flat surface, lit by a moving light with blend passes
 
-**What you will learn:** how a normal map is lit with plain blend passes instead of the PVR's bump unit, and what it costs in draws and video memory.
+**What you will learn:** how to light a normal map with plain blend passes instead of the PVR's bump unit, the order to make and send the passes in, and the settings.
 **For:** a programmer who wants relief on a large flat surface, such as a floor or a wall, lit by a torch or another moving light.
 
-> **In plain words.** A normal map is a picture that stores which way each tiny patch of a surface faces. This effect lights that picture with a moving torch, so a flat floor looks grooved, and the grooves catch the light as the torch moves. It uses ordinary blend passes, not the PVR's [bump unit](../glossary.md), so every lit spot costs several extra draws. Use it for a big flat surface under a light that moves.
+> **In plain words.** A normal map is a picture that stores which way each tiny patch of a surface faces. This effect lights that picture with a moving torch, so a flat floor looks grooved, and the grooves catch the light as the torch moves. It does not use the PVR's [bump unit](../glossary.md). It draws a few grey pictures over the floor, each adding a little light from one direction, so every lit spot costs several extra draws. Use it for a big flat surface under a light that moves.
 
-## Try this first
+## What it looks like
 
-**What it is for:** putting relief on a big flat surface that a moving light sweeps across.
+A flat floor or wall with ribs and grooves that show as bands of light and dark. The bands slide as the light moves past, so the relief looks real while the picture underneath stays flat.
 
-1. **Make the normal map once.** `sh4der_normalmap_from_height` (include/sh4der_normalmap.h:155) writes it from a height map. The side is a power of two up to 256 (README:1612). No recommended value yet for the side. The cost is 4 KB a grey map at 64 × 64 and 16 KB at 128 × 128 (README:1618). Test both on the torch walk's cost label.
-2. **Set the strength.** `SH4DER_NORMALMAP_STRENGTH` = 0.65, the highlight at full light (include/sh4der_normalmap.h:67; README:1624; ADVISED). The torch walk scales the highlight by it.
-3. **Keep fans small.** `SH4DER_NORMALMAP_MAX_FAN` = 12 corners at most for `sh4der_normalmap_send_fan` (include/sh4der_normalmap.h:70; README:1627; ADVISED, a limit).
-4. **Send in this order.** At most six grey passes a cell (README:1615; ADVISED, a limit). Send the header once with `sh4der_normalmap_send_header` (include/sh4der_normalmap.h:259), then each cell with `sh4der_normalmap_send_fan` (include/sh4der_normalmap.h:270).
-5. **Check the turn.** `sh4der_normalmap_frame_t.flip` = 0 for a normal map whose y runs up the image (include/sh4der_normalmap.h:74). No recommended value yet for the azimuth's turn on a console. If the highlight moves the wrong way, set `flip` to 1 and test it on a console (include/sh4der_normalmap.h:31-32; open question Q42 in ../open-questions.md).
+## How it works
 
-Run on a console by the owner in Torch walk (her test; no measured numbers recorded yet). The page says "none of it is measured on a console" (Cost), and the header lists what is still open (include/sh4der_normalmap.h:31).
+The highlight is (N.H)^2, where H is the half vector between the light and the eye. The client makes nine 8-bit grey maps from the decoded normals: three squares (Nx^2, Ny^2, Nz^2), and three signed products (NxNy, NxNz, NyNz), each in a plus copy and a minus copy. Each cell takes at most six of them, the copy its light's sign asks for. The passes add onto a flat level kept at half, and then the picture is multiplied on twice, so a flat texel keeps its picture and a slope facing the half vector goes up to twice it. The normals stay decoded in RAM, so no video memory is needed for them.
 
-Read next: [the header](../../include/sh4der_normalmap.h), [the call order](../../AGENTS.md#call-order-normal-map-highlight-power-2).
+## How to add it
 
-## What it does
+Header: [sh4der_normalmap.h](../../include/sh4der_normalmap.h). The worked example is `demo/torchwalk_ab.c`.
 
-A normal map lit by a moving light, using ordinary add and multiply passes of grey textures. The PVR's own [bump unit](../glossary.md) is not used. The normals are kept decoded in RAM.
+1. **Make the normal map once, at load.** Either write it from a height map with `sh4der_normalmap_from_height(out, height, side, relief)`, or load a pvrtex normal map in the same layout. `out` is a `uint16_t` array of `side x side` texels, aligned to 32 bytes so `pvr_txr_load` can upload it. `height` is an 8-bit height map, rows from the top, edges wrapping. `side` is a power of two up to 256. `relief` is the depth of the full 0 .. 255 height range in texels (a groove 2 texels deep between 0 and 255 is `2.0`). The texels are twiddled, and there are no mip levels.
+2. **Decode the normals for the CPU.** `sh4der_normalmap_normal_decode(normals, out, side)` writes three bytes a texel (x along +u, y up the image, z out of the surface) into `normals`, which holds `3 * side * side` bytes.
+3. **Make the nine grey maps and the grey ramp.** The header does not build the grey maps; the client does it from the decoded normals. The nine maps are Nx^2, Ny^2 and Nz^2, and the products NxNy, NxNz and NyNz, each as a plus copy and a minus copy (3 + 6). Nx^2 and Ny^2 are divided by their largest value over the map; Nz^2 is used as it is (its largest is 1). A product map is 0.5 + 0.5 x (product / its largest absolute value) in the plus copy and 0.5 - 0.5 x (the same) in the minus copy. Each map is `side x side` bytes. Index a texel with `sh4der_normalmap_twiddle(x, y)` and upload each map with `pvr_txr_load`. Then set the palette with `sh4der_normalmap_grey_palette(bank)`, which writes 256 RGB565 entries into one palette bank.
+4. **Compile the two translucent headers.** Both go on the translucent list, with depth test GEQUAL and no depth write.
+   - **Grey pass (add):** one header for each grey map. Palette 8 bits a texel, texture environment MODULATE (the vertex colour is the pass's weight), source blend ONE, destination blend ONE.
+   - **Picture (multiply):** the picture's own texture, MODULATE, source blend DESTCOLOR and destination blend DESTCOLOR. In the PVR's terms, the destination factor here is the source colour, so the pair gives twice picture times level.
+   Compile each with `pvr_poly_compile`, and check it before use with `sh4der_poly_hdr_ok` on its eight words (copy the header into a word array with `memcpy` first; the header does this for you in `sh4der_normalmap_send_header`).
+5. **Each surface: a frame.** Fill a `sh4der_normalmap_frame_t`: `t` is the world direction of +u, `b` is the world direction of +v (the way image rows run), and `n` is the normal toward the viewer, all unit length. Set `flip = sh4der_normalmap_frame_flip(t, b, n)`. It returns 1 when `t` x `b` points along `n`, and 0 when it points against it. A pvrtex map on a floor gives 0.
+6. **Each frame, each cell.** Cut the floor into cells, one light each. For each cell:
+   - `sh4der_normalmap_toward(point, light_pos, out)` gives the unit direction from the point to the light.
+   - Work out the half vector of that direction and the eye, in the texel frame.
+   - Work out the weight of each grey pass that would change a byte, and `k`, what a flat texel loses at full strength. Only passes that change a byte are sent.
+   The per-cell arithmetic is the client's. The comment above the grey-pass code in `demo/torchwalk_ab.c` shows it.
+7. **Draw in this order.**
+   1. **Flat level.** The cell on the opaque list, untextured, at level 0.5 times (1 minus strength times `k`).
+   2. **Grey passes.** For each grey map, call `sh4der_normalmap_send_header(&hdr)` once for the run of cells that use it. It returns 1 when the header was sent, and 0 for a header that was never compiled. Then send each cell's fan with `sh4der_normalmap_send_fan(verts, n)`. Each vertex is a `sh4der_normalmap_vert_t` (x, y, z = 1 / w, u, v, and the colour). The vertex colour is the pass's weight at that corner times the strength.
+   3. **Picture.** The cell again through the picture header, lit per vertex the same way as the base.
+   For one polygon, `sh4der_normalmap_submit_fan(hdr, v, n)` sends the header check and the fan together. It is slower when many polygons share one header.
+8. **Set the strength.** The client scales the highlight by `SH4DER_NORMALMAP_STRENGTH` and by anything else it needs: the torch's cone, its range and a gunfire flash.
 
-The Dreamcast-only parts are under `_arch_dreamcast` (normalmap.h:237+): the send calls (`sh4der_normalmap_send_header`, `_send_fan`, `_submit_fan`), the grey palette and the `pvr_txr_load` use. The host parts are `sh4der_normalmap_from_height`, `_texel`, `_normal_decode`, `_at` and `sh4der_normalmap_vertex_light`.
+## Settings
 
-Version and maturity: [maturity](../status/maturity.md); it runs on screen in the torch walk on the demo disc.
+| Macro or argument | Value | What it does |
+|---|---|---|
+| `SH4DER_NORMALMAP_STRENGTH` | 0.65 | The strength of the highlight at full light. The client scales it (the torch walk scales it by the torch's cone and range). |
+| `SH4DER_NORMALMAP_MAX_FAN` | 12 | The most corners a fan sent by `sh4der_normalmap_send_fan` may have. A fan of fewer than 3 corners, or more than this, sends nothing. |
+| `side` | a power of two, up to 256 | The map's side, in `sh4der_normalmap_from_height` and `sh4der_normalmap_normal_decode`. |
+| `relief` | a float | The depth of the full height range in texels, for `sh4der_normalmap_from_height`. |
+| `flip` | 0 or 1 | Turns the azimuth round. Set it with `sh4der_normalmap_frame_flip`. |
 
-## Call order
+## Variants
 
-The full steps are in `AGENTS.md` "Call order: normal map (highlight power 2)" and README:1192. `demo/torchwalk_ab.c` shows the passes. In outline:
-
-1. **Once:** make the normal map, decode it, and make the nine grey maps (the squares and the biased products). Set the grey palette. Compile two translucent headers: the grey add and the picture.
-2. **Per surface:** a `sh4der_normalmap_frame_t`.
-3. **Per cell** (the floor is cut into cells, one light each): the direction to the light, the half vector, and the weights of the passes that would change a byte.
-4. **Draw:** the flat level, then each grey pass, then the picture.
-
-## Cost
-
-As-stated counts (README:1202). There are no times; none of it is measured on a console.
-
-| Item | Cost |
-|---|---|
-| Draws | up to 8 per lit cell (the level, at most 6 grey passes, the picture), so a lit pixel is filled up to 8 times |
-| VRAM | nine grey maps per surface: 4 KB each at 64 × 64, 16 KB each at 128 × 128 |
-| RAM | normals at 3 B a texel: 12 KB at 64 × 64 |
-| Allocation | none by the header |
-
-**Static light.** Each cell's direction to the light, its half vector, the passes' weights and k are made again when the light moves. A step costs about 1 to 2 ms on route A and about 45 ms on route B (DERIVED; the method page adds NOT run on its own). Route B's kept-map gain has no ledger row yet, so no figure is given here (see [static lights](../methods/static-lights.md)). Keep light sources static, fixed at build time. A moving light (the torch is one, by design) is the owner's call.
-
-`demo/torchwalk_ab.c` shows a cost label on the console (draws, lit cells, TA, video memory, ms). It has no tests, by design (`AGENTS.md`).
-
-## Recommended limits
-
-- A fan has at most 12 corners (normalmap.h:70; README:1210).
-- The side is a power of two, up to 256 (README:1195). No mip levels.
-- At most six grey passes.
-
-## Tuning
-
-See `README.md` "Normal map tuning" (README:1204-1210).
+- **Lit on the CPU, per vertex.** For a mesh that is cut finely enough, skip the passes and light each vertex: `sh4der_normalmap_normal_at(normals, side, u, v, out)` reads the normal at picture coordinates (1 is one texture width, and the coordinates wrap). `sh4der_normalmap_vertex_light(n_tex, &frame, light, &hot)` returns `delta`, the difference between the slope's N.L and the flat N.L, and writes `hot`, the highlight the slope adds. Add `envelope x (kd x delta + ks x hot)` to the vertex colour. The torch walk uses `kd` 1.3 and `ks` 2.5, as the header's note says. Both routines are plain maths and run on a host.
+- **One polygon.** `sh4der_normalmap_submit_fan` sends a header check and one fan together.
 
 ## Pitfalls
 
-- The azimuth's direction against the u axis: the `flip` flag turns it round (normalmap.h:31-32).
-- Each lit pixel is filled up to 8 times. Fill is the cost; keep the lit area small.
-
-## Open
-
-These are the parts still open (README:1200; `AGENTS.md`):
-
-- the azimuth's turn against the texture's v axis;
-- the signs of the axes in the products;
-- banding of the 8-bit grey maps through the 565 palette.
+- **Wrong direction.** If the highlight moves the wrong way on a surface, set `frame.flip` to 1. `sh4der_normalmap_frame_flip` gives the right value when `t`, `b` and `n` are correct.
+- **Fill.** Each lit cell takes up to eight passes: the flat level, up to six grey passes, and the picture. Each lit pixel is filled that many times, so keep the lit area small.
+- **Banding.** The grey ramp is RGB565, so the greys come in steps and the highlight can band.
+- **Moving light.** Every step of a moving light makes the per-cell weights and `k` again. Keep the light fixed at build time where you can. The torch is a moving light by design. See [static lights](../methods/static-lights.md).
+- **Sending.** Keep a fan to 12 corners or fewer, and check each header with `sh4der_poly_hdr_ok` before a strip is sent under it. The send functions are Dreamcast-only; the decode, the texel, the frame and the vertex light build on a host.
+- **Palette.** `sh4der_normalmap_grey_palette` sets the palette format for every bank: a client with other palettes keeps them RGB565.
 
 ## Related
 
-- [Screen spotlight](torch.md)
-- [Bump compare chain](../shadows/bump-compare-chain.md), a different use of the PVR's bump unit
-- [PVR ledger](../hardware/ledger-pvr.md)
+- [Packed normals and tiered vertex light [normal]](normal-light.md): the normals a model is lit from when the light moves and the model is not a flat surface.
+- [Screen spotlight](torch.md): the torch that moves the light.
+- [Normal map compare chain [bump]](../shadows/bump-compare-chain.md): a different use of the PVR's bump unit, to compare a shadow map per pixel.
+- [Static lights](../methods/static-lights.md).
+- AGENTS.md "Call order: normal map (highlight power 2)", and README "The normal map effect".

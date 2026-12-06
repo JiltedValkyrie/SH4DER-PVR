@@ -5,55 +5,55 @@
 ## Start
 
 - [What do you want to make?](start-here/what-do-you-want.md): pick a picture or a goal; get the effect, its genre guide and its starting settings
-- [Demo guide](start-here/demo-guide.md): each demo program, what it shows, and the code name it goes by
-- [Racing game recipe](guides/racing-game.md): one racing frame, step by step: car shadow, reflection, lamps, budget, what to cut, what goes wrong
-- [README](README.md): what the wiki holds, the status legend, the tree
-- [What it is](start-here/what-it-is.md): the library's parts and dependencies
+- [Demo guide: what each program shows](start-here/demo-guide.md): each demo program, what it shows, and the code name it goes by
+- [Racing game: a recipe for the car, its shadow and its lights](guides/racing-game.md): one racing frame, step by step: car shadow, reflection, lamps, budget, what to cut, what goes wrong
+- [SH4DER-PVR wiki](README.md): what the wiki holds, the status legend, the tree
+- [What SH4DER-PVR is](start-here/what-it-is.md): the library's parts and dependencies
 - [Setup](start-here/setup.md): host tests, the SH4ZAM checkout, the Dreamcast build, demo discs
 - [Call orders](start-here/call-orders.md): where each effect's call order is written
-- [Licence and credit](start-here/license-and-credit.md): the rules for using or adding the library; stop and ask if credit is unwanted
+- [License and credit](start-here/license-and-credit.md): the rules for using or adding the library; stop and ask if credit is unwanted
 - [Glossary](glossary.md): Dreamcast and PVR terms
 
 ## Effects
 
-- [Effect index](effects/README.md): all 34 effects, version, whether a console cost exists
+- [Effects index](effects/README.md): all 34 effects, version, whether a console cost exists
 - One page per effect in effects/: what it does, call order, cost, limits, pitfalls, open items
 
 ## Limits
 
 - [Recommended limits](limits/recommended-limits.md): PROVEN (measured) and ADVISED limits, with the test for each ADVISED one
-- [Budgets](limits/budgets.md): measured unit costs to build a frame budget
-- [Scenes](limits/scenes.md): the demo scenes and every console number read from them
+- [Frame budgets](limits/budgets.md): measured unit costs to build a frame budget
+- [Test scenes and what they measured](limits/scenes.md): the demo scenes and every console number read from them
 
 ## Status
 
-- [Maturity](status/maturity.md): how far along each part is (PROTOTYPE, ALPHA, BETA, STABLE), from the ledger alone, with what would promote it
+- [Maturity: how far along each part is](status/maturity.md): how far along each part is (PROTOTYPE, ALPHA, BETA, STABLE), from the ledger alone, with what would promote it
 
 ## Hardware ledger
 
-- [Ledger guide](hardware/README.md): ID scheme, row format, how to add a row after a console run
-- [PVR](hardware/ledger-pvr.md): fill, render to texture, per-pixel compare tricks, punch-through, textures
-- [SH-4](hardware/ledger-sh4.md): cache, FIPR/FTRV, transforms, copies, the 16 KB placing trap
-- [Buses and DMA](hardware/ledger-bus-dma.md): TA send, uploads, PVR-DMA, DMAC, G2
-- [AICA](hardware/ledger-aica.md): ARM7DI (ARMv3), sound RAM, G2 DMA rates
-- [Video](hardware/ledger-video.md): frame and target sizes, frame read, hardware-only faults
+- [The hardware ledger](hardware/README.md): ID scheme, row format, how to add a row after a console run
+- [Ledger: PowerVR2 (PVR)](hardware/ledger-pvr.md): fill, render to texture, per-pixel compare tricks, punch-through, textures
+- [Ledger: SH-4 processor](hardware/ledger-sh4.md): cache, FIPR/FTRV, transforms, copies, the 16 KB placing trap
+- [Ledger: buses, DMA and the TA send](hardware/ledger-bus-dma.md): TA send, uploads, PVR-DMA, DMAC, G2
+- [Ledger: AICA sound chip and its ARM7DI](hardware/ledger-aica.md): ARM7DI (ARMv3), sound RAM, G2 DMA rates
+- [Ledger: video memory and the frame](hardware/ledger-video.md): frame and target sizes, frame read, hardware-only faults
 - [Errata](errata/README.md): documents against the console; our corrected notes
 
 ## Methods
 
-- [Benchmarking](methods/benchmarking.md): how console numbers are taken and reported
+- [Benchmarking on a real console [bench]](methods/benchmarking.md): how console numbers are taken and reported
 - [Host test first](methods/host-test-first.md): make test, make test-shz, make dc
 - [The SH4ZAM rule](methods/sh4zam-rule.md): all maths through SH4ZAM; hooks in kosmaths
-- [Fault catcher](methods/fault-catcher.md): reading a crash or hang screen on a console
-- [Suite 13](methods/suite-13.md): what each program on the suite 13 disc tests, what to read on its pages, the rows they go to
-- [Suite 12](methods/suite-12.md): superseded by suite 13 before it ran
-- [16-bit angles](methods/u16-angles.md): a turn as a whole number 0 to 65,535 for the sine and cosine instruction; PROTOTYPE, NOT RUN on a console
+- [The fault catcher](methods/fault-catcher.md): reading a crash or hang screen on a console
+- [Suite 13: the car, street and spike test disc](methods/suite-13.md): what each program on the suite 13 disc tests, what to read on its pages, the rows they go to
+- [Suite 12: the car and street test disc](methods/suite-12.md): superseded by suite 13 before it ran
+- [16-bit angles: a turn in 65,536 steps](methods/u16-angles.md): a turn as a whole number 0 to 65,535 for the sine and cosine instruction; PROTOTYPE, NOT RUN on a console
 
 ## Shadows and research
 
-- [Shadows](shadows/README.md), [PSM routes](shadows/psm-routes.md), [bump compare chain](shadows/bump-compare-chain.md), [thesis](shadows/thesis.md)
-- [Heat haze reference](research/heat-haze-reference.md): the owner's reference heat haze, measured from a video
-- [Research notes](research/README.md), [outside sources](research/outside-sources.md): cite only, never copy
+- [Shadows: how to choose and implement](shadows/README.md), [Sun shadows [psm]: routes A, B and AB](shadows/psm-routes.md), [Normal map compare chain [bump] (spikes c1 to c4b)](shadows/bump-compare-chain.md), [The thesis: cached per-vertex sun visibility](shadows/thesis.md)
+- [Heat haze reference: floating hexagons, measured from a video](research/heat-haze-reference.md): the owner's reference heat haze, measured from a video
+- [Research notes](research/README.md), [Outside sources (skmp's repositories)](research/outside-sources.md): cite only, never copy
 
 ## Open questions
 

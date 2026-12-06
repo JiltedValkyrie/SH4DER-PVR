@@ -147,7 +147,7 @@ A limit in `recommended-limits.md` is **PROVEN** only when the number behind it 
 
 1. **Our own words.** Link `README.md`, `AGENTS.md`, `LICENSE` and the notes; do not copy them.
    - Do not copy SH4DER-PVR source or its tuning tables: link the README tables.
-   - Do not copy anything from `third_party/skmp` (no licence): cite file and line only.
+   - Do not copy anything from `third_party/skmp` (a reading reference, kept out of this tree unless the owner says so): cite file and line only.
    - Do not copy SH4ZAM, the soft character shadow code or KallistiOS code.
 2. **No game or engine names** in this folder (the AGENTS.md rule). A scene is named by what it shows, for example "the town scene" or "the street scene".
 3. **Every number carries its status, its date and its console count.** MEASURED and ESTIMATE are never mixed in one cell or one sum. A sum of the two is an ESTIMATE.

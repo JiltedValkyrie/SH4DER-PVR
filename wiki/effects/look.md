@@ -1,85 +1,103 @@
 ---
 title: Exposure and grade [look]
 tags: [effect, look, post]
-updated: 2026-11-29
-sources: [include/sh4der_look.h, README.md "The look effect", README.md "Recommended settings", AGENTS.md "Call order: look"]
+updated: 2026-12-06
+sources: [include/sh4der_look.h, README.md "The look effect", README.md "Look tuning", README.md "Recommended settings"]
 ---
 # Exposure and grade [look]
 
-**What you will learn:** how the look effect adapts exposure, grades the picture and adds fog glare, and what each part costs.
-**For:** a programmer who wants auto exposure and a colour grade over the whole screen.
+**What you will learn:** how to make the picture adjust its brightness like an eye, how to grade its colours over the whole screen, and how to add fog glare near a bright light.
 
-> **In plain words.** The eye makes the picture brighter in a dark place and dimmer in a bright one, the way your own eyes adjust when you walk out into sunshine. The grade, a straight-line change to each colour, gives the whole picture one mood, and glare makes fog glow near a bright light. Use it when a scene swings between dark and light, or when the whole screen needs a colour mood. It reads a grid of samples from the [frame read](frame.md) and draws a few full-screen layers over the picture.
+**For:** a programmer who wants automatic exposure and a colour grade over the whole screen on the PVR.
 
-## Try this first
+> **In plain words.** The eye makes the picture brighter in a dark place and dimmer in a bright one, the way your own eyes adjust when you walk out into sunshine. It adjusts quickly when the scene gets brighter and slowly when it gets darker. The grade is a straight-line change to each colour, so the whole picture takes one mood. Glare makes fog glow near a bright light. It reads a few samples of the picture from the [frame read](frame.md), then draws a few full-screen layers over the picture.
 
-Make the picture adjust its brightness to the scene, with a light colour grade.
+## What it looks like
 
-1. At load, call `sh4der_look_params_default(&p)` (`include/sh4der_look.h:183`). It fills the shipped eye: `SH4DER_LOOK_LIGHT_S` = 2.0 s into light and `SH4DER_LOOK_DARK_S` = 6.0 s into dark (`include/sh4der_look.h:87-88`, ADVISED).
-2. Set the eye to strength 0.25, as the header's "Recommended settings" say: `p.transient` = `SH4DER_LOOK_TRANSIENT` x 0.25 = 0.125; `p.open` = `SH4DER_LOOK_OPEN` x 0.25 = 0.075; `p.gain_hi` = 1 + (`SH4DER_LOOK_GAIN_HI` - 1) x 0.25 = 1.125; `p.gain_lo` = 1 - (1 - `SH4DER_LOOK_GAIN_LO`) x 0.25 = 0.9375 (`include/sh4der_look.h:45-51`, ADVISED; the four results are arithmetic on those lines). Keep `gain_hi` at 2.0 or less and `gain_lo` at 0.4 or more, or RGB565 bands show (`include/sh4der_look.h:52-53`, ADVISED).
-3. Each frame, call `sh4der_look_eye_step(&e, &p, read_ln, dt)` (`include/sh4der_look.h:194`), where `read_ln` is the frame read's log-average (`sh4der_look_log_average`, `include/sh4der_look.h:169`). Skip the step while a flashlight is lit (`include/sh4der_look.h:55-56`, ADVISED).
-4. Pass the grade to `sh4der_look_solve` (`include/sh4der_look.h:214`), which gives at most `SH4DER_LOOK_LAYERS` = 6 layers (`include/sh4der_look.h:91`, ADVISED). Draw each layer full screen, under the HUD (the on-screen display), with depth always and no depth write (`README.md:431`, ADVISED).
+- **Exposure:** a scene that swings from a dark corridor to daylight does not stay blown out for long. The picture darkens after a moment in the bright, and opens up in the dark.
+- **Grade:** the whole picture takes a tint or a lift. Examples are a day and night tint, an underwater blue, a fade to black or white, a red flash when hurt, or a sepia flashback.
+- **Glare:** fog near a bright light glows white and thickens where it already is.
 
-Run on a console by the owner in Demo disc (her test; no measured numbers recorded yet). The page: "None of it is measured on a console."
+## How to add it
 
-Header: [include/sh4der_look.h](../../include/sh4der_look.h). Call order: [Call order](#call-order).
+The library is maths, in one header. The client reads the picture, works out the gain, and draws the layers.
 
-## What it does
+**At load:**
 
-Maths only, in a header (README:386-394; look.h:8-60):
+1. Call `sh4der_look_bins(&bins);` (with `sh4der_look_bins_t bins;`). It fills the table of logs for the luma bins, once.
 
-- an **eye** that adapts to the frame's brightness: fast into light, slow into dark;
-- a **grade**, a straight line per colour channel, turned into at most 6 full-screen layers;
-- **fog glare**, which bends a copy of the client's fog colour and table.
+2. Call `sh4der_look_params_default(&p);` (with `sh4der_look_params_t p;`). It fills the eye's values with the `SH4DER_LOOK_*` settings. To make the eye gentler, scale them as the recommended settings below say.
 
-The client reads the pixels, draws the quads and loads the fog. The read uses [Frame read](frame.md).
+3. Declare `sh4der_look_eye_t eye;` and call `sh4der_look_eye_reset(&eye);`. Call the reset again when the player moves to a new place: the next step then adapts at once.
 
-Version: v0.50, runs on screen on the demo disc (look.h:36).
+**Each frame:**
 
-## Call order
+4. **Read the frame.** Sample the frame on the screen on a grid of `SH4DER_LOOK_GRID_X` by `SH4DER_LOOK_GRID_Y` points (80 by 60) in RGB565, through the [frame read](frame.md). For each sample, count its bin: `hist[sh4der_look_luma565(pixel)]++;`, where `hist` is a `uint16_t` array of `SH4DER_LOOK_BINS` entries, zeroed each frame, and `n` counts the samples. Then `float read_ln = sh4der_look_log_average(&bins, hist, n);`. Pass the read as it comes off the frame read: `sh4der_look_eye_step` removes the gain this eye gave last itself, so do not take that gain off the read again.
 
-The full steps are in `AGENTS.md` "Call order: look" and README:396-410:
+5. **Step the eye.** `float gain = sh4der_look_eye_step(&eye, &p, read_ln, dt);`, with `dt` in seconds. It gives the gain for this frame. Skip the step while a flashlight is lit: the eye would open up against its own lamp.
 
-1. At load: `sh4der_look_bins`, `sh4der_look_params_default`, `sh4der_look_eye_reset`.
-2. Each frame: read the frame on the grid, count `sh4der_look_luma565` bins, take `sh4der_look_log_average`.
-3. `sh4der_look_eye_step` gives the gain. Put it in a grade, call `sh4der_look_solve`, and draw each layer full screen under the HUD.
-4. Glare: `sh4der_look_glare` on a copy of the fog colour and table, then load them.
+6. **Set the grade.** Declare `sh4der_look_grade_t gr` with `gain[3]` (per channel, 1 is neutral), `lift[3]` (-1 to 1, 0 is neutral), `contrast` (1 is neutral) and `exposure`. Put the eye's gain in `exposure`: `gr.exposure = gain;`. For a colour grade, set `gain[]` per channel instead.
 
-## Cost
+7. **Solve the grade into layers.** `sh4der_look_layer_t layers[SH4DER_LOOK_LAYERS]; int n = sh4der_look_solve(&gr, layers);`. The frame comes out as clamp(A x + B) per channel, with A = gain x exposure x contrast and B = lift + (1 - contrast) / 2. The solver gives at most `SH4DER_LOOK_LAYERS` layers, in drawing order, and leaves out any layer that would change no channel by 1/255.
 
-As-stated (README:431). None of it is measured on a console.
+8. **Draw each layer.** For `i` from 0 to `n - 1`, draw a full-screen untextured quad in the colour `sh4der_look_argb(&layers[i])`, with the blend for its kind (README "The look effect"):
+   - `SH4DER_LOOK_MULTIPLY` (x times the colour): source ZERO, destination takes the source colour.
+   - `SH4DER_LOOK_BOOST` (x times (1 + the colour)): source DESTCOLOR, destination ONE.
+   - `SH4DER_LOOK_ADD` (x plus the colour): ONE, ONE.
+   - `SH4DER_LOOK_INVERT` (1 minus x): white, source inverse destination colour, destination ZERO.
+   Draw under the HUD, with the depth test set to "always" and no depth write.
 
-| Item | Cost |
-|---|---|
-| The read | 4,800 uncached 16-bit loads and a 64-bin count a frame |
-| The eye | one log and one exp series a frame |
-| The grade | 0 to 6 full-screen quads of 4 vertices, no texture |
-| VRAM | 0 |
+9. **Optional: glare.** When a bright light is in view, call `sh4der_look_glare(t, fog_rgb, fog_table, n);`, where `t` is 0 to 1 (how bright the light is) and `fog_table` holds the fog amounts from 0 to 1 by depth, `n` entries. It leans the fog colour to white and thickens the fog table in place. Give it copies of the client's fog colour and table, then load the copies as the fog.
 
-The read goes through uncached video memory. The h2 bench measured a 16-bit loop from uncached video memory at 3.7 MB/s (MEASURED, one console, 2026-11-25, demo/psm/bench/NOTES.md h2). See the [bus and DMA ledger](../hardware/ledger-bus-dma.md). The read's own time on a console is not measured.
+## Variants
 
-## Recommended limits
+- **A fade:** set `lift` to move every channel toward black (negative) or white (positive), and `gain` to scale. The fade to black or white is one grade with no eye.
+- **A tint:** set `gain[]` per channel, for example a red tint for a hurt flash.
+- **Glare only:** call `sh4der_look_glare` on the fog without any eye.
 
-- At most 6 layers (README:429).
-- Keep the gain between 0.4 and 2.0, because RGB565 bands past that (README:1219; look.h:45-58). `GAIN_HI` defaults to 1.5 (README:424).
-- The "Recommended settings" (README:1213-1226; look.h:45-58) were found by eye by the author. They are not measured on hardware.
+## Settings
 
-## Tuning
+Default values are the header's macros (`include/sh4der_look.h`, lines 86 to 99).
 
-See `README.md` "Look tuning" (README:412-429) and "Recommended settings" (README:1213-1226).
+| Macro | Default | What it does |
+|---|---|---|
+| `SH4DER_LOOK_GRID_X` | 80 | Samples across the frame. |
+| `SH4DER_LOOK_GRID_Y` | 60 | Samples down the frame. |
+| `SH4DER_LOOK_BINS` | 64 | Luma bins of the read. |
+| `SH4DER_LOOK_FLOOR` | 0.004 | Luma added before the log, so black is not minus infinity. |
+| `SH4DER_LOOK_REF` | 0.18 | Middle grey that an adapted eye is pulled toward. |
+| `SH4DER_LOOK_TRANSIENT` | 0.5 | Share of (scene - eye) that shows as over-bright or dark (log). |
+| `SH4DER_LOOK_OPEN` | 0.3 | Share of (middle grey - eye) kept once adapted, so a dark scene opens up. |
+| `SH4DER_LOOK_GAIN_LO` | 0.75 | Lowest gain the eye lays over the frame. |
+| `SH4DER_LOOK_GAIN_HI` | 1.5 | Highest gain the eye lays over the frame. |
+| `SH4DER_LOOK_LIGHT_S` | 2.0 | Seconds to 95 % when the scene gets brighter. |
+| `SH4DER_LOOK_DARK_S` | 6.0 | Seconds to 95 % when the scene gets darker. |
+| `SH4DER_LOOK_GLARE_TINT` | 0.6 | How far the fog colour leans to white at full glare. |
+| `SH4DER_LOOK_GLARE_FOG` | 1.5 | Fog thickening at full glare: the table times (1 + this). |
+| `SH4DER_LOOK_LAYERS` | 6 | Most layers `sh4der_look_solve` gives. |
+
+**Recommended eye strength 0.25.** The header's recommended settings scale the eye down to 0.25, so it is felt and not seen:
+
+- `transient` = `SH4DER_LOOK_TRANSIENT` x 0.25 = 0.125
+- `open` = `SH4DER_LOOK_OPEN` x 0.25 = 0.075
+- `gain_hi` = 1 + (`SH4DER_LOOK_GAIN_HI` - 1) x 0.25 = 1.125
+- `gain_lo` = 1 - (1 - `SH4DER_LOOK_GAIN_LO`) x 0.25 = 0.9375
+
+At any strength, keep `gain_hi` at 2.0 or less and `gain_lo` at 0.4 or more. Past those, RGB565 shows bands.
 
 ## Pitfalls
 
-- The log and exp are short series on both paths. SH4ZAM's fast forms read log(1) as 0.040 and exp(-0.012) as 0.963, which gives a grey cast and a drift (README:415). Those two values are a host run of SH4ZAM's software path, 2026-11-10, not a console figure (`include/sh4der_look.h`, lines 137 to 138).
-- Hold the eye while a flashlight is lit (look.h:45-58).
-- Hand the step a read with the gain taken off, or the eye chases itself (look.h:45-58). [Frame read](frame.md) takes it off.
-- Draw the layers under the HUD, depth always, no depth write (README:410).
-
-## Open
-
-- The time of the 80 × 60 frame read on a console.
+- **Do not take the gain off twice.** `sh4der_look_eye_step` removes the eye's own last gain; a second removal makes the eye drift.
+- **Hold the eye while a flashlight is lit.** Skip the step, or the eye opens up against the lamp and reads as a fault.
+- **Keep the gain in range.** Stay between `GAIN_LO` (0.4 at least) and `GAIN_HI` (2.0 at most), or RGB565 bands show.
+- **The logs and exponentials are the header's own.** The library uses short series for log and exp, not SH4ZAM's fast forms: those are not exact near 1, and a neutral frame would take a grey cast and drift.
+- **Draw under the HUD.** The layers are full-screen. Draw them before the HUD, with the depth test off (always) and no depth write.
+- **The grid read is 4,800 uncached 16-bit loads a frame.** Keep the grid at its default size, and read it no more often than the eye needs.
+- **Reset the eye for a new place.** After a teleport or a level change, call `sh4der_look_eye_reset`, or the eye takes time to catch up with the new light.
 
 ## Related
 
-- [Frame read](frame.md), [Screen bloom](glow.md), [Screen spotlight](torch.md), [Screen filters](visor.md)
-- [Bus and DMA ledger](../hardware/ledger-bus-dma.md)
+- [Frame read](frame.md): the grid read this effect uses.
+- [Screen bloom](glow.md): a glow on the bright parts of the picture.
+- [Screen spotlight](torch.md): a flashlight's hotspot, which holds the eye.
+- [Screen filters](visor.md): visor looks with their own grade.

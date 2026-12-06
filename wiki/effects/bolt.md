@@ -1,73 +1,82 @@
 ---
-title: Lightning [bolt] (branching strands)
-tags: [effect, bolt, particles]
-updated: 2026-11-26
-sources: [include/sh4der_bolt.h, src/sh4der_bolt.c, README.md "The bolt effect"]
+title: "Lightning (bolt)"
+tags: [effect, bolt, particles, lightning]
+updated: 2026-12-06
+sources: [include/sh4der_bolt.h, src/sh4der_bolt.c, include/sh4der_spark.h, README.md "The bolt effect"]
 ---
-# Lightning [bolt]: branching strands that re-roll
+# Lightning (bolt)
 
-**What you will learn:** how the bolt draws lightning that changes a few times a second, and how much it sends to the PVR.
-**For:** a programmer adding lightning, an electric arc or a spark gap.
+**What you will learn:** how to draw lightning or an electric arc that flickers a few times a second.
+**For:** a programmer adding lightning, an arc between two posts, a spark gap or cracks of light.
 
-> **In plain words.** Lightning or an electric arc: thin, jagged lines of light that branch off a root. A few times a second the shape is drawn again, while the first half of each line stays put, so it flickers the way real lightning does. Use it for an arc between two posts, a spark gap or a crack of light. It is a set of flat lines drawn with added light, so it takes a few kilobytes of memory.
+## What it is
+
+Thin, jagged lines of light (strands) that start at a root and branch off (forks). A few times a second each strand is drawn again with a new shape, but its first half stays put, so the bolt shifts and flickers instead of vanishing and reappearing. Each line keeps the same width on the screen at any distance, so a far strand stays a line and a near one is not a rope. A wider, fainter halo runs along the main strands.
+
+**What it looks like:** a bright, white-pink crackle of branching lines with a soft red-pink glow round them, jumping into a new shape about seven times a second.
+
+## The variants
+
+| Variant | What it does |
+|---|---|
+| **Library draw** (`sh4der_bolt_draw`) | KallistiOS drawing: one untextured additive header, the halos, then every core quad. |
+| **Your own vertices** (`sh4der_bolt_quad`) | Gives you each quad's four corners in view space, for a client with its own sender. |
+| **Fewer or more strands / forks** | Through the params: from one clean arc (1 strand, 0 forks) to a storm (8 strands, 3 forks each). |
 
 ## Try this first
 
-For lightning, an arc or a spark gap: thin jagged lines that change a few times a second.
+1. At load: `sh4der_bolt_params_default(&p);` fill one `sh4der_bolt_anchor_t` per strand (root, unit direction, length, in world space); `sh4der_bolt_init(&bolt, &p, anchors, seed);` `sh4der_bolt_init_draw();`
+2. Each frame: `sh4der_bolt_update(&bolt, &p, anchors, dt);`
+3. Inside the translucent list, after the world: `sh4der_bolt_draw(&bolt, &p, anchors, &view, &screen);`
 
-1. Strands: `SH4DER_BOLT_STRANDS` = 4 jagged lines, at most `SH4DER_BOLT_STRANDS_MAX` = 8 (include/sh4der_bolt.h:64, 60; ADVISED, README:1218).
-2. Shape: `SH4DER_BOLT_SEGS` = 6 segments, and `SH4DER_BOLT_FORKS` = 1 fork of `SH4DER_BOLT_FORK_SEGS` = 3 segments (include/sh4der_bolt.h:65-67; ADVISED, README:1219-1221).
-3. Re-roll: `SH4DER_BOLT_REROLL_S` = 0.1333 s between new pictures, keeping `SH4DER_BOLT_KEEP_SEGS` = 3 segments (include/sh4der_bolt.h:78, 68; ADVISED, README:1222, 1232).
-4. Width: `SH4DER_BOLT_WIDTH_PX` = 2.0 pixels on the screen, at any distance (include/sh4der_bolt.h:24-25, 74; ADVISED, README:1228).
-5. Each frame: `sh4der_bolt_update` once, then `sh4der_bolt_draw` inside the translucent list (include/sh4der_bolt.h:29-30).
+The defaults give 4 strands of 6 segments, each with 1 fork of 3 segments, re-drawn every 0.1333 s.
 
-On a console: no figures for time. The page says: "There are no times." The header and README give no console status.
+Header: [include/sh4der_bolt.h](../../include/sh4der_bolt.h).
 
-Header: [sh4der_bolt.h](../../include/sh4der_bolt.h). Steps in full: [Call order](#call-order).
+## How to add it
 
-## What it does
+1. **Params.** `sh4der_bolt_params_default(&p)`, then change fields. `sh4der_bolt_params_valid(&p)` returns 1 when they are in range.
+2. **Anchors.** One `sh4der_bolt_anchor_t` per strand: `root[3]`, `dir[3]` (unit), `length` (above 0). Moving an anchor moves its whole strand without a re-draw, so a bolt can follow a moving ship.
+3. **State.** `sh4der_bolt_t bolt;` is yours (about 3.3 KB). `sh4der_bolt_init(&bolt, &p, anchors, seed)` clears it and draws every strand; it returns 0 on bad params or anchors (a non-finite value, a zero direction, a length not above 0).
+4. **Header.** `sh4der_bolt_init_draw()` once at load (and again if the list setup changed): translucent, untextured, one / one, depth test on, no depth write, no culling. It returns 0 if the header did not compile, and the draw then sends nothing.
+5. **Each frame.** `sh4der_bolt_update(&bolt, &p, anchors, dt)` with `dt` in seconds. At most one re-draw a call, so a long pause is one flicker, not a burst.
+6. **Draw.** Fill a `sh4der_spark_view_t` (camera `right`, `up`, `fwd`, `eye` in world space; `near_z`; `focal_px`; `min_px`; `inset`; `cols` and `rows` at least 1) and a `sh4der_spark_screen_t` (`cx`, `cy`, `focal_y_px`, `z_base`, `z_scale`), exactly as for [sparks](spark.md). Then, inside the open translucent list, `sh4der_bolt_draw(&bolt, &p, anchors, &view, &screen)`. It returns the quads sent.
+7. **Own sender instead:** `sh4der_bolt_segments(&p)` gives the segment count; `sh4der_bolt_quad(&bolt, &p, anchors, k, halo, &view, out)` gives segment k's quad as four `sh4der_spark_vtx_t` in view space (strip order 0 1 2 3; `halo` 1 for the halo ribbon, main segments only). Test both triangles with `sh4der_tri_area_ok`.
 
-Thin, jagged, branching strands from a root, with a few forks. A few times a second the pattern is drawn again, while the first half of each strand stays put (the "re-roll"). The strands are additive quads of a constant pixel width (README:1020-1044).
+## Settings
 
-The state and quad maths are inline and host tested. `src/sh4der_bolt.c` is the KallistiOS drawing: untextured additive quads through `sh4der_spark_quad`.
+From the header:
 
-Version: v0.10, passes its maths tests (bolt.h:38).
-
-## Call order
-
-See README:1020-1044. `AGENTS.md` has no section of its own. It uses the [Sparks and tracers](spark.md) view and screen records (README:835).
-
-## Cost
-
-As-stated counts for the default look (README:1029; bolt.c:13-15). There are no times.
-
-| Item | Cost |
-|---|---|
-| State | about 3.3 KB (3,304 B at 8 strands; yours) (bolt.h:32) |
-| Header | 32 B |
-| VRAM, sound RAM | 0 |
-| TA per frame | 36 core + 24 halo quads = 120 triangles = 240 vertices, 7.7 KB |
-
-## Recommended limits
-
-From bolt.h:60-63:
-
-- strands at most 8;
-- segments 3 to 12;
-- forks at most 3;
-- fork segments 1 to 6.
-
-The defaults are 4 strands of 6 segments with 1 fork of 3, re-rolled every 0.1333 s (bolt.h:58-81).
-
-## Tuning
-
-There is no README table. The `SH4DER_BOLT_*` macros are at bolt.h:58-81.
+| Macro | Value | What it does |
+|---|---|---|
+| `SH4DER_BOLT_STRANDS` | 4 | Strands (limit `SH4DER_BOLT_STRANDS_MAX` 8) |
+| `SH4DER_BOLT_SEGS` | 6 | Segments of a main strand (3 to `SH4DER_BOLT_SEGS_MAX` 12) |
+| `SH4DER_BOLT_FORKS` | 1 | Forks a strand (0 to `SH4DER_BOLT_FORKS_MAX` 3) |
+| `SH4DER_BOLT_FORK_SEGS` | 3 | Segments of a fork (1 to `SH4DER_BOLT_FORK_SEGS_MAX` 6) |
+| `SH4DER_BOLT_KEEP_SEGS` | 3 | Segments a re-draw keeps (half a strand) |
+| `SH4DER_BOLT_WANDER` | 0.45 | Sideways step, as a share of the segment length |
+| `SH4DER_BOLT_SEG_JITTER` | 0.25 | Segment length varies by plus or minus this share |
+| `SH4DER_BOLT_FORK_LEN` | 0.35 | Fork length as a share of the strand |
+| `SH4DER_BOLT_FORK_LO` / `_FORK_HI` | 0.50 / 0.90 | Fork angle range, radians (about 29 to 52 degrees) |
+| `SH4DER_BOLT_WIDTH_PX` | 2.0 | Core width on screen, pixels |
+| `SH4DER_BOLT_HALO_SCALE` | 3.0 | Halo width, times the core |
+| `SH4DER_BOLT_HALO_GAIN` | 0.35 | Halo brightness, share of the core |
+| `SH4DER_BOLT_FORK_GAIN` | 0.70 | Fork brightness, share of the main strand |
+| `SH4DER_BOLT_REROLL_S` | 0.1333 | Seconds between re-draws |
+| `SH4DER_BOLT_GAIN_JITTER` | 0.25 | Each re-draw's brightness is 1 plus or minus this |
+| `SH4DER_BOLT_CORE_ARGB` | 0xFFFFEBF0 | Core colour (255, 235, 240) |
+| `SH4DER_BOLT_HALO_ARGB` | 0xFFFF968C | Halo colour (255, 150, 140) |
 
 ## Pitfalls
 
-- Use both [guards](guard.md).
-- Depth test on, no depth write, no culling, blend one / one (README:~1027).
+- **Draw inside the translucent list, after the world.** The draw never opens or closes a list.
+- **Nothing drawn:** check the return of `sh4der_bolt_init` and `sh4der_bolt_init_draw`, and that the view's `cols` and `rows` are at least 1 and `near_z` and `focal_px` above 0.
+- **Sprites behind near walls:** set `screen.z_base` and `z_scale` to the same depth scale your world uses.
+- **Keep the anchors' arrays alive** and pass the same ones to update and draw.
+- A `dt` that is not finite or not above 0 changes nothing.
 
-## Related
+## See also
 
-- [Sparks and tracers](spark.md), [Send checks](guard.md)
+- [Sparks and tracers](spark.md): the view and screen records and the quad maths the bolt uses.
+- [Send checks](guard.md).
+- [What do you want to make?](../start-here/what-do-you-want.md)

@@ -197,3 +197,11 @@ Items already above (warp mesh Q9, psm Q2/Q5/Q6, soft character shadows Q1) are 
 | Q50 | Look and frame: the 80 × 60 frame read's time; whether a cached read pays for a sparse grid | Time both | [Exposure and grade [look]](effects/look.md), [Frame read [frame]](effects/frame.md), Q34 |
 | Q51 | mist, rise, film, deform, cloudvolume: any console time | Time each in a demo | the five pages |
 | Q52 | `AGENTS.md`'s file list lacks deform, mist, rise, film and cloudvolume | Owner adds them | [effects index](effects/README.md) |
+
+## 8. Parked ideas
+
+Ideas that are written down but not built. Each one says what it would take to test.
+
+| # | Idea | Test | From |
+|---|---|---|---|
+| P1 | Baked lighting keyframes: bake the scene's light bytes for a few sun angles and blend between them as a time of day, so the sun seems to move without redoing the work every frame. Not built and not run. Do not plan a game around it | Build one scene with two baked sun angles and blend between them; compare its frame cost with the still sun on a console | [static lights](methods/static-lights.md) (the note moved here from that page) |

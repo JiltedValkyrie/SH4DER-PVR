@@ -1,73 +1,81 @@
 ---
-title: "qrpage (QR result pages, the test set)"
+title: "QR result pages [qrpage]: the test set"
 tags: [effect, qr, page, photograph, test]
-updated: 2026-11-26
-sources: [include/sh4der_qrpage.h, test/qrpage_test.c, tools/qr_check.py, demo/psm/qr/build.py, demo/psm/fetch_table.json, wiki/hardware/ledger-video.md (VID-014)]
+updated: 2026-12-06
+sources: [include/sh4der_qrpage.h, test/qrpage_test.c, tools/qr_check.py, demo/psm/qr/qr_page.h, demo/psm/tools/fetch.py, demo/psm/fetch_table.json]
 ---
-# qrpage: QR result pages (the test set)
+# QR result pages [qrpage]: the test set
 
-**What you will learn:** what the QR test set on a result page is for, which payloads it carries, how the encoder is obtained (it is not in this repository), and what was measured.
-**For:** a programmer who wants a result to reach a phone as a code instead of being typed from a photograph.
+**What you will learn:** what a QR code on a result page is for, the seven sets the header draws, where the encoder comes from, and how to draw a set step by step.
+**For:** a programmer who wants a result to reach a phone as a code, instead of being typed from a photograph of the screen.
 
-> **In plain words.** A test page is photographed off a television and typed by hand. A QR code on the same page would carry the same bytes with no typing. Whether a phone reads a code off this picture, and at which size, was not known, so this set draws 16 codes of known payloads at several module sizes. The reader's check (`tools/qr_check.py`) says which codes it read, and whether each one is exactly right.
+> **In plain words.** A result page is photographed off a television, and the numbers on it are typed in by hand. A QR code (the square of black and white dots a phone camera reads) on the same page carries the same text, so nothing has to be typed. This header draws 16 codes, each with a known text, at several sizes, so you can see which size a phone can still read off a screen. Each code's text checks itself: it holds an id and a CRC (a checksum), so a decoded string can be checked against what it should say.
 
-## Try this first
+## What it looks like
 
-What it is for: a test set of codes, to find the size a phone or a reader can read off a television.
+Each code sits on a light square (the panel) with an empty border round it, the quiet zone the QR standard asks for. The codes are black squares on that panel. A page has one set of codes. If the page has room at the right of its codes, the text sits there: a header, the version and size, the bytes a code holds, the panel level, and the id and CRC of each code. If there is no room, a header line is drawn above the codes and the ids are listed below them. All of it stays inside the title-safe area of the screen (x 64 to 575, y 48 to 431).
 
-1. Get the encoder: `python demo/psm/tools/fetch.py` downloads Project Nayuki's `qrcodegen.c` and `qrcodegen.h` into `demo/psm/assets/_dl` (sha256 checked).
-2. Include the encoder first, then `sh4der_page.h`, then `sh4der_qrpage.h`.
-3. Draw a set: `qr_draw(&qr_sets[k], page, pages, panel_level)` (panel 232 of 255 at the start). It returns 0 if the encoder refuses a code.
-4. Test on the host: `make test-demo` runs `test/qrpage_test.c` (it writes the modules of every code) and `tools/qr_check.py --matrices` decodes them. Without the encoder the test says NOT RUN.
+## How to add it
 
-Header: [include/sh4der_qrpage.h](../../include/sh4der_qrpage.h). Call order: [below](#call-order).
+1. **Get the encoder.** The codes are made by Project Nayuki's QR Code generator library (C, MIT licence). It is not in this repository. `python demo/psm/tools/fetch.py` downloads `qrcodegen.c` and `qrcodegen.h` into `demo/psm/assets/_dl` and checks their sha256 against `demo/psm/fetch_table.json`. A client gets the same two files from the same URLs, or from any copy of them.
+2. **Include in this order:** `qrcodegen.h` first (the header needs its buffer macro), then `sh4der_page.h` (the page kit: text, rectangles, the frame buffer, `vid_clear`), then `sh4der_qrpage.h`. The header stops with `#error` when `sh4der_page.h` has not been included before it.
+3. **Pick a set** from the table `qr_sets`, a `const qr_set_t` per page. For example `const qr_set_t *s = &qr_sets[0];` is the set of one 10-pixel code.
+4. **Draw the page:** `qr_draw(&qr_sets[k], page, pages, 232);`. The last argument is the panel's level, 0 to 255. `page` (counted from 0) and `pages` only fill in the header line ("p1/7"). `qr_draw` clears the frame buffer first, then draws the page. It returns 1 when every code was encoded, and 0 when the encoder refused one (that panel is left empty).
+5. **To get one code's text** without drawing it: `qr_fill(s, k, payload);` writes code `k`'s payload into a buffer of `QR_PAYLOAD_MAX + 1` bytes. `qr_encode(s, payload, code);` makes the code's modules in a `QR_BUF` buffer and returns 1 when the encoder took it. `qr_draw` does both steps itself; use these two calls when the same text must go somewhere else too.
+6. **Send a code as its own payload string**, the text `q1 <id> <crc>|<data>` (see below). Do not use a code for a number that is not already on a text page.
 
-## What it does
+Every payload has the same shape:
 
-The set has seven pages: version 3 at 10, 8, 6 and 4 pixels a module, version 5 at 8, 6 and 4 pixels a module, 16 codes in all. Each code is error correction level M, byte mode, filled to its version's capacity (42 bytes for version 3, 84 for version 5). Its payload is `q1 <id> <crc>|<data>`: the id is `version-pixels-letter`, the data is 23 or 65 characters from a generator seeded by the id, and the crc is the CRC-32 of the data. So a decoded string checks itself.
+    q1 3-08-a 1a2b3c4d|...23 or 65 characters...
 
-Each code sits on a light panel with a 4-module quiet zone, all inside the title-safe area. A page with room at its right has its text there; the others have a header line and the ids below.
+The id is `version-pixels-letter`: `3-08-a` is version 3, 8 pixels a module, the first code of that size. The data is 23 characters for version 3 and 65 for version 5, from a fixed generator seeded by the id. The CRC is the CRC-32 (the one zip uses) of the data, as eight hex digits. So a decoded string checks itself, and `tools/qr_check.py` can make every payload again from its id.
 
-## The encoder
+## Variants
 
-The codes are made by Project Nayuki's QR Code generator library (C), MIT License, https://www.nayuki.io/page/qr-code-generator-library. This header calls only `qrcodegen_encodeBinary`, `qrcodegen_getSize` and `qrcodegen_getModule`, and does not copy the library. The two files are fetched by `demo/psm/tools/fetch.py` from the URLs in `demo/psm/fetch_table.json`; the README's "Credits and license" has the credit, and the notice stays in the files.
+**The seven sets** (`qr_sets`). Each row is one page: the version, the pixels a module, the codes on the page and the columns they sit in.
 
-## Cost
+| Index | Version | Pixels a module | Codes | Columns |
+|---|---|---|---|---|
+| 0 | 3 | 10 | 1 | 1 |
+| 1 | 3 | 8 | 1 | 1 |
+| 2 | 5 | 8 | 1 | 1 |
+| 3 | 3 | 6 | 2 | 2 |
+| 4 | 5 | 6 | 1 | 1 |
+| 5 | 3 | 4 | 6 | 3 |
+| 6 | 5 | 4 | 4 | 2 |
 
-| Item | Cost | Status |
+Version 3 is 29 modules a side and holds 42 bytes; version 5 is 37 modules and holds 84 bytes (level M, byte mode, every code filled to its capacity). That makes 16 codes in all.
+
+**Text beside the codes or below them.** `qr_side_text(s)` says whether the page has room for the text at the right of its codes. `qr_draw` chooses the layout by it; you do not have to.
+
+## Settings
+
+| Name | Value | What it does |
 |---|---|---|
-| Frame | one page drawn once; the encoder runs once a code | by construction |
-| Encoder time on the console | not measured | NOT MEASURED |
-| RAM | the code buffer: QR_BUF bytes (version 5); the panel and modules are drawn into the frame buffer | FACT (arithmetic in the code) |
-| The codes read back | 16 of 16 from the photographs; each to its exact payload with its CRC right | MEASURED (VID-014, one console, one television, one phone, one run; OpenCV's detector read them) |
-
-## Call order
-
-1. `qr_sets` is the table of the seven sets. Pick one.
-2. `qr_draw(set, page, pages, panel)` for each page; a page with `qr_side_text` set has the text at its right.
-3. `qr_fill(set, k, payload)` gives code k's payload string; `qr_encode(set, payload, code)` makes its modules.
-
-## Recommended limits
-
-- Send a code as its own payload string; a code repeats the text on the page, it does not replace it.
-- Do not use a code for a number that is not already on a text page (see [page](page.md)).
-- The panel level is the caller's: 232 at the start; 255 may bloom on a tube.
+| `QR_QUIET` | `4` | The light border round a code, in modules (the standard's quiet zone) |
+| `QR_PAYLOAD_MAX` | `84` | The longest payload, in bytes (version 5's capacity) |
+| `QR_BUF` | the encoder's buffer length for version 5 | The buffer a code's modules are written into |
+| panel level (`qr_draw`'s last argument) | `232` of 255 to start | How light the panel is. 255 can bloom on a tube |
+| `qr_sets` | the seven rows above | Which codes a page holds |
 
 ## Pitfalls
 
-- The header refuses to compile without `sh4der_page.h` first (`#error`), and it needs `qrcodegen.h` before itself.
-- A phone's reading of a television photograph is not the same as the reader's: VID-014's reader was OpenCV's detector.
+- **The header is compiled after the encoder and the page kit.** Without `qrcodegen.h` the buffer macro is missing, and without `sh4der_page.h` the header stops with `#error`.
+- **A code repeats the text on the page; it does not replace it.** Keep the number on the text page too.
+- **A photograph is not a clean copy.** A code a phone reads from a television picture may still be read wrong. Check each decoded string against its CRC, and against its id: `tools/qr_check.py` does both, and with `--matrices <dump>` decodes the module dump that `test/qrpage_test.c` writes, using a decoder that shares no code with the encoder.
+- **`qr_draw` clears the screen first.** Draw anything else on the page after the call, not before it.
+- **The panel level is yours to set.** Start at 232. A brighter panel can bloom on some screens.
+- **The test does not run without the encoder.** `test/qrpage_test.c` checks every payload's length, prefix and CRC, that the encoder takes each code at its fixed version, that a drawn page has every module the encoder gives, and that nothing is drawn outside the title-safe area. Without the encoder files the test is skipped and says so.
 
-## Tests and tools
+## Checks
 
-- `test/qrpage_test.c` (in `make test-demo`, NOT RUN without the encoder): every payload has its version's length, prefix and CRC; the encoder takes each at its fixed version; a drawn page has every module as the encoder says, a clear quiet zone, and nothing outside the title-safe area.
-- `tools/qr_check.py`: `--self-test` (in `make test`), `--matrices <dump>` (a decoder written from the standard's layout that shares no code with the encoder), and a list of strings a phone read.
-- `demo/psm/qr/build.py`: the image's build (host test, then the ELF, then the disc).
-
-## Open
-
-- The phone reading at each size has one run of one phone; more photographs are the next evidence.
+- `test/qrpage_test.c`, run by `make test-demo` (with the encoder in place).
+- `tools/qr_check.py --self-test` (run by `make test`), and `tools/qr_check.py --matrices <dump>` to decode a module dump.
+- `demo/psm/qr/build.py` builds the test image (host test, then the program, then the disc).
 
 ## Related
 
-- [page](page.md) (the text pages the codes sit beside), [ledger: video](../hardware/ledger-video.md) (VID-014).
+- [Text result pages [page]](page.md): the text pages the codes sit beside. Every code's number must already be on one.
+- Credit: the encoder is Project Nayuki's QR Code generator (MIT), https://www.nayuki.io/page/qr-code-generator-library. Its notice stays in the files; the credit is in `demo/psm/CREDITS.md`.
+
+Header: [include/sh4der_qrpage.h](../../include/sh4der_qrpage.h). Test: [test/qrpage_test.c](../../test/qrpage_test.c). Decoder check: [tools/qr_check.py](../../tools/qr_check.py).

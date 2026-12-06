@@ -1,65 +1,72 @@
 ---
-title: Dented ground [deform] (ground that keeps a dent)
-tags: [effect, deform]
-updated: 2026-11-29
-sources: [include/sh4der_deform.h, README.md "The deform effect (ground that keeps a dent)", test/deform_test.c]
+title: "Dented ground [deform]: ground that keeps a dent"
+tags: [effect, deform, ground, snow, mud]
+updated: 2026-12-06
+sources: [include/sh4der_deform.h, test/deform_test.c, README.md "The deform effect (ground that keeps a dent)"]
 ---
 # Dented ground [deform]: ground that keeps a dent
 
-**What you will learn:** how feet and wheels press lasting dents into a ground mesh you already draw, and what it costs.
-**For:** a programmer adding footprints or tracks in snow, mud, sand or ash.
+**What you will learn:** how feet and wheels press lasting dents into a ground mesh you already draw.
+**For:** a programmer adding footprints or tyre tracks in snow, mud, sand or ash.
 
-> **In plain words.** Snow, mud or sand keeps the marks pressed into it. A grid stores how deep each small square of ground is pressed, and the ground mesh (the grid of points it is drawn from) reads that depth. Snow keeps a dent, mud slowly closes it, and a small raised lip stands round each one. Use it for footprints and tyre tracks that must stay put.
+## What it is
+
+A grid stores how deep each small square of ground is pressed, one byte a square. Your ground mesh asks the grid "how high is the ground here?" for each of its points every frame. Feet and wheels press bowls into the grid, and a small raised lip (the rim) stands up round each one. Snow keeps a dent for ever; mud slowly closes it.
+
+**What it looks like:** a trail of footprints behind a walker, each a soft hollow with a little ridge round it. Shade the hollows darker and a low sun fills them with shadow.
+
+## The parts
+
+| Part | What it does |
+|---|---|
+| **Stamp** | A foot, a capsule's bottom or a wheel presses a bowl. It only presses down, so a lifted foot leaves its dent. |
+| **Keep or close** | Refill 0 keeps every dent (snow). A refill rate above 0 lets dents rise and rims sink back (mud). |
+| **Window** | The grid covers a square round the camera and follows it in whole cells, wrapping round with no copy. |
+| **Read** | Height for each ground vertex, depth 0 to 1 to darken it, and slope for its normal. |
+| **Prints** | A list of the last 32 footprints as decal quads, for sharp prints on a coarse mesh. It also works without the grid. |
 
 ## Try this first
 
-What it is for: footprints and tracks that stay pressed into snow, mud or sand, at one byte a grid cell.
+1. Window: 160 x 160 cells (`SH4DER_DEFORM_GRID_W`, `SH4DER_DEFORM_GRID_H`) at `SH4DER_DEFORM_CELL` 0.25 m: 40 m across, 25,600 bytes for you to allocate.
+2. Snow: leave `refill` at 0, the default.
+3. Rim: `SH4DER_DEFORM_RIM` 0.25 of the dent's depth, out to `SH4DER_DEFORM_RIM_REACH` 1.6 stamp radii.
+4. Prints: the list keeps `SH4DER_DEFORM_PRINTS` 32.
 
-1. Keep the default window: `SH4DER_DEFORM_GRID_W` = 160 and `SH4DER_DEFORM_GRID_H` = 160 cells, `SH4DER_DEFORM_CELL` = 0.25 metres: 40 m across and 25,600 B (include/sh4der_deform.h:82-84, ADVISED; the 25,600 B is in the header's cost note, include/sh4der_deform.h:13).
-2. Snow: `refill` = 0, so dents stay (include/sh4der_deform.h:114; set at init, include/sh4der_deform.h:180, ADVISED). Mud: no recommended refill rate yet. README 'The deform effect' gives 'a few' steps a second, with no number. The test: walk a path through mud on a console and time how long a dent takes to close.
-3. Rim: `SH4DER_DEFORM_RIM` = 0.25 of the dent's depth (include/sh4der_deform.h:86, ADVISED), reaching out `SH4DER_DEFORM_RIM_REACH` = 1.6 stamp radii (include/sh4der_deform.h:85, ADVISED). Set `SH4DER_DEFORM_RIM` to 0 for no rim.
-4. Prints: `SH4DER_DEFORM_PRINTS` = 32 (include/sh4der_deform.h:87, ADVISED). The decal list keeps the last 32 prints; use it on a coarse mesh for crisp footprints.
+Header: [include/sh4der_deform.h](../../include/sh4der_deform.h). Header only; it draws nothing itself.
 
-Run on a console by the owner in Match Light (her test; no measured numbers recorded yet; released in the public Match Light film). README 'The deform effect' says: 'Not measured: the cost on a console'; this page's Console time row says: 'not measured | OPEN'.
+## How to add it
 
-Header: [sh4der_deform.h](../../include/sh4der_deform.h). Call order: [Call order](#call-order), below.
+1. At load: allocate `w x h` bytes (any alignment) and call `sh4der_deform_init(&d, cells, w, h, cell, floor_y, ceil_y)`. `ceil_y` is the untouched surface, `floor_y` the hard bottom nothing presses below. It returns 0 for a bad argument. For mud, set `d.refill` (steps a second) after it; to change the rim, set `d.rim`.
+2. For prints: zero a `sh4der_deform_prints_t` and call `sh4der_deform_prints_reset(&p)`.
+3. Once a frame, for each thing that presses: `sh4der_deform_stamp(&d, x, z, bottom_y, radius, amount)`. `bottom_y` is its lowest point, `radius` its size on the ground, `amount` 0 to 1 how fast it sinks in (1 at once; 0.25 a frame sinks a foot in about half a second at 30 frames a second).
+4. When a foot lands: `sh4der_deform_prints_add(&p, x, z, dir_x, dir_z)`, the direction the toe points.
+5. Once a frame: `sh4der_deform_recentre(&d, cam_x, cam_z)`; for mud, `sh4der_deform_refill(&d, dt)`; for prints, `sh4der_deform_prints_tick(&p, dt, life)`.
+6. For each ground vertex: `y = sh4der_deform_height(&d, x, z)`. Optional: `sh4der_deform_depth(&d, x, z)` (0 to 1) to darken it, `sh4der_deform_slope(&d, x, z, &sx, &sz)` for the normal `(-sx, 1, -sz)`.
+7. In the translucent list after the ground, for each print slot: `sh4der_deform_prints_quad(&p, i, y, half_w, half_l, life, fade, corners)`. A 4 means draw the four corners as a strip (heel-left, heel-right, toe-left, toe-right) with your footprint texture, blended; lift `y` 1 to 2 cm off the ground. Test each triangle with `sh4der_tri_area_ok` ([send checks](guard.md)).
 
-## What it does
+## Settings
 
-A grid of one byte a cell under your ground mesh answers "how high is the ground here?" for every vertex (README "The deform effect"):
-
-- **Stamp:** feet, capsules and wheels press a bowl with a raised rim. A lifted foot leaves its dent.
-- **Keep or close:** snow keeps dents (refill 0); mud closes them over time.
-- **Window:** the grid follows the camera in whole cells and wraps, with no copy.
-- **Read:** height, depth (to darken a vertex) and slope (for the normal).
-- **Prints:** a list of the last 32 footprints as decal quads, for crisp prints on a coarse mesh.
-
-Header only; it draws nothing itself. Version v0.10 (`include/sh4der_deform.h:57`).
-
-## Call order
-
-See README "The deform effect":
-
-1. Stamp each presser once a frame.
-2. Recentre on the camera.
-3. Read the height per ground vertex.
-4. Draw print quads as blended decals just above the ground, each tested with `sh4der_tri_area_ok` ([Send checks](guard.md)).
-
-## Cost
-
-| Item | Cost | Status |
+| Macro | Value | What it does |
 |---|---|---|
-| RAM | 25,600 B for a 160 × 160 window at 0.25 m (40 m); 644 B for 32 prints | as-stated (README effect table) |
-| CPU | four byte loads and three blends a ground vertex; a stamp touches 9 to 16 cells (a 0.15 m foot at 0.25 m cells); a refill pass is one add over every cell, and runs only when the refill rate is not 0 | ESTIMATE, not measured on a console (the header's words, `include/sh4der_deform.h`, lines 14 to 22) |
-| VRAM | 0 | |
-| Console time | not measured | OPEN |
+| `SH4DER_DEFORM_GRID_W` | 160 | Default window width, cells |
+| `SH4DER_DEFORM_GRID_H` | 160 | Default window depth, cells |
+| `SH4DER_DEFORM_CELL` | 0.25 | Default cell size, metres |
+| `SH4DER_DEFORM_RIM` | 0.25 | Rim height as a share of the dent's depth (0 = no rim) |
+| `SH4DER_DEFORM_RIM_REACH` | 1.6 | The rim ends this many stamp radii from the centre |
+| `SH4DER_DEFORM_PRINTS` | 32 | Prints the decal list keeps; the oldest is replaced |
+| `SH4DER_DEFORM_LEVEL` | 128 | Cell value of the untouched surface (fixed) |
+
+Mud has no set refill rate: start at a few steps a second and tune by eye.
 
 ## Pitfalls
 
-- A dent is no sharper than the mesh that shows it. Use the print list on a coarse mesh.
-- A dent that leaves the window is gone.
+- A dent is no sharper than the mesh that shows it. On a coarse mesh, draw the print decals.
+- A dent that leaves the window is gone. Make the window larger than what the player looks back at.
+- Read the height for every ground vertex every frame, after the stamps, or the mesh lags a frame.
+- A source above the surface, or outside the window, presses nothing.
 
-## Related
+## See also
 
+- [Mist bank [mist]](mist.md) and [rising lights [rise]](rise.md), used with it in the Match Light film
+- [Light pools [pool]](pool.md) (the same lift-off-the-ground rule for decals)
 - [Recommended limits](../limits/recommended-limits.md)
-- [Open questions](../open-questions.md)

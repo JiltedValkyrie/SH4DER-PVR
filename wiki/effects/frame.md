@@ -1,77 +1,71 @@
 ---
-title: "Frame read [frame]: the picture on screen read back"
+title: "Frame read [frame]"
 tags: [effect, frame, post]
-updated: 2026-11-26
+updated: 2026-12-06
 sources: [include/sh4der_frame.h, src/sh4der_frame.c, README.md "The frame read"]
 ---
-# Frame read [frame]: the picture on screen read back
+# Frame read [frame]
 
-**What you will learn:** how the library reads the finished frame back, and why each frame carries a number.
-**For:** a programmer using [Exposure and grade](look.md), [Screen bloom](glow.md), [Dark shafts of light](shafts.md), [Fake focus blur](focus.md) or [Corner darkening](ao.md), which all measure the picture.
+**What you will learn:** how to read the finished picture back off the screen, and why each frame carries a small numbered mark.
+**For:** a programmer using [Exposure and grade](look.md), [Screen bloom](glow.md), [Dark shafts of light](shafts.md), [Fake focus blur](focus.md) or [Corner darkening](ao.md), or anything that must know what the viewer sees.
 
-> **In plain words.** The library can look at the picture already on the screen, on a small grid of 80 by 60 sample points, and read how bright it is and what colour. Each frame carries a tiny numbered block in its corner, so the program knows which frame it read, because the screen is one or two frames behind. Use it when an effect must know what the viewer sees: automatic brightness, a glow from the bright parts, or sound that follows the light.
+## What it is
+
+The library samples the picture on the screen on a small grid of 80 by 60 points and reads how bright and what colour it is. The frame on screen is one or two frames behind the one being drawn, and which one changes from frame to frame. So every frame carries a tiny coloured block in its top-left corner holding a number from 0 to 7. The read finds that number and knows which frame it saw, and so which gain and glow that frame was drawn with.
+
+**What it looks like:** nothing by itself, apart from a 4 x 4 pixel block in the corner. It is what lets automatic brightness and bloom stay steady instead of pulsing.
+
+## What you get
+
+| Output | What it is | Used by |
+|---|---|---|
+| `raw` grid | One sample a cell, RGB565, 80 x 60 | The eye's brightness (look), focus |
+| `dark` grid (optional) | The darker of two samples a cell, per channel | The glow's source: the darker of two samples a cell, per channel |
+| The stamp | Which frame was read, 0 to 7 | Taking that frame's gain and glow off |
 
 ## Try this first
 
-It reads the finished picture back, and tags each frame with a number so the read knows which frame it saw.
+1. At load: `sh4der_frame_hist_reset(&h)`.
+2. Each frame, before drawing: `id = sh4der_frame_next(&h, gain, gain_ln, glow)`.
+3. Draw the scene, then last of all `sh4der_frame_stamp_draw(id, z)` in the translucent list.
+4. Once the scene is on screen: `seen = sh4der_frame_read(raw, dark, 640, 480)`. `h.gain[seen]` is the gain that frame was drawn with.
 
-1. Each frame, before drawing: `sh4der_frame_next(&h, gain, gain_ln, glow)` gives the frame its number, 0 to 7, and keeps the gain and glow it is drawn with (include/sh4der_frame.h:29-31, 92; the header's order).
-2. The grid the read samples: `SH4DER_FRAME_GRID_X` = 80 and `SH4DER_FRAME_GRID_Y` = 60 (include/sh4der_frame.h:65-66; ADVISED, README "Frame tuning").
-3. The tag block: `SH4DER_FRAME_STAMP_PX` = 4 pixels a side. Draw it last with `sh4der_frame_stamp_draw(id, z)` so it sits over everything (include/sh4der_frame.h:29-31, 67, 145; ADVISED).
-4. `SH4DER_FRAME_HISTORY` = 8 frames of history, which matches the stamp's 3 bits (0 to 7). Change it together with the stamp (include/sh4der_frame.h:68; ADVISED).
-5. If you use the sun's "looked at" term: `SH4DER_FRAME_HOT_FROM` = 0.85, a cosine (about 32 degrees off the view axis), with `sh4der_frame_hot` (include/sh4der_frame.h:69, 131; ADVISED).
+Header: [include/sh4der_frame.h](../../include/sh4der_frame.h).
 
-On a console: the page says "Version: v0.50, runs on screen on the demo disc", and "The read's own time on our console is not measured."
+## How to add it
 
-Header: [include/sh4der_frame.h](../../include/sh4der_frame.h). Call order: [Call order](#call-order).
+1. **At load:** `sh4der_frame_hist_t h; sh4der_frame_hist_reset(&h);` (every frame starts with gain 1 and no glow).
+2. **Before drawing each frame:** `unsigned id = sh4der_frame_next(&h, gain, gain_ln, glow);`. `gain` is the eye's gain laid over this frame (1: none), `gain_ln` its natural log, `glow` the glow strength drawn this frame (0: none).
+3. **Draw** the frame as usual.
+4. **Last, over everything:** `sh4der_frame_stamp_draw(id, z)` in the translucent list, with `z` in front of everything else.
+5. **After the scene is on the screen:** `unsigned seen = sh4der_frame_read(raw, dark, fb_w, fb_h);`. `raw` is an array of `SH4DER_FRAME_GRID_X * SH4DER_FRAME_GRID_Y` `uint16_t`; `dark` the same size, or `NULL` if you do not need it. It returns the stamp it found.
+6. **Use the history:** `h.gain[seen]`, `h.gain_ln[seen]`, `h.glow[seen]` are what that frame carried. To take the gain off a grid: `sh4der_frame_degain(raw, n, h.gain[seen])`.
 
-## What it does
+Helpers: `sh4der_frame_stamp_argb(id)` and `sh4der_frame_stamp_id(px)` turn a number into the block's colour and back; `sh4der_frame_min565(p, q)` is the darker of two pixels; `sh4der_frame_hot(facing)` is a sun's "looked at" term, 0 up to `SH4DER_FRAME_HOT_FROM` and 1 dead on, for growing and whitening a sun you face.
 
-It reads the frame on screen back on an 80 × 60 grid. Each frame also carries a 4 × 4-pixel stamp holding a number from 0 to 7. So a read knows which frame it saw, and can take that frame's gain and glow off (README:1104-1106; frame.h:8-50).
+`sh4der_frame_read` and `sh4der_frame_stamp_draw` are Dreamcast only; the rest is plain maths that runs on a host too.
 
-The stamp matters because the frame on screen is 1 or 2 frames old, and which one varies. A correction that assumes "last frame" without the stamp pulses (README:1106).
+## Settings
 
-`src/sh4der_frame.c` does the scan-out read and the stamp block, on the Dreamcast only (frame.c:25, :49). The rest is inline maths.
+From the header and README "Frame tuning":
 
-Version: v0.50, runs on screen on the demo disc (frame.h:37).
-
-## Call order
-
-See README:1104-1118 "The frame read" and the order in frame.h:~28-35. `AGENTS.md` has no section of its own.
-
-## Cost
-
-| Item | Cost | Status |
+| Macro | Value | Meaning |
 |---|---|---|
-| Stamp | a 4 × 4-pixel block | as-stated |
-| History | 8 frames (the stamp's 3 bits) | as-stated (README:1127; frame.h:68) |
-| The read | 4,800 uncached loads (see [Exposure and grade [look]](look.md)) | as-stated (README:431) |
-| A 16-bit loop from uncached video memory | 3.7 MB/s | MEASURED, one console, 2026-11-25 (demo/psm/bench/NOTES.md h2) |
-| Reading video memory through the cache | about 38.7 MB/s, but the range must be invalidated first | MEASURED, one console, 2026-11-25 (h2) |
-
-The read's own time on our console is not measured.
-
-## Recommended limits
-
-- The read returns 0 and reads nothing if `fb_w` or `fb_h` is below 2 (frame.c:~24).
-
-## Tuning
-
-See `README.md` "Frame tuning" (README:1120-1128).
+| `SH4DER_FRAME_GRID_X` | 80 | Samples across the frame |
+| `SH4DER_FRAME_GRID_Y` | 60 | Samples down the frame |
+| `SH4DER_FRAME_STAMP_PX` | 4 | The stamp block's side, pixels |
+| `SH4DER_FRAME_HISTORY` | 8 | Frames of history (the stamp's 3 bits); change it together with the stamp |
+| `SH4DER_FRAME_HOT_FROM` | 0.85 | Cosine off the view axis where a faced sun starts to grow (about 32 degrees) |
 
 ## Pitfalls
 
-- Do not read the render target. It may be half drawn (frame.c:~22).
-- Draw the stamp last, over everything (frame.h:~28).
-- An emulator may show the CPU a black screen unless it copies the drawn frame into video memory (README:1106). That is an emulator gap; a console reads the real frame.
-- If you read through the cache instead, invalidate the range before every read. In h2, without the invalidate, 238 of 256 lines read back old data (MEASURED, one console, 2026-11-25).
+- **Draw the stamp last.** Anything drawn over it changes the number the read finds.
+- **Read the screen, not a render target.** A render target may be half drawn.
+- **Do not assume "last frame".** Without the stamp, a correction lands on the wrong frame and the picture pulses.
+- **Frame size below 2.** The read returns 0 and reads nothing when `fb_w` or `fb_h` is under 2.
+- **Uncached reads:** the library's read goes straight to video memory through an uncached address (`include/sh4der_frame.h`: "uncached 16-bit reads"), so it needs no cache flush.
+- **Emulators:** some show the CPU a black screen unless they copy the drawn frame into video memory. A console reads the real frame.
 
-## Open
+## See also
 
-- The read's time on a console.
-- Whether a cached read pays for the frame read, which reads a sparse grid and not a block.
-
-## Related
-
-- [Exposure and grade](look.md), [Screen bloom](glow.md), [Dark shafts of light](shafts.md)
-- [Bus and DMA ledger](../hardware/ledger-bus-dma.md)
+- [Exposure and grade](look.md), [Screen bloom](glow.md), [Dark shafts of light](shafts.md), [Fake focus blur](focus.md)

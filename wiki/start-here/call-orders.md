@@ -1,15 +1,15 @@
 ---
 title: Call orders
 tags: [start, effect]
-updated: 2026-11-29
-sources: [AGENTS.md "Call order" sections, README.md effect sections]
+updated: 2026-12-06
+sources: [AGENTS.md, README.md]
 ---
 # Call orders
 
 **What you will learn:** where to find the exact order of calls for each effect, and the shape all of them share.
 **For:** a programmer wiring an effect into a game loop.
 
-The steps themselves live in [`AGENTS.md`](../../AGENTS.md) and [`README.md`](../../README.md). This page does not repeat them; it tells you where they are.
+The steps themselves live in [`AGENTS.md`](../../AGENTS.md) and [`README.md`](../../README.md). This page does not repeat them. It tells you where they are.
 
 ## The shape most effects share
 
@@ -36,16 +36,25 @@ The steps themselves live in [`AGENTS.md`](../../AGENTS.md) and [`README.md`](..
 | Sparks and tracers [spark] | `AGENTS.md` "Call order: spark" |
 | Planar reflection [pl4nar] | `AGENTS.md` "Call order: pl4nar"; for an engine with no normals, "pl4nar in an engine that has no normals" and `demo/pl4nar/AGENT_WORKFLOW.md` |
 | Light pools [pool] | `AGENTS.md` "Call order: pool" |
-| normalmap (normal map) | `AGENTS.md` "Call order: normal map (highlight power 2)" |
+| Normal map [normalmap] | `AGENTS.md` "Call order: normal map (highlight power 2)" |
 | Light through thin parts [sss] | `AGENTS.md` "Call order: sss (transmission)", with starting values per material |
 | Fast vertex sending [sqsend] | `AGENTS.md` "Call order: sqsend"; `example/sqsend.c` runs on a PC; [guide](../methods/sq-vertex-submit.md) |
-| The maths library [SH4ZAM 0.11.0] | `AGENTS.md` "Call order: SH4ZAM 0.11.0"; [Setup](setup.md#what-sh4zam-0110-changes) |
+| PVR extras [pvrx] | `AGENTS.md` "Call order: pvrx" |
+| Soft character shadows [sh4dow] | `AGENTS.md` "Call order: sh4dow"; [guide](../effects/sh4dow.md) |
+| Any kind of shadow | the [shadows guide](../shadows/README.md) picks the kind and links its steps |
+| The maths library [SH4ZAM] | `AGENTS.md` "Call order: SH4ZAM 0.11.0" |
 | every other effect | its section in `README.md` ("The <name> effect") and its header's top comment |
 
-Each [effect page](../effects/) links its own call order again, beside its costs and limits.
+Some [effect pages](../effects/README.md) link their own call order again. The table above says where each one is.
 
 ## Rules that apply to all of them
 
-- The maths goes through SH4ZAM on the Dreamcast: [the SH4ZAM rule](../methods/sh4zam-rule.md).
-- Tuning values stay in your code. Change the library's maths once, here.
-- Some calls leave the SH-4's matrix register (XMTRX) changed. pl4nar's lookups do. Load your own matrix again before you transform anything else.
+- The maths goes through SH4ZAM: [the SH4ZAM rule](../methods/sh4zam-rule.md).
+- Tuning values stay in your code. The library's maths is changed once, in the library.
+- Some calls leave the SH-4's matrix register (XMTRX) changed. The planar reflection lookups do. Load your own matrix again before you transform anything else.
+
+## Related
+
+- [Setup](setup.md)
+- [What do you want to make?](what-do-you-want.md)
+- [Maturity page](../status/maturity.md): how far each part has been proven.

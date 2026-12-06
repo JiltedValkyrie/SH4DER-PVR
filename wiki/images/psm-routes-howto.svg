@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="756" viewBox="0 0 1200 756" role="img" aria-labelledby="ttl dsc">
+<title id="ttl">Shadow map routes A, B and AB, side by side</title>
+<desc id="dsc">Three ways to make and use a sun shadow map, read down each column. Route A: the PVR draws the map as flat dark shapes, nothing compares, the ground gets a multiply layer, and models cannot shade themselves. Route B: the SH-4 draws the depth into memory, the SH-4 compares each vertex, the ground gets a vertex colour, and models can shade themselves. Route AB: the PVR draws the casters' depth into a render target and it is copied back, the SH-4 compares, the ground gets a vertex colour, and models can shade themselves. Route AB is a design, not in the library.</desc>
+<style>
+text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
+.t{font-size:22px;font-weight:700}.s{font-size:13px;fill:#4a5263}.h{font-size:16px;font-weight:700}
+.b{font-size:13px}.k{font-size:12px;font-weight:700}.n{font-size:14px;font-weight:700}
+.lab{fill:#f4f5f8;stroke:#5b6577;stroke-width:1.2}
+.cell{fill:#fff;stroke:#5b6577;stroke-width:1.2}
+.hA{fill:#eef1f7;stroke:#1f5fa8;stroke-width:1.6}
+.hB{fill:#eef6f0;stroke:#1d7a3a;stroke-width:1.6}
+.hC{fill:#f3eef9;stroke:#7a3ea8;stroke-width:1.6}
+.no{fill:#fbf1e2;stroke:#a86a00;stroke-width:1.4}
+.yes{fill:#eef6f0;stroke:#1d7a3a;stroke-width:1.4}
+.pick{fill:#fff;stroke:#5b6577;stroke-width:1.2}
+</style>
+<rect width="1200" height="756" fill="#fbfaf7"/>
+<text x="30" y="44" class="t">Shadow map routes: who does what</text>
+<text x="30" y="72" class="s">Read down a column. The PVR is the graphics chip; the SH-4 is the main processor.</text>
+
+<!-- column heads -->
+<rect x="30" y="100" width="190" height="68" class="lab"/>
+<text x="44" y="140" class="n">The question</text>
+<rect x="236" y="100" width="302" height="68" rx="8" class="hA"/>
+<text x="250" y="126" class="h">Route A</text>
+<text x="250" y="148" class="b">The PVR draws the map</text>
+<rect x="552" y="100" width="302" height="68" rx="8" class="hB"/>
+<text x="566" y="126" class="h">Route B</text>
+<text x="566" y="148" class="b">The SH-4 draws the map</text>
+<rect x="868" y="100" width="302" height="68" rx="8" class="hC"/>
+<text x="882" y="126" class="h">Route AB</text>
+<text x="882" y="148" class="b">The PVR draws, the SH-4 compares</text>
+
+<!-- row 1: who draws the map -->
+<rect x="30" y="180" width="190" height="100" class="lab"/>
+<text x="44" y="222" class="n">Who draws</text>
+<text x="44" y="242" class="n">the map?</text>
+<rect x="236" y="180" width="302" height="100" rx="6" class="cell"/>
+<text x="250" y="206" class="b">The PVR draws each caster flat,</text>
+<text x="250" y="225" class="b">dark on white, into a small map</text>
+<text x="250" y="244" class="b">seen from the sun.</text>
+<rect x="552" y="180" width="302" height="100" rx="6" class="cell"/>
+<text x="566" y="206" class="b">The SH-4 writes each caster's</text>
+<text x="566" y="225" class="b">depth into memory. Each pixel of</text>
+<text x="566" y="244" class="b">the map keeps only the nearest.</text>
+<rect x="868" y="180" width="302" height="100" rx="6" class="cell"/>
+<text x="882" y="206" class="b">The PVR draws the casters' depth</text>
+<text x="882" y="225" class="b">into a render target. The map is</text>
+<text x="882" y="244" class="b">then copied back into memory.</text>
+
+<!-- row 2: who compares -->
+<rect x="30" y="292" width="190" height="100" class="lab"/>
+<text x="44" y="347" class="n">Who compares?</text>
+<rect x="236" y="292" width="302" height="100" rx="6" class="cell"/>
+<text x="250" y="318" class="b">Nobody. There is no depth</text>
+<text x="250" y="337" class="b">to test: the ground looks up the</text>
+<text x="250" y="356" class="b">map for each pixel.</text>
+<rect x="552" y="292" width="302" height="100" rx="6" class="cell"/>
+<text x="566" y="318" class="b">The SH-4, for each vertex of the</text>
+<text x="566" y="337" class="b">ground and the models: is it</text>
+<text x="566" y="356" class="b">behind the nearest depth?</text>
+<rect x="868" y="292" width="302" height="100" rx="6" class="cell"/>
+<text x="882" y="318" class="b">The SH-4, as in route B, once</text>
+<text x="882" y="337" class="b">the map has been copied back.</text>
+
+<!-- row 3: what the ground gets -->
+<rect x="30" y="404" width="190" height="110" class="lab"/>
+<text x="44" y="452" class="n">What the ground</text>
+<text x="44" y="472" class="n">gets?</text>
+<rect x="236" y="404" width="302" height="110" rx="6" class="cell"/>
+<text x="250" y="430" class="b">A multiply layer. The ground is</text>
+<text x="250" y="449" class="b">drawn again on top. Each pixel is</text>
+<text x="250" y="468" class="b">darkened by the map at that spot.</text>
+<rect x="552" y="404" width="302" height="110" rx="6" class="cell"/>
+<text x="566" y="430" class="b">A vertex colour. The SH-4 darkens</text>
+<text x="566" y="449" class="b">each ground vertex; the PVR blends</text>
+<text x="566" y="468" class="b">the colour across each triangle.</text>
+<rect x="868" y="404" width="302" height="110" rx="6" class="cell"/>
+<text x="882" y="430" class="b">A vertex colour, as in route B.</text>
+<text x="882" y="449" class="b">The PVR blends it across each</text>
+<text x="882" y="468" class="b">triangle.</text>
+
+<!-- row 4: can a model shade itself? -->
+<rect x="30" y="526" width="190" height="64" class="lab"/>
+<text x="44" y="553" class="n">Can a model</text>
+<text x="44" y="571" class="n">shade itself?</text>
+<rect x="236" y="526" width="302" height="64" rx="6" class="cell"/>
+<rect x="250" y="541" width="48" height="24" rx="12" class="no"/>
+<text x="274" y="557" text-anchor="middle" class="k">No</text>
+<text x="310" y="550" class="b">No depth is compared, so a</text>
+<text x="310" y="568" class="b">model cannot shade itself.</text>
+<rect x="552" y="526" width="302" height="64" rx="6" class="cell"/>
+<rect x="566" y="541" width="48" height="24" rx="12" class="yes"/>
+<text x="590" y="557" text-anchor="middle" class="k">Yes</text>
+<text x="626" y="550" class="b">Depth tested per vertex.</text>
+<text x="626" y="568" class="b">A model can shade itself.</text>
+<rect x="868" y="526" width="302" height="64" rx="6" class="cell"/>
+<rect x="882" y="541" width="48" height="24" rx="12" class="yes"/>
+<text x="906" y="557" text-anchor="middle" class="k">Yes</text>
+<text x="942" y="557" class="b">Same as route B.</text>
+
+<!-- which one to pick -->
+<rect x="30" y="610" width="1140" height="124" rx="8" class="pick"/>
+<text x="48" y="638" class="h">Which one to pick</text>
+<text x="48" y="664" class="b">Route A: a light that moves, or a time of day. No self-shadow.</text>
+<text x="48" y="686" class="b">Route B: a light that stands still, with no time of day, when a model must shade itself.</text>
+<text x="48" y="708" class="b">Route AB: a design, not in the library.</text>
+</svg>
