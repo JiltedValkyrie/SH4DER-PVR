@@ -77,7 +77,7 @@ This section has a row for every header and source file in the Files list of `AG
 
 Each row gives, from left to right: the part's name, what it is, its label and version, the evidence behind them, what would promote it, and what a console run would still have to measure. The other tables of parts on this page use the same columns.
 
-| Feature | What it is | Label | Version | Evidence | What would promote it | What it needs from a console |
+| Feature | Description | Label | Version | Evidence | What would promote it | What it needs from a console |
 |---|---|---|---|---|---|---|
 | core | Shared parts: the SH4ZAM switch and helpers, the feather, tube and blocker shapes, the breath tracker, the glint | PROTOTYPE | v0.50 | Host tests (`core_test`). Its helpers run inside every console spike since Full compare chain on a console, but no ledger row times or checks core itself. Version: its helpers run in matchlight, the street demo and the ao spikes, which the owner has run on a console, no figures. | A row of its own | The breath tracker and glint timed in a spike; the feather on screen |
 | blade | Light tubes, a blocker and a pulse in vertex colours for a glowing blade | PROTOTYPE | v0.10 | Host tests (`blade_test`, `example/blade.c` on the host). No console row. Version: no demo or suite program calls it (`suite_14.json` lists "Glowing tubes" under "not in the menu"). | A console run of the example with a measured cost Needs a demo or benchmark: draw the blade on screen on a console. | `sh4der_blade_prepare` and the per-vertex colour, us a vertex |
@@ -140,7 +140,7 @@ Each row gives, from left to right: the part's name, what it is, its label and v
 
 KOSMOS Maths is this project's own layer of small, hand-tuned routines for the SH-4 processor (the "kernels"), written in the style of SH4ZAM, the SH-4 maths library this project depends on. Each kernel comes with a plain-C version to check it against and a test that runs on a PC.
 
-| Feature | What it is | Label | Version | Evidence | What would promote it | What it needs from a console |
+| Feature | Description | Label | Version | Evidence | What would promote it | What it needs from a console |
 |---|---|---|---|---|---|---|
 | KOSMOS Maths, as a whole | Asm kernels in SH4ZAM's style, with C references and host tests | PROTOTYPE | v0.10 | Two kernels timed on the console (below); the rest host-tested only, so the layer as a whole is capped by its weakest parts. (The draft had ALPHA v0.3; the maturity keeper's reading of the weakest-claim rule is taken.) | Each kernel timed | One bench a kernel |
 | `ksma_pvr_project` | 32-byte PVR vertices through XMTRX and the divide | BETA | v0.50 | h2: 21.15 cycles a vertex against 43.19 for its C form (SH4-023); Full compare chain on a console: the placing case and its fix (SH4-046, SH4-048); Shadow chain with polled waits [c4g]: 60.0 to 61.2 cycles in two runs, to the tenth (SH4-074). Bytes the same as the C form. Used by Full compare chain on a console. 1 console. | A second console | The same bench on another console |
@@ -152,7 +152,7 @@ KOSMOS Maths is this project's own layer of small, hand-tuned routines for the S
 
 Each row here is a whole program, not one library part. The columns are the same as in the library table.
 
-| Feature | What it is | Label | Version | Evidence | What would promote it | What it needs from a console |
+| Feature | Description | Label | Version | Evidence | What would promote it | What it needs from a console |
 |---|---|---|---|---|---|---|
 | ocean | The sunset ocean demo | PROTOTYPE | v0.50 | Runs on a real Dreamcast (`demo/OCEAN.md:5`, 2026-11-18): REPORTED; a steady 33.3 ms not measured. | A MEASURED frame row | Frame time per row setting |
 | matchlight | The Match Light short film | PROTOTYPE | v0.50 | Complete, public release, recorded from a live console and published online (owner's statement, 2026-11-26); disc build and date not recorded (OBS-001, no figures). Host test; the Dreamcast build compiles; its costs are counted from tables, not measured (`demo/matchlight/README.md:5-6`). | A MEASURED run: per-shot frame times with the build tag | Each shot's frame time |
@@ -169,7 +169,7 @@ Each row here is a whole program, not one library part. The columns are the same
 
 These rows cover the menu and the shared helper code that the test discs use, and the techniques that the test programs on them try out. The columns are the same as in the library table.
 
-| Feature | What it is | Label | Version | Evidence | What would promote it | What it needs from a console |
+| Feature | Description | Label | Version | Evidence | What would promote it | What it needs from a console |
 |---|---|---|---|---|---|---|
 | suite menu | The disc's menu: lists, start, the four-button return | ALPHA | v0.50 | A start from the menu repeats the results of Shadow chain with measured edges [c4b] (PVR-116, s1); every suite run s1 to s7 started from it. | Tests of the menu's own logic in CI (`suite_nav_test` exists) and a second console | — |
 | suite kit (`include/sh4der_suite.h`) | The start and the return between programs on a suite disc: the mail, `suite_init`, `suite_tick`, the menu's binary read at start (the menu program itself is a demo) | ALPHA | v0.50 | The same evidence as suite menu: PVR-116 (a menu start repeated Shadow chain with measured edges, one test), the s1 notes (every started test carries "ABXY menu", MEASURED), the owner's s7 video (every started entry returned to the menu; no ledger row states it). Host test `test/suite_test.c` (the mail's search, the mark's text, the helpers with no menu). `suite_hold_quit` (A held 2 s, in 8 demos) is new and not yet played: it gains a feature, the row stands. | A photo of the four-button return and of a chained run going back by itself (OPEN, no photo yet); a second console | — |
