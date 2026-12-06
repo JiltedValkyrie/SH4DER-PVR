@@ -16,13 +16,9 @@
    Measurements and recommended settings: wiki/effects/glow.md
    Start with: the bloom alone, no rays; SH4DER_GLOW_THRESHOLD = 0.62, SH4DER_GLOW_POWER = 2,
                SH4DER_GLOW_STRENGTH = 0.45, SH4DER_GLOW_RADIUS = 0.5, SH4DER_GLOW_DARKEN_MAX = 0.25
-   Cost:       not measured. ESTIMATE: the map, its shrink and the darken are three full-screen layers; each ray copy up to one
-               more (SH4DER_GLOW_RAYS = 4). The grid read is an ESTIMATE, see the wiki page.
-   Status:     ADVISED; to prove: the demo disc's glow row on and off, then rays on, PVR time
    Do:         the cheapest version first: bloom, then halo, then rays; count your full-screen layers
                (each is one full-screen layer)
    Do not:     draw the darken without the bloom (the scene's mean drops)
-   Maturity:   PROTOTYPE v0.1
 */
 
 /** \file    sh4der_glow.h
@@ -67,8 +63,7 @@
     The effect: makes bright things spill light. Lamps and the sun bleed a
       soft glow over what is round them, and the sun throws streaks of light
       across the screen (god rays).
-    Developed for: the sun and the lamps in a first-person shooter, proven on
-      the demo disc.
+    Developed for: the sun and the lamps of a game and the demo disc.
     Use it for: sun rays through a window or between trees, glowing lamps,
       neon signs, lava, head lamps at night, a white-hot explosion.
 
@@ -323,7 +318,7 @@ float sh4der_glow_upload(sh4der_glow_t *g, const uint16_t grid[SH4DER_GLOW_GRID_
 /** \brief The darken layer and the bloom over the rectangle (x, y, w, h), layers at z, z + 0.25, z + 0.5 (autosort). */
 void sh4der_glow_draw_halo(const sh4der_glow_t *g, float x, float y, float w, float h, float z, float strength, float radius, float darken);
 
-/** \brief The god rays over the rectangle: `rays` copies (1..6) about the sun at screen (su, sv), 0..1; `share` 0..1 lit. */
+/** \brief The god rays over the rectangle: `rays` copies (1..6) about the sun at screen (su, sv), 0..1; `share` 0..1, how much of the sun is visible. */
 void sh4der_glow_draw_rays(const sh4der_glow_t *g, float x, float y, float w, float h, float z, float su, float sv, float share, int rays);
 
 /** \brief A shaft: ONE copy of the map scaled by `scale` (under 1: pushed out from the anchor) about the anchor (au, av), 0..1 of the rectangle, at `weight` 0..1.

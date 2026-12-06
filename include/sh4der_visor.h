@@ -19,8 +19,9 @@
              as one description, with a fade in and out.
 
     A mode is a description (sh4der_visor_desc_t) with named parts:
-    - grade: a per-channel line (gain, lift, contrast, exposure), laid over the
-      frame by sh4der_look_solve (the look's layers, the same ones the eye draws).
+    - grade: a gain and a lift for each colour channel, and one contrast and one
+      exposure for all three, laid over the frame by sh4der_look_solve (the
+      look's layers, the same ones the eye draws).
     - grain: a multiply noise tile (sh4der_visor_noise_grid), scrolled per frame.
     - bloom: an amount only. The client passes it to its bloom pass; this
       header does not draw it.

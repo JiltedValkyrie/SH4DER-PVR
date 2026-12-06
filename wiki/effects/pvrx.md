@@ -1,84 +1,101 @@
 ---
-title: "PVR extras [pvrx]: waits, a video memory copy, error counts and a clip"
+title: "PVR extras [pvrx]: the wake-up wait, a video memory copy, error counts and a clip"
 tags: [effect, pvrx, pvr, wait, dma, clip, tools]
-updated: 2026-11-29
-sources: [include/sh4der_pvrx.h, src/sh4der_pvrx.c, test/pvrx_test.c, AGENTS.md (Call order: pvrx, Waiting for the PVR), wiki/hardware/ledger-pvr.md PVR-117, PVR-123, PVR-133, PVR-136, wiki/hardware/ledger-bus-dma.md BUS-021, wiki/start-here/genre-tools-and-safety.md]
+updated: 2026-12-06
+sources: [include/sh4der_pvrx.h, src/sh4der_pvrx.c, src/sh4der_pvrx_wrap.c, test/pvrx_test.c, "AGENTS.md (Call order: pvrx, Waiting for the PVR)"]
 ---
-# PVR extras [pvrx]: waits, a video memory copy, error counts and a clip
+# PVR extras [pvrx]: the wake-up wait, a video memory copy, error counts and a clip
 
-**What you will learn:** the five things this layer adds on top of KallistiOS's PVR driver, what each one gained on a console, and the order to call them in.
-**For:** a programmer whose program renders to a texture every frame, reads a render target back, or wants to know that a frame ran the tile accelerator out of room.
+**What you will learn:** what this layer adds on top of KallistiOS's PVR driver (KallistiOS is the operating system the Dreamcast programs run on), which calls to make and in what order, and what each setting does.
+**For:** a programmer whose program waits for the PVR every frame, reads a render target back, or wants to know whether the tile accelerator ran out of room in a frame.
 
-> **In plain words.** KallistiOS's wait for "the picture is drawn" goes to sleep and wakes on the next 10 millisecond tick of its scheduler, so a frame can lose 3 to 10 ms after the picture was already finished. This layer wakes the waiting program the moment the picture is done. It also adds a way to copy video memory into ordinary memory, counters for when the tile accelerator (the part that takes the triangles) overflowed, a read of which Holly (the PVR chip) revision the console has, and a safe way to change the screen clip. It is a layer: it calls KallistiOS and edits none of its files.
+> **In plain words.** The PowerVR chip (the PVR) draws the picture in the background. Before the program reuses the memory the picture lives in, it has to wait until the chip says "done". KallistiOS's wait for that goes to sleep, and the scheduler (the part of KallistiOS that decides which code runs next) wakes it on its next tick. Reading KallistiOS's source, that tick delay can leave a frame waiting for up to a tick after the picture is already finished. This layer adds a handler to the "picture done" interrupt, and that handler also tells the scheduler to run the sleeping program at once. The layer also adds four things. It can copy video memory into ordinary RAM, using the PVR's DMA (direct memory access, a copy the hardware makes without the CPU doing the work). It counts six error events of the tile accelerator (the part that takes the triangles), and four of them mean it ran out of room. It reads which revision of Holly (the larger chip that holds the PowerVR2 graphics core and the logic for the system bus) the console has. And it gives a safe way to change the screen clip. It is a layer: it calls KallistiOS and edits none of its files.
 
-## Try this first
+## What it looks like
 
-1. After every `pvr_init`, call `sh4der_pvrx_wait_hook(1)`. Before every `pvr_shutdown`, call `sh4der_pvrx_wait_hook(0)` (include/sh4der_pvrx.h; AGENTS.md "Call order: pvrx").
-2. End EVERY scene, the screen's and each render target's, with `sh4der_pvrx_scene_finish`, never plain `pvr_scene_finish` (or link the wrap, `src/sh4der_pvrx_wrap.c` with `-Wl,--wrap=pvr_scene_finish`). It counts each finished scene for the layer's render-done count.
-3. Where code waits for the PVR, call `sh4der_pvrx_wait_idle()` in place of `pvr_wait_ready(); pvr_wait_render_done();`. With the hook off it is KallistiOS's own two waits.
-4. To read a render target back: wait for its render, then `sh4der_pvrx_vram_download(dst, target, bytes, SH4DER_PVRX_AREA_64, SH4DER_PVRX_END_POLL, SH4DER_PVRX_DMA_US)`. `dst` is 32-byte aligned RAM and `bytes` is a multiple of 32.
-5. Settings: `SH4DER_PVRX_WAIT_US` = 100000u and `SH4DER_PVRX_DMA_US` = 200000u (include/sh4der_pvrx.h). ADVISED: the town's values; no test sets them. Only `sh4der_pvrx_wait_ready_poll` reads `SH4DER_PVRX_WAIT_US` and only the download reads `SH4DER_PVRX_DMA_US`; the woken waits have no timeout.
+Nothing shows on the screen. The layer is meant to save frame time for a program that waits for a render target every frame: its wait is woken as soon as the picture is done, instead of on the next scheduler tick. The other calls give a program numbers it can read, a copy of video memory, a clip change, or a way to see which revision of the chip it is on.
 
-Which program gains: only one that waits for the PVR on every frame (a render target pass a frame). Check how often your wait runs before you change it, and compare the frame time before and after on a console. Where it is [on the guides](../start-here/genre-tools-and-safety.md): "PVR extras".
-
-Header: [include/sh4der_pvrx.h](../../include/sh4der_pvrx.h). Build: `src/sh4der_pvrx.c` (Dreamcast only).
-
-## What it does
-
-| Call | What KallistiOS does | What this does | Where it ran |
-|---|---|---|---|
-| `sh4der_pvrx_wait_hook`, `sh4der_pvrx_wait_idle`, `sh4der_pvrx_scene_finish` | `pvr_wait_render_done` sleeps and wakes on the next scheduler tick | the render-done event also asks the scheduler to run the sleeper at once; the wait is still KallistiOS's | the test programs named below |
-| `sh4der_pvrx_vram_download` | no call | a copy of video memory to RAM by the PVR's own DMA | the benchmark programs named below |
-| `sh4der_pvrx_ta_errors`, `_since`, `_overflow` | hooks the tile accelerator's error events only in a debug build, and only logs | counts them and gives an overflow flag | the town's autorun runs |
-| `sh4der_pvrx_revision` | no call | reads the chip's REVISION and the system block's SB_REVISION | two test programs |
-| `sh4der_pvrx_clip_set` | the user clip command is the client's to send | sends a dummy polygon, then the clip (a workaround for a bug in Sega's list) | NOT RUN on a console |
-
-The wait paragraphs of AGENTS.md ("Waiting for the PVR") are the rule: the polled wait is dropped and the woken wait is the one. `sh4der_pvrx_wait_hook(1)` or `(2)` installs the chained handler that also calls `thd_schedule(true)` (Falco Girgis's idea); every wait stays KallistiOS's sleeping wait, woken at once. Nobody polls a clock for render-done. `sh4der_pvrx_wait_hook` takes any non-zero value (1 and 2 alike) for this wait. `sh4der_pvrx_wait_render_done_poll` is KallistiOS's `pvr_wait_render_done`, woken at once while the hook is on; `sh4der_pvrx_wait_ready_poll` spins on `pvr_check_ready` and is the only wait here with a timeout (`SH4DER_PVRX_WAIT_US`, counted by `sh4der_pvrx_wait_timeouts`).
-
-The inline part of the header (alignment, addresses, the counters' arithmetic, the clip words, the revision table) is plain C with no KallistiOS in it; `test/pvrx_test.c` checks it on a host. The maths uses SH4ZAM where it needs any.
-
-## Call order
-
-1. After `pvr_init` (and after any later `pvr_init`): `sh4der_pvrx_wait_hook(1)`. `sh4der_pvrx_ta_errors_hook(1)` too, if you want the overflow counts (opt-in). `sh4der_pvrx_revision` can be read at any time.
-2. Finish every scene with `sh4der_pvrx_scene_finish`. Or compile `src/sh4der_pvrx_wrap.c` and link with `-Wl,--wrap=pvr_scene_finish` (both or neither), and every plain `pvr_scene_finish` in the program is counted.
-3. Wait with `sh4der_pvrx_wait_idle()`. Follow it with `pvr_wait_render_done()` where a wrong return would corrupt something (before a tile table rewrite, a texture rewrite or a shutdown): it returns at once when nothing is rendering.
-4. Overflow: `sh4der_pvrx_ta_errors(&a)` before the frame's first list, `(&b)` after its render-done wait, `sh4der_pvrx_ta_since(&b, &a, &d)`, `sh4der_pvrx_ta_overflow(&d)`. A 1 means the frame lost what was sent last: send less, or give `pvr_init` a larger vertex buffer or bins.
-5. A download that overlaps other work: `_start`, your work, `_busy` now and then (reading it often slows the copy), `_end`.
-6. User clip: compile one untextured header for the list at load. Inside the open list, send your own vertices, then `sh4der_pvrx_clip_set(&dummy_hdr, tx0, ty0, tx1, ty1)` (tiles of 32 pixels, both ends counted; `sh4der_pvrx_clip_tiles` from pixels), then the polygons whose headers have `PVR_USERCLIP_INSIDE` or `_OUTSIDE`. A 0 means refused, nothing sent.
-7. At exit, before `pvr_shutdown`: `sh4der_pvrx_ta_errors_hook(0)`, `sh4der_pvrx_wait_hook(0)`.
-
-Library code that waits (a pass, a layer) leaves the hook to the client: it calls the pvrx wait, says in its header that the client must end its own scenes through `sh4der_pvrx_scene_finish`, and never turns the hook on itself.
-
-## Cost
-
-| Item | Cost | Status |
+| Part | Calls | What it gives you |
 |---|---|---|
-| The sleeping wait's lateness (KallistiOS) | returns 2.9 to 9.9 ms after the render-done interrupt (4.6 ms, 2.9 ms and 9.9 ms for the three waits of the town's frame) | MEASURED, two runs, one console (PVR-117, PVR-133) |
-| A polled wait's lateness (the earlier form) | 7 to 8 us after the interrupt | MEASURED, two runs, one console (PVR-117) |
-| A town frame, both waits polled against sleeping | 39.9 -> 23.3 ms | MEASURED, two runs, one console (PVR-117) |
-| The woken wait | one program's frame 24.96 -> 16.64 ms | MEASURED, one console, one run (the wait test, build wp7). The sleep-against-wake runs of the demos are NOT RUN |
-| The same polling in the town's route runs, where the wait runs on about one frame in six | no gain; route A's map part got 2.8 ms slower on the SH-4, cause not found | MEASURED (the numbers), ESTIMATE (that the hook was on), OPEN (the 2.8 ms) (PVR-136) |
-| Download by PVR-DMA, ended by its interrupt | 32 KB 869 us, 128 KB 3,461 us, 512 KB 13,742 us (about 37.6 to 38.1 MB/s) | MEASURED, one console (BUS-021) |
-| A copy of 512 KB comes out exact | 0 bytes wrong | the header's word: no ledger row is named for it here |
-| The render target pass the tile cut shortened | about 3.2 ms of PVR time a target pass; 3,312 -> 375 us for 20 tiles, 6,130 -> 3,760 us for 80 tiles | see [tilecut](tilecut.md) for the rows and status words |
-| Polling the clock costs SH-4 bus time | not given a number | (SH4-075) |
-| RAM | the counters and the wait state, a few words; your own buffer for a download | by size, as-stated |
-| VRAM | 0 | |
+| The wake-up wait | `sh4der_pvrx_wait_hook`, `sh4der_pvrx_wait_idle`, `sh4der_pvrx_wait_render_done_poll`, `sh4der_pvrx_scene_finish` | The program sleeps, and the layer's handler wakes it as soon as the picture is done |
+| The spinning ready wait | `sh4der_pvrx_wait_ready_poll` | The program checks the clock in a loop until the PVR takes a new scene, or a timeout passes |
+| Download | `sh4der_pvrx_vram_download` and its `_start`, `_busy`, `_end` parts | A copy of video memory into RAM, made by the PVR's DMA |
+| Error counts | `sh4der_pvrx_ta_errors_hook`, `sh4der_pvrx_ta_errors`, `sh4der_pvrx_ta_since`, `sh4der_pvrx_ta_overflow` | Counts of the six tile accelerator error events, and a flag that says when memory ran out |
+| Revision | `sh4der_pvrx_revision`, `sh4der_pvrx_revision_name` | The Holly revision, read from two registers |
+| Clip | `sh4der_pvrx_clip_set`, `sh4der_pvrx_clip_tiles` | A change of the user clip inside an open list |
 
-## Recommended limits
+## How to add it
 
-- Use the wait hook only where a render-done wait runs on every frame, and compare the frame time with and without it on a console before you call it a gain.
-- Do not edit KallistiOS. Do not change a sequence that was measured without a console run.
-- A download needs 32-byte aligned RAM and a length in whole 32-byte units (`sh4der_pvrx_dma_round`). The PVR must not be rendering into the memory you read: wait for the render first.
-- Version v0.05: no function has run on a console AS THIS LAYER. Each was lifted from a test program that ran, and the proof is of that program, not of this file. The suite entry `pvrx-check` is what proves each call; it is NOT RUN.
+Get the waits right first. The wait that ends a frame stays KallistiOS's own sleeping wait. The hook is this layer's handler on the picture-done interrupt (the signal the PVR sends when it has finished drawing). You switch it on with `sh4der_pvrx_wait_hook(1)`, and while it is on, it wakes the sleeping wait at once. Nothing here checks a clock to learn whether the picture is done. The one exception is `sh4der_pvrx_wait_ready_poll`, covered under Variants below. It loops until the PVR takes a new scene, not until the picture is finished.
 
-## Evidence
+1. **After every `pvr_init`** (and after any later `pvr_init`), call `sh4der_pvrx_wait_hook(1);`. Any non-zero value turns the hook on. The call returns 1 when the hook is live. It returns 0 when there was no handler to chain on (the PVR is not started), and then the waits are KallistiOS's own. If you want the overflow counts, also call `sh4der_pvrx_ta_errors_hook(1);` here. The counts are off unless you ask for them.
+2. **End every scene with `sh4der_pvrx_scene_finish()`.** That covers the screen's scene and each render target's scene. Use it in place of `pvr_scene_finish()`. This layer does not count a scene that ends with the plain call. (An optional link-time wrap, under Variants, counts those scenes too.)
+3. **Wait with `sh4der_pvrx_wait_idle()`** wherever the code now calls `pvr_wait_ready(); pvr_wait_render_done();`. It returns 0 when the wait is done, and -1 when a wait failed. Call it every frame, before a texture or a tile table is rewritten, before a render target is read, and before a shutdown. It returns at once when nothing is rendering.
+4. **Read a render target back.** Do this after its wait in step 3. Size the buffer with `sh4der_pvrx_dma_round(bytes)`, then call
 
-- The wake is the whole cause of the long frame: the sleeping wait returns on the scheduler's 100 Hz tick, the frame is 4.00 ticks of 9,983 us, and a woken or polled wait ends it (PVR-117 closes the question; PVR-133 repeats it). MEASURED, two runs, one console.
-- The chain "render-done wakes the sleeper but does not ask the scheduler to run it" is DERIVED from reading KallistiOS, NOT run on its own.
-- The Holly revision of the owner's console reads REVISION 0x0011 and SB_REVISION 0x0B, which is Holly 2.42 (DERIVED from the table; PVR-123).
-- The user clip change has not run on a console.
+       sh4der_pvrx_vram_download(dst, target, bytes, SH4DER_PVRX_AREA_64, SH4DER_PVRX_END_POLL, SH4DER_PVRX_DMA_US);
 
-## Test
+   `dst` must be 32-byte aligned RAM, and `bytes` must be a multiple of 32. The call returns 0 when the copy is done, and -1 when it is refused or times out. A copy that times out is stopped.
+   To do other work while the copy runs, call `sh4der_pvrx_vram_download_start(dst, target, bytes, area)`, do your work, call `sh4der_pvrx_vram_download_busy()` now and then (reading it often slows the copy), and then call `sh4der_pvrx_vram_download_end()`. Do not read `dst` until the copy has ended.
+5. **Count overflows, if you want to know them.** Read the counts before the frame's first list with `sh4der_pvrx_ta_errors(&a);`. Read them again after the frame's render-done wait with `sh4der_pvrx_ta_errors(&b);`. Then call `sh4der_pvrx_ta_since(&b, &a, &d);`, and `sh4der_pvrx_ta_overflow(&d)`. That last call returns 1 when a memory ran out. A 1 means the frame lost what was sent last. To fix it, send less, or give `pvr_init` a larger vertex buffer or bins. The vertex buffer is the memory that holds the polygon data the TA works from (the layer's header ties the parameter overflows to it). The bins are the object pointer blocks, the memory where the TA sorts each polygon into the list of every tile it touches. The layer's header calls them the bin pool.
+6. **Change the user clip inside an open list.** The user clip is a rectangle on the screen. A polygon marked "inside" is drawn only inside it, and a polygon marked "outside" only outside it. At load, compile one untextured polygon header for the list with `pvr_poly_compile`, and keep it as `dummy_hdr`. Inside the list, send your own vertices first. Then call
 
-`test/pvrx_test.c` checks the inline part on a host: alignment and address checks, the counters' wrap, the clip words and the revision table. Run it with `make test`. A console is the only test of the waits, the download and the clip.
+       sh4der_pvrx_clip_set(&dummy_hdr, tx0, ty0, tx1, ty1);
+
+   The rectangle is in tiles of 32 pixels, and both ends are counted. `sh4der_pvrx_clip_tiles(x0, y0, x1, y1, tile)` turns a pixel rectangle into tiles, and returns 0 for an empty one. When the call returns 1, send the polygons whose headers have `PVR_USERCLIP_INSIDE` or `PVR_USERCLIP_OUTSIDE`. A return of 0 means nothing was sent, and the old clip stays.
+7. **At exit,** call `sh4der_pvrx_wait_idle();` so that nothing is rendering. Then call `sh4der_pvrx_ta_errors_hook(0);` if you turned the counts on. Then call `sh4der_pvrx_wait_hook(0);`, and then `pvr_shutdown()`.
+
+You can read the revision before the PVR starts. The call `sh4der_pvrx_revision(&rev, &sb);` reads two registers. The one named REVISION alone says only 1.5 or 2.x, so both are read. `sh4der_pvrx_revision_name(rev, sb)` then returns the name from Sega's table (*System Architecture*, page 402, Table 9-1): "1.5", "2.2", "2.3", "2.4 or 2.41", "2.42", or "unknown".
+
+## Variants
+
+**The waits, hook on and off.** Find the wait you use in this table. Only `sh4der_pvrx_wait_ready_poll` keeps checking the clock while it waits, with the hook on or off.
+
+| Call | Hook on | Hook off |
+|---|---|---|
+| `sh4der_pvrx_wait_idle()` | `pvr_wait_ready()`, then the render-done wait that the hook wakes, then KallistiOS's `pvr_wait_render_done()` as a backstop | KallistiOS's two waits as they are |
+| `sh4der_pvrx_wait_render_done_poll(timeout_us)` | KallistiOS's `pvr_wait_render_done()`, which the hook wakes at once. `timeout_us` is not used | KallistiOS's `pvr_wait_render_done()` |
+| `sh4der_pvrx_wait_ready_poll(timeout_us)` | Loops on `pvr_check_ready()` until the PVR takes a new scene, or the timeout passes. Returns -1 on a timeout, and counts it (`sh4der_pvrx_wait_timeouts()`) | The same |
+
+Only `sh4der_pvrx_wait_ready_poll` spins against its timeout. It uses processor time for as long as it waits, and it stops at the timeout. `sh4der_pvrx_wait_render_done_poll` takes `timeout_us`, but does not use it. For the frame's wait, use `sh4der_pvrx_wait_idle()`.
+
+**Download: which area and which end.** `SH4DER_PVRX_AREA_64` (0) reads through the 64-bit area, which is what textures and render targets use. `SH4DER_PVRX_AREA_32` (1) reads through the 32-bit area. `SH4DER_PVRX_END_POLL` (0) watches the busy bit (a flag the hardware sets while the copy runs) to see when the copy ends. `SH4DER_PVRX_END_IRQ` (1) waits for the chip's DMA-end interrupt instead.
+
+**The optional link-time wrap.** Add `src/sh4der_pvrx_wrap.c` to the program, and pass `-Wl,--wrap=pvr_scene_finish` to the linker. Use both or neither. The file without the flag, or the flag without the file, does not link, so it never works halfway. With both in place, every plain `pvr_scene_finish` in the program, including one inside another library, is counted as if it had gone through `sh4der_pvrx_scene_finish`. The wrap counts a scene only while `sh4der_pvrx_wait_hook(1)` is on. `sh4der_pvrx_wrapped()` returns 1 once the wrap has counted a scene.
+
+**The clip's dummy triangle.** `sh4der_pvrx_clip_set` sends a small triangle first, just off the left edge of the screen, so it draws nothing. It is there because a change of user clip takes effect one polygon too early, on every revision of the chip. The dummy polygon takes that early change in place of your last real polygon. The function checks that the dummy header was compiled. It refuses, and sends nothing, when the rectangle is turned round or leaves the screen. On a 640 x 480 screen there are 20 by 15 tiles.
+
+## Settings
+
+| Name | Value | What it does |
+|---|---|---|
+| `SH4DER_PVRX_WAIT_US` | `100000u` | The timeout of `sh4der_pvrx_wait_ready_poll`. `sh4der_pvrx_wait_idle` and `sh4der_pvrx_wait_render_done_poll` do not read it |
+| `SH4DER_PVRX_DMA_US` | `200000u` | How long a download waits before it gives up. Pass it as the `timeout_us` of `sh4der_pvrx_vram_download` |
+| `SH4DER_PVRX_DMA_UNIT` | `32u` | The PVR's DMA copy moves whole 32-byte units. It sets the alignment of `dst` and the step of `bytes` |
+| `SH4DER_PVRX_AREA_64` / `_32` | `0` / `1` | Which video memory area a download reads through |
+| `SH4DER_PVRX_END_POLL` / `_IRQ` | `0` / `1` | How a download's end is seen: the busy bit, or the interrupt |
+| `SH4DER_PVRX_CMD_USERCLIP` | `0x20000000u` | The user clip command word, which `sh4der_pvrx_clip_cmd` writes |
+| `SH4DER_PVRX_TA_EVENTS` | `6` | The number of error events counted, in this order: ISP (the stage of the PVR that decides which polygon is visible at each pixel), strip (a halt on a strip buffer error), PARAM (the memory where the tile accelerator keeps its parameters, the vertex buffer), OPB (the object pointer blocks, the bins), input error (a bad vertex input) and input overflow (the input queue ran over). ISP, PARAM, OPB and input overflow are the out-of-room events that the overflow flag reads |
+
+## Pitfalls
+
+- **Turn the hook on after `pvr_init`, and off before `pvr_shutdown`.** Turning it on waits for any render still in flight before it starts. Call it again after every later `pvr_init`, as the header asks.
+- **Do not turn the hook on from inside a library pass or layer.** A library that waits calls `sh4der_pvrx_wait_idle()`, and says in its header that the client must end its own scenes through `sh4der_pvrx_scene_finish`. The client turns the hook on.
+- **End every scene through `sh4der_pvrx_scene_finish`** (or the wrap). A plain `pvr_scene_finish` is not counted by this layer.
+- **Wait for the render before you read or rewrite memory the PVR uses.** That memory is a texture, a render target or a tile table (the table the PVR reads to find each screen tile's list). `sh4der_pvrx_wait_idle()` does the wait. A shutdown needs it too.
+- **A download needs 32-byte aligned RAM and a whole number of 32-byte units.** Round the buffer with `sh4der_pvrx_dma_round`. The PVR must not be rendering into the video memory you read.
+- **Do not read `dst` while a copy runs.** Reading the busy bit often slows the copy down.
+- **KallistiOS only logs the error events, and only in its debug build.** When a buffer overflows, KallistiOS does not discard anything, and it sets no flag. The counts in this layer are the only record. An overflow loses the last thing sent in that frame.
+- **The error counts are opt-in, and go on after `pvr_init`.** Turn them off again before shutdown.
+- **A render target is at most 480 rows.** A target does not render past row 479. The rule the header gives is to render two rows taller than the map you need. The last 32 bytes of a render arrive one render late. This repository does not say why that happens, so the cause is not known here.
+- **The clip change is one polygon early.** Send your own vertices before `sh4der_pvrx_clip_set`, not after it. The dummy header must be compiled first, and the rectangle must lie on the screen in whole tiles.
+- **It needs a current KallistiOS.** The header says which KallistiOS revision the layer was written against. Check the calls against your own KallistiOS before you rely on them.
+
+## Related
+
+- [Tile-cut pass [tilecut]](tilecut.md): cuts a render target's pass to its own size, so a small target is not drawn through the whole screen's tile list.
+- [Route A shadow pass [psm-route-a]](psm-route-a.md): a render target pass that waits for the PVR every frame.
+- [Timed run for a live program [waitrun]](waitrun.md): a run that records frame times and shuts the PVR down at its end.
+- [Tools and safety](../start-here/genre-tools-and-safety.md): the guide that puts this layer with the other tools.
+
+Header: [include/sh4der_pvrx.h](../../include/sh4der_pvrx.h). Build: [src/sh4der_pvrx.c](../../src/sh4der_pvrx.c) (Dreamcast only), and the optional wrap [src/sh4der_pvrx_wrap.c](../../src/sh4der_pvrx_wrap.c). Tests: [test/pvrx_test.c](../../test/pvrx_test.c) checks the inline part (the alignment, the addresses, the counters, the clip words and the revision table) on a host. The waits, the download and the clip run only on a Dreamcast.

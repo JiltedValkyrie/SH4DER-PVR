@@ -1,94 +1,103 @@
 ---
 title: "Baked corner shading [aobake]: baked occlusion against exact shapes"
-tags: [effect, ao, bake, load]
-updated: 2026-11-26
-sources: [include/sh4der_aobake.h, test/aobake_test.c, demo/psm/ao/ao4_scene.h, README.md "The aobake effect", tools/ao_bake_core.h]
+tags: [effect, ao, bake, load, host]
+updated: 2026-12-06
+sources: [include/sh4der_aobake.h, test/aobake_test.c, tools/ao_bake_core.h, test/ao_bake_test.c, demo/pl4nar/tools/map_ao.c, README.md "The aobake effect"]
 ---
 # Baked corner shading [aobake]: baked occlusion against exact shapes
 
-**What you will learn:** how one ambient occlusion byte a vertex is baked at load by casting rays at spheres, boxes and a ground plane, what it costs on the console, and which of the three occlusion tools fits your job.
-**For:** a programmer who has static geometry and wants a contact shadow in the vertex colour, paid once at load.
+**What you will learn:** how to work out one shading byte for each vertex, so corners and the ground under props come out darker. You can do it on the console while the level loads, or on your PC when you build the game.
+**For:** a programmer with scenery that does not move, who wants soft contact shadows in the vertex colours and wants to pay for them only once.
 
-> **In plain words.** Before the program runs, this code walks every vertex of a still scene and casts a fan of rays into the space above it. A ray that hits a nearby box, sphere or the floor takes away some light, so a corner, or the ground under a box, gets a darker byte. The bake runs once at load, and the frame pays one multiply a vertex. Use it for scenery that does not move.
+## What it is
+
+Corners, and the ground right under an object, are darker in real life because less light reaches them. This is called ambient occlusion. This effect works it out once, before the scene runs, which is called baking.
+
+The bake visits every vertex and sends a fan of rays out into the space above the surface. When a ray hits something nearby, the vertex loses some light, and the closer the hit, the more it loses. Each vertex ends up with one byte: 255 means fully open, 0 means fully closed in. While the game runs, you multiply the ambient light (the soft, shadowless light that comes from all around) by that byte.
+
+**What it looks like:** room corners darken softly, the floor round a box gets a dark rim, and objects look like they rest on the ground.
+
+## The two ways to bake
+
+| Way | What it does | Where it runs |
+|---|---|---|
+| **Console bake** (`include/sh4der_aobake.h`, start here) | Casts rays against simple shapes you list: spheres, boxes and, if you want, a flat floor. | On the Dreamcast, while the level loads. |
+| **PC bake tool** (`tools/ao_bake_core.h`) | The same rule against any list of triangles. It also fixes points that sit sunk inside a solid, and it handles a street that repeats along its length. | On your PC when you build the game. The console only keeps the finished bytes. |
+
+Both use the same set of ray directions, so a shape baked both ways comes out with nearly the same bytes.
 
 ## Try this first
 
-What it is for: contact shading on still scenery, computed once at load from boxes, spheres and a floor.
+1. Describe your scenery as boxes and spheres in a `sh4der_aobake_occl_t` (the list of things that block light), with `ground = 1` and `ground_y` set to the floor's height.
+2. Call `sh4der_aobake_rays(dirs, SH4DER_AOBAKE_RAYS)` to fill a `float dirs[64][3]` array that you own with the ray directions.
+3. Call `sh4der_aobake_bytes(&occl, p, n, count, dirs, SH4DER_AOBAKE_RAYS, SH4DER_AOBAKE_REACH, SH4DER_AOBAKE_PUSH, out, NULL)`.
+4. Every frame, multiply each vertex's ambient light by `sh4der_aobake_open(out[i], 0)`.
 
-1. Fill a `sh4der_aobake_occl_t` with your boxes and spheres, and set `ground` to 1 with `ground_y` at the floor's height (`include/sh4der_aobake.h:75-79`; the steps are in the top comment, `:35`). No value to set.
-2. `SH4DER_AOBAKE_RAYS` = 64 rays a vertex, built with `sh4der_aobake_rays` (`include/sh4der_aobake.h:64`; `README.md:735`, ADVISED: a start value, and each call takes its own count).
-3. `SH4DER_AOBAKE_REACH` = 3.0 m, how far a ray looks for an occluder (`include/sh4der_aobake.h:65`; `README.md:736`, ADVISED).
-4. `SH4DER_AOBAKE_PUSH` = 0.02 m off the surface (`include/sh4der_aobake.h:66`; `README.md:737`, ADVISED). Then `sh4der_aobake_bytes`, with a tick every 64 vertices for a watchdog (`include/sh4der_aobake.h:172-181`; `README.md:729`).
-5. In the frame, multiply the ambient light by the 0..1 share from `sh4der_aobake_open` (`include/sh4der_aobake.h:186`). No value to set.
+Header: [include/sh4der_aobake.h](../../include/sh4der_aobake.h).
 
-Run on a console by the owner in Room shading, four ways (her test; no measured numbers recorded yet) for this copy. The code this header moved unchanged took 254 ms for scene A on one console (SH4-076, MEASURED).
+## How to add it
 
-Header: [include/sh4der_aobake.h](../../include/sh4der_aobake.h). Call order: [below](#call-order).
+### Console bake
 
-## What it does
+1. At load, fill in the shapes that block light:
+   - a sphere is a `sh4der_aobake_sph_t { float c[3], r; }` (centre and radius);
+   - a box is a `sh4der_aobake_box_t { float lo[3], hi[3]; }` (its lowest and highest corners);
+   - put them together with `sh4der_aobake_occl_t occl = { sph, nsph, box, nbox, ground, ground_y };`.
+2. Call `sh4der_aobake_rays(dirs, nrays)`. It writes the fixed set of ray directions into a `float dirs[nrays][3]` array that you own (12 bytes for each ray).
+3. Call `sh4der_aobake_bytes(&occl, p, n, count, dirs, nrays, reach, push, out, tick)`. Its arguments:
+   - `p` and `n`: `float[count][3]` arrays of the vertex positions and their unit normals (the direction each surface faces).
+   - `out`: an array of `count` bytes that you own; the bake writes the results here.
+   - `tick`: a function the bake calls every 64 vertices, so you can keep a watchdog timer from firing during a long bake. Pass NULL if you do not need one.
+4. Keep the bytes. Every frame, `sh4der_aobake_open(byte, exaggerate)` turns a byte into a share from 0 to 1, which you multiply into the ambient light. With `exaggerate` set to 1 the darkening is doubled: the share becomes `2a - 1`, never below 0.
+5. To bake a single point, call `sh4der_aobake_at(&occl, p, n, dirs, nrays, reach, push)`. It returns the open share from 0 to 1.
 
-For each vertex, `sh4der_aobake_bytes` casts cosine-weighted rays over the vertex's hemisphere (a fixed Hammersley set, the same one the host tool uses) against your exact occluders: spheres, boxes, and optionally the plane `y = ground_y`. A hit at distance `t` inside the reach takes `1 - t / reach` of a ray. The byte is `255 * (1 - sum / rays)`: 255 open, 0 closed. A start inside a sphere or a box is 0.
+### The PC bake tool (`tools/ao_bake_core.h`)
 
-It multiplies the ambient light only. Nothing is drawn by the header and nothing runs a frame: one byte is kept per vertex.
+This is plain C using the standard C library. Include it only in a tool that runs on your PC.
 
-Header only, all `static inline`. The caller owns the occluders, the ray array, the vertices and the bytes.
+1. Call `aob_init(&b, ot, closed, n)`. Here `ot` is a `float[n][3][3]` array of triangles, and `closed` has one byte for each triangle: 1 for a triangle that belongs to a closed object whose triangles all face the same way (outward), or the whole array may be NULL. It returns 0 when it runs out of memory. The arrays stay yours, and they must stay alive as long as `b` is used.
+2. For each vertex, `a = aob_at(&b, p, n, &inside)` gives the open share from 0 to 1, and `aob_byte(a)` turns it into a byte.
+3. If `inside` comes back set, the point is sunk inside a solid object and would bake black. You have two ways to fix it:
+   - call `aob_at_in(&b, vi, v, n, tri, m, &a)`, which bakes it again from points moved a little way (0.3 of the distance) toward the middles of the triangles that use this vertex. `tri` is your list of triangles as index triples into `v`, and `m` is how many triangles that list holds; only the triangles that use vertex `vi` count. It returns 1 if it found such a point outside the solid, or
+   - mark the point, and afterwards run `aob_fill(bytes, flags, w, h, stride)` on a grid of bytes: each marked byte takes the average of its unmarked neighbours.
+4. For a street that repeats every `period` metres along z, first call `aob_wrap(ot, closed, n, period, out, out_closed, cap)`. Here `ot` is your `n` triangles, `closed` says for each one whether it belongs to a closed object (it may be NULL), `out` and `out_closed` are the arrays it writes the triangles and their flags into, and `cap` is the most triangles it may write. It returns how many it wrote. It copies the triangles near each end of the street to the far end, so the ends shade each other as they would in the repeated street. Then call `aob_init` on `out`.
+5. Call `aob_free(&b)` at the end. Write the bytes into a generated source file that the console build includes.
 
-## Call order
+`demo/pl4nar/tools/map_ao.c` is a working example of a program that uses the tool.
 
-The steps are in `AGENTS.md`'s "Files" list and the header's top comment:
+## Settings
 
-1. At load: fill a `sh4der_aobake_occl_t` with pointers to your spheres and boxes, and `ground = 1` for a floor at `ground_y`.
-2. `sh4der_aobake_rays(dirs, n)` into an array you own.
-3. `sh4der_aobake_bytes(...)` over the vertices and their unit normals, with a `tick` every 64 vertices if you have a watchdog.
-4. Keep the bytes. `sh4der_aobake_open(byte, exaggerate)` gives the 0..1 share the light uses.
+Console bake. These are the README's "Aobake tuning" starting values; you pass each one to the calls yourself.
 
-## Cost
-
-| Item | Cost | Status |
+| Macro | Value | What it does |
 |---|---|---|
-| Load-time bake, scene A (2,142 vertices, 64 rays) | 252 to 254 ms | MEASURED, one console (SH4-076, SH4-082) |
-| Load-time bake, scene B (2,544 vertices) | 391 to 393 ms | MEASURED, one console (SH4-082) |
-| Per ray | 1.85 to 2.41 us | DERIVED from SH4-076 (371 to 483 cycles) |
-| Per vertex | ESTIMATE: 64 rays times the occluders a ray tests | not measured as its own number |
-| Run time, the lit vertices | +222 us of SH-4 a frame for 2,142 vertices, +280 us for 2,544 (ao4-i, two runs); +69 and +113 us in an earlier build, cause OPEN (Q91) | MEASURED, one console (PVR-176, SH4-082, SH4-077; the frame-budget row 'Baked AO at draw') |
-| RAM | one byte a vertex, plus the 64-ray array (768 B) | as-stated by the code |
-| VRAM | 0 | |
+| `SH4DER_AOBAKE_RAYS` | 64 | Rays for each vertex. Fewer is faster but blotchier |
+| `SH4DER_AOBAKE_REACH` | 3.0 | How far, in metres, a ray looks for something that blocks it |
+| `SH4DER_AOBAKE_PUSH` | 0.02 | How far off its surface, in metres, a ray starts, so it does not hit its own surface |
 
-This copy of the code is the one measured (the move kept the bytes). Run on a console by the owner in Room shading, four ways (her test; no measured numbers recorded yet). Its status is ADVISED. See [Bake tool](ao-bake.md) for the host tool's cost, which is not measured.
+PC bake tool (`tools/ao_bake_core.h`):
 
-## Recommended limits
-
-- 64 rays a vertex (`SH4DER_AOBAKE_RAYS`). The bake is linear in the ray count, so fewer rays are the first saving.
-- Bake at load only. A moving occluder needs a new bake: this is not a per-frame effect.
-- Read the byte as a multiply on the ambient light, not as physical light.
-
-## Tuning
-
-See `README.md` "Aobake tuning": `SH4DER_AOBAKE_RAYS`, `SH4DER_AOBAKE_REACH`, `SH4DER_AOBAKE_PUSH`. They are start values; each call takes its own.
-
-## Which occlusion tool
-
-| Tool | What it is | Where it runs |
+| Macro | Value | What it does |
 |---|---|---|
-| [Corner darkening [ao]](ao.md) (`sh4der_ao.h`) | crease darkening from the angle between faces, and a screen cavity cue | console (no rays, no occluders) |
-| aobake (this page) | rays at exact spheres, boxes and a plane, once at load | console |
-| [Bake tool [ao-bake]](ao-bake.md) (`tools/ao_bake_core.h`) | the same rule over any triangle list, with a closed-object inside test | host build tool only |
-
-The console's triangle-mesh bake (`demo/psm/psm_ao.h`, 12 golden-ratio rays, its own reach) has its own bytes and is not merged with this header. It moves later as `sh4der_aomesh.h`.
+| `AOB_RAYS` | 64 | Rays for each point |
+| `AOB_R` | 2.5 | How far, in metres, a ray looks (right for a room or a street; for a coarse road grid that wants 10 m, scale the scene by `AOB_R / 10` before the bake, so the 2.5 m reach covers 10 m of the real road) |
+| `AOB_PUSH` | 0.02 | How far off its surface, in metres, a ray starts |
+| `AOB_INSIDE` | 0.25 | If more than this share of a point's rays hit the back of a closed object's triangles, the point counts as inside the object |
 
 ## Pitfalls
 
-- A vertex inside a closed shape is 0. That is correct for a point sunk into a prop, and wrong for a point you meant to stand outside: check the occluders' extents first.
-- A ray that only touches a box face does not hit it (the test ignores grazing contact).
-- `nrays` 0, a reach of 0 or a count of 0 write nothing harmful: every byte is 255 (open).
+- **Bake once, never every frame.** An object that moves would need a new bake, so leave moving objects out of the shapes.
+- **It only dims the ambient light.** It does not dim direct sunlight. If the darkening hardly shows in a sunny scene, see [Corner darkening look [aolook]](aolook.md).
+- **A point inside a sphere or a box bakes black (0).** That is right for a point sunk into a prop, but wrong if your shapes are a little too big, so check their sizes.
+- **A ray that only grazes a box does not count.** A ray that just touches a box's face is treated as a miss.
+- **0 rays, or a reach of 0, give 255 everywhere.** Nothing breaks, but nothing darkens either.
+- **PC tool: a sunk vertex bakes black** unless you fill it with `aob_fill` or bake it with `aob_at_in`.
+- **PC tool: the street wrap copies only triangles within `AOB_R` of an end.** If you change `AOB_R`, rebake the whole scene.
+- **Never put the PC tool in a console build.** It uses the standard C library and `malloc`.
 
-## Open
+## See also
 
-- The bake's time on a console for a mesh other than the two scenes of Room shading, four ways [ao4] and the room is not measured.
-- Per-vertex cost is an estimate until a console run times a count of rays and occluders.
-- The `meshbuild` helper (building the shapes into caller buffers) is parked until a second client exists.
-- `psm_ao.h`'s triangle-mesh bake moves next, as `sh4der_aomesh.h`.
-
-## Related
-
-- [Corner darkening](ao.md), [Bake tool](ao-bake.md), [limits: recommended](../limits/recommended-limits.md), [frame budget](../limits/frame-budget.md)
+- [Baked occlusion over a triangle mesh [aomesh]](aomesh.md): the console bake against a triangle mesh, with a grid of bytes for the ground.
+- [Corner darkening [ao]](ao.md): crease darkening and a screen cavity hint, with no rays.
+- [Corner darkening look [aolook]](aolook.md): make the baked darkening easier to see.
+- [Static lights](../methods/static-lights.md): why the occlusion of the sky is baked once, whatever the sun does.

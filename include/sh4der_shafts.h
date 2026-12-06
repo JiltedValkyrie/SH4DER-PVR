@@ -78,15 +78,33 @@ extern "C" {
 
 /** \name Default tuning
     @{ */
+#ifndef SH4DER_SHAFTS_DARK_FROM
 #define SH4DER_SHAFTS_DARK_FROM  0.30f  /**< \brief Luma (0..1) under which a cell casts. */
+#endif
+#ifndef SH4DER_SHAFTS_DARK_FULL
 #define SH4DER_SHAFTS_DARK_FULL  0.10f  /**< \brief Luma from which down it casts fully. */
+#endif
+#ifndef SH4DER_SHAFTS_DEPTH
 #define SH4DER_SHAFTS_DEPTH      0.45f  /**< \brief Light a full cast takes at strength 1. */
+#endif
+#ifndef SH4DER_SHAFTS_DEPTH_MAX
 #define SH4DER_SHAFTS_DEPTH_MAX  0.9f   /**< \brief Most it ever takes. */
+#endif
+#ifndef SH4DER_SHAFTS_PUSH
 #define SH4DER_SHAFTS_PUSH       0.12f  /**< \brief How far the copy is pushed from the light at strength 1 (scale 1 - PUSH). */
+#endif
+#ifndef SH4DER_SHAFTS_NEAR
 #define SH4DER_SHAFTS_NEAR       0.25f  /**< \brief Within this of the light on screen (screen heights): full. */
+#endif
+#ifndef SH4DER_SHAFTS_FAR
 #define SH4DER_SHAFTS_FAR        0.9f   /**< \brief From this far: none. */
+#endif
+#ifndef SH4DER_SHAFTS_FACE_FROM
 #define SH4DER_SHAFTS_FACE_FROM  0.5f   /**< \brief Cosine between the view axis and the light where the shade starts (60 degrees off). */
+#endif
+#ifndef SH4DER_SHAFTS_FACE_FULL
 #define SH4DER_SHAFTS_FACE_FULL  0.95f  /**< \brief Cosine from which it is full (18 degrees off). */
+#endif
 /** @} */
 
 static inline float sh4der_shafts_sqrt_pos_(float x) {

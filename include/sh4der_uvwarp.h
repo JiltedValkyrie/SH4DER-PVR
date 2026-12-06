@@ -33,7 +33,7 @@
     an end slides it off its anchor.
 
     Build the table from the source map (any two channels) by a box filter down to
-    a small size; the build tool owns that. Here is the runtime.
+    a small size; the caller does that. Here is the runtime.
 
     The table is a byte array the caller owns: w x h pairs (R, G), row-major, v
     then u, one byte a channel. It is only ever read a byte at a time, so any

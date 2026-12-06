@@ -1,72 +1,82 @@
 ---
-title: Colour fringe [ca] (frame texture and chromatic aberration)
-tags: [effect, ca, post]
-updated: 2026-11-26
+title: "Colour fringe (ca): the frame texture and chromatic aberration"
+tags: [effect, ca, post, render-target]
+updated: 2026-12-06
 sources: [include/sh4der_ca.h, src/sh4der_ca.c, README.md "The frame texture and chromatic aberration"]
 ---
-# Colour fringe [ca]: the frame texture and chromatic aberration
+# Colour fringe (ca): the frame texture and chromatic aberration
 
-**What you will learn:** how the world is drawn into a texture, how the colour fringe is made from it, and what it costs in video memory.
+**What you will learn:** how to draw the world into a texture, and how to pull its red, green and blue apart toward the edges of the screen.
 **For:** a programmer who wants a lens colour fringe, or any effect that needs the whole frame as a texture.
 
-> **In plain words.** The colour fringe pulls the colours a little apart toward the screen's edges, the way a cheap camera lens does: the corners show red and blue edges, and the middle stays clean. To do it, the world goes into a [render-to-texture](../glossary.md#drawing) picture, and that picture is drawn three times, once per colour. Use it for a scope or camera look, a hit or glitch, or a dream or old-tape look. It needs spare video memory, and when there is not enough it turns itself off and draws the picture as normal.
+## What it is
+
+The Dreamcast's graphics chip (the PVR, see the [glossary](../glossary.md#the-machine)) cannot read back the picture it is drawing. What it can do is draw the picture into a texture (a [render target](../glossary.md#drawing)) and then draw that texture on the screen. This module holds that frame texture for you.
+
+It also gives the first effect built on it: the colour fringe, also called chromatic aberration. The picture is drawn three times, once for each colour channel, each scaled out from the screen's centre by a different amount. Red is pushed out most, green half as far, and blue not at all. In the middle the three line up; toward the corners red and blue drift apart.
+
+**What it looks like:** a clean middle with red and blue edges in the corners, like a cheap camera lens. Made stronger, it looks like a damaged lens or a glitch.
+
+## The variants
+
+| Variant | What it does | Call |
+|---|---|---|
+| **Frame texture alone** | The world drawn into a texture and put on screen as one rectangle. You can move, scale or blend it (for a transition, or to mix in the last frame for smoothing over time). | `sh4der_ca_quad` |
+| **Colour fringe** | Three meshes, one per channel: green drawn solid, red and blue added on top. | `sh4der_ca_channel` |
+| **Banded** | Each row of the picture is moved sideways by its own amount: tape wobble, a torn broadcast, heat haze. | `sh4der_ca_channel_rows` |
+| **Full or half size** | 640 x 480 (640 KB of video memory) or 320 x 240 (160 KB). | `half` in `sh4der_ca_setup` |
 
 ## Try this first
 
-Split the colours toward the corners of the screen, so the edges show a lens fringe.
+1. At load, set all fields of a `sh4der_ca_gpu_t ca;` to zero, then: `if (!sh4der_ca_setup(&ca, 0, 1)) printf("ca off: %u KB short\n", ca.short_kb);`
+2. Every frame, if the setup worked: call `sh4der_ca_begin(&ca, 0)` where you would call `pvr_scene_begin`. Draw the world as usual, with every screen position multiplied by `ca.size.scale`, and finish the scene.
+3. Then start a second scene for the screen. In its opaque (solid) display list call `sh4der_ca_channel(&ca, 0, SH4DER_CA_GREEN, 1.0f, 640, 480, z);`. In its translucent (blended) list make the same call with `SH4DER_CA_RED` and with `SH4DER_CA_BLUE`.
+4. Draw the HUD after that, so it stays sharp.
 
-1. At load, call `sh4der_ca_setup(&ca, half, 1)` (`include/sh4der_ca.h:176`): `half` 0 for 640 x 480 (640 KB), 1 for 320 x 240 (160 KB) (`include/sh4der_ca.h:11-12`). Use 640 x 480 for the fringe alone, and 320 x 240 when a temporal blend rides on it or video memory is short (`include/sh4der_ca.h:48-49`, ADVISED). The setup sets the PVR's one stride register, which the motion blur shares (`include/sh4der_ca.h:173-174`).
-2. If setup returns 0, print `short_kb` once and draw as before (`include/sh4der_ca.h:19-21`, `:50-51`, ADVISED).
-3. Strength 1.00 puts red and blue `SH4DER_CA_SPLIT_PX` = 3.0 screen pixels apart in the corner (`include/sh4der_ca.h:75`, `:46`, ADVISED). The useful range is 0.25 to 4.00; 12 pixels is a damaged lens (`include/sh4der_ca.h:46-47`, ADVISED).
-4. Draw the world with `sh4der_ca_begin(&ca, 0)` in place of `pvr_scene_begin` (`include/sh4der_ca.h:181-183`). Then draw green with `sh4der_ca_channel(..., SH4DER_CA_GREEN, ...)` in the opaque list, and red and blue in the translucent list (`include/sh4der_ca.h:190-192`, ADVISED). Draw the HUD after, sharp (`include/sh4der_ca.h:52`, ADVISED).
+At strength 1.00, red and blue end up 3 pixels apart in the corners. The useful range is 0.25 to 4.00; 12 pixels apart looks like a deliberately damaged lens.
 
-Run on a console by the owner in Demo disc (her test; no measured numbers recorded yet). The page: "There are no times."
+Header: [include/sh4der_ca.h](../../include/sh4der_ca.h).
 
-Header: [include/sh4der_ca.h](../../include/sh4der_ca.h). Call order: [Call order](#call-order).
+## How to add it
 
-## What it does
+1. **Reserve the textures, at load.** Set a `sh4der_ca_gpu_t` to zero, then call `sh4der_ca_setup(&ca, half, n)`.
+   - `half` is 0 for 640 x 480 or 1 for 320 x 240.
+   - `n` is how many frame textures to reserve, 0 to `SH4DER_CA_TEXTURES`. Use 2 if you want to keep the previous frame too, for blending over time.
+   - It returns 1 when all of them were reserved. On 0 nothing is reserved, and `ca.short_kb` says how many KB of video memory were missing: print it once and draw normally without the effect.
+   - The setup also sets the graphics chip's single stride register (the row width it uses for every row-by-row texture, the kind that is not twiddled: see [Twiddled](../glossary.md)).
+2. **Draw the world into the texture.** Call `sh4der_ca_begin(&ca, i)` in place of `pvr_scene_begin`. Multiply your screen positions by `ca.size.scale`. It returns -1 when texture `i` was not reserved; then nothing has begun, and you should draw to the screen instead.
+3. **Put it on the screen,** with one of:
+   - `sh4der_ca_quad(&ca, i, alpha, dx, dy, z, scale)`: one rectangle, moved by (dx, dy) pixels, with `scale` 1 meaning the size of the screen. With `alpha` 1 it goes in the opaque list; below 1 it is blended and goes in the translucent list.
+   - `sh4der_ca_channel(&ca, i, chan, strength, w, h, z)`, called three times: `SH4DER_CA_GREEN` in the opaque list, then `SH4DER_CA_RED` and `SH4DER_CA_BLUE` in the translucent list.
+   - `sh4der_ca_channel_rows(&ca, i, chan, strength, w, h, z, row_y, row_shift, n, overscan)`: the same, one channel per call, but with a mesh of `n` rows. Row k sits at height `row_y[k]` (the heights must never go down) and is moved sideways by `row_shift[k]` pixels. Two rows at the same height make a clean break. `overscan` is how many extra pixels hang off each side, so small shifts do not uncover the edge. It returns the number of triangles sent (0 on bad input).
+4. **Draw the HUD** after the channels, straight to the screen.
+5. **At exit, or when the size changes,** call `sh4der_ca_shutdown(&ca)`.
 
-The world is drawn into a 640 × 480 or 320 × 240 [render target](../glossary.md). The screen pass then draws it as one quad, or as three channel meshes (red, green, blue) at slightly different scales (README:706-747).
+The exact video memory used: the graphics chip only accepts texture heights that are powers of two, so the texture's height is rounded up to the next one (480 to 512, 240 to 256), and every texel takes 2 bytes. So 640 x 480 takes 640 x 512 texels (640 KB) and 320 x 240 takes 320 x 256 (160 KB). Two textures take twice as much. `sh4der_ca_bytes` gives the bytes of one texture (multiply it by the number of textures you keep), and `sh4der_ca_short_kb(need, have)` tells you how many KB of video memory you are short.
 
-`src/sh4der_ca.c` does the setup, begin, channel and quad, using KallistiOS's `pvr_scene_begin_rtt` with `PVR_TXRFMT_X32_STRIDE` and direct render. The size and KB maths are inline.
+## Settings
 
-Version: v0.50, runs on screen on the demo disc (ca.h:34).
-
-## Call order
-
-See the code block at README:~722-738 and ca.h:23-27. `AGENTS.md` has no section of its own.
-
-## Cost
-
-Video memory is exact arithmetic (README:~712; ca.h:11-12):
-
-| Frame texture | One | Two (`SH4DER_CA_TEXTURES` 2) |
+| Macro | Value | What it does |
 |---|---|---|
-| 640 × 480 (640 × 512 rows × 2 B) | 640 KB | 1,280 KB |
-| 320 × 240 | 160 KB | 320 KB |
+| `SH4DER_CA_SPLIT_PX` | 3.0 | At strength 1, how many pixels apart red and blue are in the corners |
+| `SH4DER_CA_MESH_X` / `_MESH_Y` | 8 / 6 | Cells across and down each channel's mesh |
+| `SH4DER_CA_ROWS_MESH_X` | 2 | Cells across the banded mesh |
+| `SH4DER_CA_TEXTURES` | 2 | Most frame textures that can be reserved |
+| `SH4DER_CA_RED` / `_GREEN` / `_BLUE` | 0 / 1 / 2 | Channel numbers: red pushed out most, green half as far, blue not moved |
 
-As-stated: three meshes of 63 vertices each, a multiply and an add per vertex (ca.h:27-29). Two scenes a frame (README:~744). There are no times.
-
-## Recommended limits
-
-- `SH4DER_CA_TEXTURES` 2. The mesh is 8 × 6 cells.
-- The frame time must hold both scenes (README:~744).
-
-## Tuning
-
-There is no README table. The macros are at ca.h:75-78. The meaning of strength is at README:741.
+Recommended (from the header): 640 x 480 for the fringe on its own; 320 x 240 when you also blend frames over time ([taa](taa.md)), or when video memory is short. The effect is off by default.
 
 ## Pitfalls
 
-- A setup that cannot get video memory returns 0 and gives `short_kb`. The effect is then off, and you draw normally. Print `short_kb` once (README:~742-745).
-- There is one stride register for all stride textures. The setup sets it to the frame width. [Motion blur](trail.md) shares it: never run both at once.
+- **No memory, no effect.** A setup that returns 0 reserves nothing. Draw normally, and print `short_kb` once, not every frame.
+- **There is one stride register for every row-by-row texture.** The setup sets it to the frame's width. [Motion blur](trail.md) uses it too, so do not run both at once.
+- **Scale your screen positions** by `ca.size.scale` while drawing into the texture, or the world lands in one corner.
+- **Green goes in the opaque list, red and blue in the translucent list.** Putting them in the wrong list gives the wrong colours.
+- **There are two scenes every frame:** one that draws the world into the texture, and one that draws to the screen. Draw the HUD in the second.
 
-## Open
+## See also
 
-- The cost of the second scene on a console.
-
-## Related
-
-- [Tape wobble](timebase.md): the frame texture drawn as bands, each row moved sideways (`sh4der_ca_channel_rows`)
-- [Screen warp](warp.md), [Smooth edges over time](taa.md), [Motion blur](trail.md)
-- [Video ledger](../hardware/ledger-video.md)
+- [Tape wobble](timebase.md): row shifts for `sh4der_ca_channel_rows`.
+- [Screen warp](warp.md), [Smooth edges over time](taa.md), [Motion blur](trail.md).
+- [Glossary](../glossary.md)
+- [What do you want to make?](../start-here/what-do-you-want.md)

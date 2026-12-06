@@ -1,76 +1,65 @@
 ---
 title: "Distance ramp [ramp]: one linear 0..1 ramp between two distances"
 tags: [effect, ramp]
-updated: 2026-11-26
+updated: 2026-12-06
 sources: [include/sh4der_ramp.h, test/ramp_test.c, README.md "The ramp helper", AGENTS.md "Files"]
 ---
 # Distance ramp [ramp]: one linear 0..1 ramp between two distances
 
-**What you will learn:** how a strength eases in or out between two distances, in the two forms the library offers (one call, or a prepared ramp for a loop), and what each costs.
-**For:** a programmer fading a shadow, a fog, a level of detail or a light's reach by camera distance.
+**What you will learn:** how to turn a distance into a strength that eases from 0 to 1 between two distances, in the two forms the header offers (one call, or a prepared ramp for a loop), and what each one needs.
+**For:** a programmer fading a shadow, a fog, a level of detail or a light's reach by the camera's distance.
 
-> **In plain words.** A ramp is a number that rises or falls smoothly from 0 to 1 between two distances, such as a shadow that fades in as you walk toward it. It draws nothing itself; other code uses the number as a strength. Use it when a strength should ease in or out with distance, instead of switching on and off.
+> **In plain words.** A ramp is a number that rises or falls smoothly from 0 to 1 between two distances, such as a shadow that fades in as you walk toward it. The ramp draws nothing itself. Other code uses the number as a strength. Use a ramp when a strength should ease in or out with distance, instead of switching on or off at a single distance.
 
-## Try this first
+A reciprocal is 1 divided by a number. The prepared form (see Variants) takes one once, and the one-call form takes one each time it is called.
 
-It turns a distance into a strength from 0 to 1 that eases between two distances. It has no tuning macros: the two distances are yours.
+## What it looks like
 
-1. The two distances: where the effect starts and where it is full. No recommended value yet. The test that would settle them is the same view with the fade against a hard step, watching PVR time and frame time on a console (include/sh4der_ramp.h:7-8).
-2. For a loop: `sh4der_ramp_make(&r, start, end)` once at load (one reciprocal) (include/sh4der_ramp.h:58-61; ADVISED).
-3. Per point: `sh4der_ramp_up(&r, d)` rises from 0 at the start to 1 at the end; `sh4der_ramp_down(&r, d)` is the fade-out, 1 at the start and 0 at the end (include/sh4der_ramp.h:64-70; ADVISED).
-4. For one point: `sh4der_ramp_in(from, len, d)`, one call with one reciprocal (include/sh4der_ramp.h:44-50; ADVISED).
-5. An end at or before the start, or a length of 0 or less, is a step at the start and not a fade (include/sh4der_ramp.h:43, 47, 60).
+Nothing on its own. The ramp is a helper: it returns a number. Where that number goes decides the picture. A shadow multiplied by it fades in over the distance; a light's brightness multiplied by it dims toward the far end.
 
-On a console: no figures.
+## How to add it
 
-Header: [include/sh4der_ramp.h](../../include/sh4der_ramp.h). Call order: [Call order](#call-order).
+The header is `include/sh4der_ramp.h`. It has no tuning macros: the two distances are yours. Pick them from where the effect starts and where it is full.
 
-## What it does
+1. **Pick the two distances.** Where the effect starts (`from`) and where it is full (`to`), in the same units as the distance you will pass in.
+2. **For one point, one call:** `sh4der_ramp_in(from, len, d)` gives 0 up to `from`, 1 from `from + len` on, and a straight line between. `len` is the length of the fade, not the end distance. It takes one reciprocal each time it is called.
+3. **For a loop, prepare the ramp once:** `sh4der_ramp_t r; sh4der_ramp_make(&r, from, to);` takes the reciprocal once at load or once per setup.
+4. **Then, for each point:** `sh4der_ramp_up(&r, d)` rises from 0 at `from` to 1 at `to`. `sh4der_ramp_down(&r, d)` is the complement: 1 at `from`, 0 at `to`, the fade-out with distance.
+5. **Use the number** as a strength: multiply it into the shadow, the fog, the light's alpha or the level of detail.
 
-A linear 0 .. 1 ramp between two distances, saturated at both ends. It is a helper, not a picture: it draws nothing. The rising form gives 0 up to the start and 1 from the end on; the falling form is its complement, a strength that fades out with distance.
+A ramp whose end is at or before its start, or whose length is 0 or less, is a step at the start. `sh4der_ramp_in` gives 1 from `from` on, and `sh4der_ramp_make` gives a step at `from`. A step is a sudden change, not a fade, so do not rely on one to fade.
 
-The same ramp serves a fake anisotropic filter's range weight, a shadow tile's strength by camera distance and the form of a depth fade. The library's copy is `include/sh4der_ramp.h`.
+## Variants
 
-Header only. CPU only.
-
-Version: v0.10, host tested (`test/ramp_test.c`).
-
-## Call order
-
-1. One call: `sh4der_ramp_in(from, len, d)` gives 0 up to `from`, 1 from `from + len` on. One reciprocal (FSRRA on the SH-4) a call.
-2. A loop: `sh4der_ramp_make(&r, start, end)` once (one reciprocal), then `sh4der_ramp_up(&r, d)` or `sh4der_ramp_down(&r, d)` a point (a multiply and a saturate).
-3. A length of 0 or less, or an end at or before the start, is a step at `from`.
-
-## Cost
-
-| Item | Cost | Status |
+| Form | Calls | Use it when |
 |---|---|---|
-| RAM | one `sh4der_ramp_t` (two floats, 8 B) | as-stated (`include/sh4der_ramp.h`) |
-| CPU, one call | one reciprocal and a saturate | ESTIMATE (not measured) |
-| CPU, prepared, a point | one multiply and a saturate | ESTIMATE (not measured) |
-| VRAM | 0 | |
+| One call | `sh4der_ramp_in(from, len, d)` | One point, or a few points each frame |
+| Prepared, rising | `sh4der_ramp_make` once, then `sh4der_ramp_up` | Many points every frame over the same two distances |
+| Prepared, falling | `sh4der_ramp_make` once, then `sh4der_ramp_down` | A strength that fades out with distance |
 
-No row in the ledger backs a number here.
+The prepared form stores two floats, 8 bytes in all: the distance `from`, and the reciprocal of the length. A step is stored with a reciprocal of 0, and the functions check for that case.
 
-## Recommended limits
+## Settings
 
-- Prepare the ramp once for a loop over many points. The one-call form takes a reciprocal each time.
-- Use it for a CPU strength only. A strength the PVR must evaluate per pixel from a texture is a different job.
-- Status ADVISED. To prove: the same view with a faded effect against a hard step, PVR time and frame time, on a console.
+The ramp has no macros. The two distances are the caller's.
 
-## Tuning
-
-None. The ramp has no tuning macros; the two distances are the caller's.
+| Setting | Value | What it does |
+|---|---|---|
+| `from` | the caller's | The distance where the ramp leaves 0 (rising) or 1 (falling) |
+| `to` | the caller's | The distance where the ramp is full (rising) or gone (falling). `sh4der_ramp_make` takes this name. `sh4der_ramp_in` takes `len` instead, the length of the fade, which is `to` minus `from` |
 
 ## Pitfalls
 
-- A ramp with its two ends the same is a step, not a divide by zero. Do not rely on a step to fade.
-- The output is clamped to 0 .. 1 for any distance, including far outside the range.
-
-## Open
-
-- The console cost of each form.
+- **Prepare the ramp for a loop.** The one-call form takes a reciprocal each time it is called. The prepared form takes it once, and then does only a multiply and a clamp for each point.
+- **The output is clamped to 0 .. 1** for any distance, including far outside the range. You never need to clamp it again.
+- **A ramp whose two ends are the same is a step, not a divide by zero.** Do not rely on a step to fade.
+- **The ramp runs on the main processor (the CPU).** It is for a strength the program works out. A strength that the PVR (the graphics chip) must work out for each pixel, from a texture, is a different job.
+- **The reciprocal takes a positive length.** The header passes it only lengths above zero; do not bypass that by writing your own divide.
 
 ## Related
 
-- [Light pools](pool.md) (a fade by distance for light pools), [Sun shadow map](psm.md) (shadow tiles and the shadow demo), [Tile-cut pass](tilecut.md)
+- [Light pools [pool]](pool.md): a fade by distance for light pools, which uses this ramp for its lamp's reach.
+- [Sun shadow map [psm]](psm.md): shadow tiles and the shadow demo.
+- [Fake anisotropic filter [fakeaf]](fakeaf.md): its distance ranges fade between copies with this ramp.
+
+Header: [include/sh4der_ramp.h](../../include/sh4der_ramp.h). Test: [test/ramp_test.c](../../test/ramp_test.c), which runs with `make test`.

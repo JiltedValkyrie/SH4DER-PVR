@@ -1,67 +1,65 @@
 ---
-title: "Sun shadow map [psm]: routes A, B and AB"
+title: "Sun shadows [psm]: routes A, B and AB"
 tags: [shadows, psm]
-updated: 2026-11-26
-sources: [README.md "The psm effect", demo/psm/ROUTE_AB_NOTES.md, demo/psm/THESIS_SH4_SHADOWS.md, demo/psm/psm_dc.c, logs/benchmarks/older]
+updated: 2026-12-06
+sources: [include/sh4der_psm.h, include/sh4der_psm_a.h, include/sh4der_psm_raster.h, include/sh4der_psm_pvr.h, wiki/effects/psm.md, wiki/effects/psm-route-a.md]
 ---
-# Sun shadow map [psm]: routes A, B and AB
+# Sun shadows [psm]: routes A, B and AB
 
-**What you will learn:** the three ways this project makes and uses a shadow map, what each costs on a console, and what is still unknown.
-**For:** a programmer choosing between them, and anyone continuing the shadow-map work.
+**What you will learn:** the three ways to draw a sun or other directional light's shadow from a shadow map, what each one does, and how to choose.
+**For:** a programmer on a Dreamcast project who wants a sun or other directional light to cast shadows on the ground and on things.
 
-A shadow map needs two jobs: **draw** the map (depth from the light), then **compare** each receiver against it. The routes differ in who does each job.
+> **In plain words.** A shadow map is a picture taken from the light's side. It records what is nearest the light along each ray. A point on the ground is in shadow when something in that picture sits between it and the light. Every route has two jobs: draw that picture, then check each point you shade against it. The three routes differ only in who does each job. On route A no one checks point by point: the chip's blending does the job, darkening the ground wherever the picture is dark.
 
-| Route | Draws the map | Compares | Self-shadowing | Code |
+| Route | Who draws the picture | Who checks each point | Things shadow themselves | Use it for |
 |---|---|---|---|---|
-| A | PVR: casters flat dark on white, into a render target | Nobody. The ground is drawn again as a multiply layer that looks the target up per pixel. | No | `include/sh4der_psm_pvr.h` (target pass and layer not written in the library; the town demo has its own) |
-| B | SH-4: 16-bit depth into RAM | SH-4, per receiver vertex, 2 × 2 PCF; the result goes into the vertex colour | Yes | `include/sh4der_psm_raster.h` |
-| AB | PVR: depth as a colour code through a ramp texture | SH-4, as B, after PVR-DMA copies the map back, one frame late | Yes | design; the town demo has a **stub** in which the SH-4 fills the map |
+| A | The graphics chip (PVR), flat dark on white | No point-by-point check. The ground is drawn again with the picture multiplied over it, so the chip's blending does the job | No | A moving light, or a time of day; a few characters on a floor |
+| B | The processor, as 16-bit depth in memory | The processor, for each vertex, with a soft edge | Yes | A still light, where a body must shadow itself |
+| AB | The chip draws the casters' depth into a render target, copied back to memory | The processor, one frame behind | Yes | Only a plan: a self-shadowing scene, if it is ever built |
 
-**Which one (owner's recommendation, 2026-11-28):** a moving light or a time of day: route A (a light step costs about 1 to 2 ms, DERIVED, NOT run on its own). No time of day and you want self-shadowing: route B, with a still light (a step costs about 45 ms, DERIVED, NOT run on its own). The table of settings is in [static lights](../methods/static-lights.md).
+![Routes A, B and AB side by side: who draws the map, who compares, what the ground gets, and whether a model can shade itself. Route AB is a design, not in the library.](../images/psm-routes-howto.svg)
 
-Placement (uniform map or PSM fit, one world-to-map matrix, bias) is shared: `include/sh4der_psm.h`. The equations are pinned in `test/psm_test.c`. Two choices differ from the source chapter: the fit axis is the mean direction (the chapter uses a minimal cone), and the bias is in metres (the chapter squares it).
+## Placing the map
 
-## Route A
+The maths that places the map is shared by the routes. On a plain map (uniform), every dot covers the same size of ground; it suits a sun that is far away. A perspective map gives the near ground more of the picture, because near ground is the big part on screen. The route A pass uses only the plain map. On route B, use the perspective map for a wide scene, and the plain map when in doubt, or when the perspective build fails and gives no map for a frame. The maths is in `include/sh4der_psm.h`. Its steps are on the [sun shadow map effect page](../effects/psm.md).
 
-- **Catch:** a PSM is projective, and the PVR interpolates texture coordinates per vertex, so a lookup is exact only at the vertices. On the host, a 4 m ground cell was off by up to 57 texels at 6 m ahead; a 1 m cell by 1.1 (README "The psm effect"). Give the ground fine cells near the camera.
-- **Console (town, one view):** SH-4 13.3-13.6 ms, PVR 15.9 ms, about 27,000 TA vertices, 18 fps. MEASURED, see [scenes](../limits/scenes.md).
-- **Map:** 256 × 256 render target, 128 KB of video memory with `pvr_scene_begin_rtt`.
+## Route A: the chip draws the shadow
 
-## Route B
+The chip draws each caster flat dark on white into a small picture from the light's side. Then the ground is drawn once more with that picture multiplied over it, so the ground goes dark where the picture is dark. The processor only places the casters' triangles into the picture. Each character can have a strength from 0 to 1, so its shadow can fade in or out.
 
-- **Catch:** an edge is only as sharp as the receivers' vertex spacing. Walls need extra "eave bands" of about 400 triangles (`TOWN_MOCKUP.md:88`).
-- **Console (town, one view):** SH-4 40.2 ms (uniform), 43.9 ms (PSM); PVR 7.1 ms; 13-14 fps. MEASURED.
-- **Model:** raster 12-43 cycles a texel, compare 184-489 cycles a vertex (ESTIMATE, `THESIS_SH4_SHADOWS.md` F13, F14). The model has not been checked against a split console timing.
-- **Map:** 128 KB of RAM at 256 × 256. A 512 map misses the 16 KB operand cache; the demo labels it "not speed".
+- **Good for:** a few moving characters on a flat floor, with one light.
+- **Catch:** nothing shadows itself. An arm does not shade its own body.
+- **Catch:** the chip finds each pixel's place in the map by spreading the triangle corners' map coordinates in a straight line across the triangle. That is exact for a plain map but not for a perspective one, so with a perspective map the ground needs small triangles near the camera.
+- **Catch:** one light. A second light needs a second picture.
+- **Steps:** [the route A pass](../effects/psm-route-a.md).
 
-## Route AB
+## Route B: the processor draws the shadow
 
-What spikes s2 and s3 settled (MEASURED, 2026-11-24, one console):
+The processor draws each caster's depth into a 16-bit picture in memory. Then, for each vertex it shades, it checks whether something sits between that vertex and the light. The answer is a light value for the vertex's colour, with a soft edge. Because the check is made on the vertices, a body can shadow itself.
 
-- A texel reaches a 16-bit target exactly through REPLACE, with dither off (PVR-022, PVR-023).
-- PVR-DMA copies the target back: 0.87 ms for 128 × 128, 3.5 ms for 256 × 256 (BUS-021).
-- Render 2 rows taller, or the last 16 pixels arrive one render late (PVR-021).
-- 14-bit codes are exact; 16-bit codes from 32,768 are one under (PVR-024).
-- 512 × 512 is out (PVR-026).
+- **Good for:** a still sun or other directional light, and a few low-detail casters that must shade themselves over ground with plenty of vertices.
+- **Catch:** it is the costliest route. A moving light makes every step of it costly again, so keep the light still.
+- **Catch:** an edge is only as sharp as the spacing of the vertices that receive it. Where a shadow edge falls on a wall, add vertices there.
+- **Catch:** the map takes size x size x 2 bytes of memory, and a bigger map takes longer to clear and draw into. Keep the map to the size the scene needs.
+- **Steps:** [sun shadow map effect page](../effects/psm.md), which covers the processor route.
+- **Keeping it cheap:** [static lights](../methods/static-lights.md) explains how to keep the static part of the scene's shadow once and redraw only what moves.
 
-The SH-4 side at 128 × 128: copy back 0.87 ms; 20,000 random map reads from the RAM copy 2.8 ms (SH4-043). The verdict in `ROUTE_AB_NOTES.md:176` is "doubtful but testable".
+## Route AB: a design, not in the library
 
-**The town's "AB stub" (87 ms) is not route AB.** The SH-4 fills both maps in it.
+This is a plan, not code in the library. The chip would draw the casters' depth into a render target (a picture the chip draws into instead of the screen). A copy of that picture would be read back to memory, and the processor would do the check. The copy arrives one frame late, so the shadow would trail a moving object by one frame. A body could shadow itself, as on route B.
 
-The static bake split, which leaves only the movers to a per-frame map:
+## Which route?
 
-![The static bake split (ESTIMATE, host, TOWN-060 to 067): static casters on static receivers are baked once a sun at load (a byte a vertex for the models, a 256 x 256 ground lightmap; about 169,000 ray-triangle tests, about 0.04 s at an assumed 50 cycles a test; 8,697 B + 64 KB, sizes FACT from the counts) and cost nothing a frame, while the movers' shadows go through Full compare chain [c4] on 12 ground patches (mask pass about 1.1 to 4.1 ms); the share of model vertices in shadow moves with where the ray starts (14:00: 41.6 % from 0.05 m out against 28.5 % from 0.3 m + 0.5 m, screen mesh as casters), which is OPEN.](../images/static-bake-split.svg)
-
-## Open
-
-- The PVR's render time for a caster pass, by `pvr_get_stats`.
-- The cost of sending the casters.
-- Route B's time split into raster and compare on a console.
-- Route AB with the PVR really drawing the map.
-- Why route A runs at 18 fps with SH-4 13.6 ms and PVR 15.9 ms.
+1. **Does the light move, or change with the time of day?** Use route A.
+2. **Is the light still, and must a body shadow itself?** Use route B, and keep the area of ground and the number of objects drawn into the map small (see [small world](../methods/small-world.md)).
+3. **Is the light still, the scenery is the big part, and only a few things move?** Use route B with a kept caster map: the still scenery is drawn into the shadow map once and a copy is kept, and each frame only the moving things are drawn again. The method is on the [static lights page](../methods/static-lights.md).
+4. **Do you want a shadow only under a car or a character, with no real shape?** That is a [blob or a light pool](../effects/pool.md), not a map.
 
 ## Related
 
-- [psm effect page](../effects/psm.md)
-- [Bump compare chain](bump-compare-chain.md)
-- [Recommended limits](../limits/recommended-limits.md), "Shadows"
+- [Shadows: how to choose and implement](README.md), the hub with every kind
+- [Sun shadow map effect page](../effects/psm.md): the steps for the placement and route B
+- [The route A pass](../effects/psm-route-a.md): the steps for route A
+- [Static lights](../methods/static-lights.md)
+- [Glossary](../glossary.md): route, map, casters and receivers
+- [Maturity](../status/maturity.md): the state of each route

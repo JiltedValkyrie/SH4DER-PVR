@@ -1,79 +1,65 @@
 ---
-title: "Shadow fade by distance [distfade]: a ground layer that thins out and stops past a reach"
-tags: [effect, distfade, shadow, routine, prototype]
-updated: 2026-11-28
-sources: [include/sh4der_distfade.h, test/distfade_test.c, README.md "The distfade effect", README.md "The shadow demo's shadow fade test (route A)", demo/psm/psm_fade_sweep.h, demo/psm/test/psm_fade_test.c, AGENTS.md "Files"]
+title: "Shadow fade by distance [distfade]: a ground layer that thins out and stops past a set distance"
+tags: [effect, distfade, shadow, routine]
+updated: 2026-12-06
+sources: [include/sh4der_distfade.h, include/sh4der_ramp.h, test/distfade_test.c, README.md "The distfade effect", AGENTS.md "Files"]
 ---
-# Shadow fade by distance [distfade]: a ground layer that thins out and stops past a reach
+# Shadow fade by distance [distfade]: a ground layer that thins out and stops past a set distance
 
-**What you will learn:** how a shadow laid over the ground can fade out with distance from the camera, why the cells past the fade can be left out with no change to the picture, and what is and is not proven.
-**For:** a programmer whose ground shadow (or light map, or dirt layer) costs the graphics chip too much fill far away.
+**What you will learn:** how to fade out a layer drawn over the ground (a shadow, a light map, a dirt layer) as it gets further from the camera, and how to skip the far squares of ground completely.
+**For:** a programmer whose ground shadow layer costs the graphics chip too much drawing time far away.
 
-> **In plain words.** Far from the camera a shadow is a few pixels, but the graphics chip (the PVR) still pays for every pixel of ground the shadow layer covers. This fades the layer out over the last few metres before a distance you pick, and skips the far ground squares completely. The shadow near you looks the same; far away it is gone.
+## What it is
+
+Far from the camera, a shadow on the ground covers only a few pixels, but the graphics chip (the PVR, see the [glossary](../glossary.md)) still has to draw every pixel of ground the shadow layer covers. This helper (`include/sh4der_distfade.h`) fades the layer out over the last few metres before a distance you pick, called the reach, and then skips the far squares of ground completely. The shadow near you looks the same; far away it is gone.
+
+## What it looks like
+
+Up to the reach minus a fade width (the feather), the layer is drawn in full. Over the feather, 5 m by default, it thins out evenly. At the reach and beyond there is none of it. The distance is measured along the ground, in x and z; height does not count.
 
 ## Try this first
 
-1. The feather: `SH4DER_DISTFADE_FEATHER` 5.0 m (include/sh4der_distfade.h; the owner's: whole to the reach less 5 m, nothing at the reach). ADVISED.
-2. The reach: no measured value yet. The shadow fade test measured 8 to 30 m on the closed square, one console, one run, 2026-11-30 (PVR-212 to PVR-215): the layer's PVR time FULL 7.5 ms, D8 6.3, D15 7.2 on the line move; frame time did not fall (the frame is CPU-bound); the worst frame is within 10 ms from D8 to D15. D30 and above equal FULL, so the 40 m default leaves nothing out in the closed square. The ledger's advised 40 to 50 m is chosen, not measured ([frame budget](../limits/frame-budget.md)). ADVISED.
-3. Once a frame: `sh4der_distfade_make(&f, eye, reach, SH4DER_DISTFADE_FEATHER)`, then `sh4der_distfade_bytes` over the ground's vertices. ADVISED.
-4. Send a ground cell only when `sh4der_distfade_quad` says 1, with the vertex colour `sh4der_distfade_argb_at(&f, byte)`, and draw it with a header made by `sh4der_distfade_cxt`. NOT RUN on a console.
+1. Feather: `SH4DER_DISTFADE_FEATHER`, 5 m.
+2. Reach: the library has no default reach. The shadow demo (the demo program in `demo/psm`, a small town with moving shadows) has a playable town (the `PSM_PLAYABLE` build) that uses 20 m (`PSM_FADE_REACH_DEFAULT` in `demo/psm/psm_dc.c`); its other builds use 0, which turns the fade off. Pick the reach that suits your own scene.
+3. Give the layer's texture the RGB565 format (16-bit colour with no alpha), and draw it with the fade's polygon header only while the fade is on. A polygon header is the block of drawing settings the PVR reads before a group of triangles.
 
-On a console: no figures.
+Header: [include/sh4der_distfade.h](../../include/sh4der_distfade.h).
 
-Header: [include/sh4der_distfade.h](../../include/sh4der_distfade.h). Call order: [Call order](#call-order).
+## How it works
 
-## What it does
+A point on the ground keeps all of the layer when it is nearer than `reach - feather`, none of it at `reach` and beyond, and an even share in between.
 
-A point keeps all of the layer out to the reach less the feather, none of it at the reach and past it, and a straight share between. The distance is along the ground (x and z): the height does not count. A ground cell is drawn only when one of its corners keeps some of the layer. The graphics chip blends the corners' colours across a triangle, so a cell whose corners all keep nothing would draw nothing: skipping it changes no pixel.
+The ground is drawn as square cells. A cell is drawn only when at least one of its four corners keeps some of the layer. The PVR blends the corners' colours across each triangle, so a cell whose corners all keep nothing would draw nothing anyway. Leaving it out changes no pixel and saves the drawing time.
 
-A shadow layer multiplies the screen by the shadow's picture. A multiply cannot be faded by the vertex colour, because a colour can only darken. So the fade uses a second form of the layer: the vertex's alpha mixes the multiplied screen with the plain screen. At full alpha it is the old layer; at zero it is the plain screen.
+A shadow layer works by multiplying the picture on screen by the shadow's picture. A multiply cannot be faded out with the vertex colour, because a colour can only make things darker. So the fade uses a second version of the layer, in which each vertex's alpha (its see-through value) mixes the multiplied picture with the untouched picture. At full alpha this is the normal shadow layer; at zero alpha it is the untouched picture.
 
-Header only. CPU only, plus one more polygon header.
+It is all in the header; the even ramp comes from [sh4der_ramp.h](../../include/sh4der_ramp.h).
 
-Version: PROTOTYPE v0.1, host tested (`test/distfade_test.c`).
+## How to add it
 
-## Call order
+1. At load, next to the layer's own polygon header: copy the layer's `pvr_poly_cxt_t` (KallistiOS's description of the drawing settings), call `sh4der_distfade_cxt(&copy)` on the copy (Dreamcast only), and compile it with `pvr_poly_compile`. This is the fading version of the layer. Keep both headers.
+2. Once per frame, at the camera's position: call `sh4der_distfade_make(&f, eye, reach, SH4DER_DISTFADE_FEATHER)`, where `f` is a `sh4der_distfade_t`. It returns 1 when the fade is on. A reach that is not above 0 turns the fade off, and then every point keeps the whole layer.
+3. Give each ground vertex its byte: call `sh4der_distfade_bytes(&f, positions, stride, n, bytes, out_stride)` over the world positions. `stride` and `out_stride` are in bytes; use an `out_stride` of 1 for a plain byte array. It returns how many points keep some of the layer. For a single point, `sh4der_distfade_byte(&f, p)` gives a value from 255 down to 0, and `sh4der_distfade_k(&f, p)` gives the same share from 1 down to 0.
+4. When you send the ground cells, send a cell only if `sh4der_distfade_quad(b0, b1, b2, b3)` returns 1 for its four corner bytes (for a single triangle, use `sh4der_distfade_tri`). Make this test only while the fade is on (`sh4der_distfade_on(&f)`).
+5. Colour each vertex of a cell you send with `sh4der_distfade_argb_at(&f, byte)`. When the fade is off this is white, which gives the normal multiply layer; when it is on, it is `sh4der_distfade_argb(byte)`.
+6. Draw the layer with the fading header from step 1 when `sh4der_distfade_on(&f)` is true, and with the normal header when it is not.
 
-1. At load, beside the layer's header: copy its context, `sh4der_distfade_cxt(&copy)`, compile it.
-2. Each frame, after the ground's map coordinates: `sh4der_distfade_make(&f, eye, reach, SH4DER_DISTFADE_FEATHER)`; if it returns 1, `sh4der_distfade_bytes(&f, positions, stride, n, bytes, 1)`.
-3. In the cell test: with the fade on, a cell is sent only when `sh4der_distfade_quad` of its four corners' bytes is 1.
-4. In the send: the vertex colour `sh4der_distfade_argb_at(&f, byte)` (white with the fade off); the faded header when `sh4der_distfade_on(&f)`.
+## Settings
 
-## Cost
-
-| Item | Cost | Status |
+| Macro | Value | What it does |
 |---|---|---|
-| CPU a vertex | a few multiplies and two compares; a square root only in the feather | ESTIMATE (not measured) |
-| CPU a frame | one reciprocal (`sh4der_distfade_make`) | ESTIMATE |
-| RAM | 24 B of fade, one byte a ground vertex (the caller's) | as-stated |
-| VRAM | 0 | |
-| Layer vertices, shadow demo, closed square | FULL 2,669 to 3,511 a frame (mean over a move); D10 1,693 to 2,144; D20 2,463 to 3,296 | DERIVED (host count, `demo/psm/test/psm_fade_test.c`) |
+| `SH4DER_DISTFADE_FEATHER` | 5.0 | How many metres the layer takes to fade from full to nothing, ending at the reach |
 
-PVR time rows: PVR-212 to PVR-214 (MEASURED, one console, one run). Open: the TA error events read 1,460 in every row, OFF included (PVR-215), so no row is yet shown free of lost vertices.
-
-## Recommended limits
-
-- Keep the feather wider than the ground's cells near the reach, or the fade follows the cells and not a circle.
-- Use it only on a shadow with no self-shadow (route A). A shadow that shades the casters themselves would lose that far away too.
-- Status ADVISED. The sweep ran once: it saves at most 1.2 ms of PVR time and no frame time. To prove a reach: a second console and run, a clear photo of page 2's CRC, and PVR-215 explained.
-
-## Tuning
-
-| Macro | Default | Meaning | Status |
-|---|---|---|---|
-| `SH4DER_DISTFADE_FEATHER` | 5.0 | Metres from whole to nothing, ending at the reach | ADVISED (the owner's) |
+You choose the reach for each scene. In a closed space whose farthest ground point is nearer than the reach, nothing is left out, so the reach must be shorter than the farthest ground you draw for the fade to save any time. The feather can be 0 or more: 0 gives a hard edge at the reach, and a feather longer than the reach fades the layer all the way from the camera.
 
 ## Pitfalls
 
-- The fade's header reads the vertex's alpha, not the texture's: a layer whose texture has its own alpha is not faded right.
-- The form relies on an RGB565 texture's alpha reading as 1 (DERIVED, NOT RUN).
-- On the closed square no ground point is farther than 31.6 m from the walk (host count): a reach of 35 m or more leaves nothing out.
+- Keep the feather wider than the ground cells near the reach. Otherwise the fade follows the edges of the cells instead of a circle, because the PVR only blends between vertices.
+- Use it only on a shadow that does not fall on the objects casting it (such as the map the graphics chip draws in [Moving shadows drawn by the PVR [psm_a]](psm-route-a.md)). A shadow that also shades the casters themselves would lose that shading far away too.
+- The fading header reads the vertex's alpha, not the texture's. A layer whose texture has its own alpha does not fade correctly, so the layer's texture should be RGB565.
+- Compile the fading header at load, not during the frame, and keep the normal header for when the fade is off.
+- Call `sh4der_distfade_make` once per frame, not once per vertex.
 
-## Open
-
-- The PVR's time with the fade at each reach, and the frame time (the shadow fade test, NOT RUN).
-- Whether the fade's header costs more than the plain layer's (D75 against FULL in the same test).
-
-## Related
+## See also
 
 - [Distance ramp [ramp]](ramp.md) (the ramp it uses), [Moving shadows drawn by the PVR [psm_a]](psm-route-a.md), [Sun shadow map [psm]](psm.md), [Cost sweep [costsweep]](costsweep.md), [Test camera walk [campath]](campath.md)

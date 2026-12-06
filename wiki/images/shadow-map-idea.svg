@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="ttl dsc">
+<title id="ttl">The shadow map idea</title>
+<desc id="dsc">A sun sends parallel rays onto a box that stands over the ground. Seen from the sun, each pixel of a map keeps only the nearest distance, so the box shows as a dark shape and the far ground as light. For a ground point, look up its pixel in that map: if something nearer the sun is stored there, the point is in shadow and is darker. Point A is behind the box and dark; point B has a clear line back to the sun and is lit.</desc>
+<style>
+text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
+.t{font-size:22px;font-weight:700}.s{font-size:13px;fill:#4a5263}.h{font-size:16px;font-weight:700}
+.b{font-size:13px}.k{font-size:12px;font-weight:700}.n{font-size:14px;font-weight:700}
+.wb{font-size:13px;fill:#fff}.acc{fill:#a86a00}
+.box{fill:#fff;stroke:#5b6577;stroke-width:1.5}
+.ground{fill:#e6e1d3;stroke:#8a7d5f;stroke-width:1}
+.ray{stroke:#a86a00;stroke-width:2;fill:none}
+.dk{stroke:#3b4252;stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+.lt{stroke:#1d7a3a;stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+.st{fill:#eef1f7;stroke:#1f5fa8;stroke-width:1.4}
+</style>
+<defs><marker id="rayhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#a86a00"/></marker></defs>
+<rect width="1200" height="720" fill="#fbfaf7"/>
+<text x="30" y="44" class="t">The shadow map idea</text>
+<text x="30" y="72" class="s">Look from the sun, keep the nearest distance for each pixel, then check each ground point against that picture.</text>
+
+<!-- panel 1: the scene from the side -->
+<rect x="30" y="100" width="600" height="430" rx="8" class="box"/>
+<text x="50" y="130" class="h">1. The scene, from the side</text>
+<rect x="50" y="420" width="570" height="50" class="ground"/>
+<rect x="420" y="420" width="150" height="14" fill="#9aa0ad"/>
+<text x="60" y="450" class="b">ground</text>
+
+<!-- sun and parallel rays (drawn before the caster, so the caster sits on top) -->
+<path d="M127 168 L260 268" class="ray" marker-end="url(#rayhead)"/>
+<path d="M115 184 L260 292" class="ray" marker-end="url(#rayhead)"/>
+<path d="M103 200 L396 420" class="ray" marker-end="url(#rayhead)"/>
+<circle cx="96" cy="170" r="24" fill="#f2c230" stroke="#a86a00" stroke-width="1.5"/>
+<text x="96" y="175" text-anchor="middle" class="k">Sun</text>
+
+<!-- the caster -->
+<rect x="260" y="240" width="70" height="60" fill="#d9dde6" stroke="#1d2330" stroke-width="1.6"/>
+<text x="295" y="275" text-anchor="middle" class="b">caster</text>
+
+<!-- check lines from each ground point back toward the sun -->
+<path d="M480 420 L320 300" class="dk"/>
+<circle cx="320" cy="300" r="4" fill="#3b4252"/>
+<path d="M600 420 L300 195" class="lt"/>
+<circle cx="480" cy="420" r="5" fill="#1d2330"/>
+<text x="490" y="408" class="k">A</text>
+<circle cx="600" cy="420" r="5" fill="#1d2330"/>
+<text x="610" y="408" class="k">B</text>
+
+<text x="50" y="498" class="b">A: the line back to the sun hits the box first, so A is dark.</text>
+<text x="50" y="518" class="b">B: the line back to the sun is clear, so B is lit.</text>
+
+<!-- panel 2: the map, seen from the sun -->
+<rect x="660" y="100" width="510" height="430" rx="8" class="box"/>
+<text x="680" y="130" class="h">2. The same spot, as the sun sees it</text>
+<rect x="780" y="170" width="300" height="300" fill="#f4f1ea" stroke="#5b6577" stroke-width="1.4"/>
+<rect x="868" y="220" width="180" height="160" fill="#3b4252"/>
+<text x="958" y="250" text-anchor="middle" class="wb">caster</text>
+<circle cx="976" cy="300" r="12" fill="#fff" stroke="#1d2330" stroke-width="2"/>
+<text x="976" y="305" text-anchor="middle" class="k">A</text>
+<circle cx="808" cy="300" r="12" fill="#fff" stroke="#1d2330" stroke-width="2"/>
+<text x="808" y="305" text-anchor="middle" class="k">B</text>
+<text x="680" y="500" class="b">Dark: something nearer the sun is stored at this pixel.</text>
+<text x="680" y="518" class="b">Light: only the far ground is stored here.</text>
+
+<!-- the three steps -->
+<rect x="30" y="560" width="360" height="140" rx="8" class="st"/>
+<text x="48" y="590" class="h">1. Draw from the sun</text>
+<text x="48" y="616" class="b">For each pixel, keep only the</text>
+<text x="48" y="634" class="b">distance of the nearest thing.</text>
+
+<rect x="420" y="560" width="360" height="140" rx="8" class="st"/>
+<text x="438" y="590" class="h">2. Find the point's pixel</text>
+<text x="438" y="616" class="b">For each ground point, find the pixel</text>
+<text x="438" y="634" class="b">where the sun would see it.</text>
+
+<rect x="810" y="560" width="360" height="140" rx="8" class="st"/>
+<text x="828" y="590" class="h">3. Compare the distances</text>
+<text x="828" y="616" class="b">Compare the stored distance with the</text>
+<text x="828" y="634" class="b">point's own distance from the sun.</text>
+<text x="828" y="664" class="n acc">Ground point darker if</text>
+<text x="828" y="684" class="n acc">something nearer the sun.</text>
+</svg>

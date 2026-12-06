@@ -62,7 +62,7 @@ static inline float sh4der_water_pow5(float x) {
  * swell, ripple: gains (0 .. 1, 1 = as authored) for the two kinds of wave: ripple == 0 waves are scaled by swell and
  *   ripple != 0 waves by ripple. A gain of 0 skips those waves.
  * Ripple waves only change the slopes; swell waves change the height as well as the slopes.
- * Wave directions must be unit and wavelength > 0 (others are skipped). No NULL check: waves must be valid for count entries.
+ * Wave directions must be unit (not checked) and wavelength > 0 (a wave with another wavelength is skipped). No NULL check: waves must be valid for count entries.
  */
 static inline sh4der_water_surface_t sh4der_water_sample(const sh4der_water_wave_t *waves,
     unsigned count, float x, float z, float time, float footprint, float swell, float ripple) {

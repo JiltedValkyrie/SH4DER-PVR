@@ -1,7 +1,7 @@
 ---
 title: "Emitter [emit]: rain, drizzle, snow, sparks, ash and embers from the effect world"
-tags: [effect, emit, particles, weather, prototype]
-updated: 2026-12-04
+tags: [effect, emit, particles, weather]
+updated: 2026-12-06
 sources: [include/sh4der_emit.h, src/sh4der_emit.c, test/emit_test.c, test/fx_harness.h, README.md "The emit effect"]
 ---
 # Emitter [emit]: rain, drizzle, snow, sparks, ash and embers from the effect world
@@ -9,77 +9,95 @@ sources: [include/sh4der_emit.h, src/sh4der_emit.c, test/emit_test.c, test/fx_ha
 **What you will learn:** how to draw the particles of the [effect world](fxbase.md) as streaks or specks, and what each setting does.
 **For:** a programmer who wants rain, drizzle, snow, ash, falling sparks or rising embers round the player.
 
-> **In plain words.** The effect world says where the particles are. The emitter draws them. A streak is a thin line that leans with the wind, like a raindrop or a falling spark. A speck is a small square, like a snowflake, ash or an ember. They can be blended (grey ash) or added (glowing sparks). When a gust comes, more particles show and they sway more. It sends nothing at strength 0, so it costs nothing where it is dry.
+## What it is
+
+The [effect world](fxbase.md) works out where the particles are; the emitter draws them. A particle is drawn in one of two shapes:
+
+- A **streak** is a thin line that leans with the wind, like a raindrop or a falling spark.
+- A **speck** is a small square, like a snowflake, a flake of ash or an ember.
+
+Particles can be blended over the picture (grey ash) or added to it so they glow (sparks). When the wind gusts, more particles show and they sway more.
+
+Every draw call takes a **weight** from 0 to 1: how much of the effect to draw. At 0 it sends nothing; a lower weight draws a lighter shower.
+
+**What it looks like:** a field of falling rain round the camera, drawn nearest drops first, leaning harder as the wind picks up.
+
+## Ways to draw it
+
+| Mode | What it does | What it needs |
+|---|---|---|
+| `SH4DER_EMIT_TRI` (start here) | No texture. A streak is 3 vertices with a see-through tail; a speck is 4 vertices. | Nothing extra. |
+| `SH4DER_EMIT_QUAD` | Textured, and softer. A streak uses a 64 x 16 streak texture and a speck a 16 x 16 soft dot. | The textures that `sh4der_emit_setup` makes. |
+| Hard dots (`sh4der_emit_draw_dots`) | Specks as hard round dots on the punch-through list (cut-out polygons, each pixel either drawn or not; see [display list](../glossary.md)). Partial see-through is faked with a dither pattern. | The mask texture from the [drifting specks](motes.md). Use it in a scene that cannot afford many blended pixels. |
+
+## Ready-made looks (presets)
+
+The presets are invented starting points, to tune by eye:
+
+| Preset | Look |
+|---|---|
+| `SH4DER_EMIT_RAIN` | Grey-blue streaks 0.36 m long falling at 9 m/s, faint (alpha 0.35), moved by all of the wind; leaves splashes. A new emitter starts with this look. |
+| `SH4DER_EMIT_DRIZZLE` | Short streaks (0.06 m) at 3 m/s, very faint (alpha 0.18); leaves rings on puddles. Pair it with a [mist bank](mist.md). |
+| `SH4DER_EMIT_SNOW` | White specks 3 cm across falling at 1 m/s, swaying 0.3 m. |
+| `SH4DER_EMIT_ASH` | Grey specks drifting down at 0.5 m/s, moved by all of the wind. |
+| `SH4DER_EMIT_SPARKS` | Orange streaks, added so they glow, falling at 4 m/s, moved by a fifth of the wind; leaves splashes. |
+| `SH4DER_EMIT_EMBERS` | Orange specks, added so they glow, rising at 0.8 m/s, moved by 0.6 of the wind. |
+
+Every value of each preset is in the README section "Emit presets". For a lighter shower, draw RAIN at a lower weight. For a storm, set your own lean with `sh4der_emit_shape` (slant -45 to 45 degrees) and raise the world's gust.
 
 ## Try this first
 
-1. At load: `sh4der_emit_init(&emit, 7)`, then `sh4der_emit_preset(&emit, SH4DER_EMIT_RAIN)` (or `_DRIZZLE`, `_SNOW`, `_ASH`, `_SPARKS`, `_EMBERS`). After every `pvr_init`: `sh4der_emit_setup(&emit)`.
-2. Each frame, inside the translucent list, after the world: `sh4der_emit_draw(&emit, &world, SH4DER_EMIT_TRI, 1.0f)`. TRI needs no texture.
-3. For a softer look, `SH4DER_EMIT_QUAD` draws through the small streak and dot textures (3,072 B of video memory).
-4. A scene that cannot spend translucent fill: `sh4der_emit_draw_dots(&emit, &world, 1.0f)` inside the punch-through list (hard dots).
-5. Your own look: `sh4der_emit_shape` (length, width, size, speed, slant, sway, wind share, density, alpha) and `sh4der_emit_colour` (four floats 0..1 and BLEND or ADD).
+1. At load, call `sh4der_emit_init(&emit, 7)`, then `sh4der_emit_preset(&emit, SH4DER_EMIT_RAIN)`.
+2. After every `pvr_init`, call `sh4der_emit_setup(&emit)`.
+3. Every frame, inside the translucent list (the blended polygons), after the world, call `sh4der_emit_draw(&emit, &world, SH4DER_EMIT_TRI, 1.0f)`.
 
-The presets are invented starting points (ADVISED, NOT RUN); the full rows are in README "Emit presets":
+Header: [include/sh4der_emit.h](../../include/sh4der_emit.h). Guides: [Water and weather](../start-here/genre-water-and-weather.md), [what do you want](../start-here/what-do-you-want.md).
 
-- **RAIN:** grey-blue streaks 0.36 m long falling at 9 m/s, faint (alpha 0.35), with all of the wind. It is also what a fresh emitter looks like.
-- **DRIZZLE:** short streaks (0.06 m) at 3 m/s, very faint (alpha 0.18). Pair it with a [mist bank](mist.md) for wet, grey air.
-- **SNOW:** white specks 3 cm across, falling at 1 m/s and swaying 0.3 m back and forth.
-- **ASH:** grey specks drifting down at 0.5 m/s with all of the wind.
-- **SPARKS:** orange streaks, added, 4 m/s, a fifth of the wind.
-- **EMBERS:** orange specks, added, rising 0.8 m/s, 0.6 of the wind.
+## How to add it
 
-A light shower is RAIN at weight 0.4; a storm is RAIN with a full gust and a slant of 15 degrees.
+1. Set up the [effect world](fxbase.md) first: a `sh4der_fxworld_t`, its camera and its wind. Call `sh4der_fx_depth` on it with the same depth base and scale your world uses to turn a distance into the graphics chip's depth value, so the particles sort correctly against the world.
+2. At load, call `sh4der_emit_init(&emit, seed)`, giving each emitter its own seed. Pick a look with `sh4der_emit_preset(&emit, kind)` (it returns 0 for an unknown kind), or set your own:
+   - `sh4der_emit_shape(&emit, shape, length, width, size, speed, slant, sway, wind, density, alpha)`. `shape` is `SH4DER_EMIT_STREAK` or `SH4DER_EMIT_SPECK`. A streak's length is in metres (0.01 to 2) and its width in pixels (0.5 to 4). A speck's size is in metres (0.005 to 0.3). `speed` is metres per second downward, and a negative speed rises (-20 to 20). `slant` is the lean in degrees along the wind (-45 to 45). `sway` is in metres (0 to 1). The share of the wind that moves the particles, the density at a full gust, and the alpha are each 0 to 1.
+   - `sh4der_emit_colour(&emit, r, g, b, a, blend)`: four floats from 0 to 1, and `SH4DER_EMIT_BLEND` or `SH4DER_EMIT_ADD`.
+   - `sh4der_emit_contacts(&emit, contacts)`: what a particle leaves where it hits the ground: `SH4DER_EMIT_CONTACT_NONE`, `_RINGS` or `_SPLASH` (see [splash](splash.md) and [puddle](puddle.md)).
+3. After every `pvr_init`, call `sh4der_emit_setup(&emit)`. It makes the textures, compiles the polygon headers (the block of drawing settings sent in front of each polygon), and points the emitter's output at KallistiOS's `pvr_prim`. If it returns 0, video memory was short: the textured mode then draws nothing, but TRI still draws.
+4. Every frame, after `sh4der_fx_wind` and `sh4der_fx_step` on the world, inside the translucent list after the world, call `sh4der_emit_draw(&emit, &world, mode, weight)`. It returns how many particles it drew.
+5. Or, inside the punch-through list, call `sh4der_emit_draw_dots(&emit, &world, weight)`.
+6. At exit, or before you free video memory, call `sh4der_emit_free(&emit)`.
 
-**NOT RUN on a console.** Header: [sh4der_emit.h](../../include/sh4der_emit.h). Guides: [Water and weather](../start-here/genre-water-and-weather.md), [what do you want](../start-here/what-do-you-want.md).
+For a test on a PC, skip the setup and pass your own send function with `sh4der_emit_sink(&emit, send, user)`; it then receives everything that would have gone to `pvr_prim`.
 
-## What it does
+## Settings
 
-- **Streaks lean with the wind.** The lean is the wind over the fall speed, plus your slant. In a gust each streak leans a little differently (up to `SH4DER_EMIT_LEAN_JIT` = 6 degrees), and none leans more than `SH4DER_FX_SLANT_MAX` = 60 degrees.
-- **Gusts bring more.** In calm, `SH4DER_EMIT_CALM_DENSITY` = 0.6 of the particles are drawn; at full gust, all of them. The sway doubles (`SH4DER_EMIT_GUST_SWAY` = 2.0).
-- **Thin things keep their light.** A streak thinner than one pixel, or a speck smaller, is drawn one pixel wide and dimmer, so it does not flicker away.
-- **It never opens a list or waits.** Your program opens and closes the lists; the emitter only sends its header and vertices. Every triangle with no screen area is dropped first.
-- **What it leaves on the ground.** RAIN and SPARKS leave splashes ([splash](splash.md)), DRIZZLE leaves rings on puddles, the rest nothing; `sh4der_emit_contacts` changes it.
-- **Reuses the library.** Textured streaks go through the spark quad, specks through the motes quad and mask. Neither is changed.
-
-## Cost
-
-| Item | Cost | Status |
+| Macro | Value | What it does |
 |---|---|---|
-| RAM | 352 B an emitter (sizeof on a 64-bit host) | COUNTED on the host, 2026-12-04 |
-| Video memory | 3,072 B for QUAD and dots; none for TRI | exact |
-| TA | 32 B a vertex: 3 a TRI streak, 4 a quad; at most `SH4DER_EMIT_MAX_DRAW` = 384 particles a draw | exact |
-| Test scene | 120 particles: 11,552 B in TRI, 15,392 B in QUAD | COUNTED on the host, 2026-12-04 |
-| Console time | none measured | NOT RUN |
+| `SH4DER_EMIT_MAX_DRAW` | 384 | The most particles one draw sends (nearest first) |
+| `SH4DER_EMIT_DOTS_MAX` | 192 | The most dots one hard-dot draw sends |
+| `SH4DER_EMIT_CALM_DENSITY` | 0.6 | The share of particles drawn with no gust (all are drawn at a full gust) |
+| `SH4DER_EMIT_GUST_SWAY` | 2.0 | Sway at a full gust, as a multiple of the calm sway |
+| `SH4DER_EMIT_LEAN_JIT` | 6.0 | The most any one streak's lean differs from the rest at a full gust, in degrees |
+| `SH4DER_EMIT_SPEED_JIT` | 0.15 | The share by which each particle's speed varies |
+| `SH4DER_EMIT_SWAY_HZ` | 0.8 | Sway cycles per second when the preset gives none |
+| `SH4DER_EMIT_MIN_PX` | 1.0 | The thinnest streak and smallest speck, in pixels; anything thinner is drawn at this size but dimmer, so it keeps the same light |
+| `SH4DER_EMIT_SPECK_MAX_PX` | 16.0 | The largest speck, in pixels |
+| `SH4DER_EMIT_STREAK_LEN` | 64 | Streak texture length, in texels (texture pixels) |
+| `SH4DER_EMIT_STREAK_ACROSS` | 16 | Streak texture width, in texels |
+| `SH4DER_EMIT_DOT_SIDE` | 16 | Soft dot texture size, in texels per side |
 
-## What the host tests show
-
-`test/emit_test.c`, on SH4ZAM's software back end, with the sends going to a counter instead of the PVR (MEASURED, host only): the bytes and vertices of each mode, nothing sent at strength 0, the caps held, 120 particles in calm against 174 in a gust, the steepest storm lean 1.732 on screen against a cap of 1.732 (60 degrees). Each weather preset draws whole strips in both modes on the same scene: rain 120 particles, drizzle 121, snow 121.
-
-## Tuning
-
-The whole table is in README "Emit tuning".
-
-| Macro | Default | Meaning | Status |
-|---|---|---|---|
-| `SH4DER_EMIT_MAX_DRAW` | 384 | Most particles a draw sends | ADVISED, NOT RUN |
-| `SH4DER_EMIT_CALM_DENSITY` | 0.6 | Share drawn when there is no gust | ADVISED, NOT RUN |
-| `SH4DER_EMIT_MIN_PX` | 1.0 | Thinnest streak and smallest speck, pixels | ADVISED, NOT RUN |
-| `SH4DER_EMIT_SPECK_MAX_PX` | 16.0 | Largest speck, pixels | ADVISED, NOT RUN |
-
-## Planned
-
-- SPRITE particles (a picture a particle, from an atlas) are planned, not built.
-- Rain, drizzle and snow rows, splashes and puddles come next, on this emitter and the effect world.
+No streak leans more than `SH4DER_FX_SLANT_MAX` 60 degrees. `sh4der_emit_setup` makes all three textures (3,072 bytes in all) whichever mode you draw in. TRI draws without them, but they stay in video memory once setup has run.
 
 ## Pitfalls
 
-- Draw after the world in the translucent list, with the same depth pair (`sh4der_fx_depth`), or the particles hide behind it.
-- Call `sh4der_emit_setup` again after every `pvr_init`; a 0 means video memory was short (TRI still draws).
+- Draw after the world in the translucent list, with the same depth base and scale (`sh4der_fx_depth`), or the particles hide behind the world.
+- The draw never opens or closes a list and never waits for the graphics chip: your program does that.
+- Call `sh4der_emit_setup` again after every `pvr_init`.
 - Give each emitter its own seed, or two emitters draw the same pattern.
+- Drawing each particle as its own picture (sprites) is not built yet.
 
-## Related
+## See also
 
 - [Effect world [fxbase]](fxbase.md): where the particles are and how the wind moves them.
-- [Sparks and tracers [spark]](spark.md): single bursts at a point, not a field.
+- [Splashes [splash]](splash.md) and [puddles [puddle]](puddle.md): what the drops leave on the ground.
+- [Sparks and tracers [spark]](spark.md): single bursts at one point, not a field.
 - [Drifting specks [motes]](motes.md): a field round a source.
-- [The weather cost run](../../demo/weather/README.md): a night street in rain, splashes and puddles, timed at four weights in TRI and QUAD (NOT RUN on a console).
+- [The weather cost run](../../demo/weather/README.md): a night street in rain.

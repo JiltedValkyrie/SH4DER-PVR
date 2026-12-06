@@ -1,98 +1,76 @@
 ---
 title: Light pools [pool] (fading round or wedge-shaped light on a plane)
-tags: [effect, pool]
-updated: 2026-11-29
-sources: [include/sh4der_pool.h, README.md "The pool effect", AGENTS.md "Call order: pool"]
+tags: [effect, pool, shadow, light]
+updated: 2026-12-06
+sources: [include/sh4der_pool.h, include/sh4der_ramp.h, test/pool_test.c, README.md "The pool effect", AGENTS.md "Call order: pool"]
 ---
 # Light pools [pool]: fading round or wedge-shaped light on a plane
 
-**What you will learn:** how a lamp's pool of light or a blob shadow is drawn as a fading fan, and why fill is its cost.
+**What you will learn:** how to draw a lamp's pool of light, a headlight's beam, or a blob shadow under a car. Each one is a fan of triangles lying on the ground. Its alpha (how see-through it is) fades to nothing at the edge, so the rim is invisible.
 **For:** a programmer lighting coarse ground under street lamps or headlights, or adding a blob shadow under a car.
 
-> **In plain words.** A patch of light lying on the ground, like the pool under a street lamp or a headlight's beam. It is brightest in the middle and fades to nothing at the edge, so it has no hard rim. A dark version under a car makes a blob shadow. Its cost is how much of the screen it covers, so use it where the ground is too coarse to light corner by corner.
+> **In plain words.** A patch of light lying on the ground, like the pool under a street lamp or a headlight's beam. It is brightest in the middle and fades to nothing at the edge, so it has no hard rim. A dark version under a car is a blob shadow. Use it where the ground is made of big triangles, so there are no corners near the lamp to carry its light. The light is then its own little mesh lying on top of the ground.
 
-## Try this first
+## What it looks like
 
-For light or a blob shadow lying on the ground, drawn as a fan of triangles that fades to nothing.
+- **Disc:** a round pool, or an ellipse if its two axes differ. It is bright in the centre and has alpha 0 (fully see-through) at the rim. With a light colour and an additive header it is a lamp's pool. With colour 0 (black) and a blended header it is a blob shadow.
+- **Wedge:** a cone of light from an apex. It is bright at the apex and 0 at the far arc. Use it for a headlight.
+- **Beam:** a wedge with several arcs along its length. A headlight seen from outside then fades along the beam, and also fades with distance from the eye.
+- **Fade by distance:** a lamp's pool is multiplied by a ramp. The ramp is 1 (full strength) up to the reach less the fade width, and falls to 0 at the reach. A far lamp therefore does not pop into view.
 
-1. A disc of 10 triangles for a lamp, 8 for a blob shadow, and a wedge of 2 to 4 for a headlight (include/sh4der_pool.h:8; ADVISED, the street demo). The cap is `SH4DER_POOL_MAX_N` = 16 (include/sh4der_pool.h:98; ADVISED, README:1078).
-2. Lift the centre 2 to 4 cm off the ground. A blob shadow's alpha is 0.50 by day and 0.25 at night (include/sh4der_pool.h:8-10; ADVISED, the street demo's values).
-3. Fade by distance: `SH4DER_POOL_REACH` = 60 m and `SH4DER_POOL_FADE_W` = 10 m, with `sh4der_pool_reach_make` once a frame and `sh4der_pool_reach_fade` per lamp (include/sh4der_pool.h:100-101; ADVISED, README:1080-1081; the fade is PROTOTYPE, run on a console by the owner in Street car demo, Car on hills and Drive a car on hills (her test; no measured numbers recorded yet), include/sh4der_pool.h:28-29).
-4. Do not put a reach on the player's own headlights: they are always near, so use a wedge for those (include/sh4der_pool.h:32).
-5. How many lamps to draw: no recommended value yet. Test: the same view with pools on and off, no key pressed, PVR time (include/sh4der_pool.h:14).
+The whole effect is one header file, [sh4der_pool.h](../../include/sh4der_pool.h), with no `.c` file to build. That is what "header only" means. It writes world positions and packed colours into arrays that you own. You transform the vertices and send them yourself.
 
-Run on a console by the owner in Street car demo, Car on hills and Drive a car on hills (her test; no measured numbers recorded yet) for the fade. The beam's switch is off in the listed demos. The disc and the wedge are ADVISED, and their console test is step 5 (include/sh4der_pool.h:14).
+## How to add it
 
-Header: [sh4der_pool.h](../../include/sh4der_pool.h). Steps in full: [Call order](#call-order).
+1. **At load, compile two polygon headers (the small block of settings the PVR (the Dreamcast's graphics chip) reads before a polygon's vertices).** Both are untextured (plain colour, no picture), and both go in the translucent list (the list drawn after the solid things, which blends with what is already there). Both turn the depth test on (a pool hides behind things in front of it), turn depth writing off, and turn culling off (draw both faces of each triangle).
+   - One is additive (source alpha, then one) for light.
+   - One is blended (source alpha, then one minus source alpha) for shadow.
+2. **Make the fade once a frame, not once per lamp.** Call `sh4der_pool_reach_make(&reach, SH4DER_POOL_REACH, SH4DER_POOL_FADE_W)`. It returns 0 for a reach that is not above 0. A 0 means the reach fades every pool out, so skip the lamps.
+3. **For each lamp near the camera, get its fade.** Call `k = sh4der_pool_reach_fade(&reach, distance)`, or `sh4der_pool_reach_fade2(&reach, distance_squared)` if you already have the squared distance. Skip the lamp when `k` is 0. Otherwise multiply the pool's alpha by `k`. Multiply the halo's alpha by `k` too, if the lamp has a halo.
+4. **Build the fan into your own array.** The array is `sh4der_pool_vtx_t`, and it needs `SH4DER_POOL_MAX_N + 2` entries for a disc or a wedge, and up to `SH4DER_POOL_BEAM_VTX_MAX` for a beam (1 + rows x (n + 1)). Each entry holds one vertex: its position `x`, `y`, `z` and its colour `argb` (alpha, red, green, blue).
+   - **Disc:** call `sh4der_pool_disc(centre, u, v, n, rgb, alpha, out)`. `centre` is the point on the ground under the lamp, lifted 2 to 4 cm along the plane's normal. The lift stops the depth test from fighting the ground. `u` and `v` are two direction vectors lying in the ground plane. The length of each one is the pool's radius along it, so equal lengths make a circle and unequal lengths make an ellipse. `n` is 3 to `SH4DER_POOL_MAX_N`. The call returns `n + 1` vertices, or 0 for bad arguments.
+   - **Wedge:** call `sh4der_pool_wedge(apex, dir, side, length, half_angle, n, rgb, alpha, out)`. `dir` and `side` are two unit-length vectors lying in the ground plane: `dir` points the way the light travels away from the apex, and `side` points across the beam. `half_angle` is in radians, above 0 and under 1.5. `n` is 1 to `SH4DER_POOL_MAX_N`. The call returns `n + 2` vertices, or 0.
+   - **Beam (another car's headlight):** call `sh4der_pool_beam(apex, dir, side, length, half_angle, n, rows, rgb, alpha, &reach, eye, out)`. Then call `sh4der_pool_beam_tris(n, rows, idx)` to get the triangle indices. `rows` is how many arcs (curved lines of vertices across the beam) the beam has along its length, from 1 to `SH4DER_POOL_BEAM_ROWS_MAX`. The array then holds `1 + rows * (n + 1)` vertices, at most `SH4DER_POOL_BEAM_VTX_MAX`. The call returns 0 when the reach leaves nothing with any alpha, because the whole beam is past the reach, or its alpha fades to 0 everywhere. Then send nothing. Pass NULL for the reach to skip the distance fade. The player's own headlights stay a plain wedge, because they are always close to the camera.
+   - For a long fan, where the far end can be past the reach while the near end is still inside it, fade each vertex by its own distance from the eye. Call `sh4der_pool_reach_verts(&reach, eye, verts, count)`. It scales each vertex's alpha by that vertex's own distance. It returns how many vertices still have alpha. If the answer is 0, do not send the fan.
+5. **Send the fan in the translucent list, after the ground.** Send the polygon header, transform the vertices with your own matrix, and then send the triangles.
+   - A disc has `n` triangles, numbered `k` = 0 to `n - 1`. Triangle `k` uses vertices `0, k + 1, (k + 1) % n + 1`. The `%` (remainder) makes the last triangle join back to the first rim vertex, so the rim closes on itself.
+   - A wedge has `n` triangles, also numbered `k` = 0 to `n - 1`. Triangle `k` uses vertices `0, k + 1, k + 2`.
+   - Test each triangle with `sh4der_tri_area_ok` (see [Send checks](guard.md)). A fan seen edge-on has no area, so it is skipped.
+6. **Blob shadow.** Use a disc with `rgb` 0 and alpha 0.50 by day, going down to 0.25 at night. Send it through the blended header. Its two axes are the car's length and width. `n` = 8 triangles is enough for a smooth outline.
 
-## What it does
+## Settings
 
-A small fan of triangles lying on the ground. Its vertex alpha fades to nothing at the rim (a disc) or at the far arc (a wedge). It is drawn translucent, after the ground (README:946-972):
-
-- a disc: a street lamp's pool, or an ellipse for a blob shadow;
-- a wedge: a headlight's beam;
-- a fade by distance: a lamp's pool is scaled by a ramp that is 1 inside a reach less a width and 0 at the reach, so it does not pop in (`sh4der_pool_reach_make`, `sh4der_pool_reach_fade`);
-- a beam: a wedge with arcs along its length, each vertex faded by its own distance from the eye, for another car's headlight (`sh4der_pool_beam`).
-
-Header only. You transform and submit the vertices.
-
-Version: v0.10, passes its maths tests (pool.h:39).
-
-## Call order
-
-The full steps are in `AGENTS.md` "Call order: pool":
-
-1. At load: compile two untextured translucent headers, depth test on, depth write off, no culling. One is additive, for light; one is blended, for shadow.
-2. Each frame, in the translucent list after the ground: `sh4der_pool_disc` per lamp near the camera, `sh4der_pool_wedge` per headlight.
-3. Transform the vertices and send the fan. Test each triangle with `sh4der_tri_area_ok`.
-4. A blob shadow is a disc of colour 0, alpha 0.50 by day down to 0.25 at night (the street demo's values), through the blended header.
-5. The fade by distance: `sh4der_pool_reach_make` once a frame; `sh4der_pool_reach_fade` a lamp; skip the lamp at 0, else multiply the pool's and the halo's alpha by it. For another car's headlight, `sh4der_pool_beam` with the reach and the eye, and `sh4der_pool_beam_tris`.
-
-## Cost
-
-| Item | Cost | Status |
+| Macro | Value | What it does |
 |---|---|---|
-| RAM | 16 B a vertex in your array (176 B for a 10-triangle disc) | as-stated (README:955) |
-| CPU per rim vertex | one sine-cosine pair and six FMAs | as-stated (README:955) |
-| PVR fill of the fan | not measured | OPEN (README:955) |
-| PVR fill, a lamp's pool at most its share of a full-screen translucent layer | +3.1 ms of PVR at 640 x 480 (the header's figure) | ESTIMATE (the header's word; the header says the street demo's blob stage was not the pool alone) |
-| Translucent triangles packed into one tile | 256 sorted translucent triangles in one tile: 6.4 ms, against 82 us spread over the screen | PROVEN (the header's word). The ledger row PVR-009 gives MEASURED, build h1, with 6,385 us in one tile; the two words are not reconciled |
-| Static light | A pool is a fan sent every frame, so a moving lamp moves only its own fan. A light that also casts a shadow map costs about 1 to 2 ms a light step on route A and about 45 ms on route B (DERIVED, NOT run on its own). Route B's kept-map gain: no ledger row yet, so no figure here | see [static lights](../methods/static-lights.md) |
-| VRAM | 0 | |
-| `sh4der_pool_reach_make` | one FSRRA reciprocal a call | ESTIMATE (pool.h) |
-| `sh4der_pool_reach_fade` | a subtract, a multiply and a saturate a lamp | ESTIMATE (pool.h) |
-| `sh4der_pool_reach_verts` | one FSRRA square root a vertex that has alpha | ESTIMATE (pool.h) |
-| A beam of n x rows | 1 + rows (n + 1) vertices, n + 2 n (rows - 1) triangles (2 x 3: 10 and 10; the wedge: 4 and 2); the wedge's fill | exact counts; time NOT MEASURED |
+| `SH4DER_POOL_MAX_N` | 16 | The most triangles in one fan |
+| `SH4DER_POOL_REACH` | 60 | Metres within which a lamp's pool is drawn |
+| `SH4DER_POOL_FADE_W` | 10 | Metres at the end of the reach over which a pool fades to nothing |
+| `SH4DER_POOL_BEAM_ROWS` | 3 | Arcs along a beam |
+| `SH4DER_POOL_BEAM_ROWS_MAX` | 4 | Most arcs along a beam |
+| `SH4DER_POOL_BEAM_VTX_MAX` | 69 | Most vertices of a beam |
 
-## Recommended limits
+Starting values to try first:
 
-- `SH4DER_POOL_MAX_N` 16 triangles a fan (pool.h:62). Your array must hold `MAX_N` + 2 vertices (README:966).
-- `SH4DER_POOL_REACH` 60 m and `SH4DER_POOL_FADE_W` 10 m: the street demo's lamp values, a start value, ADVISED (run on a console by the owner in Street car demo, Car on hills and Drive a car on hills for the fade as library code, her test; no measured numbers recorded yet). To prove: lamps driven past the reach with the fade against a hard cut.
-- `SH4DER_POOL_BEAM_ROWS` 3 arcs a beam, at most `SH4DER_POOL_BEAM_ROWS_MAX` 4: ADVISED, not measured.
-- Limit lamps by distance: a pool is fill, and fill is what the translucent list costs (`AGENTS.md`). This is ADVISED; see [recommended limits](../limits/recommended-limits.md).
+| Thing | Starting value |
+|---|---|
+| Lamp disc | 10 triangles |
+| Blob shadow | 8 triangles |
+| Wedge | 2 to 4 triangles |
+| Lift off the ground | 2 to 4 cm |
+| Reach and fade width | 60 m and 10 m (`SH4DER_POOL_REACH` and `SH4DER_POOL_FADE_W`) |
 
-## Tuning
-
-See `README.md` "Pool tuning" (README:968-972).
+The full table is in the repository's README, under "Pool tuning".
 
 ## Pitfalls
 
-- Lift the fan 2-4 cm off the ground (README:953).
-- Do not call `sh4der_pool_reach_make` for each lamp: once a frame (it takes a reciprocal).
-- Do not put a reach on the player's own headlights: they are always near. Use the wedge.
-- A fan seen edge-on has no area. Use the area [Send checks](guard.md) (README:954).
-- For a lamp's halo use a camera-facing quad ([Sparks and tracers](spark.md)). For its reflection on a body, draw that quad in the [Planar reflection](pl4nar.md) mirror pass.
-
-## Status of the parts
-
-- The disc and the wedge: ALPHA v0.2.
-- The fade by distance and the beam: PROTOTYPE v0.1, added 2026-11-26. Host tested (`test/pool_test.c`: the reach fade gives the same bits as the street demo's old lamp line on the plain C path). Run on a console by the owner in Street car demo, Car on hills and Drive a car on hills (her test; no measured numbers recorded yet) for the fade; the beam has no figures. The street demo's hills build calls `sh4der_pool_reach_fade` for its lamps; its headlights are plain wedges unless `demo_auto_beam(1)` or `-DPL4NAR_HEAD_BEAM` turns the beam on (off at the start; no autorun stage uses it yet; the hills build keeps the wedge and scales it by the car's distance).
-
-## Open
-
-- The fade by distance and the beam on a console: the look and the cost.
-- The PVR's fill cost of a fan on a console.
-- To prove on a console (the header's list, NOT RUN): lamps driven past the reach with the fade against a hard cut, and a far car's beam with 1 row against 3.
+- Lift the fan 2 to 4 cm off the ground. Otherwise it flickers against the ground in the depth test.
+- Call `sh4der_pool_reach_make` once a frame, not once per lamp.
+- Do not put a reach on the player's own headlights. Use a wedge for those.
+- Draw the pools after the ground, in the translucent list. Never write depth from a pool.
+- Limit the number of lamps by distance. The cost of a pool is its fill (the number of screen pixels it covers). Spread translucent triangles out and do not stack them in one place on screen.
+- For a halo (the glow drawn around the lamp itself), use a camera-facing quad (a flat square that always turns to face the camera; see [Sparks and tracers](spark.md)). For its reflection on a body, draw that quad in the [Planar reflection](pl4nar.md) mirror pass.
+- Pools next to walls end in a hard line where a wall stands on them. [Soft edges for light](softfade.md) lowers the alpha of the vertices that lie close to a wall, so the pool fades out before it reaches the wall.
+- A light that moves only moves its own fan, so nothing that was worked out in advance (baked lighting, stored in the vertex colours) has to be redone. A light that also casts a shadow map (the depth picture that a light makes of the scene) costs much more to move, because the shadow map's saved work has to be done again every time the light moves. Fix such a light's direction when you build the scene. See [static lights](../methods/static-lights.md).
 
 ## Related
 

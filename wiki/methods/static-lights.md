@@ -1,75 +1,98 @@
 ---
 title: "Static lights: keep your sun and lamps still"
-tags: [method, shadows, performance, light, psm]
-updated: 2026-11-29
-sources: [wiki/methods/small-world.md, README.md "The shadow demo's kept caster map (route B)", demo/psm/psm_scene.h (psm_frame_b_keep, PSM_KEEP_CAST), demo/psm/psm_viewcost.h (VC_CAST), AGENTS.md]
+tags: [method, shadows, light, psm]
+updated: 2026-12-06
+sources: [wiki/methods/small-world.md, README.md "The shadow demo's kept caster map (route B)", demo/psm/psm_scene.h (psm_frame_b_keep, PSM_KEEP_CAST), include/sh4der_psm_a.h, AGENTS.md]
 ---
 # Static lights: keep your sun and lamps still
 
-**What you will learn:** why a light that moves makes a Dreamcast scene slower, what we measured and worked out, and what to do instead.
+**What you will learn:** why a light that moves makes a shadowed scene do more work, how to build the scene so the light never moves, and which shadow route to pick when you need a light that does move.
 **For:** anyone who wants a sun or lamp with shadows and is thinking about a time of day, a swinging lamp or a moving sun.
 
-> **In plain words.** Shadows are worked out from where the light is. If the light never moves, the walls, towers and ground get their shadows once and keep them. If the light moves, a lot of that work has to be done again. Keep your light sources still and the console has far more time left for everything else. Things that walk around (people, animals, cars) can still have live shadows: those stay cheap.
+> **In plain words.** Shadows are worked out from where the light is. If the light never moves, the walls, towers and ground get their shadows once and keep them. If the light moves, a lot of that work has to be done again. Keep your light sources still and the console has far more time left for everything else. Things that walk around (people, animals, cars) can still have live shadows, and those stay cheap.
 
-## Try this first
+## Words used on this page
 
-1. Fix the sun's direction when you build the scene. Do not move it in play.
-2. Turn on the kept map for route B (the shadow drawn by the SH-4): `PSM_KEEP_CAST` = 2 (README default). It needs the small world ([small world](small-world.md): `PSM_WORLD_BOUND` = 1, off by default, `PSM_WORLD_DEFAULT` = 0) and the plain (uniform) map. Its box count for movers is `PSM_CK_RECTS` = 16. NOT RUN on a console as its own change.
-3. Want more than one look (day, dusk, night)? Build one scene per look and switch between them at a loading moment, never in a frame (see "What to do instead").
-4. Keep movers' shadows live. Do not try to bake them.
+- **Shadow map:** a small picture of the scene as the light sees it. Every point on the ground or on a model is checked against it to see whether it is in shadow.
+- **Route A and route B:** the two ways the shadow demo makes that map. The shadow demo is the Dreamcast program in the repository's `demo/psm/` folder. It shows one scene with sun shadows, made two ways that you can switch between live. Route A and route B are explained in the "Which route" section below.
+- **Still casters:** the objects that cast shadows and never move (walls, towers).
+- **Movers:** the objects that cast shadows and do move (people, animals, cars).
+- **Kept caster map:** a copy of the shadow map that holds only the still casters. It is made once and reused.
+- **Uniform map:** the plain shadow map, where every texel (one dot of the map) covers the same size of ground. The other kind (the perspective or "warp" map) stretches the texels to give more detail near the camera.
+- **Small world:** the shadow demo's mode where ground and map stop at the walls of a closed place. See [small world](small-world.md).
 
-## Which route? (owner's recommendation, 2026-11-28)
+## How to do it
 
-The sun shadow map has two main routes ([routes](../shadows/psm-routes.md)). Route A: the graphics chip (PVR) draws the map. Route B: the main processor (SH-4) draws it and compares depths, so things can shadow themselves.
+1. Fix the sun's direction when you build the scene, and do not move it in play. The town (the walled square in the shadow demo, see [small world](small-world.md)) does this with `PSM_SUN_FIXED` 1. The sun is worked out at build time from `PSM_SUN_HOUR`, or from `PSM_SUN_AZ` and `PSM_SUN_EL` (both) in degrees. The clock and sun lines of the settings panel (the list that opens when you press Start) then do nothing.
+2. Pick the shadow route (next section).
+3. On route B, turn on the kept caster map with `PSM_KEEP_CAST` 2. Walls, towers and other still casters are drawn into the shadow map once, and a copy is kept. Each frame, only the small rectangles of the map (patches) that the movers covered last frame are copied back from the kept copy into the working map, and the movers are drawn again. This needs the small world (`PSM_WORLD_BOUND` 1, see [small world](small-world.md)) and the uniform map. A fixed sun is what makes it pay, because every time the light changes, every still caster has to be drawn again.
+4. Also on route B, `PSM_KEEP_RECV` 8 (used together with `PSM_KEEP_CAST`) checks, once, whether each vertex of the still models is in shadow (a shadow check against the map), and after that re-checks only the vertices near a mover. `PSM_KEEP_COLOUR` 4 keeps the floor's and the still buildings' colours while the camera stands still.
+5. If you want more than one look (day, dusk, night), build one scene per look, each with its own fixed light. Switch between them at a loading moment (a door, a loading screen), never in the middle of a frame.
+6. Keep the movers' shadows live. People, animals and cars cover few texels of the map, so their live shadows stay cheap. Do not try to bake them.
+7. If a light really must move (a swinging lamp, a torch, a time of day), use route A for the shadow, or use the effects made for moving lights instead of the sun shadow map. See [shadows and depth](../start-here/genre-shadows.md) and [light pools](../start-here/genre-light-and-glow.md). If you are unsure whether a moving light is worth it, ask the project's owner before you build it.
 
-| What you have | Route | Why | Settings to start from |
-|---|---|---|---|
-| A moving light or a time of day | **A** (HIGHLY RECOMMENDED) | A light step costs it about 1 to 2 ms on one frame (DERIVED, NOT run on its own). No self-shadowing | README tuning table: `SH4DER_PSM_A_SIZE` 128, `SH4DER_PSM_A_SQUARE_M` 8.0, `SH4DER_PSM_A_CASTERS` 4, `SH4DER_PSM_A_TRIS` 2200, `SH4DER_PSM_A_HOLD_COS` 0.99999. Measured so far: the per-pass tile cut took the PVR from 3.2 to 0.2 / 0.8 ms but the frame went 16.6 to 20.0 ms (MEASURED, one console, run ra2). The polled and held-cut forms are PROTOTYPE, NOT RUN |
-| No time of day, and you want things to shadow themselves | **B** (RECOMMENDED) | Route B is the one with self-shadowing. It needs a still light: a light step costs about 45 ms on it, an 80 ms frame (DERIVED, NOT run on its own) | Map 256 x 256 (`PSM_MAP_STATIC` 256, 128 KB of RAM; a 512 map is not speed). Small world: `PSM_WORLD_BOUND` 1 (off by default, `PSM_WORLD_DEFAULT` 0, NOT RUN). Kept map: `PSM_KEEP_CAST` 2, `PSM_CK_RECTS` 16 (NOT RUN as its own change). Ground size: `PSM_GROUND_CK_DEFAULT` 1 and `PSM_GROUND_RK_DEFAULT` 1.0 are the full lattice, 4,612 triangles at the closed square's boot view; coarser sizes give 2,386, 1,226 and 424 (DERIVED, host count; [small world](small-world.md)). Ground shadow as a picture: `PSM_GTEX_B` 1 (default 0, NOT RUN) |
-| A still sun for the scenery, a few movers | Bake the scenery, route A for the movers | The still sun's shadows belong in a bake; a map a frame is for the movers only (ADVISED, [frame budget](../limits/frame-budget.md)). A static-sun bake took 152 ms on a console, so run it at load, never in a frame (MEASURED, SH4-070) | The route A row above |
+The settings from these steps:
 
-What we measured on route B: the whole town, no limits, took 40.2 to 43.9 ms of SH-4 time (MEASURED, one view, one console), so do not draw a whole town this way. Route B with the small world and the kept map: shadow work went from 58.6 ms to 18.2 ms (runs b9 and b12, MEASURED, one console, with other changes in the same runs). Keep the world small and the light still.
+| Setting | Value | What it does |
+|---|---|---|
+| `PSM_SUN_FIXED` | 1 | The sun is fixed when the scene is built; the clock and sun lines of the settings panel do nothing |
+| `PSM_SUN_HOUR` | 14:00, the hour the program starts at (the default is `PSM_CLOCK_BOOT`, 14.0) | The time of day the fixed sun is worked out from |
+| `PSM_SUN_AZ` and `PSM_SUN_EL` | degrees, both given | The fixed sun's compass direction and height, used instead of the hour |
+| `PSM_KEEP_CAST` | 2 | Route B draws the still casters into the map once and keeps a copy |
+| `PSM_CK_RECTS` | 16 | How many small patches of the kept copy are restored each frame (one per mover; more movers share the last patch) |
+| `PSM_WORLD_BOUND` | 1 | The small world, which the kept map needs |
+| `PSM_KEEP_RECV` | 8 | Route B checks the still models' vertices against the map once, then only those near a mover |
+| `PSM_KEEP_COLOUR` | 4 | Keep the floor's and the still buildings' colours while the camera is still |
+
+## Which route
+
+The sun shadow map has two main routes ([routes](../shadows/psm-routes.md)). Route A: the graphics chip (PVR) draws the map, and nothing shadows itself. Route B: the main processor (SH-4) draws the map and compares depths, so things can shadow themselves.
+
+| What you have | Route | Why |
+|---|---|---|
+| A moving light or a time of day | **A** (highly recommended) | A change of light is cheap there, because the shadow map is drawn again on every pass (one drawing of the map) anyway. Nothing shadows itself. |
+| No time of day, and you want things to shadow themselves | **B** (recommended) | Route B is the one with self-shadowing. It needs a still light: a light change makes the shadow work saved from earlier frames out of date, and a frame that has to redo it is much longer than a normal one. |
+| A still sun for the scenery, a few movers | Route B with the kept caster map, and bake only the sky occlusion at load (aobake) | The still casters' sun shadow is kept, not baked. Kept means it is drawn into the map once, and copied aside, and drawn again only if the light moves. Baked means worked out in advance and stored. Route B copies the kept copy back into the working map and draws only the movers. Sky occlusion (how much of the sky a point cannot see, which darkens corners) is what is baked at load. |
+
+Starting settings for each row:
+
+| Setting | Value | What it does |
+|---|---|---|
+| `SH4DER_PSM_A_SIZE` | 128 | Route A: the map's side in texels |
+| `SH4DER_PSM_A_SQUARE_M` | 8.0 | Route A: the side of the patch of ground that receives shadows, in metres, for a 128 map |
+| `SH4DER_PSM_A_CASTERS` | 4 | Route A: how many shadow-casting objects one pass takes |
+| `SH4DER_PSM_A_TRIS` | 2200 | Route A: how many world triangles one pass takes |
+| `SH4DER_PSM_A_HOLD_COS` | 0.99999 | Route A: the light's direction is read again, and the map redone for it, only when the light has turned about a quarter of a degree |
+| `PSM_MAP_STATIC` | 256 | Route B: map size 256 x 256, the largest with buffers fixed at build time |
+| `PSM_WORLD_BOUND` | 1 | Route B: the small world |
+| `PSM_KEEP_CAST` | 2 | Route B: the kept caster map |
+| `PSM_CK_RECTS` | 16 | Route B: patches restored each frame |
+| `PSM_GTEX_B` | 1 | Route B: the ground's shadow drawn as a picture |
+| `PSM_GROUND_CK_DEFAULT` | 1 | Every spoke of the full ground grid (the spokes are the lines running out from the camera across the ground; see [small world](small-world.md)) |
+| `PSM_GROUND_RK_DEFAULT` | 1.0 | The full ring step of the ground grid (the rings are circles round the camera; see [small world](small-world.md)) |
+
+The row for a still sun with a few movers, in the route table, uses the route B settings above.
+
+Do not draw a whole town through route B with no limits. It is for a few low-detail casters. Keep the world small and the light still.
 
 ## Why a moving light costs
 
 When the light moves, three things are no longer true and must be made again:
 
-- **The baked light on static things.** Each vertex of the ground and the walls holds a light byte worked out from the sun's direction. A new direction means new bytes.
-- **The ground's shadow coordinates.** Where each ground point lands in the shadow map depends on the light. They are redone.
-- **The shadow map of the things that do not move.** The walls, towers and the keep are drawn into the map. With a still light that is done once and a copy is kept. A moving light makes the copy wrong, so they are drawn again.
+- **The baked light on still things.** Each vertex of the ground and the walls holds one byte of light, worked out from the sun's direction. A new direction means new bytes.
+- **The ground's shadow coordinates.** Where each ground point lands in the shadow map depends on the light, so they are redone.
+- **The shadow map of the things that do not move.** The walls, towers and the keep (the tower where the church tower once stood) are drawn into the map. With a still light that is done once and a copy is kept. A moving light makes the copy wrong, so they are drawn again.
 
-With a still light, each frame only copies back the small patches the movers covered last frame, and draws the movers again. That is the cheap part.
+With a still light, each frame only copies back the small patches the movers covered last frame, and draws the movers again. That is the cheap part. The kept map gives the same picture as drawing everything each frame, and only skips repeated work.
 
-## The numbers we have
+A frame where the light changes on route B is far longer than a normal frame, so a scene that changes its light every few frames would keep missing its frame rate. On route A a change is cheap.
 
-| Claim | Number | Status |
-|---|---|---|
-| Route B's shadow work, static casters' map kept until the light moves, against drawing everything every frame | 58.6 ms down to 18.2 ms (runs b9 and b12) | MEASURED, one console. The two runs also differ in other changes, so the whole gap is not the kept map's. Ledger row to come |
-| One light step on route A (the shadow drawn by the PVR) | about 1 to 2 ms | DERIVED by reading the code and the console figures. NOT RUN on its own |
-| One light step on route B | about 45 ms, an 80 ms frame | DERIVED the same way. NOT RUN on its own |
-| Kept map gives the same picture as drawing everything | 0 of 240 maps differ; about 1,360 texels of 65,536 copied back a step | DERIVED (host test `demo/psm/test/psm_bound_test.c`) |
+## Pitfalls
 
-Read it plainly: a frame where the light steps on route B is more than twice the length of a normal frame. A scene that steps its light every few frames would miss 30 frames a second often. A step costs far less on route A.
-
-## What to do instead
-
-- **Fix the light direction at build time.** Choose the sun's angle for the look you want and build for it.
-- **A few baked looks per scene.** For a time of day, make two or three versions of the scene, each with its own fixed light, and switch at a loading moment (a door, a loading screen). Each version is still, so each one is cheap while you play.
-- **Movers' shadows stay live.** People, animals and cars move, but they cover few texels, so their live shadows stay cheap. This is the part the kept map leaves running.
-- **A light that must move** (a swinging lamp, a torch): use the effects made for that, not the sun shadow map. See [shadows and depth](../start-here/genre-shadows.md) and [light pools](../start-here/genre-light-and-glow.md).
-
-## The owner's decision
-
-The shadow demo's town has a static sun and no time of day (owner, 2026-11-28). The dynamic sun is parked until the owner reopens it.
-
-## A parked idea: baked lighting keyframes
-
-Bake the scene's light bytes for a few sun angles and blend between them as a time of day. This would let the sun seem to move without redoing the work every frame. NOT BUILT, NOT RUN, no number. Do not plan a game around it.
-
-## What is not proven
-
-- The kept map's own gain is not separated from the other changes in runs b9 and b12. A run with only the kept map on and off (`turncost-t7-gv` against `turncost-t8-cast`) would show it. NOT RUN.
-- The light step costs are derived, not measured. A console run that steps the light on its own would prove them.
+- Switch looks at a loading moment. A swap inside a frame redoes everything that depended on the light.
+- `PSM_KEEP_CAST` needs the small world and the uniform map. Without both, the kept map is not used.
+- Each mover has its own patch of the map, up to `PSM_CK_RECTS` patches in all. If there are more movers than that, the extra movers share the last patch, which grows to cover all of them.
+- Do not bake the movers' shadows. They would be wrong the moment the mover moves.
 
 ## Related
 

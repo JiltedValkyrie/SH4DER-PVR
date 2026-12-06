@@ -1,78 +1,77 @@
 ---
-title: "Ground colours [colour]: a vertex's colour from two small tables, the output written a whole line at a time"
-tags: [effect, colour, routine, cache, prototype]
-updated: 2026-11-29
-sources: [include/sh4der_colour.h, test/colour_test.c, third_party/kosmaths/include/kosmaths/ksma_colour.h, demo/psm/psm_scene.h (PSM_COLOUR_GROUND), demo/psm/test/psm_colour_test.c, README.md "The colour helper"]
+title: "Ground colours (colour)"
+tags: [effect, colour, routine, cache]
+updated: 2026-12-06
+sources: [include/sh4der_colour.h, third_party/kosmaths/include/kosmaths/ksma_colour.h, test/colour_test.c, demo/psm/test/psm_colour_test.c, README.md "The colour helper"]
 ---
-# Ground colours [colour]: a vertex's colour from two small tables, the output written a whole line at a time
+# Ground colours (colour)
 
-**What you will learn:** how the shadow demo colours thousands of ground vertices a frame from two small tables, why writing the colours a whole cache line at a time helps, and what has and has not been proven.
-**For:** a programmer who colours a lot of lit vertices every frame from a shadow byte and a baked occlusion byte.
+**What you will learn:** how to colour thousands of lit vertices each frame from two small tables, with the output written a whole cache line at a time.
+**For:** a programmer who colours lots of ground vertices every frame from a shadow byte and a baked occlusion byte.
 
-> **In plain words.** Each ground corner has two numbers from 0 to 255: how open it is to the sky (its baked occlusion) and how much sun reaches it (its shadow). Its colour is one table's colour for the first number plus another table's colour for the second. That part is simple. The trick is in the writing: the SH-4 normally reads a piece of memory before it writes over it. This helper tells it "this whole piece is new" (an instruction called MOVCA), so it skips the read. The colours are exactly the same as before.
+## What it is
+
+Each ground corner has two numbers from 0 to 255: how open it is to the sky (its baked occlusion) and how much sun reaches it (its shadow). Its colour is one table's colour for the first number plus another table's colour for the second, each channel held at 255.
+
+The trick is in the writing. The SH-4 (the Dreamcast's main processor; see the [glossary](../glossary.md)) keeps recently used memory in a cache, in lines of 32 bytes. It normally reads a piece of memory before it writes over it. This helper tells it "this whole 32-byte line is new" (an instruction called MOVCA), so it skips that read. The ground colours come out exactly the same as a plain loop.
+
+**What it looks like:** nothing changes on screen. It is the same picture, made with less memory traffic.
+
+## The two variants
+
+| Variant | What it does | Output |
+|---|---|---|
+| **Ground** (`sh4der_colour_ground`, start here) | `out = lut_a[ao] + lut_s[lit]` from two 256-entry tables. | Bit for bit the plain table add. |
+| **Model palette** (`sh4der_colour_pal_build`, `sh4der_colour_models`) | One 8-byte entry per palette colour (ambient and sun parts), and a run of model vertices coloured from a kind byte (which palette entry the vertex uses), an occlusion byte and a shadow byte. | Within 2 (out of 255) per channel of the same sum done in floating-point maths and rounded: not the same bytes as two tables. |
 
 ## Try this first
 
-1. Keep your output array on 32 bytes (`__attribute__((aligned(32)))`), so each 8 colours fill one cache line. ADVISED (header "Do").
-2. Make the two 256-entry tables when the light changes: the ambient part by the occlusion byte, the sun part by the shadow byte. ADVISED.
-3. Each frame: `sh4der_colour_ground(out, ao, lit, lut_a, lut_s, n)`. ADVISED.
-4. In the shadow demo it is `PSM_COLOUR_GROUND` (`colour_opt` 4), on in the short run with `build.py --cground` or `--t14-all` (README "The shadow demo's cache layout, sphere cull, raster split and ground colour (t14)"). NOT RUN on a console.
+```c
+static uint32_t lut_a[256], lut_s[256];               /* ARGB, made when the light changes */
+static uint32_t col[NV] __attribute__((aligned(32)));
 
-Header: [include/sh4der_colour.h](../../include/sh4der_colour.h). It has no tuning macros.
+/* each frame, after the shadow bytes are made */
+sh4der_colour_ground(col, ao, lit, lut_a, lut_s, NV);
+```
 
-## What it looks like
+Header: [include/sh4der_colour.h](../../include/sh4der_colour.h). It only passes the calls on to `ksma_colour.h` in KOSMOS Maths, the small maths library this project keeps in `third_party/kosmaths`.
 
-Nothing changes on the screen: the same colours to the byte (`demo/psm/test/psm_colour_test.c`, 5,141 ground vertices on both routes; `test/colour_test.c`).
+## How to add it
 
-## What it does
+### Ground
 
-- **The ground.** colour = `lut_a[ao] + lut_s[lit]`, each channel held at 255. Under SH4ZAM it is KOSMOS Maths's `ksma_colour_ground` (Tanaka-san's): every whole 8-colour line of the output is taken with MOVCA and the next bytes are prefetched. The ends that do not fill a line are plain writes.
-- **A model palette.** `sh4der_colour_pal_build` makes one 8-byte entry a palette colour (64 entries are 512 bytes), and `sh4der_colour_models` colours a run of model vertices from it. Its colours are within 2 of 255 a channel of the exact sum, not the same bytes as two tables (`test/colour_test.c`: worst 2). It was tried for the shadow demo and dropped (lead, 2026-11-28).
+1. When the light changes, make the two tables of 256 ARGB colours: `lut_a` the ambient part for each occlusion byte, `lut_s` the sun part for each shadow byte.
+2. Keep the output array on 32 bytes (`__attribute__((aligned(32)))`), so each group of 8 colours fills exactly one 32-byte cache line.
+3. Each frame: `sh4der_colour_ground(out, ao, lit, lut_a, lut_s, n)`.
+4. Send the colours to the graphics chip with the vertices.
 
-Version: PROTOTYPE v0.1, host tested.
+`sh4der_colour_ground_c` is a plain C version with the same arguments, useful for checking. `sh4der_colour_rgb_add(a, b)` adds two colours one channel at a time, with each channel held at 255.
 
-## Call order
+### Model palette
 
-1. When the light changes: the two tables (or the palette with `sh4der_colour_pal_build`).
-2. Each frame, after the shadow bytes are made: `sh4der_colour_ground` (or `sh4der_colour_models`).
-3. Send the colours with the vertices.
+The palette is for a client whose models use many palette entries (many different base colours). The shadow demo does not use it and keeps its two tables.
 
-## Cost
+1. When the light or the palette changes: `sh4der_colour_pal_build(pal, albedo, n, amb, sunc)` (`albedo` is `n` colours as float[3], `amb` and `sunc` the ambient and sun colours, all 0 to 1).
+2. Each frame: `sh4der_colour_models(out, kind, ao, lit, pal, pal_n, n)`, where `kind[i]` picks the palette entry of vertex i.
 
-| Item | Cost | Status |
-|---|---|---|
-| RAM | the caller's tables (2 x 1 KB) or palette (512 B); no state | as stated (header) |
-| CPU, the ground form | about 9 % faster than the plain loop | REPORTED (Tanaka-san's spike demo/psm/sqbench/sqcol_spike.c, as the lead gives it, 2026-11-28; no ledger row yet) |
-| In the shadow demo | not measured | NOT RUN |
-| VRAM | 0 | |
+`sh4der_colour_eval_one(&pal[k], a, d)` gives one vertex's colour.
 
-## Kernel figures in the header
+## Settings
 
-The header of the KOSMOS Maths kernel [`ksma_colour_ground`] (`third_party/kosmaths/include/kosmaths/ksma_colour.h`, lines 39-44) gives the figures below. They are not in the ledger yet. Each row copies the header's own status word.
+There are no tuning macros. The colour is `albedo x (ambient x a + sun x d)`. `albedo` is the material's base colour from the palette entry, `a` is the occlusion byte and `d` is the shadow byte (each read as 0 to 1).
 
-| Figure, as the header gives it | Status word | Console and date | Ledger row |
-|---|---|---|---|
-| Ground colours, 3,000 vertices: 540 -> 490 us, "9% faster", kept | REPORTED (the kernel header calls it MEASURED, one console, one run, operand cache cold, 2026-11-28; the weaker word stands until a ledger row exists) | Tanaka-san's spike | no ledger row yet |
-| The model LUT form with a 256-byte pad, PREF and MOVCA, 4,000 vertices: 1,690 -> 1,590 us, "6% faster", kept in the caller | MEASURED | Same run, 2026-11-28 | no ledger row yet |
-| The model palette [`ksma_colour_models`], 512-byte palette, 4,000 vertices: 1,730 us, "NO GAIN" (about 70 CPU cycles a vertex lost to scalar multiplies, stalls and branches) | MEASURED for the 1,730 us. The "about 70 CPU cycles" has no status word of its own | Same run, 2026-11-28 | no ledger row yet |
-| Writing without MOVCA reads each cold 32-byte line first: "2x DRAM traffic" (line 16) | no status word; a reasoning figure, not a run | none | none |
-
-The header gives no baseline for the 9% and 6% gains. The Cost table's "than the plain loop" is this page's own wording. The palette was dropped for the town, as the Cost section and the header both say.
-
-## Recommended limits
-
-- Align the output on 32 bytes, or the line writes are not used (the plain loop runs instead).
-- Status ADVISED. To prove it: the short run with `--cground` and without, on a console.
+Buffers you allocate: two tables of 256 x 4 B (1 KB each) for the ground form, or 8 B per palette entry (64 entries are 512 B).
 
 ## Pitfalls
 
-- MOVCA takes a whole line without reading it. The helper only does that for lines it then fills completely; do not copy the trick into a loop that writes part of a line.
-- The model palette does not give the same bytes as two tables. Do not swap one for the other where a test pins the bytes.
+- **Align the output on 32 bytes.** An output that is not aligned falls back to plain writes.
+- **Do not copy the MOVCA trick into a loop that fills only part of a line.** MOVCA takes the whole line without reading it; the helper only uses it on lines it then fills completely, and writes the ends plainly.
+- **The palette does not give the same bytes as two tables.** Do not swap one for the other where a test pins the bytes.
+- **Rebuild the tables or the palette** whenever the ambient, the sun colour or the palette changes.
 
-## Open
+## See also
 
-- What it saves in the shadow demo (the short run, NOT RUN).
-
-## Related
-
-- [Off-screen skip [viewcull]](viewcull.md), [Sun shadow map [psm]](psm.md), [Small world [world bound]](../methods/small-world.md), [Tools and safety guide](../start-here/genre-tools-and-safety.md)
+- [viewcull](viewcull.md): skip the ground cells the view cannot see.
+- [psm](psm.md): the sun shadow whose bytes feed `lit`.
+- [aomesh](aomesh.md): the baked occlusion whose bytes feed `ao`.
+- [Small world](../methods/small-world.md)

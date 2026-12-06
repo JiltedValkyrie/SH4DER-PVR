@@ -1,114 +1,163 @@
 ---
-title: "Test disc menu [suite]: chaining programs on one disc"
+title: "Test disc menu [suite]: a menu and a way back for many tests on one disc, and how to add one"
 tags: [effect, suite, disc, menu, arch_exec, return]
-updated: 2026-11-29
-sources: [include/sh4der_suite.h, test/suite_test.c, demo/psm/psm_suite.h, demo/psm/suite/suite_menu.c, demo/psm/suite/NOTES.md, demo/psm/suite/build.py, wiki/hardware/ledger-pvr.md "PVR-116", wiki/status/maturity.md "suite menu", README.md "The suite (chaining programs on one disc)"]
+updated: 2026-12-06
+sources: [include/sh4der_suite.h, test/suite_test.c, demo/psm/suite/build.py, demo/psm/suite/suite_menu.c, README.md "The suite (chaining programs on one disc)", README.md "Menu tuning"]
 ---
-# Test disc menu [suite]: chaining programs on one disc
+# Test disc menu [suite]: a menu and a way back for many tests on one disc, and how to add one
 
-**What you will learn:** how one disc holds a menu and many test programs, how a test hands the console back to the menu and the menu starts the next test, what a start through KallistiOS clears and does not clear, what has run on a console and what is still open.
-**For:** a programmer with several console test programs who wants them on one disc, reached from a menu, with a way back after each one.
+**What you will learn:** how one disc holds a menu and many test programs, how a test hands the console back to the menu, which things a start keeps and which it clears, and how to add a test to the disc.
+**For:** a programmer with several test programs who wants them on one disc, reached from a menu, with a way back after each one.
 
-> **In plain words.** One disc, one menu, many test programs. The menu starts a test. The test shows its result pages and, when it is done, starts the menu again, so the console is never switched off between tests. The two programs leave each other a few words by writing them into each other's program before the start. A test built with this header still runs on a disc of its own: with no menu on the disc, every call does nothing.
+> **In plain words.** One disc, one menu, many test programs. The menu starts a test. When the test is done, it starts the menu again, so the console is never switched off between tests. Before a start, the program that is leaving writes a few words into the next program, so the two can pass information along. A test built with this header still runs on a disc of its own. With no menu on that disc, the menu part does nothing, and A and B still turn its result pages.
 
 ## Try this first
 
-What it is for: the menu, a test, and the way back, on one disc.
+1. Write a table that lists your tests (see [On the disc](#on-the-disc) below). Then build the disc with `python demo/psm/suite/build.py --tag <tag> --list <table.json> --out <folder>`. Run the build where the KallistiOS environment is set up (KallistiOS is the open-source Dreamcast system library this project builds on). On the disc, the menu is the file `/cd/MENU.BIN`, and each test is a file that the menu starts.
+2. In the test's `main`, include `"sh4der_suite.h"` after `<kos.h>`, and after `sh4der_fault.h` if the test has one. Then call `suite_init();` first, before anything else, while all is still well. It reads the menu's binary into RAM.
+3. In the loop that shows the result pages, call `if (suite_page(buttons, &page, pages)) redraw = 1;` once each pass. Holding A, B, X and Y together goes back to the menu from any page. Holding A for 2 seconds on the last page does too.
+4. Boot the disc, start one test from the menu, then press A, B, X and Y together. The menu should come back.
+5. Put `suite_keys_text(...)` on each result page, so the reader knows which keys to press. Put `suite_rev_text(...)` on the first line, so a reader can tell which console the page came from.
 
-1. Build the disc from a list of tests: `python demo/psm/suite/build.py --tag <tag> --list <list.json> --out <folder>` (the list is one of `demo/psm/suite/suite_*.json`). The menu is `/cd/MENU.BIN`; every test is a file the menu starts. This build is the demo's, not the library's.
-2. In the test's `main`, after `<kos.h>` (and after `sh4der_fault.h` when the test has it): call `suite_init();` first, while all is well. It reads the menu's binary into RAM.
-3. In the loop that shows the result pages, every pass: `if (suite_tick(buttons, page, pages)) { page++; redraw = 1; }`. It goes back to the menu when A + B + X + Y are held together.
-4. Boot the disc. The menu starts. Start one test from the menu, then press A + B + X + Y: the menu should come back. On the suite 13 menu (`demo/psm/suite/suite_menu.c`), start RUN ALL: the tests run one after another and each goes back to the menu. The suite 14 menu (`demo/psm/suite/suite_view.h`) has no RUN ALL.
-5. Read the result: a started test's pages say "ABXY menu" (`suite_keys_text`), and the first line of each test carries the console's revision (`suite_rev_text`). Photograph it.
-
-Reference: the manual is at the top of `include/sh4der_suite.h`; the host test is `test/suite_test.c` (run by `make test`). Status: ALPHA v0.4 (`wiki/status/maturity.md`, "suite menu").
+Header: [sh4der_suite.h](../../include/sh4der_suite.h). Menu program: [suite_menu.c](../../demo/psm/suite/suite_menu.c). Build script: [build.py](../../demo/psm/suite/build.py). Guide: [Tools and safety](../start-here/genre-tools-and-safety.md).
 
 ## What it does
 
-The disc holds a menu program and every test program as a file. A start from the menu loads the test's binary and starts it in the menu's place with KallistiOS's `arch_exec`. A test that is done loads the menu's binary and starts it the same way. Nothing is switched off in between.
+The disc holds the menu program, and each test, as a file. When you start a test from the menu, the menu loads the test's binary and starts it in the menu's place, using KallistiOS's `arch_exec` call. When a test is done, it loads the menu's binary and starts that in the same way. The console is not switched off in between.
 
-Each program carries one 32-byte mail struct in its data: a 16-byte mark (`PSM-SUITE-MAIL-1`, the text the menu and every test match on byte for byte), then three words, `chain`, `index` and `status`. Before a start, the leaving program writes its words into the other program's image, found by the mark. Exactly one mark must be in the image: none, or two, and the mail is refused. The search steps by 4 bytes, so a mark at an odd offset is not found.
+**The mail.** The mail is a small block of data that the programs use to pass a few words to each other. Each program carries one 32-byte mail record in its data. The record starts with a 16-byte mark, `PSM-SUITE-MAIL-1`. The menu and every test check for that mark, byte for byte. After the mark come four words:
 
-- `chain` 1 means "run all": the test turns its own pages and goes back after the last; the menu then starts the next one.
-- `index` is the menu's row of the test, so the menu puts its cursor back there.
-- `status` is how the test ended: `SUITE_OK`, `SUITE_KEYS` (the four buttons) or `SUITE_FAULT` (from the fault page).
+- `chain`: 1 means a chained run, in which the test turns its own pages and goes back to the menu after the last one. The menu on the test disc does not start a chained run, but the header reads this flag for a menu that does.
+- `index`: the test's row in the menu, so the cursor can go back to it.
+- `status`: how the test ended. `SUITE_OK` is a normal end, `SUITE_KEYS` means the four buttons were pressed, and `SUITE_FAULT` means the test came back from the fault page.
+- `spare`: the menu's place, meaning its tab, its row and its scroll position. The menu writes it when it starts a test. The test hands it back, so the menu opens where it was left.
 
-## What a start clears and does not clear
+Before a start, the program that is leaving writes its words into the next program's image, and it finds the mark in that image first. The image must hold exactly one mark. If there are none, or two, the mail is refused.
 
-From KallistiOS's source (`kernel/arch/dreamcast/kernel/exec.c` and `init.c`; read, NOT MEASURED): the leaving program runs KallistiOS's whole shutdown, puts back the status registers it was started with, turns the cache off, copies the new binary to its place and jumps there. The new program starts as from a boot: its own cache setting, its own `.bss` cleared, every KallistiOS subsystem started again.
+Each program also carries a second 32-byte record, the music mail, with its own 16-byte mark, `PSM-MUSIC-MAIL-1`. The menu writes it so that a live program (see A live view below) can carry on playing the menu's music from where it stopped. The program does this by calling `suite_music_keep()`. A test with no music can ignore this record.
 
-Not cleared: main RAM outside the new program's image and `.bss` (the heap keeps what was there), the sound RAM, the PVR registers that neither `vid_init` nor `pvr_init` writes (the fog table and the palette), the drive's state, the real-time clock, and what a VMU shows. A test that reads any of those before it writes them reads the last program's values. The mail is kept nowhere else, so nothing in the mail depends on RAM that the start leaves alone.
+**Result pages, when a test was started from the menu.**
 
-## Call order
+- **A:** the next page. From the last page, A goes round to the first page. On the last page, a quick tap still turns the page, but holding A for 2 seconds goes back to the menu, and a bar fills while A is held.
+- **B:** the page before.
+- **A, B, X and Y together:** back to the menu, from any page.
+- In a chained run, each page stays on screen for 20 seconds, and the last page goes back to the menu.
 
-- `suite_init()`: once, first in `main`. Returns 1 on a suite disc, 0 on a disc of the test's own.
-- `suite_tick(buttons, page, pages)`: every pass of the result-page loop. Returns 1 when a chained run's page time is up and there is a next page; it does not come back when the four buttons are held, or when a chained run has shown its last page.
-- `suite_chained()`: 1 in a chained run. Skip whatever waits for a button.
-- `suite_keys_text(alone)`: the "ABXY menu" line for a result page, or `alone` with no menu.
-- `suite_rev_text(buf, size)`: "HOLLY REV xxxx SB xx" from two register reads (the PVR core's REVISION and the system bus's SB_SBREV), nothing written.
+On a disc made for one test alone, there is no menu. A and B turn the pages, and nothing else happens.
 
-With `sh4der_fault.h` (`SH4DER_FAULT_IMPL`) in the same program, `suite_init` also has the fault page go back to the menu after `SUITE_FAULT_SHOWS` redraws (60 s). That is an attempt from a broken program: it may hang.
+**A live view.** A live view is any program that is not a set of result pages, such as a demo that keeps running until you leave it. It calls `suite_hold_quit` once each frame. Holding A for 2 seconds goes back to the menu. A tap does nothing, so A stays the program's own button until it is held. `suite_hold_quit` looks only at A. For A, B, X and Y pressed together to go back to the menu as well, the program must also call `suite_tick` once each frame.
 
-## What the runs showed
+## What a start keeps and what it clears
 
-All on one console, and all from the suite's own notes and ledger, with the numbers in the rows named.
+These facts come from reading KallistiOS's source code (its program-start and start-up code). When a program leaves, it runs KallistiOS's whole shutdown. It then puts back the processor's status registers that it was started with, turns the cache off, copies the new binary into place, and jumps to it. The new program then starts as if from a boot. It gets its own cache setting, its own `.bss` cleared (the part of its data that starts out zeroed), and every KallistiOS subsystem started again.
 
-| Claim | Status | Where |
+Not cleared by the start:
+
+- Main RAM outside the new program's image and `.bss`. The heap keeps what was there.
+- Sound RAM.
+- The PVR registers that neither `vid_init` nor `pvr_init` writes, such as the fog table and the palette.
+- The drive's state, the real-time clock, and what a memory card (VMU) shows.
+
+A test that reads any of these before it writes them gets the values that the last program left.
+
+## How to add it
+
+### In the test
+
+1. Include `sh4der_suite.h` in exactly one source file of the test. The mail is a static variable in each file that includes the header. Two copies would put two marks in the program, and the build refuses that.
+2. Keep `include/` on your include path. The header includes `sh4der_menu.h` and `sh4der_music.h`.
+3. Call `suite_init();` once, first in `main`, after `<kos.h>` is included.
+4. In the result-page loop, call `suite_page(buttons, &page, pages)` once each pass. It turns the pages, and it goes back to the menu when it should. It returns 1 when the page must be drawn again. When it goes to the menu, it does not return at all.
+5. For the key line, use `suite_keys_text(alone)`. It gives "ABXY menu" when there is a menu, "ABXY menu (auto)" in a chained run, and `alone` when there is no menu. For the first line, use `suite_rev_text(buf, size)`. It puts the chip revisions into `buf` as text (`HOLLY REV xxxx SB xx`). HOLLY REV is the revision of the graphics core (the PVR's REVISION register) and SB is the revision of the system bus (its SB_SBREV register). The function reads those two registers and writes none.
+6. In a chained run, skip anything that waits for a button press. `suite_chained()` returns 1 in that case.
+7. In a live view (a program that is not a set of result pages), call `suite_hold_quit(buttons)` once each frame. It returns how far the hold has got, from 0 to 1000, which you can use to draw a bar. If you also want A, B, X and Y pressed together to go back to the menu, call `suite_tick` once each frame as well: `suite_hold_quit` looks only at A.
+8. When a live view ends and result pages follow, call `suite_page_forget()`. That way, a button still held down is not read as a press. Call `suite_page_line(0)` to keep the hint line (the steady line under the last page that says how to go back to the menu) off a last page that is only a drawn picture, because the line would be drawn into the picture.
+
+### On the disc
+
+9. Write the table as JSON, in the form `{"tests": [ ... ]}`. Each test has these fields:
+   - `name`: the name shown in the menu, up to 10 characters.
+   - `file`: the file's name on the disc, in the 8.3 form (up to eight characters, a dot, then up to three), in upper case, ending in `.BIN`.
+   - `elf`: the test's ELF file (the compiled program), given as a path from the repository's root or as an absolute path.
+   - `what`: a line of up to 49 characters on what the test does.
+   - `read`: a line of up to 59 characters on what to look for on screen.
+   - `group`: optional, either `"demos"` or `"tools"`. If it is left out, it is `"tools"`.
+   - `credits`: optional, a key in the menu's credits text, for third-party work that the test carries.
+   - `order`: its place in a RUN ALL, counting from 1. A RUN ALL runs the tests of one group, in this order. Each test turns its own result pages and then goes back to the menu, which starts the next one. 0 leaves the test out of a RUN ALL. The menu on the disc does not offer a RUN ALL.
+
+   - For the two-tab menu (the By demo and By effect tabs, described in [The test disc](../methods/test-disc.md)), also add `menu_group` (one of the `menu_groups` in the table's top level: Driving, Rooms and light, Characters, Town, Tools), `title` (25 characters at most), `effects` (a list of `{name, heading}` pairs, with the main effect first, each heading one of `effect_headings`), and `card` (with `what` and `controls`, both needed). The table's top level also needs `menu_groups` (exactly Driving, Rooms and light, Characters, Town, Tools, in that order), `effect_headings` and `not_in_menu`. The build script's docstring says what each of these holds.
+10. Run `build.py --tag <tag> --list <table.json> --out <folder>`. Other useful options are `--cdi-dir` (where the disc image goes), `--host-only` (stop after the host checks), `--no-image` (stop before the disc image is made), `--prefix` and `--image` (the image's name), and `--music <dir>` (the menu's music).
+11. The build checks each test. Each ELF must be an SH-4 program (the console's processor) that loads and starts at 0x8c010000, which is the address the start copies to. The build counts the test's mark in its image. One mark means the test comes back to the menu. With no mark, the build still accepts the test and reports `NO RETURN` for it: the test cannot come back to the menu. With two or more marks, the build refuses the test. The test's image and `.bss` must end below the room left for the stack. By default the disc image is written as `psm-suite-<tag>.cdi`, and an existing image is never overwritten.
+
+### Code sketch
+
+`read_pad` and `draw_result_page` are your own functions.
+
+```c
+#include <kos.h>
+#include "sh4der_suite.h"               /* include after <kos.h>, and after sh4der_fault.h when the test has one */
+
+static unsigned page, pages = 3;        /* your result pages */
+static int redraw = 1;
+
+int main(void) {
+    char rev[40];
+
+    suite_init();                       /* first: reads the menu's binary into RAM */
+    suite_rev_text(rev, sizeof rev);
+    /* ... run the test and fill its result pages ... */
+
+    for (;;) {
+        const unsigned buttons = read_pad();          /* your own pad read, using KallistiOS's CONT_ button masks */
+
+        if (suite_page(buttons, &page, pages))        /* does not return when it goes to the menu */
+            redraw = 1;
+        if (redraw) {
+            draw_result_page(page, rev, suite_keys_text("A and B turn the pages"));
+            redraw = 0;
+        }
+    }
+}
+```
+
+A live view calls the hold instead, once each frame, and draws its bar from the number it returns:
+
+```c
+unsigned hold = suite_hold_quit(buttons);   /* 0 .. 1000; leaves to the menu when A has been held for 2 seconds */
+```
+
+## Settings that matter
+
+The suite has no `SH4DER_*` macros of its own. The table lists the header's constants, plus the menu's hold time, which comes from the menu logic.
+
+| Name | Default | What it does |
 |---|---|---|
-| A start from the menu repeated Shadow chain with measured edges' pixel counts and times (within about 1 %) | MEASURED, one test, not the same binary as its own disc | [PVR-116](../hardware/ledger-pvr.md) |
-| Whether a menu start can change a result | OPEN | [PVR-116](../hardware/ledger-pvr.md) |
-| Every started test's result pages carry "ABXY menu" (s1) | MEASURED | `demo/psm/suite/NOTES.md`, "First run of s1" |
-| c4g was started by RUN ALL (its header says "(auto)") | MEASURED | `demo/psm/suite/NOTES.md`, "First run of s1" |
-| The owner's s7 video: both menu levels worked, every entry started returned to the menu, no hang, no fault page | recorded by the owner; the ledger rows of that run do not state the return | `demo/psm/suite/NOTES.md`, "s7 ran" |
-| The four-button return in a photo, the 5 s countdown, a chained test going back by itself, the fault page's return | OPEN: no photo | `demo/psm/suite/NOTES.md`, "First run of s1" |
-| The first read of `/cd/MENU.BIN` by a test started through `arch_exec` | worked in the six tests of s1 | `demo/psm/suite/NOTES.md` |
+| `SUITE_MENU_FILE` | `/cd/MENU.BIN` | The menu's binary on the disc, read by `suite_init`. |
+| `SUITE_PAGE_MS` | 20000 | In a chained run, how long each result page stays on screen, in milliseconds (20 seconds). |
+| `SUITE_FAULT_SHOWS` | 120 | With the fault page built in: how many times the fault page is redrawn (one each half second) before it goes back to the menu. |
+| `SUITE_IMAGE_MAX` | 12 MB | A binary larger than this is not read. |
+| `SH4DER_MENU_HOLD_MS` | 2000 | How long A must be held to go back to the menu, in milliseconds (2 seconds). |
 
-The autorun pages (a test that boots into itself and ends on result pages) are a different row: `wiki/status/maturity.md`, "autorun". The suite menu row is ALPHA v0.4; it moves only with a MEASURED row that shows the return and the chain, which the runs above do not yet give.
+Memory: `suite_init` reads the menu's whole binary into RAM, and keeps it until the program leaves. The copy is the size of the menu's file. The mail takes 32 bytes in the program's data.
 
-## Cost
+## Pitfalls
 
-From the header's cost note (no status word is given for these; the start and the menu's size are NOT MEASURED):
-
-- At `suite_init`: one read of the menu's binary into RAM, kept until the program leaves. Its size is the menu's file size: NOT MEASURED here.
-- A chained page turn is one timer read.
-- VRAM 0. No frame cost.
-
-## Recommended limits
-
-- One menu and one list per disc (ADVISED). The build refuses a binary that does not carry one mail.
-- A fault ends a chained run: the menu does not start the next test by itself after a fault page (`demo/psm/suite/NOTES.md`; the fault page's return may hang).
-- Do not keep state in RAM across a start that the new program would need; keep it in the mail or on the disc (ADVISED, from the clears above).
-- Do not change the mark's text (the menu and every test match on it).
-
-## Tuning
-
-None. The header has no `SH4DER_*` macro. Its constants belong to the disc and are set in the header: `SUITE_PAGE_MS` (20000 ms), `SUITE_FAULT_SHOWS` (120), `SUITE_IMAGE_MAX` (12 MB).
-
-## Not measured and open
-
-- The start itself: how long KallistiOS's shutdown and boot take. NOT MEASURED.
-- The menu's binary size in RAM. NOT MEASURED here.
-- The four-button return and the chain's own run, in a photo. OPEN.
-- Whether a menu start can change a result (PVR-116 is one test). OPEN.
-
-## The last result page: hold A for 2 s
-
-On a test's last result page, `suite_page(buttons, &page, pages)` does the page turning in one call (v0.5). A tap of A goes to the next page, and B to the one before. A held for 2 s (`SH4DER_MENU_HOLD_MS`) on the last page goes back to the menu, on the row the test came from: a line under the page and a fill bar show the hold while A is held, and letting go before the time stays on the page. The hold exists only in a test started from the menu and not in a chained run (RUN ALL): there, A on the last page is a plain next page. A + B + X + Y still goes back to the menu, as before. On a disc of the test's own there is no menu: A and B turn the pages and nothing else happens.
-
-The menu's place (tab, row and scroll, one word packed by `sh4der_menu_pack`) travels in the mail's spare word when the menu starts a test, and `suite_exit` hands it back, so the menu opens where it was left. A test built before v0.5 does not hand it back; the menu then opens on the test's row by its index, as before.
-
-Status: v0.5 for the pager, the hold and the place (host tested, `test/suite_test.c`); **NOT RUN on a console.** New, not yet on a disc: the owner will run it on her console later. The suite 14 menu itself (`demo/psm/suite/suite_view.h`: BY DEMO and BY EFFECT tabs, a card for the picked demo, look B, no skin) has no RUN ALL.
-
-## The current benchmark disc
-
-The benchmark disc is one file, `out/cdi/psm-suite-bench-latest.cdi`, overwritten by each build (the build kept as `out/cdi/psm-suite-bench-b27.cdi`). It has four entries: Walk the town, Shadow fade sweep, Sender byte check and 16-bit angles. All four are NOT RUN on a console. [The benchmark disc](../methods/bench-disc.md) says what each shows and what to read from it.
+- **Include the header in one file only.** Two copies put two marks in the program, and the build refuses it.
+- **Call `suite_init()` first.** It reads the menu's binary while all is still well, so the menu is already in RAM if the test goes wrong later.
+- **Do not count on RAM to carry over.** A start leaves the things listed above as the last program left them, the heap included. A program must not depend on them. Keep anything that must survive in the mail or on the disc.
+- **Do not change the mark.** The menu and every test match its text, byte for byte.
+- **A test without the header has no way back.** The build reports `NO RETURN` for it, so the test cannot come back to the menu.
+- **Never build `SH4DER_FAULT_TEST` into a program for players.** That switch adds test calls that crash or hang the program on purpose, so the fault screens can be seen on a console. The program's fault page can go back to the menu, and it may hang.
+- **The fault page's way back may hang.** It runs KallistiOS's shutdown from inside a fault. Treat a fault as a broken program.
+- **The test disc's menu never starts a chain.** The header supports a chained run, but that menu does not start one.
+- **A test that does not hand the place back makes the menu open on the test's own row.** This happens when the test does not hand back the `spare` word.
+- **A live view that calls `suite_hold_quit` cannot use A for anything else.** Holding A for its own use would leave the program.
 
 ## Related
 
-- [The benchmark disc](../methods/bench-disc.md): the four entries on the current disc and what to read from each.
-- [Menu logic [menu]](menu.md): the rules the suite menu and the pager use (the hold, the list, the scroll).
-- [Menu music [music]](music.md): the songs the menu plays while it is shown (build.py --music); music by Jilted Valkyrie.
-
-- [What do you want to make?](../start-here/what-do-you-want.md): the starter, for a picture or a goal.
-- [Tools and safety](../start-here/genre-tools-and-safety.md): the genre guide that puts the menu with the other tools.
-- [Call orders](../start-here/call-orders.md): where each effect's calls are written.
+- [Menu logic [menu]](menu.md): the list, the hold and the place (the `spare` word of the mail, described under **The mail** above), which the menu and the result pages use.
+- [Result pages [page]](page.md): the page kit that draws the result pages.
+- [Crash and hang screen [fault]](fault.md): the fault page that can go back to the menu.
+- [Menu music [music]](music.md): the songs the menu plays from the disc.
+- [The test disc](../methods/test-disc.md): what a player sees on the disc, and how to use its menu.
+- [Tools and safety](../start-here/genre-tools-and-safety.md): a guide to effects like this one.

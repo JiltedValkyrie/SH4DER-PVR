@@ -1,100 +1,120 @@
 ---
 title: "Soft character shadows [sh4dow]: limb columns, foot cones and a heightfield sun"
 tags: [effect, shadows, character, cpu, foot, heightfield]
-updated: 2026-11-29
-sources: [include/sh4dow_dc.h, src/sh4dow_dc.c, src/sh4dow_foot.c, include/sh4dow_heightfield.h, test/shade_test.c, test/foot_test.c, test/water_test.c, example/example.c, example/quickstart.c, example/feet.c, bench/bench.c, README.md "The sh4dow effect (soft character shadows)", AGENTS.md "Call order: sh4dow"]
+updated: 2026-12-06
+sources: [include/sh4dow_dc.h, src/sh4dow_dc.c, src/sh4dow_foot.c, include/sh4dow_heightfield.h, test/shade_test.c, test/foot_test.c, example/example.c, example/quickstart.c, example/feet.c, "README.md: The sh4dow effect (soft character shadows)", "AGENTS.md: Call order: sh4dow"]
 ---
 # Soft character shadows [sh4dow]: limb columns, foot cones and a heightfield sun
 
-**What you will learn:** how a limb casts a soft column of shade on a character's vertices, how the two foot cones are drawn, what the library's published numbers are worth, and which limits are not yet proven.
-**For:** a programmer giving a skinned character soft self-shadow on the Dreamcast without a shadow map.
+**What you will learn:** how to give a posed character soft shade on its own body (limb columns), a small shadow under each foot (foot cones), and a sun shadow over a heightfield.
+**For:** a programmer who wants a skinned character to shade itself on the Dreamcast without a shadow map.
 
-> **In plain words.** This makes soft shadows on a character, worked out by the processor for each vertex. Each limb (the head, a neck, an arm) casts a soft column of shade away from the light; a vertex inside a column gets darker. Under each foot a small cone of shade lies on the floor. There is no shadow picture and no extra draw, and it costs no video memory. Use it for a few characters where the processor has time to spare.
+> **In plain words.** Each limb (the head, a neck, an arm) casts a soft column of shade away from the light, and every vertex of the character that sits inside a column gets darker. Under each foot a small cone of shade lies on the floor. The limb columns need no shadow picture, no extra render pass and no video memory: the processor works out one darkness number per vertex, and you multiply the vertex colour by it. The foot cones are the exception: a small 32 x 32 picture, uploaded as a texture, and one quad under each foot.
 
-## Try this first
+## What it looks like
 
-What it is for: soft shade on a character, per vertex, from its posed limbs.
+- **Limb columns.** A column is a cylinder that starts at a joint and runs along the light. A vertex inside it is dark in the core and fades to nothing at the outer radius. It is full strength along the first part of the length and fades out at the end. Columns do not add up: the darkest one wins. A column never shades the vertices of its own bone, so a limb is not shaded by itself, but every other column still shades it. The colour is scaled by `1 - dark * strength`, so a fully shaded vertex keeps `1 - dark` of its colour.
+- **The chin rule.** The head column can start at the neck, so the chin stays lit.
+- **Foot cones.** One quad on the floor under each foot: a round heel that widens away from the light and fades out. It is long when the light is low and short when the light is overhead. The picture on it is a small texture you make once; you draw the quad multiplied over the floor.
+- **Heightfield sun.** A separate routine that walks once over a regular grid of heights (terrain, water) and says for each cell whether the sun reaches it. It does not handle overhangs.
 
-1. Fill one `sh4dow_limb_t` per limb that casts: its joint, a sphere radius (in the vertices' units), its first-bone id, and `SH4DOW_LIMB_HEAD` / `SH4DOW_LIMB_NECK` on the head and neck (`include/sh4dow_dc.h`).
-2. Start from the shipped tuning: `SH4DOW_INNER` 1.25, `SH4DOW_OUTER` 1.35, `SH4DOW_LENGTH` 1.8, `SH4DOW_HOLD` 0.8, `SH4DOW_DARK` 0.65, `SH4DOW_COLLAR` 0.8, `SH4DOW_FADE_IN` 0.1 (values from the header; README "The sh4dow effect", ADVISED).
-3. `sh4dow_prepare` once per character per frame, then `sh4dow_shade` after lighting and before packing.
-4. Foot cones are a second step: `sh4dow_pick_feet` once per model, then per foot per frame `sh4dow_foot_place` and `sh4dow_foot_cone`.
+Header: [include/sh4dow_dc.h](../../include/sh4dow_dc.h). The steps below give the calls in the order to make them.
 
-On a console: the shade's before and after numbers are REPORTED (below). The foot cones and the packed loops are NOT MEASURED on hardware.
+## How to add limb columns
 
-Header: [include/sh4dow_dc.h](../../include/sh4dow_dc.h). Call order: [AGENTS.md "Call order: sh4dow"](../../AGENTS.md).
+1. Pose the skeleton and light the vertices first. The shade only dims a colour that already exists.
+2. Fill one `sh4dow_limb_t` per limb that casts: `position` (the joint centre, in the vertices' space), `radius` (a sphere radius in that same space; 0 or less casts nothing), `bone` (a bone id: this column skips every vertex whose first bone, the first bone listed for that vertex, has this id; `SH4DOW_BONE_NONE` skips none) and `flags`: `SH4DOW_LIMB_HEAD` on the head limb and `SH4DOW_LIMB_NECK` on the neck limb, otherwise 0.
+3. Once per character per frame, after posing: `sh4dow_prepare(&frame, NULL, limbs, limb_count, direction)`.
+   - `frame` is a `sh4dow_frame_t` (about 4.3 KB). One per character drawn, or one reused if you shade the characters one after another.
+   - `NULL` for `params` takes the shipped tuning. To tune, call `sh4dow_params_default(&p)`, change fields, pass `&p`.
+   - `direction` is the way the shadow falls, away from the light, any length. A zero or non-finite direction stores no columns and the call returns 0.
+   - Limbs past `SH4DOW_COLUMN_MAX` (32) are ignored.
+4. Shade the vertices, after lighting and before you pack colours: `sh4dow_shade(&frame, xyz, xyz_stride, bone0, bone_stride, rgb, rgb_stride, count)`. It reads positions and first-bone ids and multiplies each float colour triple by `1 - dark * strength`. Pass `NULL` for `bone0` and no vertex is skipped: every column shades every vertex.
+5. If you need the strength itself (to fold it into your own colour maths), call `sh4dow_axes(&frame)` once, then `sh4dow_strength(&frame, &axes, x, y, z, own)` for each vertex. `own` is the vertex's first bone, or `SH4DOW_BONE_NONE`. It returns 0 to 1. The frame must hold at least one column.
 
-## What it does
+### The fast loop for many vertices
 
-A column is a cylinder that starts at a joint and runs along the light. A vertex inside a column is shaded: fully inside the core, fading to nothing at the outer radius, full along the first part of the length and fading at the end. Columns do not add: the darkest one wins. A column skips the vertices of its own bone (first bone only), and the other columns still shade them, so the limb is still shaded by the body. The colour is scaled, `rgb *= 1 - dark * strength`: a fully shaded vertex keeps `1 - dark` of its colour.
+For a character with many vertices, there is a faster way. Group the vertices by bone, and put a ball (a sphere) round each bone's vertices. For each bone, the library then makes a short list of only the columns that can reach that ball, and checks each vertex against that list instead of against every column. For any vertex inside the ball, the answer is exact: the same as `sh4dow_strength` gives.
 
-The head column can start at the neck, so the chin stays lit (the chin rule, flags on the head and neck).
+1. For each bone: turn the ball's centre into the frame's own coordinates with `sh4dow_project(&frame, x, y, z, out)`. The three numbers it gives are the distance along the light, and two distances across it (u and w). Then call `sh4dow_ball_pack(&frame, out[0], out[1], out[2], r, own, &packed)`. `r` must cover every vertex of that bone. `own` is the bone's id. The result, `packed`, is that bone's column list. For a bone whose vertices blend with a neighbour, `sh4dow_capsule_pack(&frame, a, ra, b, rb, own, &packed)` takes two balls, each turned with `sh4dow_project` first.
+2. Then `sh4dow_strength_packed_n(&frame, &packed, xyz, xyz_stride, out, count)` writes one strength (0 to 1) per vertex. A list with `count` 0 means no column reaches the ball, and every vertex gets 0. A list with `solid` set means the whole ball lies in the dark core of a column, and every vertex gets 1. In both cases the positions are not read.
+3. `sh4dow_strength_packed_n` loads the frame into XMTRX, the SH-4's matrix register, and leaves it there. Load your own matrix again afterwards.
 
-The foot cone is a quad on the floor under each foot: a round heel that widens away from the light and fades out, long when the light is low and short when it is overhead. Its picture is a small texture the caller uploads once. The caller draws the quad, multiplied over the floor.
+## How to add foot cones
 
-The heightfield sun (`include/sh4dow_heightfield.h`) is a separate sweep over a regular heightfield, for water and terrain. It is experimental. Time on a console: NOT MEASURED (ESTIMATE only), in the header's own words (`include/sh4dow_heightfield.h`, lines 5 and 6).
+1. Once per model: `sh4dow_pick_feet(centre, radius, count, up_axis, side_axis, lo, hi, out)` finds the two feet. It looks at the model's node spheres (a rough sphere round each part of the skeleton) in the bind pose (the pose the model was built in, before any animation) (`out[2]` holds node indices, `SH4DOW_NO_FOOT` for none; it returns how many it found). A foot must lie in the lowest quarter of the model's height (`SH4DOW_FOOT_ZONE`, 0.25).
+2. Once at load: make the picture. `sh4dow_foot_texture565(out, 32)` fills a 32 x 32 grey RGB565 texture (`sh4dow_foot_texture` gives bytes). Upload it as the texture the GPU multiplies in.
+3. Set the parameters: `sh4dow_foot_params_default(&fp)`. The distances in them (heights, widths and ranges, marked "reference units" in the table below) are in the units the tuning was set in, called reference units: 1 unit = 3.048 m. If your world is in metres, call `sh4dow_foot_params_scale(&fp, 3.048f)` once. The length and width ratios are in foot radii and need no scaling.
+4. For each foot, each frame:
+   - `sh4dow_foot_place(&foot, &fp, centre, sphere_radius, forward, up)`, where `centre` and `sphere_radius` are the foot's node sphere in this frame's pose. It sets `heel` and `radius`.
+   - Set `foot.away` yourself: the light's travel at the foot, from the light toward the heel. Straight down if you have no light.
+   - `sh4dow_foot_cone(&foot, &fp, floor_point, floor_normal, up, forward, quad)` puts the cone on the floor plane as four corners (TL, TR, BL, BR). It returns the fade, 1 with the heel on the floor down to 0 at `SH4DOW_FOOT_FADE_HEIGHT` above it. A return of 0 means no quad: draw nothing.
+5. Draw the quad with the foot picture, blended `dst * (1 - src)`, at a grey strength of: your darkness x the cone's returned fade x `sh4dow_foot_range_fade(&fp, camera_distance, zoom)` (`zoom` is the camera's magnification, such as a gun sight or binoculars; 1 for none).
+6. More lights: each further light that points a visibly different way can add one extra cone under the foot. `sh4dow_foot_layer_distinct(&fp, away_a, away_b, up)` says whether a light needs its own cone, and `sh4dow_foot_layer_weight(&fp, distance, reach)` gives how dark that cone is against the main one. `reach` is the light's radius, the distance at which its light ends; give 0 or less for a distant light such as the sun. At most `SH4DOW_FOOT_LAYERS` (4) extra cones per foot.
 
-Maturity: PROTOTYPE (`include/sh4dow_dc.h`; the heightfield sun, `include/sh4dow_heightfield.h`, says EXPERIMENTAL). The shade has one REPORTED console result; the foot cones and the packed loops have none.
+## How to add the heightfield sun
 
-## Call order
+`sh4dow_heightfield_sun(height, w, h, cell, sun, bias, feather, shadow, scratch)` (header `include/sh4dow_heightfield.h`):
 
-The step list is in [AGENTS.md "Call order: sh4dow"](../../AGENTS.md). In short: pose, light, fill the limbs, `sh4dow_prepare`, `sh4dow_shade`; for feet, `sh4dow_pick_feet`, `sh4dow_foot_place`, `sh4dow_foot_cone`.
+- `height` and `shadow` are `w * h` floats; `scratch` is `2 * max(w, h)` floats; the three arrays must be separate, float-aligned and finite.
+- `cell` is the spacing of the grid.
+- `sun` points from the surface toward the sun. Y is up, and the sun must be above the horizon: `sun[1] > 0`.
+- `bias` is a height of 0 or more: a cell counts as blocked only when the blockers rise more than this above it. Start at 0.
+- `feather` is a height above 0: how wide the soft edge of the shadow is.
+- It writes 0 where the sun reaches and 1 where it is blocked, with a soft edge `feather` wide. It returns 0 on bad arguments.
+- Use the result as a visibility value, a number from 0 to 1 for how much of the sun reaches each point, for example for [sss](sss.md) transmission on water crests. The result is 0 where lit, so pass 1 minus it.
 
-## Cost
+## Settings
 
-| Item | Cost | Status |
+Column shape (`sh4dow_params_t`, defaults from `sh4dow_params_default`):
+
+| Macro | Value | What it does |
 |---|---|---|
-| The shade on a Dreamcast, before the column lists and the one-FTRV loop | 14.70 ms for one cutscene: six characters, 84 columns, 5,406 vertices, 33 ms frame | REPORTED: the library's author, one run; no ledger row yet (the README's section on cost) |
-| The shade after them, the same scene | 4.5 ms, about 0.83 us a vertex (about 166 SH-4 cycles at 200 MHz; 544 before) | REPORTED: the same run, the same author |
-| Columns visited per vertex, a PC census | every column 13.3; sorted loop 5.2; column lists 2.6, over 1,063,664 skinned vertices under two lights | counted on the host (exact); not time |
-| Packed lists, the per-bone loop | not measured on hardware; the bench (`bench/bench.c`) is built to time them | NOT MEASURED |
-| Foot cone per foot per frame | a few dozen multiplies, a handful of dot products, three reciprocals | ESTIMATE from the code |
-| RAM | `sh4dow_frame_t` about 3 KB, one per character drawn (or one reused); the foot picture 32 x 32 RGB565, 2 KB | exact, by the code |
-| VRAM | 0 for the shade; the foot picture is 2 KB of texture | exact, by the code |
+| `SH4DOW_INNER` | 1.25 | Radius of the solid dark core, in limb radii |
+| `SH4DOW_OUTER` | 1.35 | Radius where the shade fades to nothing, in limb radii |
+| `SH4DOW_LENGTH` | 1.8 | How far the column runs along the light, in your vertex units |
+| `SH4DOW_HOLD` | 0.8 | How much of that length is at full strength, as a fraction |
+| `SH4DOW_DARK` | 0.65 | How much of the colour is lost at full strength |
+| `SH4DOW_COLLAR` | 0.8 | How far past the neck the head column starts, in neck radii |
+| `SH4DOW_FADE_IN` | 0.1 | How far past the column's start the shade takes to reach full strength, as a multiple of each limb's radius (the code multiplies it by the radius) |
+| `SH4DOW_COLUMN_MAX` | 32 | The most columns one frame holds |
 
-The 14.70 and 4.5 ms figures are a client's run, not a benchmark suite: the 4.5 ms includes the sorting, the column lists and the SH4ZAM routines changed together. A console figure for one client's scene is not a figure for another scene.
+Foot cones (`sh4dow_foot_params_t`):
 
-## Recommended limits
+| Macro | Value | What it does |
+|---|---|---|
+| `SH4DOW_FOOT_MIN_LEN` | 3.0 | The cone's length with the light straight overhead, in foot radii |
+| `SH4DOW_FOOT_GAIN` | 3.0 | How many foot radii of length the cone gains for each unit of light slope (how far the light travels across the floor for each unit it falls; a low light has a large slope) |
+| `SH4DOW_FOOT_MAX_SLOPE` | 2.0 | The light slope at which the cone stops growing |
+| `SH4DOW_FOOT_MIN_FACING` | 0.25 | When the dot product of the floor normal and up is at or below this, the floor counts as a wall and gets no cone |
+| `SH4DOW_FOOT_HEEL_BACK` | 0.7 | How far behind the foot sphere's centre the heel sits, in foot sphere radii |
+| `SH4DOW_FOOT_WIDTH` | 0.8 | Half the cone's width at the heel, in foot sphere radii |
+| `SH4DOW_FOOT_WIDTH_MIN` / `_MAX` | 0.03 / 0.12 | The smallest and largest that half width may be, in reference units |
+| `SH4DOW_FOOT_FADE_HEIGHT` | 0.35 | The heel's height above the floor at which the cone has faded out, in reference units |
+| `SH4DOW_FOOT_LIFT` | 0.012 | How far the quad is lifted off the floor, in reference units, so the two do not flicker against each other in the depth test |
+| `SH4DOW_FOOT_RANGE` | 20.0 | The camera distance at which the cone has faded out, in reference units |
+| `SH4DOW_FOOT_RANGE_FADE` | 2.0 | The cone fades out over this distance, in reference units, ending at `SH4DOW_FOOT_RANGE` |
 
-| Limit | Value | Why | Status | Scene |
-|---|---|---|---|---|
-| Columns a frame | `SH4DOW_COLUMN_MAX` 32 (a budget) | The frame holds that many; past it, limbs are ignored | ADVISED (the header's cap) | none |
-| Limbs per character | the first client spends 14 on at most six characters | Budget set by the client, not by the maths | REPORTED (one client) | the cutscene above |
-| Characters with a shade a frame | the client's choice | Cost scales with the vertices shaded | ADVISED | none |
-| Radii in the vertices' space | required | A column the wrong size is a units error | ADVISED | none |
-| Column lists for a ball | a ball that really holds the vertices | The list is exact only inside the ball | ADVISED (the header's rule) | none |
-| `sh4dow_strength_list` on a column far thinner than its distance from the origin | keep such a limb out of the list loop, or use `sh4dow_strength` | Expanded square loses precision: about one colour step at 1:100, a wrong answer near 1:3000 | ADVISED (the header's note; test/shade_test.c) | none |
-| Casters within a radius (N characters within R metres) | not set | The bench would set N and R (open question Q1) | OPEN | none |
-| Foot cones on hardware | not proven | Cone not timed | NOT MEASURED | none |
-
-A limit is PROVEN only when a measured number backs it (wiki STRUCTURE rule). None of these is PROVEN.
-
-## Tuning
-
-See the tuning tables in `README.md` "The sh4dow effect". The first knob is `SH4DOW_DARK` (how dark the shade gets). For a column that stains the chin, lower `SH4DOW_COLLAR`. For a flicker at the start of a column, raise `SH4DOW_FADE_IN`. The foot cone's length is `SH4DOW_FOOT_MIN_LEN` and `SH4DOW_FOOT_GAIN`.
+Which knob first: `SH4DOW_DARK` sets how dark the shade gets. If a column stains the chin, raise `SH4DOW_COLLAR`: the head column starts lower and misses the jaw. If a column's start flickers, raise `SH4DOW_FADE_IN`. If the foot cone is too short or too long, change its length with the light overhead (`SH4DOW_FOOT_MIN_LEN`) or how much it grows as the light gets lower (`SH4DOW_FOOT_GAIN`). Full tables: README "The sh4dow effect".
 
 ## Pitfalls
 
-- A shade that falls toward the light: `direction` is flipped. It is the way the shadow falls, away from the light.
-- The whole character darkens: `SH4DOW_OUTER` times your radii is larger than the body.
-- A foot cone points at the light: `foot.away` runs from the light toward the foot, the wrong way round.
-- Cones vanish: the floor normal and `up` disagree (a wall), or the heel is more than `SH4DOW_FOOT_FADE_HEIGHT` above the plane.
-- Bone skips: a vertex whose first bone is the limb's bone is not shaded by that limb, but the other columns still shade it.
-- Pass `NULL` for `params` to get the shipped tuning; a bad or non-finite direction stores no columns and returns 0.
-
-## Open
-
-- Foot cones on a console: no run yet. Test: a Dreamcast scene with two cones, a timer round the cone calls, a photo of the floor.
-- Packed loops on a console: the bench (`make bench SH4ZAM=...`) prints the three loops. Test: one console run, logged, against the every-column loop.
-- The heightfield sun on a console: no figures. Test: the ocean demo's shadow pass timed on hardware.
-- The ledger row for the 14.70 and 4.5 ms figures: none yet. Test: a console run of the bench, logged in `wiki/hardware/`.
-- How many characters (N) within what distance (R) fit a 3 ms budget: the bench in [recommended limits](../limits/recommended-limits.md#bench-request-soft-character-shadows-n-casters--r-metres) (open question Q1).
+- If the shade lands on the side facing the light, `direction` is the wrong way round. Flip it: it is the way the shadow falls, away from the light.
+- The whole character darkens: `SH4DOW_OUTER` times your limb radii is larger than the body. Use smaller radii.
+- A radius is in the vertices' space. A units mismatch makes columns the wrong size.
+- If a foot cone points at the light, `foot.away` is the wrong way round. It runs from the light toward the heel.
+- If the cones vanish, either the floor is too steep (the dot product of the floor normal and `up` is at or below `SH4DOW_FOOT_MIN_FACING`, 0.25, so it counts as a wall), or the heel is more than `SH4DOW_FOOT_FADE_HEIGHT` above the floor.
+- A vertex whose first bone is a limb's bone is not shaded by that limb's column, only by the others.
+- `sh4dow_strength_list` (the column-list check for one vertex, without the packing) loses precision on a column that is very thin compared with its distance from the point the frame measures from (the frame's origin). Use `sh4dow_strength` or the packed loop for such a limb.
+- The column-list checks (`sh4dow_strength_list` and the packed loop) are exact only for vertices inside the ball you gave. A vertex outside it can get the wrong strength.
+- `sh4dow_load_xmtrx` and `sh4dow_strength_packed_n` leave the frame in XMTRX, the SH-4's matrix register. Load your own matrix again before you transform anything else.
+- The heightfield sun treats the ground as one height per cell: no overhangs, and nothing that blocks the sun unless it is part of the height grid.
 
 ## Related
 
-- [aomesh](aomesh.md) and [aobake](aobake.md): baked occlusion, a different method (no per-frame columns).
+- [aomesh](aomesh.md) and [aobake](aobake.md): baked occlusion, a different method with no per-frame columns.
 - [What do you want to make?](../start-here/what-do-you-want.md): the starter, for a picture you have in mind.
 - [Shadows and depth](../start-here/genre-shadows.md): the genre guide that puts this beside the other shadow methods.
-- [sss](sss.md): transmission, which takes a visibility term such as the heightfield sun.
+- [sss](sss.md): transmission, which takes a visibility value such as one from the heightfield sun.
 - [water](water.md): the ocean demo, which uses the heightfield sun.
-- The library's own feather (`sh4dow_feather_in_`) is the soft edge of every effect: [core](core.md).
+- [core](core.md): the soft edge that every effect in the library uses (the feather, `sh4dow_feather_in_`).

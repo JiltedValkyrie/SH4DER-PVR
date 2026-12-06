@@ -17,7 +17,7 @@
    console is never switched off between tests.
 
    A program built with this file is still a whole program: on a disc of its own there is no menu file, suite_init()
-   finds none, and every call here does nothing. The plain part (suite_mail_find, the mark, suite_keys_text,
+   finds none, and every call that goes to the menu does nothing (suite_page still turns the pages with A and B). The plain part (suite_mail_find, the mark, suite_keys_text,
    suite_rev_text, suite_present = 0 and suite_chained = 0 on a host build) compiles and runs on the host; the
    start, the return and the page timer are Dreamcast only.
 

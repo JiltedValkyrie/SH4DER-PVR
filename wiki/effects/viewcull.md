@@ -1,103 +1,119 @@
 ---
-title: "Off-screen skip [viewcull]: leave out what the camera cannot see before it is placed"
-tags: [effect, viewcull, routine, camera, prototype]
-updated: 2026-11-29
-sources: [include/sh4der_viewcull.h, test/viewcull_test.c, third_party/kosmaths/include/kosmaths/ksma_planes.h, demo/psm/psm_scene.h (PSM_PLACE_GROUND, PSM_PLACE_SPHERE), demo/psm/test/psm_place_cmp.c, README.md "The viewcull helper"]
+title: "Off-screen skip [viewcull]: leave out what the camera cannot see, and how to add it"
+tags: [effect, viewcull, routine, camera]
+updated: 2026-12-06
+sources: [include/sh4der_viewcull.h, include/sh4der_fxbase.h, demo/psm/psm_scene.h, README.md "The viewcull helper", README.md "Viewcull tuning"]
 ---
-# Off-screen skip [viewcull]: leave out what the camera cannot see before it is placed
+# Off-screen skip [viewcull]: leave out what the camera cannot see, and how to add it
 
-**What you will learn:** how a program can tell, cheaply, that a whole box or a whole patch of ground is off the screen, why that matters most while the camera turns, and what has and has not been proven.
-**For:** a programmer whose ground, terrain or object list is placed on the screen again every frame the camera moves.
+**What you will learn:** how to test a box, or a grid of points, against the camera's view before you place those points on the screen. You will also see what each call gives back, and what to do with the answer.
+**For:** a programmer whose ground, terrain or object list is placed on screen again every frame the camera moves.
 
-> **In plain words.** Before a point can be drawn, the SH-4 works out where it lands on the screen ("placing" it). A still camera can keep last frame's answers, but a turning camera has to work them all out again, including the many points that end up off the screen. This helper draws a box round a group of points and asks one quick question: is the whole box off the screen? If it is, none of those points are placed. The picture does not change. Only the work does.
+> **In plain words.** Before a point can be drawn, the SH-4 (the Dreamcast's main processor) has to work out where it lands on the screen. For a big ground or terrain grid, most of the points are often off screen, and placing them is wasted work. This helper draws a box round a group of points and asks one quick question: is the whole box off screen? If the answer is yes, none of its points need placing. Nothing on screen changes. The work simply goes down when the camera turns.
 
 ## Try this first
 
-1. Keep the block size at `SH4DER_VIEWCULL_BLOCK` = 4 (4 x 4 cells, so 5 x 5 points a block) (include/sh4der_viewcull.h; README "Viewcull tuning"). ADVISED: no console run has tried another size.
-2. Once a frame, after the camera is set: `sh4der_viewcull_prepare(&vc, rows, znear, zfar)` with the camera's world-to-clip rows, the near plane and the draw distance (0 for none). ADVISED.
-3. For a grid of points: `sh4der_viewcull_grid(&vc, pts, rows, cols, SH4DER_VIEWCULL_BLOCK, seen)`, then place only the points of blocks with `seen` 1, and set every cell of a block with `seen` 0 to "not sent". ADVISED.
-4. For one object with a box: `sh4der_viewcull_box(&vc, lo, hi)`. A 0 means skip it. ADVISED.
-5. For many blocks at once (v0.2): `sh4der_viewcull_sph_prepare(&sp, &vc)` once a frame, then `sh4der_viewcull_grid_sph` for a grid, or `sh4der_viewcull_sph_ball` for each box and one `sh4der_viewcull_sph_test` for them all. Do it before you load your own matrix: it uses XMTRX. ADVISED.
+1. Keep the block size at `SH4DER_VIEWCULL_BLOCK` 4. A block is 4 x 4 cells of a grid, which is 5 x 5 points.
+2. Once a frame, after the camera is set, call `sh4der_viewcull_prepare(&vc, m, znear, zfar)`. Here `m` is the camera's world-to-clip matrix (the matrix that maps world positions into the camera's view), in column order. `znear` must be above 0, and `zfar` is the draw distance (0 for none).
+3. For a grid of points, call `sh4der_viewcull_grid(&vc, pts, rows, cols, SH4DER_VIEWCULL_BLOCK, seen)`. Then place only the points of blocks marked 1.
+4. For one object, `sh4der_viewcull_fit` makes its box from its points, and `sh4der_viewcull_box` returns 0 to skip it.
 
-On a console: NOT RUN. The host counts are below.
-
-Header: [include/sh4der_viewcull.h](../../include/sh4der_viewcull.h). Call order: [Call order](#call-order).
-
-## What it looks like
-
-Nothing changes on the screen. Turning the camera should cost the SH-4 less.
+Header: [include/sh4der_viewcull.h](../../include/sh4der_viewcull.h). The effect world ([Effect world [fxbase]](fxbase.md)) uses the same box test to skip its columns of falling particles that the view cannot see. A column is one square of ground with its own particles. For the guide, see [Genre guide: tools and safety](../start-here/genre-tools-and-safety.md), which lists this helper with the others, and [What do you want to make?](../start-here/what-do-you-want.md), which shows the rest.
 
 ## What it does
 
-The screen's edges, the near plane and the draw distance are six flat planes in the world. A box is off the screen when it lies wholly outside one of them. For each plane the helper finds the box corner that reaches farthest inward, using two dot products (FIPR on the SH-4). It does not transform all eight corners. When that corner is still outside, so is the whole box.
+The view is bounded by six flat planes in world space: the four screen edges, the near plane and the draw distance. `sh4der_viewcull_prepare` makes the planes from the camera's matrix rows.
 
-It keeps any box within rounding of an edge, and any box whose numbers are not finite. A box it leaves out is never one that the eight-corner test would keep (test/viewcull_test.c, 20,000 boxes).
+- **A box** (`sh4der_viewcull_box`) is out of view when it lies wholly outside one of the planes. For each plane, the test takes the corner of the box that sticks farthest into the view, and works out which side of the plane it is on, using two dot products (FIPR, the SH-4's dot-product instruction). It does not transform all eight corners. A box that is within rounding error of a plane is kept. So is any box whose numbers are not finite.
+- **A grid** (`sh4der_viewcull_grid`) cuts a grid of points, rows by cols, into blocks that are `SH4DER_VIEWCULL_BLOCK` cells on each side. Each block gets a box made from its own points, so the box holds every triangle drawn between them. The result has one byte for each block: 1 means keep it, and 0 means skip it.
+- **Spheres** (the `sh4der_viewcull_sph_*` calls) test many blocks or boxes in one batch. Each box is given a sphere that wraps round it, and the spheres are tested against the six planes together. A sphere is a little looser than its box, so it keeps every block the box keeps, and a few more.
 
-For a grid, it makes the box of each block from the block's own points, so the box holds every triangle drawn between them.
+The box and grid tests leave the SH-4's matrix register (XMTRX) alone, so the camera matrix you have loaded stays loaded. The sphere batch does load XMTRX.
 
-Header only. CPU only. The box and grid tests do not load or read the SH-4's matrix register (XMTRX), so the caller's matrix stays loaded.
+The helper draws nothing. It only tells you which parts can be seen. The picture itself does not change.
 
-**Spheres (v0.2).** A ball drawn round each box can be tested against the six planes in one batch: KOSMOS Maths's `ksma_planes6_cull_batch` puts four planes in XMTRX and the other two in registers, so a sphere is one FTRV and two FIPR. A ball is a little bigger than its box, so it keeps every block the box keeps and a few more; the picture is the same. This one loads XMTRX: load your own matrix again afterwards.
+## When to use it
 
-Version: PROTOTYPE v0.2, host tested (`test/viewcull_test.c`).
+- **Use it** when the camera turns and a large set of points is placed every frame: a ground window, a terrain or heightfield grid (a grid of heights), or a list of objects that each have a box.
+- **Use the box test** for one object, or for a list of objects that each have a box.
+- **Use the grid test** for a regular grid of points, where whole blocks can be skipped.
+- **Use the sphere batch** when you have many boxes or blocks to test at once, and your program can load its camera matrix again afterwards.
+- **Small scenes.** The saving comes from the points and cells in the blocks the view leaves out. A scene with few points has little to leave out.
+- **It does no occlusion.** Occlusion means one thing hiding another. A wall or a hill in front of a box is not noticed. Only the view's planes are tested.
 
-## Where it came from
+## How to add it
 
-Notes from the shadow demo's camera-turn deep dive (2026-11-28, ESTIMATE and DERIVED, not console figures):
+What you need first: your camera's world-to-clip matrix as 16 floats, in column order. Column order means the numbers run down one column, then the next. Entry `m[4 c + r]` is the number in column `c` and row `r`, both counted from 0. Row 3 holds W, the depth into the view, so its four numbers are `m[3]`, `m[7]`, `m[11]` and `m[15]`. `sh4der_psm_cam_rows` writes the matrix in this form. You also need your points as `float[3]` values (x, y, z) in world units.
 
-- **Why turning was slow.** A turning camera placed the walled square's whole ground window and every model again each frame (the cost model gave 89 to 118 % of the measured rise of the frame's build part, PVR-198).
-- **The ground was the part left.** The placement options already skipped models out of view. Even with them on, the ground window was still placed in full: +5 to +9 ms at the boot view (DERIVED from PVR-210 and PVR-211).
-- **The demo's switch.** The demo's ground option, `PSM_PLACE_GROUND`, is this helper's first client. It is off by default.
+### Each frame
 
-## Call order
+1. Once the camera is set, call `sh4der_viewcull_prepare(&vc, m, znear, zfar)`. It returns 0 when the matrix is missing or has a value that is not finite. Then everything is kept.
+2. For a grid, `sh4der_viewcull_grid_blocks(rows, cols, SH4DER_VIEWCULL_BLOCK, &nbr, &nbc)` gives the number of blocks, so you know how big `seen` must be. Then `sh4der_viewcull_grid(&vc, pts, rows, cols, SH4DER_VIEWCULL_BLOCK, seen)` fills it.
+3. Place only the points of blocks marked 1 in `seen`. A cell (r, c) is the square of the grid between four neighbouring points. Its r is less than rows - 1, and its c is less than cols - 1. The cell belongs to block `sh4der_viewcull_grid_index(r, c, SH4DER_VIEWCULL_BLOCK, nbc)`.
+4. For one object, call `sh4der_viewcull_fit(points, count, lo, hi)` to make its box, with the corners `lo` and `hi`. Then call `sh4der_viewcull_box(&vc, lo, hi)`. Draw the object when the result is 1.
+5. For spheres, call `sh4der_viewcull_sph_prepare(&sp, &vc)` once, after `prepare`. Then use one of two routes. For a grid, call `sh4der_viewcull_grid_sph`. For boxes, call `sh4der_viewcull_sph_ball` for each box, then one `sh4der_viewcull_sph_test` for all of them. Both routes load XMTRX, so load your camera's matrix again before you transform anything else.
 
-1. Once a frame: `sh4der_viewcull_prepare(&vc, rows, znear, zfar)`. The rows are in column order: clip X = m[0] x + m[4] y + m[8] z + m[12], with W (the view depth) in row 3. That is the form `sh4der_psm_cam_rows` writes.
-2. A grid: `sh4der_viewcull_grid_blocks(rows, cols, bs, &nbr, &nbc)` sizes the `seen` bytes. `sh4der_viewcull_grid(...)` fills them, and `sh4der_viewcull_grid_index(r, c, bs, nbc)` gives the block of cell (r, c).
-3. A box: `sh4der_viewcull_box(&vc, lo, hi)`, or `sh4der_viewcull_fit` first to make the box of a list of points.
-4. Never read a placed value (clip or screen position) of a point in a block that was left out. Nothing wrote it this frame.
+### Code sketch
 
-## Cost
+```c
+#include "sh4der_viewcull.h"
 
-| Item | Cost | Status |
-|---|---|---|
-| RAM | one `sh4der_viewcull_t` (196 B), a byte a block | as stated (header) |
-| CPU, a box | 12 FIPR (two a plane, six planes) and a few compares | ESTIMATE (not measured) |
-| CPU, a grid | one pass over its points for the blocks' boxes, then a box test a block | ESTIMATE (not measured) |
-| Ground points placed, square's views, all four options | sky 0 of 5,141; boot 4,078 of 5,335 (76 %); down 4,381 of 6,111 (72 %) | DERIVED (host counts, demo/psm/test/psm_place_cmp.c) |
-| The same with the spheres (`PSM_PLACE_SPHERE`) | sky 0; boot 4,312 (81 %); down 4,561 (75 %); model blocks left out at the boot view 72 against the boxes' 77 | DERIVED (host counts, the same test) |
-| CPU, a box as a sphere in a batch | 767 -> 210 ns, one console | REPORTED (Tanaka-san's spike, b20, as the lead gives it; no ledger row yet) |
-| Sphere test, code size | 148 B of code for the sphere test (one FTRV and two FIPR a sphere), against 1,476 B and no FIPR for the box test as built, with `SHZ_SH4_DOT_FIPR` off | a disassembly of the build (the header gives no status word for these sizes) |
-| Sphere test, on a console | NOT RUN | the header's word; the run is the short run with and without `--sphere` (see below) |
-| VRAM | 0 | |
+#define ROWS 24u
+#define COLS 24u
+#define BS   SH4DER_VIEWCULL_BLOCK
 
-No row in the ledger backs a time here.
+static float ground[ROWS * COLS][3];   /* world units, one row after another */
+static uint8_t seen[64];               /* at least as many bytes as sh4der_viewcull_grid_blocks() gives */
+static sh4der_viewcull_t vc;
 
-## Recommended limits
+/* m: the camera's world-to-clip matrix, in column order (the form sh4der_psm_cam_rows writes). */
+void place_ground(const float m[16], float znear, float zfar) {
+    unsigned nbr, nbc, r, c;
 
-- Cull before placing. A box out of view costs 12 FIPR, but its points cost a transform each.
-- Status ADVISED. To prove it, run the walled square's turning stages with `PSM_PLACE_GROUND` on and off (vc-g's script, stage option 128). Read p0 and the frame on a console.
+    sh4der_viewcull_prepare(&vc, m, znear, zfar);       /* returns 0 when m is bad, and then everything is kept */
+    sh4der_viewcull_grid(&vc, ground, ROWS, COLS, BS, seen);
+    sh4der_viewcull_grid_blocks(ROWS, COLS, BS, &nbr, &nbc);
+    for (r = 0; r + 1 < ROWS; r++)
+        for (c = 0; c + 1 < COLS; c++)
+            if (seen[sh4der_viewcull_grid_index(r, c, BS, nbc)]) {
+                /* place the four corners of cell (r, c) here */
+            }
+}
 
-## Tuning
+/* 1: draw the object. 0: skip it. pts: the object's n points, with n at least 1. */
+int object_visible(const float (*pts)[3], unsigned n) {
+    float lo[3], hi[3];
 
-| Name | Default | Meaning |
-|---|---|---|
-| `SH4DER_VIEWCULL_BLOCK` | 4 | Cells a side of a grid's block |
+    sh4der_viewcull_fit(pts, n, lo, hi);
+    return sh4der_viewcull_box(&vc, lo, hi);
+}
+```
 
-A smaller block leaves out more and costs more boxes. A larger one costs fewer boxes and leaves out less. Neither has been timed.
+## Settings that matter
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `SH4DER_VIEWCULL_BLOCK` | 4 | Cells along each side of a grid's block. A smaller block leaves out more, but needs more boxes. A larger block needs fewer boxes, but leaves out less. |
+| `znear` (argument to prepare) | passed by you | The near plane, in the matrix's units. Must be above 0. |
+| `zfar` (argument to prepare) | passed by you | The draw distance. Pass 0 for no far plane. |
+
+Memory: one `sh4der_viewcull_t` in RAM for the frame, and one byte in `seen` for each block. The helper uses no video memory.
 
 ## Pitfalls
 
-- A block that is kept may still have cells off the screen. The caller's own cell tests still run on kept blocks.
-- The matrix must be the world-to-clip one with W as the view depth. A matrix in another layout culls the wrong boxes.
-- Planes only: it knows nothing of walls or hills in front of a box, so it does no occlusion culling.
-- The sphere test loads XMTRX. Load the camera's matrix again before you place a point.
-
-## Open
-
-- What it saves on a console while the camera turns (vc-g with stage option 128, NOT RUN).
-- Whether a block of 4 is the best size on the SH-4.
-- Whether the spheres' batch saves more than the extra points they keep cost (the short run with and without `--sphere`, NOT RUN).
+- **Do not read a placed value from a block that was left out.** Its points were not placed this frame, so their screen values are old, or were never set.
+- **Matrix layout.** `m` must be in column order, with W in the fourth row. A matrix in another layout skips the wrong boxes.
+- **A failed prepare keeps everything.** `sh4der_viewcull_prepare` returns 0 for a NULL (empty) or non-finite matrix. After that, the box and grid tests keep every box. Check the return value if you need to know.
+- **A kept block can still be partly off screen.** Your own per-cell tests still run on the cells inside kept blocks.
+- **Planes only.** The test knows nothing about walls or hills in front of a box.
+- **The sphere calls load XMTRX.** `sh4der_viewcull_sph_test` and `sh4der_viewcull_grid_sph` put the view planes into the matrix register. Load your camera's matrix again before you place a point.
+- **A sphere keeps more.** It is looser than its box. Use the box when one box is enough, and the sphere batch when you need many tests at once.
+- **Size `seen` first.** The grid writes one byte per block. Ask `sh4der_viewcull_grid_blocks` for the count before you allocate `seen`.
+- **`sh4der_viewcull_fit` needs at least one point.** With none, the box it gives is not a box.
 
 ## Related
 
-- [Sun shadow map [psm]](psm.md) (the demo that uses it), [Ground colours [colour]](colour.md), [Send checks [guard]](guard.md), [Distance ramp [ramp]](ramp.md), [Tools and safety guide](../start-here/genre-tools-and-safety.md)
+- [Sun shadow map [psm]](psm.md): the shadow demo can use this test to place its ground window's blocks (`PSM_PLACE_GROUND`, which is not on by default), and to place its blocks as spheres (`PSM_PLACE_SPHERE`, also off by default; `demo/psm/psm_scene.h`).
+- [Effect world [fxbase]](fxbase.md): the same box test skips the columns of falling particles that the view cannot see.
+- [Send checks [guard]](guard.md): the checks that drop slivers (very thin triangles) and triangles with no area, after a grid is placed.
+- [Genre guide: tools and safety](../start-here/genre-tools-and-safety.md), [What do you want to make?](../start-here/what-do-you-want.md).

@@ -1,68 +1,74 @@
 ---
-title: Fake focus blur [focus] (fake depth of field)
+title: "Fake focus blur [focus]"
 tags: [effect, focus, post]
-updated: 2026-11-26
+updated: 2026-12-06
 sources: [include/sh4der_focus.h, src/sh4der_focus.c, README.md "The focus effect"]
 ---
-# Fake focus blur [focus]: fake depth of field
+# Fake focus blur [focus]
 
-**What you will learn:** how a sharp region is kept while the rest of the frame softens, without a depth read.
-**For:** a programmer who wants a tilt-shift look, or a sharp subject on a soft background.
+**What you will learn:** how to keep one part of the picture sharp and let the rest go soft, without needing to know how far away each pixel is.
+**For:** a programmer who wants a close-up with a soft background, a scope with a soft rim, a blurred game behind a pause menu, or a tilt-shift "toy town" look.
 
-> **In plain words.** The picture is drawn twice: a soft, blurred copy, with a sharp copy over it inside a shape you choose (a circle, a band across the middle, or a box). It looks like a camera lens focused on one thing while the rest blurs. Use it for a close-up face, a scope's soft rim, or a tilt-shift look (a band of sharp picture with the top and bottom blurred, like a photo of a toy town). The blur is faked from a small copy of the screen, since the console cannot tell how far away each thing is.
+## What it is
+
+The Dreamcast cannot read back how far away each pixel is, so real depth of field is not possible. This effect fakes it. Each frame, a small copy of the screen is blurred on the main processor and drawn over the sharp picture through a grid of triangles (the mesh). The mesh is see-through where you want the picture sharp and solid where you want it soft, with a smooth edge between the two.
+
+**What it looks like:** a camera focused on one thing. Inside your chosen shape the picture is crisp; outside it, the picture is soft.
+
+## The shapes
+
+| Shape | What it keeps sharp | Typical use |
+|---|---|---|
+| `SH4DER_FOCUS_DISC` | A circle | A scope, a zoom |
+| `SH4DER_FOCUS_BAND` | A band across the screen | Tilt-shift (the toy town look) |
+| `SH4DER_FOCUS_RECT` | A box | A close-up subject, a face in a dialogue |
 
 ## Try this first
 
-It keeps one shape of the picture sharp and lets the rest go soft.
+1. At load, call `sh4der_focus_init(&g)`. If it returns -1 there is not enough video memory: draw nothing.
+2. Call `sh4der_focus_mask_default(&m, SH4DER_FOCUS_DISC)`. This gives a 120 pixel circle in the middle of the screen with a 48 pixel soft edge.
+3. Every frame, after the world and before the HUD: blur the small screen copy, upload it, and draw the mesh (the steps are below).
 
-1. Pick the shape and its edge: `sh4der_focus_mask_default(&m, SH4DER_FOCUS_DISC)` (or `SH4DER_FOCUS_BAND`, `SH4DER_FOCUS_RECT`), with `SH4DER_FOCUS_FEATHER` = 48.0 pixels for the soft edge (include/sh4der_focus.h:67, 98-106; ADVISED, README "Focus tuning").
-2. Shape sizes: `SH4DER_FOCUS_DISC_R` = 120.0 pixels, `SH4DER_FOCUS_BAND_H` = 60.0 (half height), `SH4DER_FOCUS_RECT_W` = 100.0 and `SH4DER_FOCUS_RECT_H` = 80.0 (half sizes) (include/sh4der_focus.h:69-72; ADVISED).
-3. At load: `sh4der_focus_init(&g)`, which returns -1 when there is no video memory (then draw nothing). The blur grid is `SH4DER_FOCUS_SRC_W` = 80 by `SH4DER_FOCUS_SRC_H` = 60, blurred into a `SH4DER_FOCUS_TEX_W` = 128 by `SH4DER_FOCUS_TEX_H` = 64 texture (include/sh4der_focus.h:59-62, 217; ADVISED).
-4. The mesh is `SH4DER_FOCUS_GRID_X` = 16 by `SH4DER_FOCUS_GRID_Y` = 12 cells, 408 vertices (include/sh4der_focus.h:63-64, 80; ADVISED).
-5. Each frame: `sh4der_focus_box565(src, dst)`, then `sh4der_focus_upload(&g, dst)`, then `sh4der_focus_submit(&g, &m, SH4DER_FOCUS_Z)` with `SH4DER_FOCUS_Z` = 1.0. Draw it after the frame and before the HUD (include/sh4der_focus.h:30-31, 73, 185, 219, 221; ADVISED).
+Header: [include/sh4der_focus.h](../../include/sh4der_focus.h).
 
-On a console: no figures. The page says: "As-stated. None of it is measured on a console."
+## How to add it
 
-Header: [include/sh4der_focus.h](../../include/sh4der_focus.h). Call order: [Call order](#call-order).
+1. **At load:** declare `sh4der_focus_gpu_t g;` and call `sh4der_focus_init(&g)`. If it returns less than 0, turn the effect off. It reserves the blur texture (16,384 bytes of video memory, 128 x 64 pixels in RGB565) and compiles the polygon header (the drawing settings) for a blended layer.
+2. **Pick the shape:** declare `sh4der_focus_mask_t m;` and call `sh4der_focus_mask_default(&m, shape);`. Then move or resize it: `m.cx` and `m.cy` are the centre in pixels; `m.hw` is the disc's radius or the box's half width; `m.hh` is the band's or box's half height; `m.feather` is the width of the soft edge in pixels (above 0).
+3. **Every frame, get the small screen copy:** an 80 x 60 RGB565 grid of samples of the frame on screen. It is the same grid that [Exposure and grade](look.md) reads through the [frame read](frame.md), so you do not need to read the screen a second time.
+4. **Blur it:** call `sh4der_focus_box565(grid, blurred)`, where `blurred` is a 128 x 64 `uint16_t` array. The 80 x 60 grid lands in its top-left corner.
+5. **Upload it:** call `sh4der_focus_upload(&g, blurred)`.
+6. **Draw it:** inside the translucent list (the blended polygons, see [display list](../glossary.md)), after the world and before the HUD, call `sh4der_focus_submit(&g, &m, SH4DER_FOCUS_Z)`.
 
-## What it does
+If you draw the mesh yourself, `sh4der_focus_mesh(&m, out)` fills in 408 vertices (`SH4DER_FOCUS_VERTS`), and `sh4der_focus_sharp(&m, x, y)` gives how sharp any pixel is, from 0 to 1.
 
-The [Exposure and grade](look.md) read's 80 × 60 grid is box-blurred on the SH-4 into a 128 × 64 RGB565 texture. A mesh whose vertex alpha is 1 − sharpness draws that texture over the sharp frame. It keeps a disc, a band or a rectangle sharp (README:574-576; focus.h:8-45).
+## Settings
 
-There is no real depth read-back on this hardware path, so it is a fake (focus.h:~11).
+From the header and the README section "Focus tuning":
 
-`src/sh4der_focus.c` allocates the texture, compiles a header (source alpha / inverse source alpha), uploads and submits.
-
-Version: v0.10, passes its maths tests (focus.h:33).
-
-## Call order
-
-The order is in focus.h:~28-30: `box565`, upload, submit. `AGENTS.md` has no section of its own. Draw the mesh after the frame and before the HUD (focus.h:~42).
-
-## Cost
-
-As-stated. None of it is measured on a console.
-
-| Item | Cost | Source |
+| Macro | Value | Meaning |
 |---|---|---|
-| Blur texture | 16,384 B of VRAM | focus.h:78 |
-| Mesh | 408 strip vertices a frame at the default 16 × 12 grid | focus.h:80 |
-| Blur RAM | 1,440 B, a ring of three row sums | focus.h:184 |
-| The "/9" of the box blur | a multiply and shift, because the SH-4 divides in software | focus.h:155 |
-
-## Recommended limits
-
-- Texture sides are powers of two, and the grid sits in the top-left corner (README:584-585).
-
-## Tuning
-
-See `README.md` "Focus tuning" (README:578-596).
+| `SH4DER_FOCUS_FEATHER` | 48.0 | Width of the soft edge, in pixels |
+| `SH4DER_FOCUS_DISC_R` | 120.0 | Disc radius, in pixels |
+| `SH4DER_FOCUS_BAND_H` | 60.0 | Band half height, in pixels |
+| `SH4DER_FOCUS_RECT_W` | 100.0 | Box half width, in pixels |
+| `SH4DER_FOCUS_RECT_H` | 80.0 | Box half height, in pixels |
+| `SH4DER_FOCUS_MAX` | 1.0 | The blur strength where the picture is fully soft, from 0 to 1 |
+| `SH4DER_FOCUS_Z` | 1.0 | The mesh's depth in the list |
+| `SH4DER_FOCUS_SRC_W`, `_SRC_H` | 80, 60 | Size of the grid of screen samples |
+| `SH4DER_FOCUS_TEX_W`, `_TEX_H` | 128, 64 | Size of the blur texture (powers of two) |
+| `SH4DER_FOCUS_GRID_X`, `_GRID_Y` | 16, 12 | Mesh cells across and down |
+| `SH4DER_FOCUS_SCREEN_W`, `_SCREEN_H` | 640, 480 | Screen size, in pixels |
 
 ## Pitfalls
 
-- An init with no VRAM returns −1 (focus.h:216). Draw nothing then.
-- The blurred map comes from the frame read, and the frame on screen is one or two frames old (README:1106). So the soft part lags the sharp frame a little.
+- **No video memory, no effect.** If the init returns -1, draw nothing.
+- **The soft part lags a little behind the picture.** The grid is read from the frame on screen, which is one or two frames old, so fast motion shows it.
+- **Draw it before the HUD.** Otherwise the HUD goes soft too.
+- **The blur is coarse.** It is an 80 x 60 picture stretched over the whole screen: good for a soft background, not for a fine lens blur.
 
-## Related
+## See also
 
-- [Exposure and grade](look.md), [Frame read](frame.md), [Screen filters](visor.md) (its thermal mode uses the same 16 KB map)
+- [Exposure and grade](look.md), [Frame read](frame.md): where the grid comes from.
+- [Screen filters](visor.md): its thermal mode uses a map the same size as the 80 x 60 grid the look effect reads (the grid in the settings above).
+- [dofmip](dofmip.md): focus blur by distance, using the mip bias on textured polygons.

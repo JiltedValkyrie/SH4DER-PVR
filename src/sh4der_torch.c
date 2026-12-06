@@ -37,7 +37,7 @@ static uint32_t argb_of(float r, float g, float b) {
 
 /* A band of a strip between radii ua (inner) and ub (outer): I0 O0 I1 O1 .. IS OS, S + 1 spokes wrap to the first, so the
    triangles (I_j, O_j, I_j+1) and (O_j, I_j+1, O_j+1) close the ring. The strip's last vertex carries eol. The inner radius of
-   the boost's first band is 0: its vertices all sit on the centre (degenerate triangles, no area). */
+   the boost's first band is 0: its inner vertices all sit on the centre, so that band is a fan whose triangles with two inner vertices have no area; its outer vertices lie on the first ring. */
 static unsigned band(sh4der_torch_vert_t *out, float cx, float cy, float rx, float ry, float ua, float ub, band_kind_t kind, float k, float tint_g, float tint_b, float hot_u) {
     unsigned n = 0, j;
     for (j = 0; j <= SH4DER_TORCH_SPOKES; j++) {

@@ -874,7 +874,7 @@ There are no `SH4DER_` macros here, so there is no tuning table: the band (|det|
 
 ### The ao bake (a host tool)
 
-`tools/ao_bake_core.h` is a build-time tool, not an effect: it bakes one ambient occlusion byte a vertex from a triangle list on the host (64 cosine rays, 2.5 m reach, the rules of `demo/psm/ao/tools/room_bake.c`). It fills points inside a closed solid from their neighbours and wraps a street that repeats every period. Plain C, libc only; nothing of it runs on the console, which keeps only the baked bytes. Client: `demo/pl4nar/tools/map_ao.c`. Test: `test/ao_bake_test.c`, run by `make test-demo` (it makes the room's data with `demo/psm/ao/build.py --room-only`). Its host time is not measured. See `wiki/effects/ao-bake.md`.
+`tools/ao_bake_core.h` is a build-time tool, not an effect: it bakes one ambient occlusion byte a vertex from a triangle list on the host (64 cosine rays, 2.5 m reach, the rules of `demo/psm/ao/tools/room_bake.c`). It fills points inside a closed solid from their neighbours and wraps a street that repeats every period. Plain C, libc only; nothing of it runs on the console, which keeps only the baked bytes. Client: `demo/pl4nar/tools/map_ao.c`. Test: `test/ao_bake_test.c`, run by `make test-demo` (it makes the room's data with `demo/psm/ao/build.py --room-only`). Its host time is not measured. See `wiki/effects/aobake.md`.
 
 ## The frame texture and chromatic aberration
 
@@ -1247,8 +1247,6 @@ The two mesh calls return the vertices that still have light (0: do not send the
 | --- | --- | --- |
 | SH4DER_VIEWCULL_BLOCK | 4 | Cells a side of a grid's block (4 x 4 cells, 5 x 5 points) |
 
-wiki/effects/viewcull.md.
-
 ## The distfade effect (a layer faded by distance)
 
 `include/sh4der_distfade.h`, header only; `test/distfade_test.c` tests it on the host. A shadow the PVR lays over the ground as a multiply costs every pixel of ground it covers, out to the far wall, where the shadow is a few pixels and nobody looks. This fades the layer out with distance from the eye and leaves out every ground cell that would draw nothing. PROTOTYPE v0.1: host tested; the fade's polygon form NOT RUN on a console.
@@ -1354,7 +1352,7 @@ wiki/effects/colour.md.
 | 2 | 14 | 4 | 2 | 2 |
 | 3 | 30 | 8 | 2 | 3 |
 
-`FAF_RANGES_MAX` (4) and `FAF_BIAS_NONE` (4) are not `SH4DER_*` macros, so there is no row for them in the tuning tables. `faf_bias_code`'s `strength` (0 .. 1) and `least` (1 .. 4) are the arguments; PVR-180 ran `least` 0.50 and 0.25 (the ledger's values).
+`FAF_RANGES_MAX` (4) and `FAF_BIAS_NONE` (4) are not `SH4DER_*` macros, so there is no row for them in the tuning tables. `faf_bias_code`'s `strength` (0 .. 1) and `least` (1 .. 4) are the arguments; PVR-180 ran `least` 2 and 1.
 
 ### Fakeaf cost
 
@@ -1989,7 +1987,7 @@ The rows of `sh4der_emit_preset` (`sh4der_emit_preset_row`), invented starting v
 
 - **The drops' own.** The fx base's contact walk (`sh4der_fx_contact_begin`, `sh4der_fx_contact_next`) gives every drop of the emitter's field that met the ground less than `SH4DER_SPLASH_LIFE` ago, within `SH4DER_SPLASH_REACH`: the same columns, slots and weight as the drops, culled at the place it landed (a drop that has just landed is at the top of its band again, often out of view, so the drop walk would lose it).
 - **Untied ones.** Seen from the eye, few drops land in view, so every `SH4DER_SPLASH_EXTRA_CELL` square of wet ground also holds `SH4DER_SPLASH_EXTRA_PER_CELL` splashes, each firing `SH4DER_SPLASH_EXTRA_HZ` times a second at a new place from a hash (`sh4der_splash_extra_at`); the count of firings is taken modulo the clock's period, so the wrap moves none. The extra pin scales them.
-- **The look.** A quad facing the camera through `sh4der_spark_quad`, standing on the ground, `size` metres a side: the atlas's first crown for the first half of its life, the wider second crown for the rest, growing by `SH4DER_SPLASH_GROW` and fading to nothing; a fade over `SH4DER_SPLASH_FADE_W` before the reach. The drops' own first, then the untied ones, nearest first, at most `SH4DER_SPLASH_MAX_DRAW`.
+- **The look.** A quad facing the camera through `sh4der_spark_quad`, standing on the ground, `size` metres a side: the atlas's first crown for the first half of its life, the wider second crown for the rest, growing by `SH4DER_SPLASH_GROW` and fading to nothing; an untied splash fades out over `SH4DER_SPLASH_FADE_W` before the reach, a drop's own over the shorter of `SH4DER_FX_FADE_W` and half the reach. The drops' own first, then the untied ones, nearest first, at most `SH4DER_SPLASH_MAX_DRAW`.
 - **The atlas.** `sh4der_splash_atlas_texels`: `SH4DER_SPLASH_ATLAS_SIDE` texels a side, ARGB4444, white with the shape in alpha, four cells: two crowns, a ring and a puddle blot (the last two are the puddles'). Made from a hash and arithmetic; no picture is read.
 - **Sending.** As the emitter: one header before the first vertex, through the splash's send hook (`sh4der_splash_setup` points it at `pvr_prim`), each triangle tested in screen pixels; never a list or a scene opened, never a wait. BLEND, or ADD for a flash where a spark lands.
 
@@ -2017,7 +2015,7 @@ These are invented starting values, to tune by eye; none is measured.
 | SH4DER_SPLASH_EXTRA_CELL | 1.0 | Side of an untied splash's ground square, metres |
 | SH4DER_SPLASH_EXTRA_HZ | 3.0 | Times a second each untied splash fires |
 | SH4DER_SPLASH_GROW | 0.6 | Share of its size a splash grows by over its life |
-| SH4DER_SPLASH_FADE_W | 1.5 | Width of the fade that ends at the reach, metres |
+| SH4DER_SPLASH_FADE_W | 1.5 | Width of the fade that ends at the reach, metres. Only the untied splashes use it; a drop's own splash fades over the shorter of `SH4DER_FX_FADE_W` and half the reach |
 | SH4DER_SPLASH_MAX_DRAW | 64 | Most splashes one draw sends |
 | SH4DER_SPLASH_ATLAS_SIDE | 64 | The atlas's side, texels (four cells of half the side) |
 
@@ -2458,7 +2456,7 @@ Rules: no render that reads the table may run while it is cut (wait for render d
 | Name | Default | Meaning |
 | --- | --- | --- |
 | SH4DER_TILECUT_TABLES | 2 | Tile tables KallistiOS keeps (one a TA buffer) |
-| SH4DER_TILECUT_MAX | 96 | The most tiles a cut keeps |
+| SH4DER_TILECUT_MAX | 96 | The most tiles a block cut keeps (`sh4der_tilecut_begin`, `_begin_at`, `_begin_one_at`); a bigger one is refused. The column cuts (`_begin_cols`, `_begin_one_cols`) are not checked against it |
 | SH4DER_TILECUT_TILES | 300 | The most tiles of a table (20 x 15): the size of the RAM copy |
 | SH4DER_TILECUT_TRIES | 3 | Read-backs of a restore before `sh4der_tilecut_end` reports it bad |
 | SH4DER_TILECUT_VERIFY | 8 | Ends that read their restore back; after them the restore is written and trusted |
@@ -2621,7 +2619,7 @@ The soft edge every effect here uses is this library's column feather (`sh4dow_f
 - **Columns visited, a PC census (counted, exact, host).** Over 1,063,664 skinned vertices of a client's bind-pose characters under two lights: 13.3 columns a vertex every column, 5.2 the sorted loop, 2.6 the column lists. These are counts, not time.
 - **Packed lists.** Not measured on hardware. The bench (`bench/bench.c`, `make bench SH4ZAM=...`) times the three loops on the console; the emulator's cycle numbers in the library's README are an emulator's model, not evidence.
 - **Foot cones.** Not measured on hardware: a few dozen multiplies, a handful of dot products and three reciprocals per foot per frame (ESTIMATE from the code).
-- **RAM and VRAM.** `sh4dow_frame_t` about 3 KB, one per character drawn (or one reused). The 32 x 32 RGB565 foot picture is 2 KB of texture RAM. VRAM 0.
+- **RAM and VRAM.** `sh4dow_frame_t` about 4.3 KB (4,352 bytes), one per character drawn (or one reused). The 32 x 32 RGB565 foot picture is 2 KB of texture RAM. VRAM 0.
 
 ### Sh4dow tuning
 

@@ -52,7 +52,7 @@ static void compile_col(pvr_poly_hdr_t *hdr, int src, int dst) {
 }
 
 /* Make the headers and the two video memory textures (grain, scanline) for the visor. Returns 0 on success. Returns -1
-   when the focus init fails or video memory is short; a texture that was taken is freed again in that case. */
+   when the focus init fails or video memory is short; every texture that was taken, the thermal one too, is freed again in that case. */
 int sh4der_visor_init(sh4der_visor_gpu_t *g) {
     pvr_poly_cxt_t cxt;
     if (sh4der_focus_init(&g->thermal) != 0)
@@ -64,7 +64,9 @@ int sh4der_visor_init(sh4der_visor_gpu_t *g) {
     compile_col(&g->layer[SH4DER_LOOK_INVERT], PVR_BLEND_INVDESTCOLOR, PVR_BLEND_ZERO);
     g->grain_tex = pvr_mem_malloc(SH4DER_VISOR_GRAIN_BYTES);
     g->scan_tex = pvr_mem_malloc(SH4DER_VISOR_SCAN_BYTES);
-    if (!g->grain_tex || !g->scan_tex) {   /* no video memory: give back the one that was got */
+    if (!g->grain_tex || !g->scan_tex) {   /* no video memory: give back the ones that were got */
+        pvr_mem_free(g->thermal.tex);
+        g->thermal.tex = NULL;
         if (g->grain_tex) pvr_mem_free(g->grain_tex);
         if (g->scan_tex) pvr_mem_free(g->scan_tex);
         g->grain_tex = NULL;

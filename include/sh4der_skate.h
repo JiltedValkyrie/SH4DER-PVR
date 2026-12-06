@@ -34,7 +34,8 @@
     0.35 .. 0.62 rolling; 0.62 .. 0.70 down into a crouch; 0.70 .. 0.80 in the air (an ollie: the board lifts by `hop`
     metres on a parabola, the nose rises and falls back); 0.80 .. 1 rolling out of the landing's crouch. Every second
     cycle the board turns once about its own length in the air (a kickflip). The numbers are continuous across every
-    edge, so a pose built on them does not jump.
+    edge, except that `flip` falls from 2 pi back to 0 on landing (the same pose as an angle), so a pose built on them
+    does not jump.
 
     The path. The board rolls round a ring of `radius` metres at a speed that breathes by `breathe` over each cycle:
     the distance rolled is closed form, so any time is one call. The ring starts at the origin facing +z and turns toward

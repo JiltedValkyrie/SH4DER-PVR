@@ -1,50 +1,56 @@
 ---
-title: "Corner darkening look [aolook]: making baked corner shading read plainly"
-tags: [effect, aolook, ao, routine, prototype]
-updated: 2026-11-29
-sources: [include/sh4der_aolook.h, test/aolook_test.c, README.md "The aolook helper", demo/psm/psm_scene.h, AGENTS.md "Files"]
+title: "Corner darkening look [aolook]: making baked corner shading easy to see"
+tags: [effect, aolook, ao, routine]
+updated: 2026-12-06
+sources: [include/sh4der_aolook.h, test/aolook_test.c, README.md "The aolook helper"]
 ---
-# Corner darkening look [aolook]: making baked corner shading read plainly
+# Corner darkening look [aolook]: making baked corner shading easy to see
 
-**What you will learn:** why baked corner shading can be hard to see in a sunny scene, and the one-line curve that makes it show.
-**For:** a programmer who baked corner shading ([aomesh](aomesh.md), [aobake](aobake.md)) and sees no difference on screen.
+**What you will learn:** why baked corner shading can almost vanish in a sunny scene, and the one-line curve that brings it back.
+**For:** a programmer who baked corner shading ([aomesh](aomesh.md) or [aobake](aobake.md)) and sees little difference on screen.
 
-> **In plain words.** Baked corner shading only dims the soft, shadowless part of the light. In bright sun that is a small share, so the dark creases hardly show. This bends the baked number so deep corners get darker while open surfaces stay as they were.
+## What it is
+
+Baked corner shading (ambient occlusion) gives each vertex a byte that says how open it is, and you use it to dim the ambient light: the soft, shadowless light that comes from all around. In bright sun the ambient light is only a small part of the total, so the darker corners hardly show.
+
+This helper (`include/sh4der_aolook.h`) bends the baked value along a curve, so deep corners get darker while open surfaces stay exactly as they were. A value of 0 stays 0, 1 stays 1, and no value ever gets brighter.
+
+**What it looks like:** the same bake, but the corners and the foot of each wall are clearly darker.
+
+## The three looks
+
+| Look | What it does |
+|---|---|
+| `SH4DER_AOLOOK_PLAIN` | Uses the value as it was baked. |
+| `SH4DER_AOLOOK_STRONG` | Squares the value, so creases are clearly darker. |
+| `SH4DER_AOLOOK_DEEP` | Raises the value to the fourth power, so deep corners are nearly black. |
 
 ## Try this first
 
-1. Start with `SH4DER_AOLOOK_STRONG` (the share squared). ADVISED, no console run.
-2. Apply `sh4der_aolook_share(look, a)` where the table of ambient parts is made, not to the baked bytes. ADVISED.
-3. If the creases still do not read, `SH4DER_AOLOOK_DEEP` (fourth power). ADVISED.
+1. Use `SH4DER_AOLOOK_STRONG`.
+2. Where you build your table of ambient light for each baked byte, put each value through `sh4der_aolook_share(SH4DER_AOLOOK_STRONG, a)`.
+3. If the corners are still too faint, switch to `SH4DER_AOLOOK_DEEP`.
 
-On a console: NOT RUN, no figures.
+Header: [include/sh4der_aolook.h](../../include/sh4der_aolook.h).
 
-## What it does
+## How to add it
 
-PLAIN keeps the share as baked. STRONG squares it, DEEP takes it to the fourth power. 0 stays 0, 1 stays 1, and no share goes above its plain value. Because it works in a 256-entry table, it costs a few multiplies when the light or the look changes and nothing a vertex.
+The baked byte for a corner says how much of the ambient light (the even, directionless light that fills the scene) the corner keeps. Divided by 255 it becomes the **share**, a fraction from 0 (fully shaded) to 1 (fully open).
 
-Header only. Version PROTOTYPE v0.1, host tested (`test/aolook_test.c`); NOT RUN on a console.
+1. Make a table with 256 entries, one for each possible baked byte. For each byte `b`, work out `a = b / 255.0f`, then `share = sh4der_aolook_share(look, a)`. The table entry is the ambient colour times `share`.
+2. Build the table again only when the light or the look changes. Each vertex then just reads its entry, so the look adds no work per vertex.
+3. For a settings menu, `sh4der_aolook_name(look)` gives the text to show. `SH4DER_AOLOOK_N` (3) is the number of looks, for stepping through them. A look number that is not one of the three is treated as plain.
 
-## Cost
+## Settings
 
-| Item | Cost | Status |
-|---|---|---|
-| CPU | 1 to 3 multiplies a table entry, when the light or the look changes | NOT MEASURED. ESTIMATE |
-| VRAM / RAM | 0 | |
-
-## Tuning
-
-None: the three looks are kinds, not numbers.
+There are no tuning numbers: the three looks are choices, not amounts. The header's constants are `SH4DER_AOLOOK_PLAIN` 0, `SH4DER_AOLOOK_STRONG` 1, `SH4DER_AOLOOK_DEEP` 2 and `SH4DER_AOLOOK_N` 3.
 
 ## Pitfalls
 
-- A look made from the baked bytes would need a new bake for each change: use the table.
-- It dims only the ambient part: a scene with strong sun and little ambient shows less.
+- **Apply the look to the table, not to the baked bytes.** Then you can change the look without baking again.
+- **It still only dims ambient light.** In a scene with strong sun and very little ambient light, the corners show less, whichever look you pick.
 
-## Open
+## See also
 
-- How it looks on a console (the playable town starts on STRONG, NOT RUN).
-
-## Related
-
-- [Baked corner shading [aobake]](aobake.md), [Mesh occlusion bake [aomesh]](aomesh.md), [Shadow fade by distance [distfade]](distfade.md)
+- [Baked corner shading [aobake]](aobake.md) and [Baked occlusion over a triangle mesh [aomesh]](aomesh.md): the bakes that make the bytes.
+- [Shadow fade by distance [distfade]](distfade.md).

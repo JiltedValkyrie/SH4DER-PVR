@@ -1,75 +1,90 @@
 ---
-title: Shared parts [core] (the feather, tube shape, breath tracker and glint)
+title: "Shared parts (core)"
 tags: [effect, core]
-updated: 2026-11-26
-sources: [include/sh4der_core.h, src/sh4der_core.c, README.md "The core shared parts", README.md "Shared tuning"]
+updated: 2026-12-06
+sources: [include/sh4der_core.h, src/sh4der_core.c, README.md "The core (shared parts)", README.md "Shared tuning"]
 ---
-# Shared parts [core]: the feather, tube shape, breath tracker and glint
+# Shared parts (core)
 
-**What you will learn:** what every other effect borrows from `sh4der_core.h`, and what it costs.
+**What you will learn:** what the shared parts in `sh4der_core.h` are (most effects include this header), and how to call them yourself.
 **For:** a programmer using any effect, or building a new effect from the shared pieces.
 
-> **In plain words.** This is the shared toolbox the other effects borrow from: a soft edge, the shapes of light tubes and blockers, a counter that turns a body's breathing into a number from 0 (breathing out) to 1 (breathing in), a glint (a small bright flare on a light that brightens when it is close), and colour ramps. Nothing here is drawn on its own. Use it when you write your own effect, so you do not write these pieces again.
+## What it is
+
+This is the shared toolbox the other effects use. Nothing here draws anything on its own: it is maths only and never talks to the graphics chip (the PVR; see the [glossary](../glossary.md)). Use it when you write your own effect, so you do not have to write these pieces again.
+
+## The parts
+
+| Part | What it does |
+|---|---|
+| **Feather** | A soft fade at the edge of a shape, so it does not end in a hard line. It comes from the soft character shadows ([sh4dow](sh4dow.md)), and every effect that fades at an edge uses it. |
+| **Tube and blocker** (`sh4der_tube_t`, `sh4der_blocker_t`) | The shapes the glowing blade effect ([blade](blade.md)) uses: a tube is a band of light, and a blocker is a soft ball that slides along it. |
+| **Breath tracker** (`sh4der_breath_t`) | Turns a body's chest movement into a number from 0 (breathing out) to 1 (breathing in), for the hologram effect ([holo](holo.md)). |
+| **Glint** (`sh4der_glint`) | How bright a small flare on a light is, by its depth from the camera: full when close, gone when far. |
+| **Colour ramp** (`sh4der_ramp_colours`) | Makes two colours, an EDGE colour (the outer, deeply coloured part of a glow) and a CORE colour (its hot, nearly white centre), from a texture's average colour. |
+| **Helpers around the SH4ZAM maths library** | SH4ZAM is the fast maths library for the Dreamcast that this project uses for every square root, sine and matrix step. The helpers in this header whose names end in an underscore are for the effects' own use, not for callers; call SH4ZAM's own `shz_*` functions directly. See [the SH4ZAM rule](../methods/sh4zam-rule.md). |
 
 ## Try this first
 
-It holds the shared maths the other effects call. Its settings are macros that the effect that calls them should set.
+```c
+static sh4der_breath_t breath;
+sh4der_breath_reset(&breath);                        /* at load, or a new placement */
 
-1. Breathing: `SH4DER_BREATH_WINDOW` = 90 frames (3.0 s) and `SH4DER_BREATH_SPAN` = 0.0013, the least chest travel that counts as a full breath (include/sh4der_core.h:90-91; ADVISED, README "Shared tuning"). Reset a `sh4der_breath_t` with `sh4der_breath_reset`, then once a frame call `sh4der_breath_push(&b, sh4der_breath_raw(chest, pelvis_origin, pelvis_forward))` (include/sh4der_core.h:147-154).
-2. Glints: `SH4DER_GLINT_BRIGHTNESS` = 0.4 at full, full within `SH4DER_GLINT_NEAR` = 3.0 and none past `SH4DER_GLINT_FAR` = 6.5 camera depth. Call `sh4der_glint(depth, fade)` (include/sh4der_core.h:101-103, 162; ADVISED).
-3. Colour ramps, once at load: `sh4der_ramp_colours(avg, white, edge, core)` with `SH4DER_RAMP_EDGE_SAT` = 1.6 and `SH4DER_RAMP_CORE_SAT` = 0.25 (include/sh4der_core.h:113-114, 158; ADVISED). `white` (0 to 1): no recommended value yet; the test is the look on screen with it at 0 and at 1.
-4. Caps: `SH4DER_TUBE_MAX` = 2 tubes and `SH4DER_BLOCKER_MAX` = 2 blockers an effect frame holds (include/sh4der_core.h:85-86; ADVISED).
+/* each frame */
+float b = sh4der_breath_push(&breath, sh4der_breath_raw(chest, pelvis_origin, pelvis_forward));
+float g = sh4der_glint(depth, 1.0f);                 /* the flare quad's brightness */
+```
 
-On a console: no figures for these numbers. The page says: "None of it is measured on a console."
+Header: [include/sh4der_core.h](../../include/sh4der_core.h).
 
-Header: [include/sh4der_core.h](../../include/sh4der_core.h). Call order: [Call order](#call-order).
+## How to add it
 
-## What it does
+### Breath tracker
 
-`sh4der_core.h` and `src/sh4der_core.c` hold the parts every effect uses (core.h:8-40; README:121-127, 1130-1136):
+1. Zero a `sh4der_breath_t`, or call `sh4der_breath_reset(&b)`. Reset again on a new placement or a new map.
+2. Each frame: `raw = sh4der_breath_raw(chest, pelvis_origin, pelvis_forward)` (all three in the same coordinate space; `pelvis_forward` must be a unit vector), then `breath = sh4der_breath_push(&b, raw)`.
+3. Give the breath to the hologram effect's ([holo](holo.md)) `sh4der_holo_prepare`, or use it yourself.
 
-- the soft column **feather** edge, taken from [sh4dow](sh4dow.md);
-- the **tube** and **blocker** shapes the [Glowing tubes](blade.md) uses;
-- the **breath tracker**, a number from 0 (out) to 1 (in) that follows a body's chest, for [Inner light](holo.md);
-- the **glint**, which sets how bright a flare quad is by its depth from the camera;
-- the **colour ramp** (EDGE and CORE from a texture's average colour);
-- the SH4ZAM helper steps, with a plain C mirror for the host. See [the SH4ZAM rule](../methods/sh4zam-rule.md).
+### Glint
 
-It is maths only. Nothing here talks to the [PVR](../glossary.md) (core.c:32, :69).
+1. Each frame, for each flare: `sh4der_glint(depth, fade)`, with `depth` the camera depth along the view axis and `fade` a number from 0 to 1 that the brightness is multiplied by (clamped to that range). It returns 0 to `SH4DER_GLINT_BRIGHTNESS`.
+2. Draw the flare as a rectangle (quad) of radius `SH4DER_GLINT_RADIUS`, scaled by `SH4DER_GLINT_SCALE_X` and `_Y`, moved `SH4DER_GLINT_OFFSET` toward the viewer.
 
-Version: v1.00, used in a released game (core.h:49; README:119).
+### Colour ramp
 
-## Call order
+1. Once at load: `sh4der_ramp_colours(avg, white, edge, core)`. `avg` is the texture's average colour (0 to 1 per channel); `white` (0 to 1) mixes both results toward white.
 
-It has no call order of its own; the other effects call it. The breath tracker is used as shown in `AGENTS.md` "Call order: holo".
+## Settings
 
-## Cost
+From the header and README "Shared tuning":
 
-All as-stated by the source. None of it is measured on a console.
-
-| Item | Cost | Source |
+| Macro | Value | Meaning |
 |---|---|---|
-| Breath tracker state | 364 B of RAM per tracker | README:1242 |
-| Everything else | stateless | README:1130-1136 |
-| A helper step | one SH4ZAM instruction or call | README:1135 |
-| VRAM, sound RAM | 0 | |
+| `SH4DER_TUBE_MAX` | 2 | Most tubes an effect's per-frame state holds |
+| `SH4DER_BLOCKER_MAX` | 2 | Most blockers an effect's per-frame state holds |
+| `SH4DER_BREATH_WINDOW` | 90 | How many frames the breath tracker remembers |
+| `SH4DER_BREATH_SPAN` | 0.0013 | Least chest travel that counts as a full breath |
+| `SH4DER_GLINT_RADIUS` | 0.025 | Flare quad radius before the scale |
+| `SH4DER_GLINT_SCALE_X` | 4.0 | Horizontal scale |
+| `SH4DER_GLINT_SCALE_Y` | 6.0 | Vertical scale |
+| `SH4DER_GLINT_BRIGHTNESS` | 0.4 | Brightness at full |
+| `SH4DER_GLINT_NEAR` | 3.0 | Full brightness within this camera depth |
+| `SH4DER_GLINT_FAR` | 6.5 | No glint from this camera depth |
+| `SH4DER_GLINT_OFFSET` | 0.0075 | Quad moved this far toward the viewer |
+| `SH4DER_RAMP_EDGE_SAT` | 1.6 | How strongly the EDGE colour is saturated (the texture's saturation is multiplied by this) |
+| `SH4DER_RAMP_CORE_SAT` | 0.25 | CORE saturation factor |
 
-## Recommended limits
-
-- The breath window is 90 frames (3.0 s) (README:1242).
-- Blade tube and blocker counts are capped by `SH4DER_TUBE_MAX` and `SH4DER_BLOCKER_MAX` (blade.h:103-104).
-
-## Tuning
-
-The `SH4DER_BREATH_*`, `SH4DER_GLINT_*` and `SH4DER_RAMP_*` macros. Their defaults are in `README.md` "Shared tuning" (README:1238-1258).
+A breath tracker holds 90 floats and two counters (364 B). Nothing else here keeps any state between calls.
 
 ## Pitfalls
 
-- The library's `include` folder must be on the include path: `sh4dow_dc.h` is in it.
-- A non-finite input reads as "no effect this frame" (README:1136). Nothing crashes, but the effect goes dark.
+- **Put the library's `include` folder on the include path:** `sh4dow_dc.h` is in it.
+- **An input that is not a finite number (NaN or infinity) is refused, not used.** The glint then returns 0, so the flare goes dark. A breath reading like that returns 0.5 and is not remembered.
+- **A glint behind the camera is 0.**
+- **A black average colour gives cyan** from `sh4der_ramp_colours`.
 
-## Related
+## See also
 
 - [Effects index](README.md)
+- [sh4dow](sh4dow.md), [blade](blade.md), [holo](holo.md)
 - [The SH4ZAM rule](../methods/sh4zam-rule.md)
-- [Soft character shadows](sh4dow.md)

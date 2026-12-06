@@ -1,74 +1,97 @@
 ---
-title: Glowing tubes [blade]
-tags: [effect, blade]
-updated: 2026-11-26
-sources: [include/sh4der_blade.h, src/sh4der_blade.c, README.md "The blade effect", AGENTS.md "Call order: blade"]
+title: "Glowing tubes [blade]"
+tags: [effect, blade, glow, vertex-colour]
+updated: 2026-12-06
+sources: [include/sh4der_blade.h, src/sh4der_blade.c, README.md "The blade effect", 'AGENTS.md "Call order: blade"']
 ---
 # Glowing tubes [blade]
 
-**What you will learn:** what the blade effect draws, how to call it and what it costs.
-**For:** a programmer adding a glowing energy blade, rod or tube to a model.
+**What you will learn:** how to make a blade, rod or tube look filled with moving light, using only the colours of its vertices.
+**For:** a programmer adding an energy sword, a magic staff, a neon tube or an engine's flame to a model.
 
-> **In plain words.** The blade glows with light that moves. Thin tubes of light spin inside it, a dark spot slides along it, and the glow pulses. For each corner of the mesh (a vertex) you work out a brightness, then draw the mesh with no texture and its colour added to the picture, so it looks like light. Use it for a sword, a staff, a neon tube or an engine's flame.
+## What it is
+
+This effect makes a blade look as if light is moving inside it. Thin tubes of light circle round the blade's middle line. A dark knot (the blocker) slides along the blade on a spiral. The whole glow slowly gets brighter and dimmer, like breathing.
+
+The library does this with nothing but vertex colours. For each corner of the mesh (a vertex) it works out a brightness from 0 to 1. You then draw the mesh with no texture, and with its colour added on top of what is already on screen (additive blending), so it looks like light rather than paint.
+
+**What it looks like:** bright streaks that swirl inside a see-through blade, a darker knot that travels from the hilt to the tip, and a slow pulse over the whole thing. The animation is a loop that closes exactly, so it repeats with no jump.
+
+## The variants
+
+| Variant | What it does |
+|---|---|
+| **Default** (`sh4der_blade_params_default`) | Two tubes, one blocker that darkens, and a pulse. This is the coloured energy blade. |
+| **White** (`sh4der_blade_params_white`) | The default with a brighter glow (base 0.80, amp 0.20) and a brighter floor (0.75), and a blocker that brightens at its core instead of darkening. Draw it with a white colour ramp (`sh4der_blade_argb_ramp`). Never draw it with one flat colour, or it becomes a plain silhouette. |
+| **Ramp colour** (`sh4der_blade_argb_ramp`) | Instead of one colour times the brightness, each vertex blends from an edge colour to a core colour as it gets brighter (for example orange at the edge and white in the core). |
+| **Ripples** (`ripple_freq`, `ripple_depth` in the params) | Bands of light that travel along the blade, one ripple per pulse. Off by default (`ripple_depth` 0). |
 
 ## Try this first
 
-For a moving glow on a blade, rod or tube, with one untextured draw per material group.
+1. At load, fill the settings with their defaults: `sh4der_blade_params_default(&params);`
+2. Every frame, for each blade: `sh4der_blade_prepare(&frame, &params, tick + 57 * index, 1.0f);`. Here `tick` is the blade's own tick counter, which counts 30 times a second (it is not a frame counter). `index` is the object's number. Adding 57 times the index gives each blade a different start, so a group of blades does not pulse together.
+3. Work out the vertex colours: `sh4der_blade_argb(&frame, rgb, 255, xyz, xyz_stride, argb_out, argb_stride, count);`. `rgb` is the average colour of the blade's texture, scaled so its brightest channel is 1.
+4. Draw those vertices with no texture and additive blending.
 
-1. Start from the defaults: `sh4der_blade_params_default` fills the `SH4DER_BLADE_*` values (include/sh4der_blade.h:135).
-2. `SH4DER_BLADE_PERIOD` = 192 ticks for one loop, 6.4 s at the 30-ticks-a-second counter (include/sh4der_blade.h:62; ADVISED, README:241).
-3. `SH4DER_BLADE_PULSES` = 2 glow pulses in each loop (include/sh4der_blade.h:63; ADVISED, README:242).
-4. Give each object its own phase: 57 × the object's index, added to the tick, so a group does not pulse together (README:229; ADVISED).
-5. Call `sh4der_blade_prepare` once per instance per frame (include/sh4der_blade.h:146), then `sh4der_blade_argb` with the group's colour (include/sh4der_blade.h:158). A frame it refuses is dark (include/sh4der_blade.h:143-145).
+Header: [include/sh4der_blade.h](../../include/sh4der_blade.h).
 
-On a console: no figures for the cost. The page says: "None of it is measured on a console."
+## How to add it
 
-Header: [sh4der_blade.h](../../include/sh4der_blade.h). Steps in full: [Call order](#call-order).
+1. **Pick the vertices.** Choose the parts of the model that should glow (its material groups, sometimes called shaders). Their positions must be in the blade's own space, with x running along the blade. A blade attached to a model can use the space of the model node it hangs from, so it needs no bone of its own. `params.axis` is the (y, z) position of the blade's middle line in that space.
+2. **Load the settings.** Call `sh4der_blade_params_default(&params)` or `sh4der_blade_params_white(&params)`, then change any fields you want from your own table. `sh4der_blade_params_valid(&params)` returns 1 when the settings will be accepted.
+3. **Once per blade, every frame,** call `int ok = sh4der_blade_prepare(&frame, &params, tick, fade);`. The `frame` it fills holds everything the colour calls need for this frame.
+   - `tick` is the blade's tick counter (30 per second) plus this blade's own offset. The length of one loop is counted in ticks.
+   - `fade` runs from 0 to 1. Use 1 for a fully visible blade, or 1 minus a cloak level for a blade that is fading out.
+   - It returns 0 when the settings are bad. The frame is then dark: every brightness is 0 and the light level is 0.
+4. **Work out the colours** with one of these calls:
+   - `sh4der_blade_argb(&frame, rgb, a, xyz, xyz_stride, out, out_stride, count)` writes packed 32-bit colours (alpha, red, green, blue): `rgb` (0 to 1 each) times the brightness, with alpha `a`.
+   - `sh4der_blade_argb_ramp(&frame, edge, core, a, xyz, xyz_stride, out, out_stride, count)` writes the edge-to-core colour blend.
+   - `sh4der_blade_shade(&frame, xyz, xyz_stride, out, count)` writes one float brightness per vertex, if you pack colours yourself.
+   - `sh4der_blade_intensity(&frame, x, y, z)` gives the brightness of one vertex, for your own loop.
 
-## What it does
+   A stride is the distance in bytes from one vertex's data to the next.
+5. **Draw** the vertices with no texture (or with the texture multiplied by the colour), additive, with the depth test on.
+6. **Light the scene.** `frame.light` is how bright a point light at the blade should be, with the fade already included. Use it for a light the blade casts on the things round it.
 
-Light tubes orbit an axis. A soft blocker slides along the axis on a helix, and a pulse breathes over both. The result is a brightness for each vertex. You draw the mesh untextured and additive with that colour (README:129-151; blade.h:8-40).
+## Settings
 
-Version: v1.00, used in a released game (blade.h:34).
+Defaults from the header (README "Blade tuning"):
 
-## Call order
+| Macro | Value | What it does |
+|---|---|---|
+| `SH4DER_BLADE_PERIOD` | 192 | Ticks in one loop |
+| `SH4DER_BLADE_PULSES` | 2 | Glow pulses per loop |
+| `SH4DER_BLADE_GLOW_BASE` | 0.55 | Glow at the bottom of a pulse |
+| `SH4DER_BLADE_GLOW_AMP` | 0.45 | Glow added at the top of a pulse |
+| `SH4DER_BLADE_FLOOR` | 0.40 | How much glow is left where no tube passes |
+| `SH4DER_BLADE_LIGHT_SWING` | 0.15 | How much the point light dips at the bottom of a pulse |
+| `SH4DER_BLADE_MIN_GLOW` | 0.25 | The lowest glow a pulse reaches |
+| `SH4DER_BLADE_AXIS_Z` | 0.008 | Height of the middle line |
+| `SH4DER_BLADE_A_RHO` / `_A_INNER` / `_A_OUTER` | 0.055 / 0.012 / 0.035 | Tube A: radius of its circle round the middle line, its bright core, its outer edge |
+| `SH4DER_BLADE_B_RHO` / `_B_INNER` / `_B_OUTER` | 0.040 / 0.010 / 0.028 | Tube B: radius of its circle, its core, its outer edge |
+| `SH4DER_BLADE_B_WEIGHT` | 0.6 | Tube B brightness |
+| `SH4DER_BLADE_B_PHASE` | 0.25 | Where tube B starts, in turns |
+| `SH4DER_BLADE_K_X0` / `_K_X1` | -0.10 / 0.40 | Where the blocker starts and ends along the blade |
+| `SH4DER_BLADE_K_RHO` / `_K_INNER` / `_K_OUTER` | 0.030 / 0.020 / 0.055 | Blocker: radius of its spiral, its core, its outer edge |
+| `SH4DER_BLADE_K_DEPTH` | 0.85 | How much light the blocker's core takes away |
+| `SH4DER_BLADE_K_PASSES` | 2 | Times the blocker travels along the blade per loop |
+| `SH4DER_BLADE_FADE_X0` / `_FADE_X1` | -0.065 / 0.0 | The blade fades in from its base to here, so there is no hard edge at the hilt |
 
-The full steps are in `AGENTS.md` "Call order: blade" and README:192-213 "Calls". In short:
-
-1. Pick the vertices, in the blade's own space, with x along the axis.
-2. Call `sh4der_blade_prepare` once per instance per frame.
-3. Call `sh4der_blade_argb` per material group. Or call the inline `sh4der_blade_intensity` per vertex in your own loop.
-4. `frame.light` is the point-light level for that instance.
-
-## Cost
-
-All as-stated (README:256). None of it is measured on a console.
-
-| Item | Cost |
-|---|---|
-| Frame state | 156 B (`sizeof` on the host, 2026-11-25, Parity; the ripple fields were added after README:256's 144 B. No pointers, so the SH-4 size matches) |
-| Parameters | 160 B (the same probe; README:256 says 136 B) |
-| Per vertex | two 2D distance tests and one 3D test; a feather only inside a tube or the blocker |
-| PVR | an untextured draw, said to cost the PVR less than the textured draw it replaces (not measured) |
-| VRAM | 0 |
-
-## Recommended limits
-
-- `tube_count` runs from 0 to `SH4DER_TUBE_MAX`, and `blocker_count` from 0 to `SH4DER_BLOCKER_MAX` (blade.h:103-104).
-- `turns`, `passes` and `pulses` must be whole numbers, or the period does not close (README:151).
-
-## Tuning
-
-See `README.md` "Blade tuning" (README:215-255), with the WHITE preset (README:249-254).
+The white preset changes these: `SH4DER_BLADE_WHITE_GLOW_BASE` 0.80, `_WHITE_GLOW_AMP` 0.20, `_WHITE_FLOOR` 0.75, and `_WHITE_K_DEPTH` -0.6 (a negative depth makes the blocker brighten).
 
 ## Pitfalls
 
-- Bad parameters give a dark frame: intensity 0 and light 0. `prepare` returns 0 and leaves the frame dark (`include/sh4der_blade.h:144`, the comment on `sh4der_blade_prepare`).
-- Give each object its own phase (57 × the object's index), so a group of them does not pulse together (README:229).
-- Strides are in bytes and must be a multiple of 4 (README:1316). An unaligned 4-byte write stops a real console.
+- **If `sh4der_blade_prepare` returns 0, the settings are bad.** Check them with `sh4der_blade_params_valid`. If the blade is dark but the call returned 1, either the fade is 0 (a cloaked blade), or you are looking at the blade's base, which fades in from `SH4DER_BLADE_FADE_X0` to `SH4DER_BLADE_FADE_X1`.
+- **`turns`, `passes` and `pulses` are whole numbers by type,** so a loop always closes exactly (they are integer fields in `sh4der_blade.h` and `sh4der_core.h`).
+- **Give each blade its own offset** (57 times its index), or a row of blades will pulse in step.
+- **Strides are in bytes and must be a multiple of 4.** A 4-byte write to an address that is not a multiple of 4 crashes a real console.
+- **Wrong space, no swirl.** The vertices must have x along the blade. In any other space the tubes miss them.
+- `tube_count` can be 0 to `SH4DER_TUBE_MAX` and `blocker_count` 0 to `SH4DER_BLOCKER_MAX` (both in `sh4der_core.h`).
 
-## Related
+## See also
 
-- [Shared parts](core.md)
-- [Mesh bloom](bloom.md), the glow round a blade
-- [Send checks](guard.md)
+- [Mesh bloom](bloom.md): the soft glow round the blade, fed by the same `frame`.
+- [Shared parts](core.md): the glowing tube shape, the blocker (a moving shape that cuts the tube's glow as it passes) and the feather (the soft edge that fades a shape out instead of ending it sharply).
+- [Send checks](guard.md).
+- [Glossary](../glossary.md): the Dreamcast words used on these pages.
+- [What do you want to make?](../start-here/what-do-you-want.md)

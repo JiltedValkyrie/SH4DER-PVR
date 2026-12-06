@@ -1,0 +1,1 @@
+The shadow map idea: seen from the sun, each pixel keeps the nearest distance, and a ground point is darker if something nearer the sun is stored at its pixel.

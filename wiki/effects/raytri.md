@@ -1,106 +1,99 @@
 ---
-title: "A ray against a triangle [raytri]: one kernel for the bakes and the ray bench"
-tags: [effect, routine, ray, triangle, bake, ao, prototype]
-updated: 2026-11-26
-sources: [include/sh4der_raytri.h, test/raytri_test.c, include/sh4der_aomesh.h, demo/psm/bench/ray_kernels.h, demo/psm/bench/ray_test.c, README.md "The raytri effect", AGENTS.md]
+title: "Ray against a triangle [raytri]: one kernel for bakes and picks"
+tags: [effect, routine, ray, triangle, bake, ao]
+updated: 2026-12-06
+sources: [include/sh4der_raytri.h, test/raytri_test.c, include/sh4der_aomesh.h, demo/psm/bench/ray_kernels.h, README.md "The raytri effect", AGENTS.md]
 ---
-# A ray against a triangle [raytri]: one kernel for the bakes and the ray bench
+# Ray against a triangle [raytri]: one kernel for bakes and picks
 
-**What you will learn:** what it means to ask whether a ray hits a triangle, the one piece of arithmetic that answers it for the library's bakes and the ray bench, what it can and cannot promise (it is not watertight, and its hit test has no far limit), and how to call it.
-**For:** a programmer who casts rays at triangles (a bake, a shadow test, a pick) and wants the same answer everywhere, with no divide where none is needed.
+**What you will learn:** what it means to ask whether a ray hits a triangle, how the header works out the answer, which of its three calls to use, and what it cannot promise.
+**For:** a programmer who casts rays at triangles (for a bake, a shadow test or a mouse pick) and wants the same answer everywhere, with no divide where none is needed.
 
-> **In plain words.** Picture a torch beam aimed in one direction at a sheet of card floating in the air. Does the beam hit the card, and if it does, how far along the beam did it land? This file is the maths that answers that for one beam and one sheet. It works out a few numbers, checks each one against a simple rule, and only then does the one division needed for the distance. Two other pieces of code used to do this sum in their own ways. Now both call this one copy, so they agree.
+> **In plain words.** Picture a torch beam aimed in one direction at a sheet of card floating in the air. Does the beam hit the card, and if it does, how far along the beam does it land? This header is the sum that answers that, for one beam and one sheet. It works out a few numbers, checks each one against a simple rule, and only then does the one division needed for a distance. The mesh bake (the baked corner shading over a triangle mesh) calls this one copy. The ray timing test uses the first step from this header, then applies its own test for the parallel case, so the two can differ at one exact edge (see the pitfalls). The host bake tool (the one that runs on a computer, not on the Dreamcast) keeps its own arithmetic.
 
-## Try this first
+## What it looks like
 
-Nothing on screen. It is a routine: a bake or a test calls it. There are no tuning macros, so there is nothing to set.
+Nothing shows on screen. It is a routine: a bake or a test calls it, and the caller decides what to do with a hit. The header has no tuning macros, so there is nothing to set.
 
-1. For one ray and one triangle, call `sh4der_raytri_num(o, d, a, e1, e2, &n)`. `a` is a corner, `e1` and `e2` are the two edges from that corner (`b - a`, `c - a`). It returns 0 when the ray misses the triangle's plane or lands outside it. Otherwise it returns 1 and fills `n`.
-2. For a hit test with no divide, call `sh4der_raytri_hit(&n, 1e-4f)`. It returns 1 when the ray meets the triangle further than 1e-4 along it, from either side.
-3. For a distance, call `sh4der_raytri_t(&n, reach, &recips)`. It returns the distance when it is above 1e-4 and below `reach`, else -1. `recips` must not be NULL.
-4. For many rays along one direction over many triangles, prepare each triangle once with `sh4der_raytri_dir_prep`, then call `sh4der_raytri_dir_hit` per ray.
+## How to add it
 
-Where the numbers come from: `include/sh4der_raytri.h` (the functions), `test/raytri_test.c` (the checks, run by `make test`).
+The header is `include/sh4der_raytri.h`. It includes `sh4der_core.h`, so SH4ZAM (the maths library) must be linked, as for every other header here.
+
+1. **Test one ray against one triangle, and keep its numbers.** Give the ray's start point `o` and its direction `d`. Give the triangle's corner `a`, and the two edges that leave that corner: `e1` (= b - a) and `e2` (= c - a). Keep the result in a `sh4der_raytri_num_t`:
+
+       sh4der_raytri_num_t n;
+       if (sh4der_raytri_num(o, d, a, e1, e2, &n)) {
+           /* n is valid: a hit still needs one of the two calls below */
+       }
+
+   The call returns 0 when the ray runs (nearly) parallel to the triangle's plane, or when its hit point lies outside the triangle. It returns 1 and fills in `n` otherwise.
+2. **Ask whether it hits, with no divide.** `sh4der_raytri_hit(&n, eps)` returns 1 when the ray meets the triangle further along the ray than `eps`. It counts a hit from either face, at any distance.
+3. **Ask how far it hits, with one divide.** Start with `uint32_t recips = 0;`, then call `float t = sh4der_raytri_t(&n, reach, &recips);`. It returns the distance `t` when that distance is above 1e-4 and below `reach`, and -1 otherwise. The call takes one reciprocal (one divided by a number), and each time it does, it adds one to `recips`. So `recips` counts the reciprocals taken. The mesh bake reads that count: it passes its own counter and returns the total in the `recips` field of its stats (`sh4der_aomesh_stats_t`). The pointer must not be NULL. A caller that does not need the count passes a local counter.
+4. **Many rays in one direction, over many triangles.** Prepare each triangle once for the direction with `sh4der_raytri_dir_prep(&p, a, e1, e2, d);`. Then test each ray with `sh4der_raytri_dir_hit(&p, o, eps);`. The distance `eps` is measured in units of the ray's `d`. A triangle that is edge-on to `d` (the ray runs along its plane) has `p.ok == 0`, and never hits.
+
+Every call takes the caller's own vectors (`float[3]`). Nothing is allocated.
 
 ## What it does
 
-It takes the ray's origin `o`, its direction `d` and the triangle's corner and edges. Then:
+The arithmetic starts from the triangle's corner and its two edges. Each step can refuse the ray early.
 
-1. The determinant `det = e1 . (d x e2)` is the first test. When it is within 1e-9 of zero, the ray runs (nearly) parallel to the triangle's plane, and the ray is refused.
-2. If `det` is negative, the sign is taken off once: `det`, and the numbers after it, are each negated. A negate is exact, so this is the same test as the two-sided form, with one copy of the comparisons.
-3. Two edge numbers `un` and `vn` are compared with `det`. Outside the triangle, the ray is refused. The order is `u`, then `v`, then `u + v`.
-4. The last number `wn` says how far along the ray the hit is, as `wn / det`. The hit test compares it with `eps * det` (no divide). The distance test divides once, by the reciprocal of `det`.
+1. The determinant `det = e1 . (d x e2)` is the first test. It is one number made from the ray and the triangle, and it is zero when the ray runs parallel to the triangle's plane. When `det` is within 1e-9 of zero, the ray is parallel to the plane, and it is refused.
+2. When `det` is negative, the sign is taken off once: `det`, `un`, `vn` and `wn` are each negated. A negate is exact, so this is the same test that a version checking both faces would give.
+3. Two more numbers, `un` and `vn`, say where the ray crosses the plane, measured along the triangle's two edges. Each is compared with `det`. A ray that crosses outside the triangle is refused. The order is `u`, then `v`, then `u + v`.
+4. The last number, `wn`, gives the hit's distance as `wn / det`. The hit test compares `wn` with `eps * det`, so it needs no divide. The distance test takes the one reciprocal of `det`.
 
-The division is the only one. The hit test has none.
-
-## Used by
-
-- `include/sh4der_aomesh.h` (`sh4der_aomesh_tri_`): the mesh bake's test for each ray and triangle, then the distance. Its bytes are pinned, and the pin is unchanged by this kernel (see "Limits" and the README section).
-- `demo/psm/bench/ray_kernels.h`: `ray_tri` (the general form, with the bench's own |det| rule on top) and `ray_tri_sun` (the prepared form for one sun). The bench's reference functions (`ray_tri_ref`, `ray_tri_sun_ref`) stay as they were, so the bench still checks the kernel against them.
-- Not used by `tools/ao_bake_core.h`. That host tool scales its numbers by the reciprocal before it compares them: a different arithmetic, which would move its bytes. It is left alone.
-
-## Limits
-
-- **Not watertight.** Each triangle is worked out from its own corner and edges. A ray through an edge that two triangles share is taken by at least one of them on the test's sampled diagonal (both windings), but no proof covers every ray. A watertight test needs one shared ordering of the edge functions. That is a later option and is NOT in this change.
-- **No far limit in the hit test.** `sh4der_raytri_hit` answers "is the hit beyond eps", at any distance. Only `sh4der_raytri_t` takes a reach.
-- **A NaN direction misses.** The numbers come out NaN and every comparison with NaN is false, so the hit and the distance are misses. The numerators are still returned as numbers.
-- **Two sizes of the same test.** The band (1e-9) and the distance floor (1e-4) are the constants the callers have always used. The bench refuses a |det| of exactly 1e-9 and a NaN, where the library's band does not: that is the bench's own rule, kept in `ray_tri`.
-- **A later option, NOT in this change:** a reach test with no reciprocal would save the division, but it compares in a different arithmetic and can move the mesh bake's bytes at the limit.
-
-## Cost
-
-| Item | Cost | Status |
-|---|---|---|
-| The numerators | one cross product and three dot products, then the edge tests | by construction |
-| A distance | one reciprocal, taken only for a triangle that passed the tests | counted on the host (the mesh bake's count: 134,879 reciprocals in the town) |
-| The hit test | no divide | by construction |
-| Time on the SH-4 | NOT MEASURED | the bench (`demo/psm/bench`) is the place to measure it; its cycle figure (TOWN-063 assumes 50) is NOT RE-MEASURED |
-| RAM | nothing kept; 64 B a prepared triangle a direction | exact, by the code |
-| VRAM | 0 | |
-
-## Checks
-
-`test/raytri_test.c` (run by `make test` and `make test-shz`):
-
-- Edge cases: a parallel ray is refused; a triangle and its reverse (the two signs of `det`) both take the same ray from above and from below; a ray through the edge at `u = 0` and one through the edge at `u + v = 1` hit, and one a little past the second misses; the distance of the `u = 0` ray is exactly 1, and a reach under it gives -1; a distance under 1e-4 is -1; a NaN ray misses.
-- The shared diagonal of a quad: 8,194 rays, 4,097 samples of the diagonal for each winding. The first winding is shot from above, the second from below. None is missed by both triangles (in this run every one was taken by both, since the diagonal is the closed edge of each triangle, so the test does not show a gap; it shows no miss).
-- 10,000 random rays (half of them aimed near the triangle): the hit and the distance agree. In this run there were 0 disagreements, and any would have to be within 1e-5 (relative) of eps. A double-precision test agrees with the hit (0 differ).
-- 10,000 random rays: the prepared form against the general numbers, by the term magnitudes (largest scaled difference 2.7e-7 on the plain C path; the tolerance is 1e-5).
-
-- 10,000 rays aimed at the limits (within 1e-6 of each edge, and at a distance near eps) and 10,000 numerators within 8 ulp of eps: here every disagreement branch runs. In this run: the hit and the distance disagree on 184 (all within 5.6e-8 relative of eps); the hit and the double test differ on 687 (all within 1e-4 of a limit); the prepared and the general form differ on 438 (all within 1e-4 of a limit).
-
-The check counts and the printed numbers are in the test's output. The sampled checks are not proofs.
-
-**The bench's bytes were moved on purpose.** Until 2026-11-26 the prepared form kept the bench's plain divide. It now takes the reciprocal through SH4ZAM like every other reciprocal in the library, because that is the library's rule. On the host nothing moved: 100,000 random triangles and 2,000,000 rays, 0 ulp and 0 flipped hits on both paths, and the bench's dump byte-equal. On a console the SH-4's reciprocal is an approximation, so the bench's bytes there may differ: NOT MEASURED.
-
-## Recommended limits
-
-- Use it for a bake or a test that must give the same answer on the host and the console. Do not use it as a watertight edge test: a ray through a shared edge can be missed by both triangles in principle.
-- A hit test with no far limit: say so in the caller, and give the distance a reach when it matters.
-- Status PROTOTYPE v0.1, host tested. The console run is NOT RUN. Time is NOT MEASURED.
-
-## Which kind of test is this
+## Variants
 
 | You want | Call | Costs a divide? |
 |---|---|---|
-| Is there a hit beyond eps? | `sh4der_raytri_hit` on the numerators | no |
-| How far is the hit? | `sh4der_raytri_t` | one reciprocal |
-| Many rays, one direction | `sh4der_raytri_dir_prep` once, `sh4der_raytri_dir_hit` per ray | one reciprocal a triangle (prepare) |
+| Is there a hit beyond `eps`? | `sh4der_raytri_num`, then `sh4der_raytri_hit` | No |
+| How far is the hit? | `sh4der_raytri_num`, then `sh4der_raytri_t` | One reciprocal |
+| Many rays, one direction | `sh4der_raytri_dir_prep` once, then `sh4der_raytri_dir_hit` for each ray | One reciprocal a triangle, at prepare |
 
-## Start-here links
+The prepared form (`sh4der_raytri_dir_t`) keeps the triangle's corner `a`, its edges `e1`, and `e2` divided by `det` (`e2q`). It also keeps the cross product of the direction and `e2`, divided by `det` (`h`), and the direction divided by `det` (`dq`). Last is `ok`, a flag: 1 for a triangle that is not edge-on to the direction, and 0 for one that is. That is 64 bytes per triangle.
 
-- Shadows and occlusion: [genre-shadows](../start-here/genre-shadows.md). The bake that uses this is [aomesh](aomesh.md).
-- Call orders: [call-orders](../start-here/call-orders.md).
-- A bigger picture of what each routine is for: [what-do-you-want](../start-here/what-do-you-want.md).
+## Settings
+
+There are no `SH4DER_` macros. The caller sets `eps` and `reach`. The rest are fixed in the header.
+
+| Setting | Value | What it does |
+|---|---|---|
+| `eps` (`sh4der_raytri_hit`, `sh4der_raytri_dir_hit`) | the caller's | How far along the ray a hit must be to count |
+| `reach` (`sh4der_raytri_t`) | the caller's | The longest distance that counts. A hit at or beyond it gives -1 |
+| Parallel limit (`sh4der_raytri_num`) | `1e-9` | A ray with `-1e-9 < det < 1e-9` is refused, because it runs too close to parallel |
+| Distance floor (`sh4der_raytri_t`) | `1e-4` | A distance at or below it gives -1 |
+| Parallel limit (`sh4der_raytri_dir_prep`) | `1e-9` on the size of det | A triangle whose det is 1e-9 or less in size is edge-on, and is not tested |
+
+## Pitfalls
+
+- **It is not watertight.** Watertight means that a ray crossing the seam between two triangles never slips through the gap. Each triangle here is worked out from its own corner and edges. A ray through an edge that two triangles share is taken by at least one of them in the cases the test samples. But no proof covers every ray. Do not use it as an edge test that must never leak.
+- **The hit test has no far limit.** `sh4der_raytri_hit` asks whether the hit is beyond `eps`, at any distance. Only `sh4der_raytri_t` takes a `reach`. If far hits matter to you, check the distance in your own code.
+- **A NaN direction or origin always misses.** NaN ("not a number") is what a bad floating-point sum gives. Every comparison with NaN is false. `sh4der_raytri_num` still returns 1 for a NaN direction or origin, and it fills in NaN numbers, so its return value does not catch the NaN. The hit and the distance from those numbers are misses (0 and -1). Never use a NaN direction for any result.
+- **The two parallel limits differ at exactly 1e-9.** `sh4der_raytri_num` refuses `-1e-9 < det < 1e-9`, so `|det| == 1e-9` passes. `sh4der_raytri_dir_prep` accepts only `|det| > 1e-9`, so `|det| == 1e-9` is refused. Keep each call's own rule. Do not compare the results of the two forms at that exact edge.
+- **Read `n.det`, `n.un`, `n.vn` and `n.wn`, not your own copies of the intermediate numbers.** For a negative `det`, these hold the values with the sign taken off, which is what `sh4der_raytri_hit` and `sh4der_raytri_t` expect.
+- **`recips` must not be NULL** in `sh4der_raytri_t`. Pass a local counter if you do not need the count.
+- **The host bake tool keeps its own arithmetic.** `tools/ao_bake_core.h` scales its numbers by a reciprocal (one divided by `det`) before it compares them. That is a different arithmetic, and it stays as it is. Do not swap it for this header without checking its results.
+- **The reciprocal is SH4ZAM's.** On the SH-4 chip it is an approximation, made with SH4ZAM's fast instruction FSRRA. So a result on the console is not guaranteed to match the host bit for bit. The host test checks the arithmetic on SH4ZAM's software back end (the version of the maths that runs on a computer).
+
+## Checks
+
+`test/raytri_test.c` runs with `make test` and `make test-shz`. It covers:
+
+- a parallel ray is refused, and a triangle and its reverse take the same ray from above and from below;
+- a ray through the edge at `u = 0`, and one through the edge at `u + v = 1`, both hit, and one just past the second misses;
+- the distance of the `u = 0` ray is exactly 1, and a reach under it gives -1; a distance under 1e-4 gives -1; a NaN ray misses;
+- the shared diagonal of a quad is taken by a ray from each side;
+- random rays, half of them aimed near the triangle: the hit and the distance agree, and the prepared form agrees with the general one within a small tolerance;
+- rays aimed right at each test's limit, so that every branch runs.
+
+The test samples the cases above. It is not a proof.
 
 ## Related
 
-- [aomesh](aomesh.md): the baked occlusion over a triangle mesh, the first caller.
-- [aobake](aobake.md): the baked occlusion against exact shapes (spheres, boxes, a plane), which does its own tests.
-- `demo/psm/bench/ray_kernels.h` and `demo/psm/bench/ray_test.c`: the ray bench, a second caller.
+- [Mesh corner shading [aomesh]](aomesh.md): the baked occlusion over a triangle mesh, one of the two places that call this routine (the other is the ray timing test below).
+- [Baked occlusion [aobake]](aobake.md): the baked occlusion against exact shapes (spheres, boxes, a plane). It does its own tests.
+- `demo/psm/bench/ray_kernels.h` and `demo/psm/bench/ray_test.c`: a timing test, a second caller.
+- [Shadows and occlusion](../start-here/genre-shadows.md): the genre guide that lists the bakes that use this.
+- [Call orders](../start-here/call-orders.md) and [What do you want to make?](../start-here/what-do-you-want.md): where this routine sits among the others.
 
-## Related
-
-- [What do you want to make?](../start-here/what-do-you-want.md): the starter, for a picture or a goal.
-- [Tools and safety](../start-here/genre-tools-and-safety.md): the genre guide that puts this routine with the other tools.
-- [Mesh corner shading](aomesh.md): the bake that calls this kernel for each vertex.
+Header: [include/sh4der_raytri.h](../../include/sh4der_raytri.h). Test: [test/raytri_test.c](../../test/raytri_test.c).

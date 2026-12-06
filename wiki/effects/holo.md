@@ -1,73 +1,82 @@
 ---
 title: Inner light [holo]
 tags: [effect, holo]
-updated: 2026-11-26
-sources: [include/sh4der_holo.h, src/sh4der_holo.c, README.md "The holo effect", AGENTS.md "Call order: holo"]
+updated: 2026-12-06
+sources: [include/sh4der_holo.h, src/sh4der_holo.c, include/sh4der_core.h (the breath tracker, the glint), src/sh4der_core.c (the glint's code), README.md "The holo effect"]
 ---
 # Inner light [holo]
 
-**What you will learn:** how the holo effect makes an inner light breathe with a translucent body, and what it costs.
-**For:** a programmer drawing a hologram, a ghost, or any see-through body with a glow inside.
+**What you will learn:** how to light a see-through body from inside with a glowing core that breathes with the body's own pose, and how to add the small glint flare at the chest.
 
-> **In plain words.** A light sits inside a see-through body, like a hologram's chest, and it breathes with the body. The core is brightest at its centre and fades out toward the edges, so the body looks lit from within. A small bright flare, the glint, can sit at the chest when the camera is close. Use it for a hologram, a ghost or a glowing creature whose inside should pulse with its breathing.
+**For:** a programmer drawing a hologram, a ghost, a jellyfish or any translucent body with a light inside it.
 
-## Try this first
+> **In plain words.** Put a soft light inside a see-through body, like a hologram's chest. The light is brightest at its centre and fades out toward the edges, so the body looks lit from within. The light grows as the body breathes in and dims as it breathes out. The breathing comes from the skeleton's own pose, so the glow moves with the animation and needs no clock of its own. A small bright flare, the glint, can sit at the chest and show when the camera is close.
 
-**What it is for:** a glowing core inside a see-through body that breathes with the pose.
+## What it looks like
 
-1. **Start from the defaults.** `sh4der_holo_params_default` (include/sh4der_holo.h:90) fills them. The values are the macros at include/sh4der_holo.h:59-69 and the table at README:314-328 (ADVISED).
-2. **Set the body's level.** `SH4DER_HOLO_BODY` = 0.62 (include/sh4der_holo.h:63; README:322; ADVISED). Bake the texture 1 / 0.62, about 1.6 times, brighter, so the body away from the core shows the texture as painted (README:288).
-3. **Set the breath.** `SH4DER_HOLO_BASE` = 0.60 is the core strength at breath out, and `SH4DER_HOLO_AMP` = 0.40 is added at breath in (include/sh4der_holo.h:61-62; README:320-321; ADVISED). The core never goes out.
-4. **Set the core's size.** `SH4DER_HOLO_INNER` = 0.010 (full core) and `SH4DER_HOLO_OUTER` = 0.055 (no core), in the bind model's units (include/sh4der_holo.h:68-69; README:327-328; ADVISED). The centre, `SH4DER_HOLO_X`, `_Y` and `_Z` (include/sh4der_holo.h:65-67), is the default model's chest. No recommended value yet for another body: test by placing the core on its chest in the bind pose.
-5. **Set the glint.** `SH4DER_GLINT_OFFSET` = 0.0075: draw the glint that far toward the viewer, depth tested, with no depth write (include/sh4der_core.h:104; README:1666; ADVISED).
+A translucent body (a hologram, a ghost, a glass shell) with a soft round glow at one point inside it, the chest. The glow is strongest in the middle and fades out to nothing at a set distance. When the body breathes in, the glow gets stronger and the body gets a little brighter. When it breathes out, the glow settles to a lower level but never goes out. The body's surface colour comes from its own texture, lit by a colour that the glow adds on top.
 
-On a console: no figures. The page says "None of it is measured on a console" (Cost).
+## How to add it
 
-Read next: [the header](../../include/sh4der_holo.h), [the call order](../../AGENTS.md#call-order-holo).
+The effect gives each vertex a colour. Each frame the library fills a table of 64 colours, and then each vertex only looks up one entry in that table, which is cheap.
 
-## What it does
+1. **Start the settings.** Declare `sh4der_holo_params_t p;` and call `sh4der_holo_params_default(&p);`. It fills every field with the `SH4DER_HOLO_*` values in the settings table below. Call `sh4der_holo_params_valid(&p)` if you change any field: it returns 1 when the values are usable.
 
-A light inside a translucent body follows the body's own breathing. At load, each vertex gets one weight byte. Each frame fills a 64-entry colour table, and each vertex then costs one table load. Alpha is constant (README:258-272; holo.h:8-40).
+2. **Give each vertex a weight, once, at load.** Call `sh4der_holo_weights(&p, xyz, xyz_stride, weight, count)`, where `xyz` is the body's bind-pose positions (x, y, z floats; the bind pose is the pose the body has before any animation moves it), `xyz_stride` is the distance in bytes from one vertex to the next, and `weight` is a `uint8_t` array of `count` entries. Each weight is 0 to 63: how close the vertex is to the core. Bad parameters give weight 0 everywhere.
 
-Version: v1.00, used in a released game (holo.h:31).
+3. **Keep one breath tracker per instance.** The breath tracker is a small record that remembers the recent chest movement, so it can tell breathing in from breathing out. Declare `sh4der_breath_t breath;` and call `sh4der_breath_reset(&breath);` before the first frame (or zero it).
 
-## Call order
+4. **Each frame, feed the breath.** Read the chest's position from the pose, and the pelvis's position and facing direction too. `pelvis_origin` is the pelvis's position, and `pelvis_forward` is the direction the pelvis faces (a unit vector). The raw value is how far the chest sits along that facing direction, measured from the pelvis: `(chest - pelvis origin) . pelvis forward`. Call `float raw = sh4der_breath_raw(chest, pelvis_origin, pelvis_forward);`, then `float b = sh4der_breath_push(&breath, raw);`. `b` is 0 (breath out) to 1 (breath in). Use one space for every raw value, either world space or model space. A raw value that is not a number is not remembered and gives 0.5.
 
-The full steps are in `AGENTS.md` "Call order: holo" and README:274-289:
+5. **Each frame, fill the table.** Call `sh4der_holo_prepare(&frame, &p, b, fade);` where `fade` is 0 to 1 and becomes the alpha of every colour. The call returns 0 on bad parameters and leaves a cleared table (every entry 0).
 
-1. At load, call `sh4der_holo_weights` on the bind positions.
-2. Each frame, feed the breath tracker. Then call `sh4der_holo_prepare` with the breath and the fade.
-3. Per vertex, call `sh4der_holo_argb(frame, weight)`. Draw alpha-blended, texture × colour.
+6. **Each vertex, get its colour.** Either call `uint32_t c = sh4der_holo_argb(&frame, weight[i]);` in your own loop, or call `sh4der_holo_shade(&frame, weight, out, out_stride, count);` for a whole array (`out_stride` in bytes).
 
-## Cost
+7. **Draw the body alpha-blended,** with the texture multiplied by that colour (the vertex colour is the glow).
 
-All as-stated (README:310). None of it is measured on a console.
+8. **Optional: the glint.** The glint is declared in the shared core header, `sh4der_core.h`, and its code is in `src/sh4der_core.c`. The call `sh4der_glint(depth, fade)` returns the flare's brightness. Here `depth` is the distance from the camera along its view direction (straight ahead of the camera). Its brightness is 0 at a camera depth of `SH4DER_GLINT_FAR` (6.5) and full at `SH4DER_GLINT_NEAR` (3.0) or nearer, so it grows as the camera gets closer. Full brightness is `SH4DER_GLINT_BRIGHTNESS`, and the result is then multiplied by `fade`. Behind the camera it gives 0. Draw a soft quad (a flat shape with four corners) at the chest, added to what is behind it so that it brightens it, with a half size of `SH4DER_GLINT_RADIUS` times `SH4DER_GLINT_SCALE_X` across and `SH4DER_GLINT_RADIUS` times `SH4DER_GLINT_SCALE_Y` up. Move the quad `SH4DER_GLINT_OFFSET` toward the viewer, keep the depth test, and turn the depth write off.
 
-| Item | Cost |
-|---|---|
-| Frame state | 272 B (256 B of it is the table) |
-| Parameters | 44 B |
-| Weights | 1 B per vertex, made once with one distance test per vertex |
-| Per frame | 64 multiply-adds |
-| Per vertex | one load |
-| VRAM | 0 |
+## Settings
 
-## Recommended limits
+Default values are the header's macros (`include/sh4der_holo.h`, lines 62 to 77, and `include/sh4der_core.h`, lines 88 to 102).
 
-- Weights run from 0 to 63 (64 levels) (README:263, 297).
-- The glint is at full strength within 3 units, and gone from 6.5 units (README:272, 1248-1249).
+| Macro | Default | What it does |
+|---|---|---|
+| `SH4DER_HOLO_LEVELS` | 64 | Weight steps: the table's entries. Fixed. |
+| `SH4DER_HOLO_GLOW_BASE` | 0.90 | Body brightness factor at breath out. |
+| `SH4DER_HOLO_GLOW_AMP` | 0.10 | Added to the body factor at breath in. |
+| `SH4DER_HOLO_BASE` | 0.60 | Core strength at breath out. It never goes out. |
+| `SH4DER_HOLO_AMP` | 0.40 | Added to the core strength at breath in. |
+| `SH4DER_HOLO_BODY` | 0.62 | How bright each vertex is away from the core. Bake the body texture 1 / 0.62 times brighter, so the body shows its texture as painted. |
+| `SH4DER_HOLO_ADD` | 0.40 | Level the core adds at its centre. |
+| `SH4DER_HOLO_X` | -0.00642 | Core centre x, in the bind model's units. |
+| `SH4DER_HOLO_Y` | 0.0 | Core centre y. |
+| `SH4DER_HOLO_Z` | 0.13477 | Core centre z. |
+| `SH4DER_HOLO_INNER` | 0.010 | Full core within this distance of the centre. |
+| `SH4DER_HOLO_OUTER` | 0.055 | No core from this distance. Must be larger than `INNER`. |
+| `SH4DER_BREATH_WINDOW` | 90 | Frames the breath tracker remembers (`sh4der_core.h`). |
+| `SH4DER_BREATH_SPAN` | 0.0013 | Least chest travel that counts as a full breath. |
+| `SH4DER_GLINT_RADIUS` | 0.025 | Glint quad radius before the scale. |
+| `SH4DER_GLINT_SCALE_X` | 4.0 | Glint horizontal scale. |
+| `SH4DER_GLINT_SCALE_Y` | 6.0 | Glint vertical scale. |
+| `SH4DER_GLINT_BRIGHTNESS` | 0.4 | Glint brightness at full. |
+| `SH4DER_GLINT_NEAR` | 3.0 | Glint at full brightness within this camera depth. |
+| `SH4DER_GLINT_FAR` | 6.5 | No glint from this camera depth. |
+| `SH4DER_GLINT_OFFSET` | 0.0075 | How far the glint quad moves toward the viewer. |
 
-## Tuning
-
-See `README.md` "Holo tuning" (README:291-308).
+The core's size and centre are in the bind model's units. For another body, put the core on its chest in the bind pose and adjust `X`, `Y`, `Z`, `INNER` and `OUTER` until it sits there.
 
 ## Pitfalls
 
-- Bake the texture brighter by 1 / body, so the colour table can bring it back down (README:268).
-- Bad parameters clear the table to 0. A NaN breath counts as 0.5. A NaN raw value is not remembered (README:289).
-- Draw the glint 0.0075 toward the viewer, depth tested, with no depth write (README:272).
+- **Bake the texture brighter.** The body's vertex level is `SH4DER_HOLO_BODY`. Bake the texture at 1 / body (about 1.6 times) so the colour table can bring it back down to the painted look.
+- **Weights come from the bind pose.** Take the weights once, at load, from the positions the body has before it is posed. Weights made from a moving pose make the core slide over the body.
+- **Bad parameters clear the table.** `sh4der_holo_prepare` returns 0 and sets every entry to 0, so the body draws with no glow rather than a wrong one. Check its return value while you tune.
+- **Breath values.** A breath that is not a number counts as 0.5. A raw value that is not a number is not remembered by the tracker.
+- **The glint's depth.** Move the glint quad toward the viewer and keep the depth test, or it shows through the body. Turn the depth write off, or the glint hides what is drawn after it.
+- **The alpha is the fade.** The table's alpha is the `fade` you pass, so set it to 0 to hide the body and the glow together.
 
 ## Related
 
-- [Shared parts](core.md), which holds the breath tracker
+- [Shared parts](core.md): the breath tracker, the glint and the ramp that all the effects share.
 - [Glossary](../glossary.md)
+- [Shadows on a character](sh4dow.md): the soft shadow of a posed body, in the same skeleton-first order.

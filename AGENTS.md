@@ -27,11 +27,90 @@ There is no game header and no game data here. The example client is `example/bl
 - **A demo includes the library; the library never includes a demo.** If a spike needs a routine, put the routine in the library and call it.
 - **Test:** would a different program want this file? Then it is not a demo file.
 
+## Writing standard: standing rule for every agent
+
+The owner's standard for everything written in this project (2026-12-06). The same text is in the owner's global Claude settings; where the rest of this file is stricter, this file wins.
+
+Every agent reads this before writing anything a person will read: a wiki page, a README, a header comment, a commit message, a report, a message to the owner or to another session. It applies in every project.
+
+The one test: **could someone who programs, but has never seen this project, read it once and understand it?** If not, rewrite it.
+
+### 1. Write like a person explaining to a friend
+
+Use full, natural sentences. Imagine you are sitting next to a friend who is a good programmer but has never seen this project, and you are telling them how something works.
+
+- Say what the reader **does** and what they **see**.
+- Use ordinary words. If there is a plain word, use it.
+- One idea per sentence. Short sentences are fine; fragments strung together are not.
+
+### 2. No team shorthand
+
+Sessions working together for weeks invent their own compressed language. To an outsider it reads like someone who learned English from a dictionary. Never put it in front of a reader.
+
+| Don't write | Write |
+|---|---|
+| "the hold of A" | "hold the A button for two seconds to go back to the menu" |
+| "a vertex a frame" | "for each vertex, every frame" |
+| "the fit held" | "the shadow map keeps the same size and position while the light stays still" |
+| "a caster a pass" | "each object that casts a shadow, in each pass" |
+| "the woken wait" | "the wait that is woken up as soon as the render finishes" |
+| "s13's autoruns" | "the demos on the test disc that play by themselves" |
+
+If you catch yourself writing a phrase that only makes sense because of something said earlier in the session, stop and say the whole thing.
+
+### 3. Explain a thing before you name it
+
+Say what something is in plain words first. Give its code name, file name or ID after that, once, in brackets.
+
+- Good: "The soft shadow under each character's feet (the foot cones, `sh4dow_foot.c`) is a small dark patch that ..."
+- Bad: "sh4dow_foot's cones take `away` from the light's travel ..."
+
+Define every term a stranger would not know, or link to a glossary entry that does.
+
+### 4. Structure that helps the reader
+
+- Start with what the reader will learn and who the page is for.
+- **Numbered steps** when order matters.
+- **Tables** for buttons, settings, options and comparisons.
+- Headings that say what is in the section ("Getting back to the menu"), not internal labels ("Hold semantics").
+- Put the thing most readers want first. Rare cases and pitfalls go last.
+
+### 5. Docs say how to use a thing, not how it was made
+
+A guide, wiki page, README or header says **what the thing is, what it does, how to use it, its settings, and its pitfalls**. Nothing else.
+
+Keep out of it:
+- Lab notes: test runs, timings, build tags, run IDs, session names, which agent did what.
+- History: "moved from", "was X, now Y", "v0.3 fixed ...". Git history is the record.
+- Status words such as MEASURED, NOT RUN, PROTOTYPE or ESTIMATE, unless the page's whole job is tracking status (a ledger, a maturity table).
+- One page per version, run or disc. Keep one page and update it; git keeps the old versions.
+
+Results, measurements and status go in the project's own record pages (a ledger, a status page), not in the guides.
+
+### 6. Messages to the owner
+
+- Lead with the outcome: what is done, what is blocked, what you need from her.
+- Plain words, the same as a page. No internal IDs without saying what they are.
+- When you need a decision, ask it as a clear question with the choices spelled out.
+- Do not narrate every step. Do not repeat what she already knows.
+
+### 7. Before you hand anything in
+
+Read it once as a stranger would. For every sentence ask:
+
+1. Would a stranger know what every word here means?
+2. Does it say what the reader does or sees?
+3. Is there anything here only the team would understand?
+
+If any answer is wrong, rewrite that sentence. Then hand it in.
+
 ## Wiki for people: standing rule for every agent
 
 - **The wiki teaches people, not only agents.** Plain words a 15 year old follows, plain names first (a code name or ledger ID goes in brackets once, never alone).
+- **Write so a stranger can follow it**: see "Writing standard" above. The model page is `wiki/methods/test-disc.md`.
 - **Every new effect or routine ships with its human guide entry in the same change as its page:** its plain name, what it looks like, a "Try this first" block with settings from the README tuning table, and a link into the genre and game-type guides (`wiki/start-here/what-do-you-want.md`).
-- **Settings are never invented.** Quote the macro and its real value; mark MEASURED, ADVISED or NOT RUN as the ledger says.
+- **Settings are never invented.** Quote the macro and its real value.
+- **A feature page says how to implement it and what it does, nothing else (owner, 2026-12-06).** What it is, its variants, the calls in order, the settings, the pitfalls. No lab notes on a feature or guide page: no timings, no console-run or maturity status words, no ledger IDs, build tags or spike history. Status lives in `wiki/status/maturity.md`; figures live in the hardware ledger.
 
 ## Maths and speed: standing rule for every agent
 
@@ -89,7 +168,7 @@ There is no game header and no game data here. The example client is `example/bl
 - `include/sh4der_torch.h`, `src/sh4der_torch.c`: a flashlight hotspot carved on screen: a radial mesh darkens outside the circle and boosts a hot core, the fog table bends to black for reach, gated by the level's darkness with hysteresis. The .c is KOS PVR drawing, Dreamcast only.
 - `include/sh4der_pvrx.h`, `src/sh4der_pvrx.c`: pvrx, a layer over KallistiOS's PVR driver (no fork, no KallistiOS edits): a polled render-done wait, a PVR-DMA download of video memory to RAM, counters for the TA's error events with an overflow flag, the Holly revision read, a user clip change with the dummy polygon it needs. The header's inline part is host tested (`test/pvrx_test.c`); the .c is Dreamcast only. v0.05: no function has run on a console as this layer yet. Needs a current KallistiOS and SH4ZAM (a checkout, or the kos-ports install once there is one).
 - `include/sh4der_sqsend.h` (thin forward to `third_party/kosmaths/include/kosmaths/ksma_sqsend.h`): direct SQ0/SQ1 ping-pong strip submission with 32 B textured / 16 B untextured AoS packing, `SHZ_PREFETCH` and peeled EOL; on a host the packing and the C references (`sh4der_sqsend_*_ref`) run, the senders are Dreamcast only. Host tested (`test/sqsend_test.c` and `third_party/kosmaths/tests/host/sqsend_test.c`); every sender's store-queue words checked against its C reference in the SH-4 interpreter (`third_party/kosmaths/tests/sh4/sqsend_check.c`, `sqsendnd_check.c` for NDEBUG). One console, one run each, ledger rows BUS-054 (sqb1: the C senders 655 -> 246 ns/v against `pvr_prim`'s 245, the PVR rendering during the send), BUS-055 (sqb5: 231 / 195 / 183 / 168) and BUS-056 (sqb8: the record kernels 162 ns/v cold and 159 warm; v0.12 code, not a proven floor). "Call order: sqsend" below; `example/sqsend.c` runs on a host. v0.13 (H1 to H8 of the v0.12 review): the console byte check (tag sqb11, each sender's TA vertex buffer against its C reference's) is byte check MEASURED (one console, Holly 2.42, 2026-11-30, video): all 24 senders' vertex bytes equal their C reference; timings VOID (the TA's OPB overflowed on every row, so they are not evidence); no proven speed gain, and the owner stopped store-queue speed work. The spike files were removed by the owner; `demo/psm/sqbench/SQB11_NOTES.md` is the record. Record senders: every record but a strip's last holds `PVR_CMD_VERTEX` (a 0 word ends the list) unless `KSMA_SQSEND_STAMP` 1; direct lists only, never a vertex-DMA list (QACR). `wiki/methods/sq-vertex-submit.md`.
-- `include/sh4der_tilecut.h`: a render target pass through a tile table its own size: KallistiOS renders every target through the screen's 20 x 15 tile table; `sh4der_tilecut_begin` ends each table after the target's cw x ch tiles for one pass and `sh4der_tilecut_end` writes every word back (`_begin_cols` cuts whole columns, one word a table; `_begin_at` and `sh4der_tilecut_init_rows` cut at a row origin of a table with rows left out, host tested, not run on a console). Per-table state (`tbl_on`, `tbl_cw`, `tbl_ch`, `tbl_ry`, `_begin_one_at`, `_begin_one`, `_begin_one_cols`, `_end_one`, `_is_cut_at`, `_index`, `_other`, Dreamcast `_active`) lets one pass table stay cut while the screen uses the other (host tested, NOT RUN on a console). Keeps a RAM copy of each table, so a cut only writes video memory. Header only; `sh4der_tilecut_find` and `sh4der_tilecut_active` (the tables' place, from the PVR's region base) are Dreamcast only. Host tested (`test/tilecut_test.c`). MEASURED on one console (PVR-092, PVR-156, PVR-205): a 20-tile target's PVR time 3,312 -> 375 us, d1's frame 1,869 us shorter; the refusal when not every table is found has not run on a console. Rules: wait for render done after every all-tables cut pass; never cut a table while a render reads it; on a bad end, `pvr_shutdown` and `pvr_init`. README "The tilecut pass".
+- `include/sh4der_tilecut.h`: a render target pass through a tile table its own size: KallistiOS renders every target through the screen's 20 x 15 tile table; `sh4der_tilecut_begin` ends each table after the target's cw x ch tiles for one pass and `sh4der_tilecut_end` writes every word back (`_begin_cols` cuts whole columns, one word a table; `_begin_at` and `sh4der_tilecut_init_rows` cut at a row origin of a table with rows left out, host tested, not run on a console). Per-table state (`tbl_on`, `tbl_cw`, `tbl_ch`, `tbl_ry`, `_begin_one_at`, `_begin_one`, `_begin_one_cols`, `_end_one`, `_is_cut_at`, `_index`, `_other`, Dreamcast `_active`) lets one pass table stay cut while the screen uses the other (host tested, NOT RUN on a console). Keeps a RAM copy of each table, so a cut only writes video memory. Header only; `sh4der_tilecut_find` and `sh4der_tilecut_active` (the tables' place, from `PVR_ISP_TILEMAT_ADDR`) are Dreamcast only. Host tested (`test/tilecut_test.c`). MEASURED on one console (PVR-092, PVR-156, PVR-205): a 20-tile target's PVR time 3,312 -> 375 us, d1's frame 1,869 us shorter; the refusal when not every table is found has not run on a console. Rules: wait for render done after every all-tables cut pass; never cut a table while a render reads it; on a bad end, `pvr_shutdown` and `pvr_init`. README "The tilecut pass".
 - `include/sh4der_fault.h`: the fault catcher: a report on the screen for an exception, a hang, an assert or an exit (registers, the stack's calls, the last frame's breadcrumbs), in minifont over the frame buffer. Header only; the Dreamcast part under `_arch_dreamcast`, `SH4DER_FAULT_IMPL` in one file, never `SH4DER_FAULT_TEST` in a build for players. Host tested (`test/fault_test.c`). PROTOTYPE: no console run has shown it catching a fault. README "The fault catcher"; wiki/methods/fault-catcher.md.
 - `include/sh4der_split.h`: a screen cut in a left and a right half by a divider the triggers move, in 32-pixel tile columns: the column maths, the held-trigger stepping and each half's user clip rectangle (a hidden half has none), and an automatic sweep (`sh4der_split_sweep`: middle, left end, right end, back to the middle, paused there, held while a trigger is down). Header only, plain C; host tested (`test/split_test.c`). The middle position works on a console (PVR-144, PVR-161); a moving divider has not run. README "The split screen divider".
 - `include/sh4der_guard.h`: real hardware guards: `sh4der_tri_area_ok` (a triangle with no screen area is dropped before it is sent), `sh4der_tri_area_px_ok`, `sh4der_strip_rows_keep` and `sh4der_strip_run` (a grid's row strip cut into runs round its slivers, in screen pixels: the ocean and cloud volume water) and `sh4der_poly_hdr_ok` (a polygon header that was never compiled is refused). Header only, all inline; README "Real hardware notes".
@@ -179,7 +258,7 @@ There is no game header and no game data here. The example client is `example/bl
 - `demo/psm/suite/suite_ui.h`, `demo/psm/suite/suite_skin.h`, `demo/psm/tools/suite_skin.py`, `demo/psm/suite/test/suite_ui_test.c`: the suite menu's panels, pure C with no KallistiOS: a skin of slots (a colour or a 9-slice) drawn under `suite_nav.h`'s text into a 640 x 480 RGB565 frame; only the lines two screens differ in are drawn again (`ui_dirty`, `ui_clip`). No video memory but the frame buffer; drawn only when the menu redraws, so no cost a frame. `suite_skin.h` is written by `suite_skin.py` from the UI Pack (2.0) by Kenney (CC0), its zip's sha256 in the file's head: do not edit it by hand. The host test draws the screens into its own buffer.
 - `demo/psm/suite/suite_view.h`, `demo/psm/suite/test/suite_view_test.c`: the suite menu since suite 14 (look B), pure C with no KallistiOS: two tabs (BY DEMO groups, BY EFFECT headings with a last row NOT IN THE MENU), the list on the left, the picked demo's card on the right (title, the START chip, WHAT IT IS, EFFECTS USED, CONTROLS, COST only when the list has a measured one) scrolled by the stick, the keys as chips in the foot and one grey line (Y credits, the copyright, the console's revisions). Plain rectangles and the page kit's glyphs into a 640 x 480 RGB565 frame: no skin, no texture, no video memory but the frame buffer; drawn after a key press or a stick step only. The data are `suite_list.h` and `suite_cards.h`, written by `build.py` from the suite's JSON (`menu_group`, `effects`, `card`, `effect_headings`, `not_in_menu`). The list, tab, scroll, repeat and place logic is the library's (`include/sh4der_menu.h`). The host test runs the menu with buttons from a table and draws every screen (`-ppm <dir>` writes them). `suite_nav.h`, `suite_ui.h` (its text and rectangle drawing is still used) and `suite_skin.h` are the menu before suite 14; their tests still run.
 - `demo/psm/suite/suite_menu.c` and the suite lists (`demo/psm/suite/suite_*.json`, `build.py`) stay a demo: the menu program is one program on one disc, not library code. Only the start and the return (`include/sh4der_suite.h`) are the library's; a second menu is a second demo.
-- The current benchmark disc is `out/cdi/psm-suite-bench-latest.cdi` (overwritten by each build; the build is also kept as `out/cdi/psm-suite-bench-b27.cdi`), made from `demo/psm/suite/suite_bench21.json`. It has four entries; Shadow fade sweep and 16-bit angles are run by the owner, one console, one run; figures in the wiki, the other two NOT RUN on a console: Walk the town (the small closed town to walk about in, with a fixed sun, baked corner shading and a shadow faded by distance; play it and judge the look), Shadow fade sweep (the fade distances over three camera moves; read each setting's PVR time and the costliest move on the two result pages), Sender byte check (every store-queue sender's vertex bytes against its C reference, then the stamp A/B; read that no word differs and what the stamp costs) and 16-bit angles (rotations from 16-bit and float angles timed and checked against double precision, no PVR; read the check, then the times). `wiki/methods/bench-disc.md` says what to read from each.
+- The current benchmark disc is `out/cdi/psm-suite-bench-latest.cdi` (overwritten by each build; the build is also kept as `out/cdi/psm-suite-bench-b27.cdi`), made from `demo/psm/suite/suite_bench22.json`. It has four entries; Shadow fade sweep and 16-bit angles are run by the owner, one console, one run; figures in the wiki, the other two NOT RUN on a console: Walk the town (the small closed town to walk about in, with a fixed sun, baked corner shading and a shadow faded by distance; play it and judge the look), Shadow fade sweep (the fade distances over three camera moves; read each setting's PVR time and the costliest move on the two result pages), Sender byte check (every store-queue sender's vertex bytes against its C reference, then the stamp A/B; read that no word differs and what the stamp costs) and 16-bit angles (rotations from 16-bit and float angles timed and checked against double precision, no PVR; read the check, then the times). `wiki/methods/bench-disc.md` says what to read from each.
 - `include/sh4der_viewcull.h`, `test/viewcull_test.c`: a box against the view's six planes (centre and extent form, two FIPR a plane) and a grid of points culled in 4 x 4 cell blocks, so a ground window places only the points of blocks the view sees. v0.2: the same view against spheres, any number in one batch (`sh4der_viewcull_sph_prepare`, `_sph_test`, `_sph_ball`, `_grid_sph`; KOSMOS Maths's `ksma_planes6_cull_batch`, one FTRV and two FIPR a sphere; it loads XMTRX). Header only, host tested against a double-precision eight-corner test; PROTOTYPE, NOT RUN on a console. `demo/psm/psm_scene.h` calls it under `PSM_PLACE_GROUND` and `PSM_PLACE_SPHERE` (both off by default). README "The viewcull helper"; wiki/effects/viewcull.md.
 - `include/sh4der_colour.h`, `test/colour_test.c`: vertex colours from small tables, a thin forward to KOSMOS Maths's `ksma_colour.h` (Tanaka-san's): `sh4der_colour_ground` (two 256-entry tables, an add a vertex, each whole output line taken with MOVCA; the bytes of the plain loop) and a model palette (`sh4der_colour_pal_build`, `sh4der_colour_models`: within 2 of 255 a channel; tried for the town and dropped). Header only, host tested; PROTOTYPE, NOT RUN on a console. `demo/psm/psm_scene.h` uses the ground form under `PSM_COLOUR_GROUND` (off by default). README "The colour helper"; wiki/effects/colour.md.
 - `include/sh4der_waitrun.h`, `test/waitrun_test.c`: a timed run for a live program started from the suite's menu: one call a frame records frame times, then the PVR is shut down and a text page and a graph show the run. PROTOTYPE, the pages NOT RUN on a console. README "The waitrun ending".
@@ -317,7 +396,7 @@ For a client that sends hundreds to thousands of vertices a frame to the PowerVR
 2. **Or 32-byte records** (`sh4der_sqsend_rec_t`: the same eight words as KallistiOS's `pvr_vertex_t`: flags, x, y, z, u, v, argb, oargb), made by `sh4der_sqsend_pack_ground_rec` / `_model_rec`, or filled by hand. The type is aligned to 32 by itself (v0.13): an array or a static of it is. A pointer cast from `malloc` or another type may not be; the default senders test that in every build and send such records the slow plain-C way.
 3. **The flags word.** The default senders (`ksma_sqsend_ground`, `_model`, `_model_batch`) pass a record's flags word through as it is. So every record of a strip but the last holds `PVR_CMD_VERTEX` (0xe0000000) and only the strip's last holds `PVR_CMD_VERTEX_EOL` (0xf0000000). A zeroed record (a `bss` array that was never filled) has flags 0, which the TA reads as the end of the whole list: everything after it is lost. A debug build asserts on a bad word. Or build with `-DKSMA_SQSEND_STAMP=1`: the sender then writes the command word itself and the record's flags are never sent. The default is 0 until the console test (tag sqb11) says the stamp costs nothing. The `_aos` senders (`sh4der_sqsend_ground_aos`, `_model_aos`) take the packed 32 / 16-byte vertices and write the command themselves, EOL on the strip's last.
 4. **Direct list only.** Call only between `pvr_list_begin()` and `pvr_list_end()` of a direct list, never a vertex-DMA list: KallistiOS points the store queues at the TA (QACR0 = QACR1 = 0x10) for a direct list only; in a DMA list they still point wherever the last store-queue user left them (a texture upload leaves them on video memory), and the vertices would be written there. A debug build checks the registers in `sh4der_sqsend_begin`.
-5. **Order inside the list.** Send the compiled polygon header first with `pvr_prim(&hdr, sizeof hdr)`. Then `uint32_t sq = sh4der_sqsend_begin();` (one call a strip, or one for a whole pass), then any number of strips: `sq = sh4der_sqsend_ground(sq, row0, row1, cols)` (records), `sq = sh4der_sqsend_model(sq, verts, idx, count)` (one strip) or `kosmaths`'s `ksma_sqsend_model_batch(sq, verts, idx, nstrips, slen)` (many strips of one length), or the `_aos` forms. Every call takes `sq` and returns it. Then `sh4der_sqsend_end(sq);` before ANY KallistiOS `pvr_prim`, `pvr_dr_target` / `pvr_dr_commit` or `pvr_list_end()`: it hands the queue's phase back to KallistiOS. A strip is one `row0` / `row1` pair of `cols` vertices (a ground strip: both rows, `cols` >= 2) or `count` >= 3 indices (a model strip); a shorter one sends nothing. Do not mix with buffered `ta_run` records without flushing them first.
+5. **Order inside the list.** Send the compiled polygon header first with `pvr_prim(&hdr, sizeof hdr)`. Then `uint32_t sq = sh4der_sqsend_begin();` (one call a strip, or one for a whole pass), then any number of strips: `sq = sh4der_sqsend_ground(sq, row0, row1, cols)` (records), `sq = sh4der_sqsend_model(sq, verts, idx, count)` (one strip) or `kosmaths`'s `ksma_sqsend_model_batch(sq, verts, idx, nstrips, slen)` (many strips of one length), or the `_aos` forms. Every call takes `sq` and returns it. Then `sh4der_sqsend_end(sq);` before ANY KallistiOS `pvr_prim`, `pvr_dr_target` / `pvr_dr_commit` or `pvr_list_end()`: it hands the queue's phase back to KallistiOS. A strip is one `row0` / `row1` pair of `cols` vertices (a ground strip: both rows, `cols` >= 2) or `count` >= 3 indices (a model strip); a shorter one sends nothing. Do not mix with vertex records batched in a RAM array (such as the shadow demo's `ta_run` in `demo/psm/psm_dc.c`): send that array with `pvr_prim` first.
 6. **What the senders ask of the caller.** Nothing about the FPU mode (each asm sender saves and gives back FPSCR). The 16-byte senders leave three words of each vertex as the store queue held them, so nothing else may use the store queues during one call (an interrupt handler that does would change them). One batch call walks at most 262,144 vertices.
 7. **Which kernel is the default.** Records: `ksma_sqsend_ground` calls `_ground_fmovd_swp`, `ksma_sqsend_model_batch` calls `_model_batch_fmovd_swp` (`_swp_stamp` with the stamp on), `ksma_sqsend_model` is the batch with one strip (call the batch once for a mesh of many strips: each one-strip call sets up the FPU again). The other kernels (`_16b_swp`, `_swp_xmtrx`, `_fmovd`, the C senders) are measured alternatives, not what a client gets by default. Each default has a plain-C reference (`sh4der_sqsend_ref_*`, `ksma_sqsend_*_ref`) that gives the same words.
 8. **Skip it for tiny draws:** a pass that sends 4 to 24 vertices gains under 10 microseconds. Keep `pvr_prim` there.
@@ -328,7 +407,7 @@ Status: the C senders ran on one console (sqb1, sqb5, sqb8 in the hardware ledge
 
 1. After `pvr_init` (and again after any later `pvr_init`): `sh4der_pvrx_wait_hook(1)` if you will poll; `sh4der_pvrx_ta_errors_hook(1)` if you want the overflow counts (opt-in). `sh4der_pvrx_revision` can be read at any time.
 2. While the wait hook is on, finish EVERY scene with `sh4der_pvrx_scene_finish` (it counts the scene), never `pvr_scene_finish` directly.
-3. Where you waited: `sh4der_pvrx_wait_ready_poll(SH4DER_PVRX_WAIT_US)` in place of `pvr_wait_ready`, `sh4der_pvrx_wait_render_done_poll(SH4DER_PVRX_WAIT_US)` in place of `pvr_wait_render_done`. A -1 is a timeout: it is counted (`sh4der_pvrx_wait_timeouts`), carry on. Poll only where the wait is on every frame (a render target pass a frame): measured 39.9 -> 23.3 ms there (PVR-117), no gain where the wait ran on one frame in six (PVR-136). Measure both.
+3. Where you waited: `sh4der_pvrx_wait_ready_poll(SH4DER_PVRX_WAIT_US)` in place of `pvr_wait_ready`, `sh4der_pvrx_wait_render_done_poll(SH4DER_PVRX_WAIT_US)` in place of `pvr_wait_render_done`. A -1 is a timeout: it is counted (`sh4der_pvrx_wait_timeouts`), carry on. With the hook on these give KallistiOS's sleeping wait, woken at once by the chained render-done handler (the owner's decision in "Waiting for the PVR"); nothing polls a clock. Or call `sh4der_pvrx_wait_idle()` for the ready-and-render-done pair.
 4. To read a render target back: wait for its render, then `sh4der_pvrx_vram_download(dst, target, bytes, SH4DER_PVRX_AREA_64, SH4DER_PVRX_END_POLL, SH4DER_PVRX_DMA_US)`. `dst` is 32-byte aligned RAM and `bytes` a multiple of 32 (`sh4der_pvrx_dma_round`). About 37 MB/s: 128 KB in 3.5 ms, 512 KB in 14 ms. To do other work meanwhile: `_start`, your work, `_busy` now and then (reading it often slows the copy), `_end`.
 5. Overflow: `sh4der_pvrx_ta_errors(&a)` before the frame's first list, `(&b)` after its render-done wait, `sh4der_pvrx_ta_since(&b, &a, &d)`, `sh4der_pvrx_ta_overflow(&d)`. A 1 means the frame lost what was sent last: send less, or give `pvr_init` a larger vertex buffer or bins.
 6. User clip: compile one untextured header for the list at load. Inside the open list, send your own batched vertices, then `sh4der_pvrx_clip_set(&dummy_hdr, tx0, ty0, tx1, ty1)` (tiles of 32 pixels, both ends counted; `sh4der_pvrx_clip_tiles` from pixels), then the polygons whose headers have `PVR_USERCLIP_INSIDE` or `_OUTSIDE`. A 0 means refused, nothing sent.
@@ -361,7 +440,7 @@ Once: make a normal map texture in RAM (`sh4der_normalmap_from_height` into a 32
 4. Put the result in the PVR offset colour (the specular add of a textured header: `gen.specular = 1` in `pvr_poly_cxt_t`), or add it to the vertex colour. Clamp it to 0..1 when you pack it. The offset colour is added after the texture, so the glow shows on a dark texture too.
 5. For any material, call `sh4der_sss_rgb` directly with your own `path` and `coverage`. Water has a ready wrapper, `sh4der_water_crest_sss(&p, view, light, normal, crest, thin_path, thick_path, entry, visibility, out)`, with crest 0..1 as coverage and the path running from `thick_path` (crest 0) to `thin_path` (crest 1); it is only a convenience over the same call.
 
-Cost: VRAM 0, AICA 0, RAM the 40-byte `sh4der_sss_t`. CPU per vertex: two 3-term dots (one with distortion 0), three `shz_expf`, about 12 multiplies or FMAC. No allocation, no globals. SH4ZAM does the maths. `make test` runs `test/sss_test.c`.
+Cost: VRAM 0, AICA 0, RAM the 40-byte `sh4der_sss_t`. CPU per vertex: two 3-term dots (one with distortion 0), three `sh4der_sss_exp_` (range reduction and a short series), about 12 multiplies or FMAC. No allocation, no globals. SH4ZAM does the maths. `make test` runs `test/sss_test.c`.
 
 ### Starting points per material
 
