@@ -27,10 +27,87 @@ There is no game header and no game data here. The example client is `example/bl
 - **A demo includes the library; the library never includes a demo.** If a spike needs a routine, put the routine in the library and call it.
 - **Test:** would a different program want this file? Then it is not a demo file.
 
+## Writing standard: standing rule for every agent
+
+The owner's standard for everything written in this project (2026-12-06). The same text is in the owner's global Claude settings; where the rest of this file is stricter, this file wins.
+
+Every agent reads this before writing anything a person will read: a wiki page, a README, a header comment, a commit message, a report, a message to the owner or to another session. It applies in every project.
+
+The one test: **could someone who programs, but has never seen this project, read it once and understand it?** If not, rewrite it.
+
+### 1. Write like a person explaining to a friend
+
+Use full, natural sentences. Imagine you are sitting next to a friend who is a good programmer but has never seen this project, and you are telling them how something works.
+
+- Say what the reader **does** and what they **see**.
+- Use ordinary words. If there is a plain word, use it.
+- One idea per sentence. Short sentences are fine; fragments strung together are not.
+
+### 2. No team shorthand
+
+Sessions working together for weeks invent their own compressed language. To an outsider it reads like someone who learned English from a dictionary. Never put it in front of a reader.
+
+| Don't write | Write |
+|---|---|
+| "the hold of A" | "hold the A button for two seconds to go back to the menu" |
+| "a vertex a frame" | "for each vertex, every frame" |
+| "the fit held" | "the shadow map keeps the same size and position while the light stays still" |
+| "a caster a pass" | "each object that casts a shadow, in each pass" |
+| "the woken wait" | "the wait that is woken up as soon as the render finishes" |
+| "s13's autoruns" | "the demos on the test disc that play by themselves" |
+
+If you catch yourself writing a phrase that only makes sense because of something said earlier in the session, stop and say the whole thing.
+
+### 3. Explain a thing before you name it
+
+Say what something is in plain words first. Give its code name, file name or ID after that, once, in brackets.
+
+- Good: "The soft shadow under each character's feet (the foot cones, `sh4dow_foot.c`) is a small dark patch that ..."
+- Bad: "sh4dow_foot's cones take `away` from the light's travel ..."
+
+Define every term a stranger would not know, or link to a glossary entry that does.
+
+### 4. Structure that helps the reader
+
+- Start with what the reader will learn and who the page is for.
+- **Numbered steps** when order matters.
+- **Tables** for buttons, settings, options and comparisons.
+- Headings that say what is in the section ("Getting back to the menu"), not internal labels ("Hold semantics").
+- Put the thing most readers want first. Rare cases and pitfalls go last.
+
+### 5. Docs say how to use a thing, not how it was made
+
+A guide, wiki page, README or header says **what the thing is, what it does, how to use it, its settings, and its pitfalls**. Nothing else.
+
+Keep out of it:
+- Lab notes: test runs, timings, build tags, run IDs, session names, which agent did what.
+- History: "moved from", "was X, now Y", "v0.3 fixed ...". Git history is the record.
+- Status words such as MEASURED, NOT RUN, PROTOTYPE or ESTIMATE, unless the page's whole job is tracking status (a ledger, a maturity table).
+- One page per version, run or disc. Keep one page and update it; git keeps the old versions.
+
+Results, measurements and status go in the project's own record pages (a ledger, a status page), not in the guides.
+
+### 6. Messages to the owner
+
+- Lead with the outcome: what is done, what is blocked, what you need from her.
+- Plain words, the same as a page. No internal IDs without saying what they are.
+- When you need a decision, ask it as a clear question with the choices spelled out.
+- Do not narrate every step. Do not repeat what she already knows.
+
+### 7. Before you hand anything in
+
+Read it once as a stranger would. For every sentence ask:
+
+1. Would a stranger know what every word here means?
+2. Does it say what the reader does or sees?
+3. Is there anything here only the team would understand?
+
+If any answer is wrong, rewrite that sentence. Then hand it in.
+
 ## Wiki for people: standing rule for every agent
 
 - **The wiki teaches people, not only agents.** Plain words a 15 year old follows, plain names first (a code name or ledger ID goes in brackets once, never alone).
-- **Standing order (owner, 2026-12-06): write so a stranger can follow it.** Full, natural sentences, the way a person explains something to a friend who programs but has never seen this project. Say what the reader does and sees ("hold the A button for two seconds to go back to the menu"), never team shorthand ("the hold of A", "a vertex a frame", "the fit held"). Explain a thing before naming it. Tables for buttons and settings, numbered steps for order; no internal history. The model page is `wiki/methods/test-disc.md`. Read every page as a stranger before handing it in.
+- **Write so a stranger can follow it**: see "Writing standard" above. The model page is `wiki/methods/test-disc.md`.
 - **Every new effect or routine ships with its human guide entry in the same change as its page:** its plain name, what it looks like, a "Try this first" block with settings from the README tuning table, and a link into the genre and game-type guides (`wiki/start-here/what-do-you-want.md`).
 - **Settings are never invented.** Quote the macro and its real value.
 - **A feature page says how to implement it and what it does, nothing else (owner, 2026-12-06).** What it is, its variants, the calls in order, the settings, the pitfalls. No lab notes on a feature or guide page: no timings, no console-run or maturity status words, no ledger IDs, build tags or spike history. Status lives in `wiki/status/maturity.md`; figures live in the hardware ledger.
