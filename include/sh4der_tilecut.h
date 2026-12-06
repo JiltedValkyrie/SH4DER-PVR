@@ -43,7 +43,7 @@
 
    USE, round a target pass of cw x ch tiles (a 128 x 130 target: 4 x 5), with NO render running that reads the table:
        sh4der_tilecut_find(&cut);                  after a scene's render, until cut.n is 2 (Dreamcast only: reads the PVR's
-                                             region base register and checks the table there before taking it)
+                                             PVR_ISP_TILEMAT_ADDR and checks the table there before taking it)
        if (sh4der_tilecut_begin(&cut, cw, ch)) ..  the tables end after the target's tiles
        ... the target's scene, its render, the wait for render done ...
        bad = sh4der_tilecut_end(&cut);             every word back; read back (three tries) on the first ends; bad: words

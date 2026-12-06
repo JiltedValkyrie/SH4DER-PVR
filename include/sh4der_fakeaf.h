@@ -87,8 +87,8 @@ typedef struct faf_range {
     uint8_t shift;                          /* its source: 0 the base texture; 1, 2, 3 the copy halved that often along v */
 } faf_range_t;
 
-/* The starting table: invented values for an eye about 1.6 m above a floor. The edges double with distance because
-   the squeeze does. To be tuned on the screen. */
+/* The starting table: hand-picked values for an eye about 1.6 m above a floor, to be tuned on the screen.
+   faf_table_from gives the edges for your own floor (a square root of two apart). */
 static inline unsigned faf_table_default(faf_range_t t[FAF_RANGES_MAX]) {
     static const faf_range_t d[FAF_RANGES_MAX] = { { 0.0f, 0.0f, 4u, 0u }, { 6.0f, 2.0f, 3u, 1u }, { 14.0f, 4.0f, 2u, 2u }, { 30.0f, 8.0f, 2u, 3u } };
     unsigned k;

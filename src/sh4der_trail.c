@@ -177,9 +177,9 @@ void sh4der_trail_copy(const sh4der_trail_src_t *s, int dx, int dy, uint32_t arg
 }
 
 /* The full trail on the TR list, in this order: keep at z, mask at z + 1, then up to SH4DER_TRAIL_COPIES copies at
-   z + 2 + 2k. Draws nothing when weight is 0 or copies is 0 or less. Call sh4der_trail_src_get first. */
+   z + 2 + 2k. Draws nothing when weight is 0, copies is 0 or less, or mask is NULL. Call sh4der_trail_src_get first. */
 void sh4der_trail_draw(const sh4der_trail_src_t *s, pvr_ptr_t mask, const sh4der_trail_frame_t *f, float z) {
-    if (!(f->weight > 0.0f) || f->copies <= 0) return;
+    if (!mask || !(f->weight > 0.0f) || f->copies <= 0) return;
     sh4der_trail_keep(sh4der_taa_keep_argb(f->weight), z);
     sh4der_trail_mask(mask, z + 1.0f);
     for (int k = 0; k < f->copies && k < SH4DER_TRAIL_COPIES; k++)
@@ -187,9 +187,9 @@ void sh4der_trail_draw(const sh4der_trail_src_t *s, pvr_ptr_t mask, const sh4der
 }
 
 /* The TAA form of the trail: keep at z, mask at z + 1, then one copy at z + 2, moved by copy_px. Draws nothing when
-   weight is 0 or cut is set. Call sh4der_trail_src_get first. */
+   weight is 0, cut is set or mask is NULL. Call sh4der_trail_src_get first. */
 void sh4der_trail_draw_taa(const sh4der_trail_src_t *s, pvr_ptr_t mask, const sh4der_taa_frame_t *f, float z) {
-    if (!(f->weight > 0.0f) || f->cut) return;
+    if (!mask || !(f->weight > 0.0f) || f->cut) return;
     sh4der_trail_keep(sh4der_taa_keep_argb(f->weight), z);
     sh4der_trail_mask(mask, z + 1.0f);
     sh4der_trail_copy(s, f->copy_px[0], f->copy_px[1], sh4der_taa_add_argb(f->weight), z + 2.0f);

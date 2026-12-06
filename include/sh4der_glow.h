@@ -16,13 +16,9 @@
    Measurements and recommended settings: wiki/effects/glow.md
    Start with: the bloom alone, no rays; SH4DER_GLOW_THRESHOLD = 0.62, SH4DER_GLOW_POWER = 2,
                SH4DER_GLOW_STRENGTH = 0.45, SH4DER_GLOW_RADIUS = 0.5, SH4DER_GLOW_DARKEN_MAX = 0.25
-   Cost:       not measured. ESTIMATE: the map, its shrink and the darken are three full-screen layers; each ray copy up to one
-               more (SH4DER_GLOW_RAYS = 4). The grid read is an ESTIMATE, see the wiki page.
-   Status:     ADVISED; to prove: the demo disc's glow row on and off, then rays on, PVR time
    Do:         the cheapest version first: bloom, then halo, then rays; count your full-screen layers
                (each is one full-screen layer)
    Do not:     draw the darken without the bloom (the scene's mean drops)
-   Maturity:   PROTOTYPE v0.1
 */
 
 /** \file    sh4der_glow.h
@@ -67,8 +63,7 @@
     The effect: makes bright things spill light. Lamps and the sun bleed a
       soft glow over what is round them, and the sun throws streaks of light
       across the screen (god rays).
-    Developed for: the sun and the lamps in a first-person shooter, proven on
-      the demo disc.
+    Developed for: the sun and the lamps of a game and the demo disc.
     Use it for: sun rays through a window or between trees, glowing lamps,
       neon signs, lava, head lamps at night, a white-hot explosion.
 

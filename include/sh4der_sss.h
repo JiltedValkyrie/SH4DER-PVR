@@ -51,7 +51,7 @@
     Drawn: nothing by itself. Put the RGB in the PVR offset colour (the specular add of a
     textured header, pvr_poly_cxt_t gen.specular = 1) or add it to the vertex colour.
     Cost: VRAM 0, AICA 0, RAM: the parameter block. CPU per vertex: two 3-term dots
-    (one with distortion 0), three exp (SH4ZAM shz_expf), about 12 FMAC / multiplies.
+    (one with distortion 0), three exp (sh4der_sss_exp_: range reduction and a short series), about 12 FMAC / multiplies.
 
     No allocation, no globals. SH4ZAM for all maths (sh4der_core helpers).
 

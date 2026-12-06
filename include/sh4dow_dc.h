@@ -93,7 +93,7 @@ extern "C" {
 #define SH4DOW_HOLD    0.8f     /**< \brief Fraction of the length at full strength. */
 #define SH4DOW_DARK    0.65f    /**< \brief Colour lost at full strength. */
 #define SH4DOW_COLLAR  0.8f     /**< \brief Neck radii past the neck where the head column starts. */
-#define SH4DOW_FADE_IN 0.1f     /**< \brief Distance past the start before full strength. */
+#define SH4DOW_FADE_IN 0.1f     /**< \brief Limb radii past the start before full strength. */
 /** @} */
 
 /** \brief   One limb that casts a column. */

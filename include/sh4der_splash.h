@@ -75,7 +75,7 @@ extern "C" {
 #define SH4DER_SPLASH_EXTRA_CELL     1.0f   /**< \brief Side of an untied splash's ground square, metres. */
 #define SH4DER_SPLASH_EXTRA_HZ       3.0f   /**< \brief Times a second each untied splash fires. */
 #define SH4DER_SPLASH_GROW           0.6f   /**< \brief Share of its size a splash grows by over its life. */
-#define SH4DER_SPLASH_FADE_W         1.5f   /**< \brief Width of the fade that ends at the reach, metres. */
+#define SH4DER_SPLASH_FADE_W         1.5f   /**< \brief Width of the fade that ends at the reach, metres, for the untied splashes (a drop's own fades over the shorter of SH4DER_FX_FADE_W and half the reach). */
 #define SH4DER_SPLASH_MAX_DRAW       64     /**< \brief Most splashes one draw sends (the drops' own first, nearest first). */
 #define SH4DER_SPLASH_ATLAS_SIDE     64     /**< \brief The atlas's side, texels (four cells of half the side). */
 /** @} */

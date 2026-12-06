@@ -186,10 +186,10 @@ void sh4der_trail_mask(pvr_ptr_t mask, float z);
 /** \brief One copy of the history at (dx, dy) pixels (dx EVEN), each channel weighted by argb (alpha ignored, add). Draws z and z + 1. */
 void sh4der_trail_copy(const sh4der_trail_src_t *s, int dx, int dy, uint32_t argb, float z);
 
-/** \brief The whole effect for a motion blur frame: keep, mask, the copies. Draws z .. z + 1 + 2 * copies. Nothing when weight is 0. */
+/** \brief The whole effect for a motion blur frame: keep, mask, the copies. Draws z .. z + 1 + 2 * copies. Nothing when weight is 0 or mask is NULL. */
 void sh4der_trail_draw(const sh4der_trail_src_t *s, pvr_ptr_t mask, const sh4der_trail_frame_t *f, float z);
 
-/** \brief The same for TAA: keep at (1 - weight), one copy at the history's offset, weight. Nothing when weight is 0. */
+/** \brief The same for TAA: keep at (1 - weight), one copy at the history's offset, weight. Nothing when weight is 0 or mask is NULL. */
 void sh4der_trail_draw_taa(const sh4der_trail_src_t *s, pvr_ptr_t mask, const sh4der_taa_frame_t *f, float z);
 
 #endif /* _arch_dreamcast */

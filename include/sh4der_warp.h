@@ -280,6 +280,16 @@ static inline void sh4der_warp_dither_tile(uint16_t out[64]) {
         }
 }
 
+#ifdef _arch_dreamcast
+#include <dc/pvr.h>
+
+/* The draw calls (src/sh4der_warp.c). sx, sy turn frame pixels into screen pixels; z is the depth. */
+void sh4der_warp_draw_mesh(pvr_ptr_t tex, const sh4der_warp_frame_t *f, unsigned nx, unsigned ny, float sx, float sy, float z, uint32_t argb);
+void sh4der_warp_draw_blur(pvr_ptr_t tex, unsigned k, float strength, float cx, float cy, float sx, float sy, float z);
+void sh4der_warp_draw_pixel(pvr_ptr_t tex, float sx, float sy, float z);
+void sh4der_warp_draw_dither(pvr_ptr_t tile, float sx, float sy, float z);
+#endif /* _arch_dreamcast */
+
 #ifdef __cplusplus
 }
 #endif

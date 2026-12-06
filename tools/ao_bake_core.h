@@ -3,7 +3,7 @@
    tools/ao_bake_core.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   RECOMMENDED (a host build tool, not a console header; wiki/limits/header-recommended.md, wiki/effects/ao-bake.md)
+   RECOMMENDED (a host build tool, not a console header; wiki/limits/header-recommended.md, wiki/effects/aobake.md)
    Start with: AOB_RAYS 64 rays a point, AOB_R 2.5 m reach (the room and the street; the street's road bake uses
                10 m at a scale of AOB_R / 10), AOB_PUSH 0.02 m, AOB_INSIDE 0.25
    Cost:       host seconds: not measured for this core (no demo README or log states one). The console cost is the
