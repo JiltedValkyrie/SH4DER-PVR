@@ -21,7 +21,7 @@ You can make a sea or lake with rolling waves and light that shows through the c
 
 **What it looks like:** a sea or lake of rolling waves, with ripples, a sky reflection, and light showing through the crests.
 **Use it when:** you need a wave surface shaded per vertex, for a sea, a lake or a puddle.
-**How to use it:** the header holds the wave sums, the ripple normals, Fresnel, the reflected direction and the crest light. Set `footprint` to your vertex spacing, or to 0 to turn the fade off: a wave fades from full strength at 6 footprints to nothing at 2. The sunset sea demo (`demo/ocean.c`, `demo/OCEAN.md`) is the client to follow; its PERFORMANT preset turns the soft character shadows off and uses a smaller mesh.
+**How to use it:** the header holds the wave sums, the ripple normals, Fresnel, the reflected direction and the crest light. Set `footprint` to your vertex spacing, or to 0 to turn the fade off: a wave fades from full strength at 6 footprints to nothing at 2. The sunset sea demo (`demo/ocean.c`, `demo/OCEAN.md`) is the program to follow. A program that calls the library is called a client, and this one is a client. Its PERFORMANT preset turns the soft character shadows off and uses a smaller mesh.
 **Read more:** [header](../../include/sh4der_water.h), [effect page](../effects/water.md). There is no water tuning table in the README.
 
 ### Mist bank [mist]
@@ -43,7 +43,7 @@ You can make a sea or lake with rolling waves and light that shows through the c
 ### Effect world and emitter [fxbase, emit]
 
 **What it looks like:** rain, drizzle, snow, ash, falling sparks or rising embers filling the air all round the player, starting softly at the edge of an area, leaning and drifting with your game's wind, thicker in a gust.
-**Use it when:** the particles belong to a place (a rainy yard, a snowy street, a burning street), not to one source. A dry box keeps them out of rooms.
+**Use it when:** the particles belong to a place (a rainy yard, a snowy street, a burning street), not to one source. The effect falls inside wet boxes, which are box-shaped areas of the world, and a dry box, another box-shaped area, takes it away. A dry box keeps the particles out of rooms.
 **How to use it:** make one `sh4der_fxworld_t` for the scene with its wet and dry boxes, set the camera with `sh4der_fx_camera`, give the wind once a step with `sh4der_fx_wind`, step it, then draw an emitter on it. Start from a preset: `SH4DER_EMIT_RAIN`, `_DRIZZLE`, `_SNOW`, `_ASH`, `_SPARKS` or `_EMBERS`.
 **Starting settings:** `SH4DER_FX_FEATHER` 4.0 m (the soft edge of an area), `SH4DER_FX_REACH` 12.0 m and `SH4DER_FX_PER_CELL` 12 (how far out and how thick), and `SH4DER_EMIT_MAX_DRAW` 384 (the most particles a draw sends).
 **Read more:** [effect world header](../../include/sh4der_fxbase.h) and [page](../effects/fxbase.md); [emitter header](../../include/sh4der_emit.h) and [page](../effects/emit.md). The weather demo `demo/weather/` shows them together.
@@ -52,16 +52,16 @@ You can make a sea or lake with rolling waves and light that shows through the c
 
 **What it looks like:** little crowns of water jumping up for a moment where the rain lands, thick on the ground round the player.
 **Use it when:** you have rain from the emitter and the ground looks dry under it.
-**How to use it:** set the emitter's contacts to SPLASH. The splash record draws the crowns from a small atlas made at setup.
-**Starting settings:** `SH4DER_SPLASH_REACH` 6.0 m, `SH4DER_SPLASH_LIFE` 0.2 s and `SH4DER_SPLASH_MAX_DRAW` 64. If the ground looks too busy, lower the untied share first (the splash record's `extra` field; 0 keeps only the drops' own splashes).
+**How to use it:** set the emitter's contacts to SPLASH. The contacts are what each drop leaves behind where it lands on the ground. The splash record (the struct that keeps the splash state) draws the crowns from a small atlas (a picture that holds several small shapes) made at setup.
+**Starting settings:** `SH4DER_SPLASH_REACH` 6.0 m, `SH4DER_SPLASH_LIFE` 0.2 s and `SH4DER_SPLASH_MAX_DRAW` 64. If the ground looks too busy, lower the `extra` field of the splash record first. It is the share, from 0 to 1, of the extra splashes: those placed on the ground at random spots, with no drop behind them. At 0 only the splashes of drops that were drawn are shown.
 **Read more:** [header](../../include/sh4der_splash.h), [effect page](../effects/splash.md).
 
 ### Puddles [puddle]
 
 **What it looks like:** dark wet patches on the ground that spread while it rains and shrink after it stops, with small rings where drops land in them.
 **Use it when:** you have rain or drizzle from the emitter and want the ground to get wet over time.
-**How to use it:** call `sh4der_puddle_step` each frame with the rain, so the wetness moves. A record that is never stepped draws nothing.
-**Starting settings:** `SH4DER_PUDDLE_FILL_S` 60 s to fill and `SH4DER_PUDDLE_DRY_S` 180 s to dry. `SH4DER_PUDDLE_REACH` 10.0 m, `SH4DER_PUDDLE_MAX_DRAW` 32 and `SH4DER_PUDDLE_RING_MAX` 32. Lower the share setting (`sh4der_puddle_shape`'s share, 0.25 by default) for a drier street.
+**How to use it:** call `sh4der_puddle_step` each frame with the rain, so the wetness moves. The wetness is a level kept in the puddle record (the struct that keeps the puddle's state). A puddle whose record has never been stepped stays dry, and draws nothing.
+**Starting settings:** `SH4DER_PUDDLE_FILL_S` 60 s to fill and `SH4DER_PUDDLE_DRY_S` 180 s to dry. `SH4DER_PUDDLE_REACH` 10.0 m, `SH4DER_PUDDLE_MAX_DRAW` 32 and `SH4DER_PUDDLE_RING_MAX` 32. Lower the share (`sh4der_puddle_shape` sets it; 0.25 by default) for a drier street. The share is the fraction of the ground's squares that hold a puddle.
 **Read more:** [header](../../include/sh4der_puddle.h), [effect page](../effects/puddle.md).
 
 ### Rising lights [rise]
@@ -97,20 +97,20 @@ You can make a sea or lake with rolling waves and light that shows through the c
 
 - Many see-through quads stacked in one place are expensive. Spread specks, lights and sprays out. See [When it is too slow](too-slow.md).
 - Square dots instead of round ones mean the specks' mask texture did not load.
-- A puddle that never appears means its record was never stepped.
+- A puddle that never appears means `sh4der_puddle_step` was never called for its record, so it stayed dry.
 
 ## Try this first
 
 Start with the drifting specks [motes]: they need no state for each speck and a small mask. The steps follow the header's per-frame order. The shape all call orders share is in [call orders](call-orders.md).
 
 1. Add `sh4der_motes.h` and `src/sh4der_motes.c` to the build with KallistiOS and SH4ZAM (the maths library), as [setup](setup.md) says. Credit the library as [licence and credit](license-and-credit.md) asks.
-2. At load, `sh4der_motes_params_default` fills the parameters; check `sh4der_motes_params_valid` returns 1. Set one emitter: an `anchor` near the player and a `seed`.
-3. At load, `sh4der_motes_mask_make` fills 256 values for a 16 x 16 round mask. Load them into video memory as a twiddled ARGB1555 texture, then call `sh4der_motes_init_masked`. It returns 1 when the header passes.
-4. Each frame, fill the view and screen as the spark recipe does (AGENTS.md "Call order: spark"). Call `sh4der_motes_collect` with the parameters, the emitters and how many there are, the time in seconds, the view, the screen and an array of `SH4DER_MOTES_DRAW_MAX` entries. It returns how many sprites it kept.
+2. At load, `sh4der_motes_params_default` fills the parameters; check `sh4der_motes_params_valid` returns 1. Set one emitter: an `anchor` (its place in the world, where its specks are born) near the player, and a `seed` (a number that makes its specks differ from another emitter's).
+3. At load, `sh4der_motes_mask_make` fills 256 values for a 16 x 16 round mask. Load them into video memory as a 16-bit texture in the PVR's own pixel order (twiddled, see the [glossary](../glossary.md)), with one bit of alpha and five bits for each colour (ARGB1555), then call `sh4der_motes_init_masked`. It returns 1 when the header passes.
+4. Each frame, fill two small records. The view record holds the camera's three axes (right, up and forward, each a direction in the world), its eye position, the near plane (anything closer to the eye than this is not drawn) and the focal length in pixels (the larger it is, the more the picture zooms in). The screen record holds the centre of the picture and its vertical focal length in pixels. Then call `sh4der_motes_collect` with the parameters, the emitters and how many there are, the time in seconds, the view, the screen and an array of `SH4DER_MOTES_DRAW_MAX` entries. It returns how many sprites it kept.
 5. Inside an open punch-through list, after the world, call `sh4der_motes_draw_masked(draw, n, 1, &view, &screen)`. The `1` sends the flat specks too.
-6. You should see round dots that drift, fall, and fade in and out with no pop.
+6. You should see round dots that drift, fall, and fade in and out with no sudden pops.
 
-How far each part has been proven is on the [maturity page](../status/maturity.md).
+How mature each part is, is on the [maturity page](../status/maturity.md).
 
 ## Related
 

@@ -13,10 +13,10 @@ sources: [include/sh4der_psm_a.h, src/sh4der_psm_a.c, include/sh4der_psm_pvr.h, 
 
 ## Try this first
 
-- Map: `SH4DER_PSM_A_SIZE` 128 dots a side, over a patch of floor `SH4DER_PSM_A_SQUARE_M` 8 m across (pass the half side, 4 m, to the fit).
-- At most `SH4DER_PSM_A_CASTERS` 4 characters and `SH4DER_PSM_A_TRIS` 2,200 triangles a frame. Send a low-detail body (a few hundred triangles) rather than the full one.
-- Tile cut: `SH4DER_PSM_A_CUT_PASS` (what `sh4der_psm_a_cfg_default` sets).
-- The woken render wait on: `sh4der_pvrx_wait_hook(1)` after `pvr_init`.
+- The map is `SH4DER_PSM_A_SIZE` 128 dots on each side, over a square patch of floor `SH4DER_PSM_A_SQUARE_M` 8 m across. You pass half the side, 4 m, to `sh4der_psm_a_fit`.
+- Send at most `SH4DER_PSM_A_CASTERS` 4 characters and `SH4DER_PSM_A_TRIS` 2,200 triangles each frame. Send a low-detail body (a few hundred triangles) rather than the full one.
+- Leave the tile cut on its default, `SH4DER_PSM_A_CUT_PASS`, which `sh4der_psm_a_cfg_default` sets. The tile cut makes the graphics chip work only on the small corner of the screen that the shadow map needs. It is explained under "What happens each frame".
+- Call `sh4der_pvrx_wait_hook(1)` after `pvr_init`. While the program waits for the graphics chip to finish a picture, it sleeps. This call makes it wake at once when the picture is done, instead of at the next tick of KallistiOS's scheduler (the clock that decides when sleeping code runs again).
 
 Header: [include/sh4der_psm_a.h](../../include/sh4der_psm_a.h); source: [src/sh4der_psm_a.c](../../src/sh4der_psm_a.c). Guide: [Shadows and depth](../start-here/genre-shadows.md#moving-shadows-drawn-by-the-pvr-psm_a). The other shadow routes: [Sun shadow map [psm]](psm.md).
 
@@ -28,26 +28,26 @@ Header: [include/sh4der_psm_a.h](../../include/sh4der_psm_a.h); source: [src/sh4
 
 ## What happens each frame
 
-1. **The fit.** The library's uniform shadow map is fitted to a square patch of floor round your characters and held still: its size is kept and its centre moves in whole dots, so the shadow's edge does not crawl when the camera or the patch moves.
-2. **The pass.** A scene of its own, drawn into a small render target before the screen's scene: white floor, each character's triangles flat in its own grey (white at strength 0, the full shadow level at strength 1), and a white border one dot wide so anything outside the map reads as lit.
-3. **The tile cut.** The PVR normally walks every tile of the screen for a render, even for a 128 x 128 target. The tile cut ([tilecut](tilecut.md)) makes it visit only the target's own tiles (4 x 4 for 128).
-4. **The layer.** In the screen's translucent list, after the floor, the floor patch is sent again with the map as its texture and a multiply blend. Each vertex carries where it lands in the map.
+1. **Placing the map.** The library places a uniform shadow map (every dot covers the same size of floor) over a square patch of floor round your characters. It then holds it still: the map keeps its size, and its centre moves only in steps of one whole dot. That way the shadow's edge does not crawl when the camera or the patch moves.
+2. **The shadow pass.** The PVR draws a scene of its own into a small off-screen picture (a render target), before the screen's scene. The floor is white. Each character's triangles are flat in its own grey: white at strength 0, the full shadow level at strength 1. A white border one dot wide goes round the edge, so anything outside the map reads as lit.
+3. **The tile cut.** The PVR draws every picture in squares of 32 x 32 pixels called tiles, and a list in video memory (the tile table) tells it which tiles to draw. KallistiOS uses the whole screen's table for every render, so even a 128 x 128 target makes the PVR walk all the screen's tiles. The tile cut ([tilecut](tilecut.md)) shortens the table for the pass, so the PVR visits only the target's own tiles: 4 x 4 for a 128 map.
+4. **The shadow layer.** In the screen's translucent list, after the floor, the floor patch is sent again with the map as its texture and a multiply blend. Each vertex carries the place where it lands in the map.
 
 ## How to add it
 
-What you need first: a KallistiOS that has `pvr_scene_begin_rtt` (the pass renders through it), SH4ZAM linked, `src/sh4der_psm_a.c` and `src/sh4der_pvrx.c` in your build, and your characters' triangles in world space (a skinned character: its posed vertices, once a frame).
+What you need first: a KallistiOS that has `pvr_scene_begin_rtt` (the pass renders through it), SH4ZAM (the maths library this library uses) linked, `src/sh4der_psm_a.c` and `src/sh4der_pvrx.c` in your build, and your characters' triangles in world space (a skinned character: its posed vertices, once a frame).
 
 ### At load, after `pvr_init`
 
-1. `sh4der_pvrx_wait_hook(1)`: the woken render-done wait. Call it again after every later `pvr_init`.
+1. `sh4der_pvrx_wait_hook(1)`: the library's render wait then wakes as soon as a render finishes. Call it again after every later `pvr_init`.
 2. `sh4der_psm_a_cfg_default(&cfg)`: size 128, row 0, `SH4DER_PSM_A_CUT_PASS`. Change `cfg.size` or `cfg.cut` here if you need to.
 3. `sh4der_psm_a_target_init(&t, &cfg)`: video memory for the target and its headers. 0 means no video memory: draw no shadows.
 4. `sh4der_psm_a_init(&a, cfg.size, cfg.row)`.
 
 ### Each frame
 
-1. **First frames only: find the tile tables.** While `t.cut.n < t.cut.need`, wait for the last render (`sh4der_pvrx_wait_idle()`) and call `sh4der_psm_a_find(&t)`. Until both tables are found the pass simply runs uncut.
-2. `sh4der_psm_a_begin_frame(&a, shadow)`: `shadow` is how dark full shadow is, a level 0 to 1 a colour channel. `sh4der_psm_a_shadow_level(ambient, sun x floor cosine)` gives it from your lighting.
+1. **First frames only: find the tile tables.** KallistiOS keeps two tile tables and swaps between them at each render. While `t.cut.n < t.cut.need`, wait for the last render (`sh4der_pvrx_wait_idle()`) and call `sh4der_psm_a_find(&t)`. Until both tables are found, the pass simply runs uncut, over the whole screen's tiles.
+2. `sh4der_psm_a_begin_frame(&a, shadow)`: `shadow` is how dark full shadow is, as a level from 0 to 1 for each colour channel. `sh4der_psm_a_shadow_level(ambient, sun x floor cosine)` gives it from your lighting.
 3. `sh4der_psm_a_fit(&a, light, centre, half, y_lo, y_hi)`: `light` is the unit direction from the floor toward the light, `centre` the patch's middle on the floor, `half` half its side, `y_lo` .. `y_hi` the thin height band round the floor that receives.
 4. `sh4der_psm_a_begin(&t, &a)`. If it returns 0, nothing was opened: draw no layer this frame.
 5. `sh4der_psm_a_caster(&t, &a, &c)` for each character, **strongest first**. A 0 means it was refused (too many characters or triangles): draw a blob shadow for that one.
@@ -58,7 +58,7 @@ What you need first: a KallistiOS that has `pvr_scene_begin_rtt` (the pass rende
 
 ### At exit, or before a video mode change
 
-1. `sh4der_psm_a_release(&t)` (puts back a table held cut; harmless otherwise).
+1. `sh4der_psm_a_release(&t)` (puts back the tile table that `SH4DER_PSM_A_CUT_HOLD` leaves cut; it does nothing harmful in the other modes).
 2. `sh4der_psm_a_target_free(&t)` at exit. For a video mode change, `sh4der_psm_a_target_forget(&t)` after the shutdown instead: the memory went with the old PVR.
 3. `sh4der_pvrx_wait_hook(0)`, then `pvr_shutdown()`.
 4. After a new `pvr_init`: `sh4der_pvrx_wait_hook(1)`, `sh4der_psm_a_target_init` again, and the tile tables are found again as in step 1 of each frame.
@@ -76,7 +76,7 @@ static sh4der_psm_a_t a;
 static int shadows_on;
 
 void shadows_init(void) {                       /* after pvr_init */
-    sh4der_pvrx_wait_hook(1);
+    sh4der_pvrx_wait_hook(1);                   /* the render wait wakes as soon as a render ends */
     sh4der_psm_a_cfg_default(&cfg);             /* 128 map, row 0, SH4DER_PSM_A_CUT_PASS */
     shadows_on = sh4der_psm_a_target_init(&t, &cfg);
     sh4der_psm_a_init(&a, cfg.size, cfg.row);
@@ -118,7 +118,7 @@ void shadows_layer(const float (*world)[3], const float (*scr)[3], unsigned nv) 
 }
 ```
 
-The screen's scene then ends with `sh4der_pvrx_scene_finish()`. With a uniform map, `sh4der_psm_a_layer_vertex` fails only before the first fit, so a strip is not broken by a missing vertex.
+The screen's scene then ends with `sh4der_pvrx_scene_finish()`. With a uniform map, `sh4der_psm_a_layer_vertex` fails only before the first call to `sh4der_psm_a_fit`. Once the map is placed every vertex comes back, so a strip (a run of joined triangles) never loses a vertex in the middle.
 
 A caster is a `sh4der_psm_a_caster_t`: `pos` (vertex positions in world space), `idx` (triangles as `uint16_t` triples), `nt` (triangle count), `strength` (0 to 1) and `max_tris` (refuse this caster above this many triangles; 0 for no cap).
 
@@ -129,8 +129,8 @@ Set in `cfg.cut`.
 | Mode | What it does | When to use it |
 |---|---|---|
 | `SH4DER_PSM_A_CUT_NONE` (0) | No cut: the pass renders through the whole screen's tile table. | To compare against, or if the cut gives you trouble. |
-| `SH4DER_PSM_A_CUT_PASS` (1) | Cuts both tile tables for the pass and puts them back in `sh4der_psm_a_settle`. Waits for the render twice a frame. | The default. Needs `sh4der_pvrx_wait_hook(1)` on, or each wait sleeps. |
-| `SH4DER_PSM_A_CUT_HOLD` (2) | KallistiOS swaps between two tile tables every render. With one pass and one screen a frame, the pass always lands on the same table, so that table stays cut across frames and only its own tiles are written. No render wait in `begin` or `settle`. | Only when the shadow pass is **every second render**: one pass, then one screen, every frame. |
+| `SH4DER_PSM_A_CUT_PASS` (1) | Cuts both tile tables for the pass and puts them back in `sh4der_psm_a_settle`. Waits for the render twice each frame. | The default. Needs `sh4der_pvrx_wait_hook(1)` on. Without it, each of the two waits sleeps until the scheduler's next tick, even when the render has already finished. |
+| `SH4DER_PSM_A_CUT_HOLD` (2) | KallistiOS swaps between two tile tables every render. With one pass and one screen a frame, the pass always lands on the same table, so that table stays cut across frames and only its own tiles are written. No render wait in `begin` or `settle`. | Only when every frame has exactly two renders, the shadow pass and then the screen, and nothing else. |
 
 Rules for `SH4DER_PSM_A_CUT_HOLD`:
 
@@ -140,7 +140,11 @@ Rules for `SH4DER_PSM_A_CUT_HOLD`:
 
 ## Where the pass sits on a screen with rows left out
 
-Most programs leave this alone (`cfg.row` 0). It matters only for a program that shows a 640 x 360 band inside the 640 x 480 signal and keeps only tile rows 1 to 13 in its tile table. Row 0 then has no entry, so the pass is drawn lower, at tile row `cfg.row`, and the target is allocated taller (`row` x 32 + `size` lines) so the map is still exactly `size` x `size` from there. For that program: `cfg.row = 2; cfg.rows = 13; cfg.row0 = 1;`. KallistiOS clips a render target to the target's own size, so a narrowed screen clip does not cut the pass.
+Most programs leave this alone: `cfg.row` stays 0, and the pass is drawn at the top of the screen.
+
+The setting is for one kind of program. The graphics chip draws the screen in rows of tiles, each 32 pixels high, and the tile table normally lists all 15 rows. Some programs show a 640 x 360 picture as a band inside the 640 x 480 screen, and keep only tile rows 1 to 13 in the table. The table then has no row 0, and the top and bottom of the band cover only part of a tile row. So the pass is drawn lower, starting at tile row `cfg.row` (32 x `cfg.row` pixels down), clear of row 0 and of those part rows. The target is made taller to match, `row` x 32 + `size` lines, so the part from that row down is still exactly `size` x `size`.
+
+For that program the settings are `cfg.row = 2; cfg.rows = 13; cfg.row0 = 1;`: the pass starts at tile row 2, each column of the table holds 13 rows, and the first row in the table is row 1. Such a program often also narrows the screen's clip area to the band. That does not cut the shadow pass, because KallistiOS clips a render target to the target's own size, not to the screen's clip.
 
 ## Settings that matter
 
@@ -148,12 +152,12 @@ From README "Psm route A tuning". Change them in your build, not in the header.
 
 | Macro | Default | What it does |
 |---|---|---|
-| `SH4DER_PSM_A_SIZE` | 128 | The map's side in dots: a multiple of 32, from 32 to 1024. |
+| `SH4DER_PSM_A_SIZE` | 128 | The map's side in dots: a power of two, from 32 to 1024. |
 | `SH4DER_PSM_A_SQUARE_M` | 8.0 | The floor patch's side in metres for a 128 map. A bigger patch with the same map gives a rougher shadow. `sh4der_psm_a_texel_m` tells you the size of one dot. |
-| `SH4DER_PSM_A_CASTERS` | 4 | Characters a pass. |
-| `SH4DER_PSM_A_TRIS` | 2200 | World triangles a pass, all characters together (for example three of 400 and one of 1,000). |
-| `SH4DER_PSM_A_HOLD_COS` | 0.99999 | The light is taken again when it turns by about a quarter of a degree. |
-| `SH4DER_PSM_A_AREA_MIN` | 0.001 | A triangle with less area than this in the map (texels squared, doubled) is not sent. |
+| `SH4DER_PSM_A_CASTERS` | 4 | The most characters one shadow pass draws. |
+| `SH4DER_PSM_A_TRIS` | 2200 | The most triangles one shadow pass draws, all characters together (for example three of 400 and one of 1,000). |
+| `SH4DER_PSM_A_HOLD_COS` | 0.99999 | The map keeps its light direction until the light turns by about a quarter of a degree; then it takes the new one. |
+| `SH4DER_PSM_A_AREA_MIN` | 0.001 | A triangle that covers less than 0.0005 of a texel in the map is not sent. (The code compares twice the triangle's area, in square texels, with this value.) |
 | `SH4DER_PSM_A_CAST_Z` | 1.0 | A caster's depth in the target (the white floor is 0.1, the border 2.0). |
 
 Video memory: `size` x (`row` x 32 + `size`) x 2 bytes, 32 KB for a 128 map at row 0.
@@ -163,13 +167,13 @@ Video memory: `size` x (`row` x 32 + `size`) x 2 bytes, 32 KB for a 128 map at r
 - **No self-shadow.** There is no depth compare, so a body never shadows itself. Use route B ([psm](psm.md)) for that.
 - **The wait hook and scene ends.** While `sh4der_pvrx_wait_hook(1)` is on, end EVERY scene, the pass's and the screen's, through `sh4der_pvrx_scene_finish()`. A scene ended with plain `pvr_scene_finish()` is not counted, and the wait returns while the render still runs. Call `sh4der_pvrx_wait_hook(0)` before `pvr_shutdown` and `(1)` again after every `pvr_init`.
 - **Settle before the screen.** Call `sh4der_psm_a_settle` before the screen's scene opens. If it returns other than 0, shut the PVR down and start it again.
-- **Held cut and the release.** In `SH4DER_PSM_A_CUT_HOLD`, release before any frame with no pass, before another scene on the pass's table, at exit and before `pvr_shutdown` (see the rules above).
+- **Releasing the held table.** In `SH4DER_PSM_A_CUT_HOLD`, the pass's own tile table stays cut from frame to frame. Call `sh4der_psm_a_release` to put it back before any frame with no pass, before another scene on the pass's table, at exit and before `pvr_shutdown` (see the rules above).
 - **Overlapping shadows.** Where two characters' shadows overlap, the first one drawn wins. Send the strongest first.
 - **A refused caster.** Do not send its triangles some other way; draw a blob shadow for it instead ([Light pools [pool]](pool.md)).
 - **The floor layer must be one piece.** Where two pieces of the floor overlap, the shadow is multiplied in twice and shows a darker band. Keep it a few centimetres above the floor.
-- **A dark line at the foot.** Keep the floor layer's geometry clear of the characters' own floor contact if you do not want one.
+- **A dark line at the foot.** If you do not want a dark line where a character's feet touch the floor, keep the floor layer's triangles clear of that spot.
 - **Casters outside the patch** are cut away, whatever their height: centre the patch on your characters.
-- **Not in a menu screen** that uses the 24-bit RGB888P mode.
+- **Not on a 24-bit screen.** Do not run the pass while the screen is in KallistiOS's 24-bit packed colour mode (RGB888P), as a menu screen sometimes is.
 
 ## Related
 

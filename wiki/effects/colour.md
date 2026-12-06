@@ -6,14 +6,14 @@ sources: [include/sh4der_colour.h, third_party/kosmaths/include/kosmaths/ksma_co
 ---
 # Ground colours (colour)
 
-**What you will learn:** how to colour thousands of lit vertices a frame from two small tables, with the output written a whole cache line at a time.
+**What you will learn:** how to colour thousands of lit vertices each frame from two small tables, with the output written a whole cache line at a time.
 **For:** a programmer who colours lots of ground vertices every frame from a shadow byte and a baked occlusion byte.
 
 ## What it is
 
 Each ground corner has two numbers from 0 to 255: how open it is to the sky (its baked occlusion) and how much sun reaches it (its shadow). Its colour is one table's colour for the first number plus another table's colour for the second, each channel held at 255.
 
-The trick is in the writing. The SH-4 normally reads a piece of memory before it writes over it. This helper tells it "this whole 32-byte line is new" (an instruction called MOVCA), so it skips that read. The ground colours come out exactly the same as a plain loop.
+The trick is in the writing. The SH-4 (the Dreamcast's main processor; see the [glossary](../glossary.md)) keeps recently used memory in a cache, in lines of 32 bytes. It normally reads a piece of memory before it writes over it. This helper tells it "this whole 32-byte line is new" (an instruction called MOVCA), so it skips that read. The ground colours come out exactly the same as a plain loop.
 
 **What it looks like:** nothing changes on screen. It is the same picture, made with less memory traffic.
 
@@ -22,7 +22,7 @@ The trick is in the writing. The SH-4 normally reads a piece of memory before it
 | Variant | What it does | Output |
 |---|---|---|
 | **Ground** (`sh4der_colour_ground`, start here) | `out = lut_a[ao] + lut_s[lit]` from two 256-entry tables. | Bit for bit the plain table add. |
-| **Model palette** (`sh4der_colour_pal_build`, `sh4der_colour_models`) | One 8-byte entry a palette colour (ambient and sun parts), and a run of model vertices coloured from a kind byte, an occlusion byte and a shadow byte. | Within 2 of 255 a channel of the float form: not the same bytes as two tables. |
+| **Model palette** (`sh4der_colour_pal_build`, `sh4der_colour_models`) | One 8-byte entry per palette colour (ambient and sun parts), and a run of model vertices coloured from a kind byte (which palette entry the vertex uses), an occlusion byte and a shadow byte. | Within 2 (out of 255) per channel of the same sum done in floating-point maths and rounded: not the same bytes as two tables. |
 
 ## Try this first
 
@@ -34,22 +34,22 @@ static uint32_t col[NV] __attribute__((aligned(32)));
 sh4der_colour_ground(col, ao, lit, lut_a, lut_s, NV);
 ```
 
-Header: [include/sh4der_colour.h](../../include/sh4der_colour.h) (a thin forward to KOSMOS Maths's `ksma_colour.h`).
+Header: [include/sh4der_colour.h](../../include/sh4der_colour.h). It only passes the calls on to `ksma_colour.h` in KOSMOS Maths, the small maths library this project keeps in `third_party/kosmaths`.
 
 ## How to add it
 
 ### Ground
 
 1. When the light changes, make the two tables of 256 ARGB colours: `lut_a` the ambient part for each occlusion byte, `lut_s` the sun part for each shadow byte.
-2. Keep the output array on 32 bytes (`__attribute__((aligned(32)))`), so each 8 colours fill one cache line.
+2. Keep the output array on 32 bytes (`__attribute__((aligned(32)))`), so each group of 8 colours fills exactly one 32-byte cache line.
 3. Each frame: `sh4der_colour_ground(out, ao, lit, lut_a, lut_s, n)`.
-4. Send the colours with the vertices.
+4. Send the colours to the graphics chip with the vertices.
 
-`sh4der_colour_ground_c` is the plain-C reference with the same arguments; `sh4der_colour_rgb_add(a, b)` adds two colours a channel at a time, held at 255.
+`sh4der_colour_ground_c` is a plain C version with the same arguments, useful for checking. `sh4der_colour_rgb_add(a, b)` adds two colours one channel at a time, with each channel held at 255.
 
 ### Model palette
 
-The shadow demo tried this for its models and dropped it, keeping two tables. Use it only for a client with many palette entries.
+The palette is for a client whose models use many palette entries (many different base colours). The shadow demo does not use it and keeps its two tables.
 
 1. When the light or the palette changes: `sh4der_colour_pal_build(pal, albedo, n, amb, sunc)` (`albedo` is `n` colours as float[3], `amb` and `sunc` the ambient and sun colours, all 0 to 1).
 2. Each frame: `sh4der_colour_models(out, kind, ao, lit, pal, pal_n, n)`, where `kind[i]` picks the palette entry of vertex i.
@@ -58,9 +58,9 @@ The shadow demo tried this for its models and dropped it, keeping two tables. Us
 
 ## Settings
 
-There are no tuning macros. The colour is `albedo x (ambient x a + sun x d)` with a and d the two bytes.
+There are no tuning macros. The colour is `albedo x (ambient x a + sun x d)`. `albedo` is the material's base colour from the palette entry, `a` is the occlusion byte and `d` is the shadow byte (each read as 0 to 1).
 
-Buffers you allocate: two tables of 256 x 4 B (1 KB each) for the ground form, or 8 B a palette entry (64 entries are 512 B).
+Buffers you allocate: two tables of 256 x 4 B (1 KB each) for the ground form, or 8 B per palette entry (64 entries are 512 B).
 
 ## Pitfalls
 

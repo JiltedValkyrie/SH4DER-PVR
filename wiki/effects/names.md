@@ -1,261 +1,188 @@
 ---
 title: "Names: what each module actually is"
-tags: [effects, names, index, migration]
+tags: [effects, names, index]
 updated: 2026-12-06
 sources: [include/, src/, test/, README.md "Effects", AGENTS.md "Files"]
 ---
 # Names: what each module actually is
 
-**What you will learn:** the technique behind each module and demo name, the other names people search for, and the plain names that replace the old ones, with how the old names keep working.
-**For:** anyone looking for an effect by what it does, and anyone who will update code to the plain names.
+**What you will learn:** how each effect works, in a few plain words. This page also lists the other names people search for.
+**For:** anyone looking for an effect by what it does.
 
-Many module names come from the first use the module had: "blade", "holo", "visor", "torch". These names say nothing about the technique. This page gives the technique first; the use comes after, as an example only.
+Many code names come from the first job the code did. "blade", "holo", "visor" and "torch" say nothing about how the effect works. This page says how each effect works first. Its typical use comes after, as an example only.
 
 ## 0. Reader names used on the wiki pages
 
-Every wiki page calls an effect by its reader name first, and puts the module name in brackets once, for example "Glowing tubes [blade]". The code keeps its names. The renames in section 2 are not in the code yet, except normalmap: its header is `include/sh4der_normalmap.h`, and `include/sh4der_bump.h` forwards the old `sh4der_bump_*` names. The genre guides group the effects as shown below.
+Every wiki page calls an effect by its reader name first. It puts the code name in brackets once, for example "Glowing tubes [blade]". The code names are the names the headers and functions use, and you type those in your own code. The normal map's header is `include/sh4der_normalmap.h`. Code that uses the old `sh4der_bump_*` names still builds, because `include/sh4der_bump.h` maps them to the normal map's names. The genre guides group the effects as shown below.
 
 Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water and weather](../start-here/genre-water-and-weather.md), [shadows](../start-here/genre-shadows.md), [surfaces and materials](../start-here/genre-surfaces-and-materials.md), [camera and screen](../start-here/genre-camera-and-screen.md), [tools and safety](../start-here/genre-tools-and-safety.md). Each effect sits in one genre.
 
 | Module | Reader name | In plain words | Genre |
 |---|---|---|---|
-| blade | Glowing tubes | Soft light tubes that orbit, masked by a sliding ball; for a glowing blade or a power cable | Light and glow |
-| bloom | Mesh bloom | Glow made of flat feathered shapes round a point or along a line | Light and glow |
+| blade | Glowing tubes | Soft light tubes that orbit, masked by a sliding ball. Use it for a glowing blade or a power cable | Light and glow |
+| bloom | Mesh bloom | Glow made of flat feathered shapes, round a point or along a line | Light and glow |
 | glow | Screen bloom | Glow and light rays from the bright parts of the picture | Light and glow |
-| torch | Screen spotlight | A flashlight circle cut into the picture: dark outside, bright core | Light and glow |
+| torch | Screen spotlight | A flashlight circle cut into the picture: dark outside, bright in the core | Light and glow |
 | pool | Light pools | Fading round or wedge-shaped light on the ground: lamp pools, headlight beams, blob shadows | Light and glow |
 | shafts | Dark shafts of light | Dark shapes cast as rays away from a light, read from the picture | Light and glow |
 | softfade | Soft edges for light | A glow, a pool or a beam that fades out at a wall or a floor, not on a hard line | Light and glow |
-| spark | Sparks and tracers | A pool of short bright sprites: sparks, flashes, streaks | Light and glow |
-| bolt | Lightning | Branching strands that re-draw a few times a second | Light and glow |
-| water | Water waves | A sea surface from waves: shape, reflection, sun glints | Water and weather |
+| spark | Sparks and tracers | A fixed pool of short bright sprites (flat pictures that face the camera): sparks, flashes, streaks | Light and glow |
+| bolt | Lightning | Branching strands of light, drawn again a few times a second | Light and glow |
+| water | Water waves | A sea surface made from waves: their shape, how they reflect the sky, and how light comes through the crests | Water and weather |
 | mist | Mist bank | Stacked see-through sheets that make a fog bank with a shape | Water and weather |
-| motes | Drifting specks | Dust, embers and pollen floating; nothing stored per speck | Water and weather |
+| motes | Drifting specks | Dust, embers and pollen floating about. Nothing is kept for each speck | Water and weather |
 | rise | Rising lights | Lanterns that lift off, drift up and settle as stars | Water and weather |
-| cloudvolume | Cloud deck | A cloud slab you fly through, drawn from a small buffer | Water and weather |
+| cloudvolume | Cloud deck | A slab of cloud you fly through, drawn from a small picture | Water and weather |
 | deform | Dented ground | Snow or mud keeps footprints and tracks | Water and weather |
-| psm | Sun shadow map | Shadow map fitting for a sun or a lamp: uniform or perspective (PSM) | Shadows |
-| psm_raster | Shadow map on the SH-4 | The shadow map drawn into RAM by the main CPU and compared per vertex | Shadows |
-| psm_pvr | Shadow map drawn by the PVR | The shadow map drawn by the graphics chip from the casters' shapes | Shadows |
-| psm_a | Moving shadows drawn by the PVR | A few characters' shadows on a patch of ground: the graphics chip draws their outlines from the light into a small picture and the ground is multiplied by it | Shadows |
-| ao | Corner darkening | Darkens creases and corners: for a bake, and a cue from the picture (ambient occlusion) | Shadows |
-| aobake | Baked corner shading | Corner shading baked into vertex colour at load, against exact shapes | Shadows |
-| fakeaf | Sharper floors at an angle | A floor or road seen at a grazing angle kept sharp across the view, by a mip bias per polygon from its slope | Surfaces and materials |
-| dofmip | Focus pull by texture blur | A camera's focus pull as a mip bias per polygon from its distance to a focus plane: textures go soft, nothing else | Camera and screen |
-| ground | Paving slab texture | A tiling texture of stone slabs made from a seed at load, so a floor needs no file | Surfaces and materials |
-| aomesh | Mesh corner shading | Corner shading baked at load against a whole triangle mesh (walls, buildings), with a byte grid for the ground | Shadows |
-| raytri | A ray against a triangle | One ray-triangle test shared by the mesh bake and the ray bench; no divide where none is needed | Tools and safety |
-| aosky | Sky shading | Darkens flat ground under props, drawn into the sun's shadow target | Shadows |
-| sh4dow | Soft character shadows | Soft shadows on characters from limb columns, foot cones and a heightfield sun | Shadows |
-| normalmap (old name bump) | Normal map | Lit surface bumps with no bump unit: blend passes | Surfaces and materials |
-| pl4nar | Planar reflection | Mirror reflection of the world in a floor, car paint or a wet road | Surfaces and materials |
-| uvwarp | Texture ripple | Moves texture coordinates per vertex from a small scrolling table | Surfaces and materials |
+| psm | Sun shadow map | Fitting a shadow map (a picture of what the light sees, used to find shadows) for a sun or a lamp. Uniform or perspective (PSM) | Shadows |
+| psm_raster | Shadow map on the SH-4 | The shadow map drawn into RAM by the main processor (the SH-4), and each vertex compared with it | Shadows |
+| psm_pvr | Shadow map drawn by the graphics chip | The shadow map drawn by the graphics chip (the PVR) from the shapes of the objects that cast shadows | Shadows |
+| psm_a | Moving shadows drawn by the graphics chip | A few characters' shadows on a patch of ground. The graphics chip draws their outlines from the light into a small picture, and the ground is darkened by multiplying it with that picture | Shadows |
+| ao | Corner darkening | Darkens creases and corners (ambient occlusion). It is either baked in at build time, or a cue taken from the picture on screen | Shadows |
+| aobake | Baked corner shading | Corner shading worked out at load, and stored in each vertex's colour, against exact shapes | Shadows |
+| fakeaf | Sharper floors at an angle | A floor or road seen at a shallow angle, kept sharp across the view. Each polygon gets a mip bias (a choice of a smaller copy of its texture) from its slope | Surfaces and materials |
+| dofmip | Focus pull by texture blur | A focus pull done with a mip bias on each polygon, from its distance to a focus plane. Textures go soft, and nothing else changes | Camera and screen |
+| ground | Paving slab texture | A tiling texture of stone slabs, made from a seed at load, so a floor needs no picture file | Surfaces and materials |
+| aomesh | Mesh corner shading | Corner shading worked out at load against a whole mesh of triangles (walls, buildings), with a grid of one-byte values for the ground | Shadows |
+| raytri | A ray against a triangle | One test of a ray against a triangle, shared by the mesh bake and the ray speed test. No divide where none is needed | Tools and safety |
+| aosky | Sky shading | Darkens flat ground under props, drawn faintly into the sun's shadow target | Shadows |
+| sh4dow | Soft character shadows | Soft shadows on characters: a column of shade along each limb, cones under the feet, and a sun over a heightfield (a grid of height values) | Shadows |
+| normalmap (old name bump) | Normal map | Lit surface bumps, drawn with blending passes, because the graphics chip has no bump unit | Surfaces and materials |
+| pl4nar | Planar reflection | A mirror reflection of the world in a floor, car paint or a wet road | Surfaces and materials |
+| uvwarp | Texture ripple | Moves each vertex's texture coordinates (where on the picture it samples) from a small table that scrolls | Surfaces and materials |
 | sss | Light through thin parts | Glow where light passes through thin skin, leaves, wax or water (translucency) | Surfaces and materials |
 | holo | Inner light | A soft light inside a translucent body that follows its breathing | Surfaces and materials |
 | look | Exposure and grade | Brightness that adapts to the scene, plus a colour grade | Camera and screen |
 | taa | Smooth edges over time | Blends frames over time to soften jagged edges (TAA) | Camera and screen |
-| trail | Motion blur | Blends the last frame over this one: streaks behind moving things | Camera and screen |
-| lens | Screen overlays | Vignette (dark corners), film grain, hit wedges, a flash | Camera and screen |
-| warp | Screen warp | Bends the whole picture: shockwave, heat haze, wobble, blur, mosaic | Camera and screen |
+| trail | Motion blur | Blends the last frame over this one, so the picture streaks when the camera moves fast (a still camera gets no blur) | Camera and screen |
+| lens | Screen overlays | A vignette (dark corners), film grain, hit wedges, a flash | Camera and screen |
+| warp | Screen warp | Bends the whole picture: a shockwave, heat haze, a wobble, blur, mosaic | Camera and screen |
 | hexheat | Heat haze hexagons | Heat shimmer over a far view: a honeycomb of small hexagons, each nudged a little by a smooth rising wave | Camera and screen |
-| ca | Colour fringe | Chromatic aberration: coloured edges through a render of the frame | Camera and screen |
+| ca | Colour fringe | Chromatic aberration: coloured edges, through a render of the frame | Camera and screen |
 | film | Old film wear | Flicker, scratches, dust and gate weave of old film | Camera and screen |
 | timebase | Tape wobble | A video tape's timing wobble: each row shifted sideways | Camera and screen |
-| visor | Screen filters | Night, amber and thermal looks from number tables | Camera and screen |
-| focus | Fake focus blur | Blurs most of the picture and keeps one band or disc sharp; reads no depth | Camera and screen |
-| guard | Send checks | Drops empty triangles and polygon headers that were never built | Tools and safety |
+| visor | Screen filters | Night, amber and thermal looks, each one a table of numbers | Camera and screen |
+| focus | Fake focus blur | Blurs most of the picture and keeps one band or disc sharp. It does not read depth | Camera and screen |
+| guard | Send checks | Drops triangles with no area, and polygon headers that were never built, before they are sent | Tools and safety |
 | fault | Crash and hang screen | A report on screen when a program crashes, hangs or stops | Tools and safety |
-| tilecut | Tile-cut pass | A render pass through a tile table its own size, so small targets cost less | Tools and safety |
-| pvrx | PVR extras | Extra calls over the PVR driver: waits, VRAM copy by DMA, error counters, clip | Tools and safety |
+| tilecut | Tile-cut pass | A render pass through the screen's tile table (one entry for each of its 20 x 15 tiles, which the chip walks for every render), cut to the size of the target, so small targets cost less | Tools and safety |
+| pvrx | PVR extras | Extra calls over KallistiOS's PVR driver: waits, copying video memory to RAM by DMA, error counters, the chip's revision, and a user clip | Tools and safety |
 | waitrun | Timed run | A live demo that ends on a results page after a timed run | Tools and safety |
-| page | Result page | Text with a checksum line, or a graph (lines, bars), for a console test's numbers | Tools and safety |
-| suite | Test disc menu | A menu program and every test on one disc: a test starts the menu again, the menu starts the next test; a 32-byte mail passes the words between them | Tools and safety |
-| menu | Menu logic | Menu rules with nothing drawn: a list with headings, tabs, a scrolled text, a held button, and the place in one word | Tools and safety |
-| music | Menu music | Looping music tracks streamed from the disc, with the disc reads kept out of the frame | Tools and safety |
+| page | Result page | Text pages with a checksum line, or graphs (lines and bars), for a test's numbers | Tools and safety |
+| suite | Test disc menu | A menu program and every test on one disc. A test starts the menu again when it ends, and the menu starts the next test. A 32-byte mail (a small block of memory) passes words between them | Tools and safety |
+| menu | Menu logic | The rules of a menu, with nothing drawn: a list with headings, tabs, scrolling text, a held button, and the menu's place kept in one word | Tools and safety |
+| music | Menu music | Looping music tracks read from the disc in small pieces, with the disc reads done in the background, so a frame never waits for the disc | Tools and safety |
 | fxlabel | Effect label line | Each effect by its name, who does the work and when, in small text on a result or live page | Tools and safety |
-| qrpage | QR test set | 16 codes of known payloads, drawn on a result page, to test a photograph reader | Tools and safety |
-| ramp | Distance ramp | A 0 to 1 fade between two distances | Tools and safety |
-| viewcull | Off-screen skip | Leaves out what is wholly off the screen before the SH-4 places it | Tools and safety |
-| distfade | Shadow fade by distance | A shadow on the ground that thins out and stops past a distance, the far ground skipped | Shadows and depth |
-| aolook | Corner darkening look | A curve that makes baked corner shading show: plain, squared, fourth power | Shadows and depth |
+| qrpage | QR test set | 16 QR codes (square barcodes) with known messages, drawn on a result page to test a photo reader | Tools and safety |
+| ramp | Distance ramp | A fade from 0 to 1 between two distances | Tools and safety |
+| viewcull | Off-screen skip | Leaves out what is wholly off the screen, before the SH-4 places it | Tools and safety |
+| distfade | Shadow fade by distance | A shadow on the ground that thins out with distance and stops past a set distance. Far ground is skipped | Shadows |
+| aolook | Corner darkening look | A curve that makes baked corner shading show: plain, squared, or to the fourth power | Shadows |
 | campath | Test camera walk | The same camera moves, at the same speed, in every stage of a test | Tools and safety |
-| costsweep | Cost sweep | One effect's own graphics-chip time at each setting over the same walk | Tools and safety |
+| costsweep | Cost sweep | One effect's own graphics-chip time at each setting, over the same camera walk | Tools and safety |
 | split | Split screen | A divider that cuts the screen into two halves | Tools and safety |
-| frame | Frame read | Reads the picture on screen back so other effects can use it | Tools and safety |
-| core | Shared parts | The feather, tube shape, breath tracker and glint that the others share | Tools and safety |
-| ao-bake | Bake tool | A host tool that bakes corner shading into a triangle list at build time; not a console effect | Tools and safety |
+| frame | Frame read | Reads the picture on screen back, so other effects can use it | Tools and safety |
+| core | Shared parts | The soft edge, tube shape, breath tracker, glint and colour ramp that the others share | Tools and safety |
+| ao-bake | Bake tool | A tool that runs on a PC (the host) and bakes corner shading into a list of triangles at build time. It is not a console effect | Tools and safety |
 
-## 1. What each module is
+## 1. What each module does
 
-The "What it actually is" column gives each module's technique in one line. The last column names the header and the test.
+The "What it does" column says what each module does, in plain words. The last column names the header and the test.
 
-| Module | What it actually is | Other names people search for | Typical uses (examples only) | Header and test |
+| Module | What it does | Other names to search for | Typical uses (examples only) | Header and test |
 |---|---|---|---|---|
-| blade | Animated additive glow on a chosen material group: soft tubes of light orbit an axis, a soft ball slides through them along a helix and masks them, a pulse over the whole | energy glow, orbiting light bands, rim swirl, emissive animation | a glowing sword, a power cable, a reactor rod | `sh4der_blade.h`, `src/sh4der_blade.c`; `test/blade_test.c` |
-| holo | A soft ball of light inside a translucent body: a weight a vertex at load, a colour table a frame, brightness following the pose's breathing | inner glow, emissive core, heartbeat light | a hologram's chest, a glowing creature, a lantern body | `sh4der_holo.h`, `src/sh4der_holo.c`; `test/holo_test.c` |
-| bloom | Bloom made of geometry: a feathered camera-facing ribbon and disc (24 triangles), or rings with their own level each | halo, light bloom, glow sprite, lens-flare ghost, sun disc | a glow round a blade, a lamp, a sun | `sh4der_bloom.h`, `src/sh4der_bloom.c`; `test/bloom_test.c` |
-| water | A wave surface as a sum of directional sine waves: height, slope, normal, Fresnel, reflected direction, crest transmission | ocean shader, Gerstner-like waves, wave normals | a sea, a lake, a puddle | `sh4der_water.h`; `test/water_test.c` |
-| look | Auto exposure and colour grade after the frame is drawn: the frame's log-average luma from a read grid, an eye that adapts both ways, a per-channel line drawn as full-screen layers, glare through the fog table | eye adaptation, tone mapping, HDR exposure, colour grading, LUT | any lit scene; a dark-to-bright doorway | `sh4der_look.h`; `test/look_test.c` |
-| frame | Frame readback: the picture on screen read on a grid, and a colour stamp on each frame so a read knows which frame it saw | framebuffer read, scan-out read, frame tag | feeding exposure, bloom, shafts | `sh4der_frame.h`, `src/sh4der_frame.c`; `test/frame_test.c` |
-| taa | Temporal anti-aliasing maths: sub-pixel jitter, history weight, pan shift | TAA, temporal AA, jitter AA | edge smoothing on a still or slow camera | `sh4der_taa.h`; `test/taa_test.c` |
-| glow | Screen bloom from a small bright map of the frame (bright parts kept, dark parts dropped), a wide halo, a balancing darken layer, god rays as scaled copies about the sun | bloom, screen glow, light shafts, crepuscular rays, sun rays | sunlight, neon, explosions | `sh4der_glow.h`, `src/sh4der_glow.c`; `test/glow_test.c` |
-| warp | The frame as a texture through a moving mesh: ring, column and wobble displacement, radial blur as scaled copies, pixelate, ordered dither | screen distortion, heat haze, shockwave, refraction, underwater, zoom blur, mosaic | an explosion ring, heat over a road, a dream | `sh4der_warp.h`, `src/sh4der_warp.c`; `test/warp_test.c` |
-| trail | Frame feedback: last frame's picture, read from the front buffer, blended over this one (a column mask, two passes a copy) | motion blur, frame blend, ghosting, accumulation | speed blur, the TAA history | `sh4der_trail.h`, `src/sh4der_trail.c`; `test/trail_test.c` |
-| lens | Screen overlays with no frame read: a vignette mesh, mean-neutral film grain, direction wedges, a full-screen flash | vignette, film grain, damage indicator, screen flash | a camera feel, a hit from one side | `sh4der_lens.h`, `src/sh4der_lens.c`; `test/lens_test.c` |
-| focus | Region blur: a small blurred copy of the frame drawn through a vertex-alpha mask that keeps a disc, band or rectangle sharp. It reads no depth | fake depth of field, DoF, tilt-shift, focus pull | a cutscene focus, a menu backdrop | `sh4der_focus.h`, `src/sh4der_focus.c`; `test/focus_test.c` |
-| visor | Preset screen filters as number tables: a tint through the grade, grain, scanlines, a vignette, a luma ramp for a false-colour look, a fade in and out | night vision, thermal vision, colour filter, CRT scanlines | a night mode, a thermal camera, an amber display | `sh4der_visor.h`, `src/sh4der_visor.c`; `test/visor_test.c` |
-| torch | A spotlight carved in screen space: a multiply layer darkens outside a circle, a boost layer lifts a hot core, the fog table bends to black for reach, gated by the scene's darkness | flashlight, torch, cone light, headlamp | a dark corridor walk | `sh4der_torch.h`, `src/sh4der_torch.c`; `test/torch_test.c` |
-| pvrx | Extras over KallistiOS's PVR driver: a polled render-done wait, a PVR-DMA download of video memory, TA error counters, the Holly revision, a user clip change | PVR helpers, render-to-texture readback, VRAM DMA | any program that waits on or reads back the PVR | `sh4der_pvrx.h`, `src/sh4der_pvrx.c`; `test/pvrx_test.c` |
-| guard | Pre-send checks: drop a triangle with no screen area, refuse a polygon header that was never compiled | validation, degenerate triangle cull, sanity checks | every draw path | `sh4der_guard.h`; `test/guard_test.c` |
-| normalmap | Normal mapping by ordinary blend passes, with no bump unit: pack and decode a normal map, light a vertex from it, send a polygon | normal map, dot3, per-pixel lighting | a floor or wall under a moving light | `sh4der_normalmap.h`; no test of its own (`demo/torchwalk_ab.c` shows it) |
-| sss | Back-lit transmission: light through a thin part toward the eye, tinted by absorption over a thickness the caller supplies. A per-vertex stand-in, not a multiple-scattering solve | subsurface scattering, SSS, translucency, back light | an ear against the sun, a leaf, a wave crest, wax | `sh4der_sss.h`; `test/sss_test.c` |
-| uvwarp | Per-vertex texture coordinate offset from a small two-channel table, scrolled, bilinear, wrapped | UV distortion, flow map, UV scroll, heat ripple on a texture | a flag, water ripples on a texture, a force field | `sh4der_uvwarp.h`; `test/uvwarp_test.c` |
-| spark | A fixed pool of short-lived additive camera-facing quads: billboards and streaks, with gravity, a fading tail and a keep rule | particles, billboards, sprites, tracers, muzzle flash | sparks, flashes, tracers, lamp halos | `sh4der_spark.h`, `src/sh4der_spark.c`; `test/spark_test.c` |
-| bolt | Branching jagged strands that re-draw part of themselves a few times a second | lightning, electric arc, tesla, procedural lightning | a storm, an arc between coils | `sh4der_bolt.h`, `src/sh4der_bolt.c`; `test/bolt_test.c` |
-| motes | A stateless particle field: every speck's state is a pure function of (slot, time) through an integer hash, so nothing is stored per speck | ambient particles, dust motes, embers, snow | dust in a beam, ash, pollen | `sh4der_motes.h`, `src/sh4der_motes.c`; `test/motes_test.c` |
-| deform | A dent grid: a byte-a-cell depth grid under a ground mesh, stamped by contacts, with a raised rim, slow refill and footprint decals | deformable terrain, snow trails, footprints, tyre tracks | snow, mud, sand | `sh4der_deform.h`; `test/deform_test.c` |
-| mist | A fog volume as stacked translucent slices with drifting noise and a fading top edge | volumetric fog, fog bank, ground fog, fog cards | a misty field, a swamp | `sh4der_mist.h`; `test/mist_test.c` |
-| rise | Stateless rising lights: points that rest, lift off in turn, drift up with sway, shrink, cool and settle as twinkling stars; every value from (light, time, seed) | floating lanterns, fireflies, sky lanterns, embers | a lantern festival, candles | `sh4der_rise.h`; `test/rise_test.c` |
-| film | Film wear over a finished picture: exposure flicker, vertical scratches, dust specks, gate weave; no frame read, no state | old film, film grain, sepia, projector look | a flashback, a title | `sh4der_film.h`; `test/film_test.c` |
-| timebase | A video tape deck's line timing errors: one sideways shift a row (top hook, flutter, head switching step), drawn as bands of the frame texture; a port of parts of NTSCRT by Finn McKenty (MIT) | tape look, VHS, time-base error, tracking, tape warp | a cutscene on tape, a security monitor | `sh4der_timebase.h`; `sh4der_ca_channel_rows` in `sh4der_ca.h`; `test/timebase_test.c` |
-| hexheat | Heat haze as a lattice of hexagons fixed on the screen: each cell is judged at its world point (a ray from the camera to the ground, the pick a strategy game does for the mouse) and moved about a quarter of its size (never more than 0.32 of it) by the gradient of a stack of rising waves; its picture comes from a band the client draws into a render target it already fills | heat haze, heat shimmer, mirage, refraction, screen distortion, screen to world, ray to ground | a hot road's far end, a desert horizon | `sh4der_hexheat.h`; `test/hexheat_test.c` |
-| cloudvolume | A CPU ray march through a cloud slab (cover map, noise erosion, sun light) into a small 8-bit buffer drawn as one filtered quad | volumetric clouds, cloud ray marching | a flight through a cloud deck | `sh4der_cloudvolume.h`; `test/cloudvolume_test.c` |
-| pl4nar | Planar reflection: the world mirrored about a plane into a small render target, looked up per vertex, blended as one layer with Fresnel alpha | planar reflection, mirror, render-to-texture reflection, environment reflection | car paint, glass, a wet road, a floor | `sh4der_pl4nar.h`, `src/sh4der_pl4nar.c`; `test/pl4nar_test.c` |
-| fault | A report on the screen when a program raises an exception, hangs, asserts or exits: registers, the stack's calls, the last frame's breadcrumbs | crash screen, hang screen, fault page, crash dump | a test image that dies with nothing on screen | `sh4der_fault.h`; `test/fault_test.c` |
-| split | A screen cut in a left and a right half by a divider the triggers move, in 32-pixel tile columns, each half its own user clip | split screen, A/B wipe, comparison slider | a look on one half and not the other | `sh4der_split.h`; `test/split_test.c` |
-| tilecut | A render target pass through a tile table its own size: the screen's tile tables end after the target's tiles for one pass, then every word is put back | tile list trim, region array cut, partial tile render | a mirror, a shadow tile, a small depth or glow target | `sh4der_tilecut.h`; `test/tilecut_test.c` |
-| page | Text pages with a CRC line, and graph pages (lines, bars), drawn into the frame buffer after the PVR is shut down | result page, test page, CRC page, graph page | a console test's numbers on screen | `sh4der_page.h`; `test/page_test.c` |
-| menu | Menu logic: the rules of a menu (a list with headings, tabs, a scrolled text, a held direction, tap or hold, word wrap, the place in one word), with nothing drawn | menu logic, list cursor, scroll bar, press and hold, tabs | a settings page, a result browser, the suite menu | `include/sh4der_menu.h`; `test/menu_test.c` |
-| music | Looping music: track files streamed from the disc through a read-ahead ring, a random first track and then the rest in order, stopped before a program starts | background music, menu music, streamed audio, looping track | a menu's tune, a demo's theme | `sh4der_music.h`; `test/music_test.c`; `tools/music_adpcm.py` |
-| fxlabel | The effect label line: each effect by its name, who does the work and when | effect label, credits line, feature list | a demo screen's label for each mode | `sh4der_fxlabel.h`; `test/fxlabel_test.c`, `demo/psm/test/fx_tables_test.c` |
-| qrpage | 16 QR codes of known payloads at four module sizes, drawn on a result page | QR test, code test page | a photograph test of the page reader | `sh4der_qrpage.h`; `test/qrpage_test.c` (make test-demo) |
-| ramp | A linear 0..1 ramp between two distances: one call, or prepared for a loop | distance fade, range weight, falloff | a shadow's fade by camera distance, a fake AF range weight | `sh4der_ramp.h`; `test/ramp_test.c` |
-| viewcull | A view cull before placement: a box against the six planes of the view (two dot products a plane), and a grid of points tested a block of cells at a time | frustum culling, view culling, box culling, terrain culling | a ground window or terrain grid while the camera turns, a list of objects with boxes | `sh4der_viewcull.h`; `test/viewcull_test.c` |
-| distfade | A multiply layer faded by its distance from the eye along the ground, a byte a vertex, the cells past the reach left out; the fade by vertex alpha (DESTCOLOR x INVSRCALPHA) | distance fade, shadow distance, shadow fade-out, LOD fade | route A's ground shadow, a light map or a dirt layer over a big ground | `sh4der_distfade.h`; `test/distfade_test.c` |
-| aolook | A curve on a baked occlusion share (plain, squared, fourth power) applied where the ambient table is made | AO strength, AO contrast, crease darkening | a scene lit mostly by sun with baked occlusion | `sh4der_aolook.h`; `test/aolook_test.c` |
-| campath | A test camera's pose as a pure function of the frame: a line out and back, a spin, a circle; lead frames held | camera path, benchmark camera, fly-through script | a cost test over a walk | `sh4der_campath.h`; `test/campath_test.c` |
-| costsweep | Settings x moves x two passes; an effect's own PVR time by a per-frame difference against a reference setting; the setting inside a budget | parameter sweep, benchmark sweep, A/B sweep | choosing a reach, a size or a count against a PVR budget | `sh4der_costsweep.h`; `test/costsweep_test.c` |
-| softfade | A per-vertex fade of a light near planes and rectangles the caller names: a near test, a fit for a quad, a smooth step a vertex | soft halo, soft light edge, wall fade (no depth is read: not the camera depth fade) | a lamp's halo in a corner, a headlight beam at a barrier | `sh4der_softfade.h`; `test/softfade_test.c` |
-| pool | Fading fan decals on a plane: a disc or a wedge of triangles whose vertex alpha fades to nothing | light pool, fake light, blob shadow, projected decal | a street lamp's pool, a headlight beam, a car's shadow | `sh4der_pool.h`; `test/pool_test.c` |
-| psm | Shadow map fitting for a directional light: a uniform map and a perspective shadow map, one world-to-map matrix, the depth key, the bias | shadow map, PSM, perspective shadow map, light space fit | any sun shadow | `sh4der_psm.h`; `test/psm_test.c` |
-| psm_raster | A shadow map rendered on the SH-4 into RAM: caster triangles as 16-bit depth, a compare a receiver vertex | software shadow map, CPU shadow map, depth compare | a shadow at vertex detail with self-shadowing | `sh4der_psm_raster.h`; `test/psm_raster_test.c` |
-| psm_pvr | A shadow map drawn by the PVR: the SH-4 clips the casters for a render target and gives the ground its lookup coordinates; no depth compare | PVR shadow map, silhouette map, projected shadow texture | ground shadows from casters, no self-shadowing | `sh4der_psm_pvr.h`; `test/psm_pvr_test.c` |
-| psm_a | A pass for up to four moving casters over one ground patch: the PVR draws their outlines from the light into a 128 target, the ground is drawn again with it multiplied on; a strength a caster, a held fit, the tile cut at a row origin | moving shadow, character shadow, route A pass | a few characters' shadows without a depth compare | `sh4der_psm_a.h`, `sh4der_psm_a.c`; `test/psm_a_test.c` |
-| ao | Small-scale occlusion: crease darkening from the angle between faces, for a bake, and a screen cavity cue from a small map | ambient occlusion, AO, cavity, crease shading | corners, folds, contact darkening | `sh4der_ao.h`; `test/ao_test.c` |
-| aobake | A baked AO byte a vertex, cast against exact spheres, boxes and a plane, at load | baked ambient occlusion, contact shadow bake, AO bake | static scenery's vertex colour | `sh4der_aobake.h`; `test/aobake_test.c` |
-| fakeaf | Fake anisotropic filtering: a mip bias per polygon from its slope, and distance ranges with copies of the texture squashed along the view | anisotropic filtering, mip bias, texture LOD bias, floor blur | a long floor, corridor or road at a grazing angle | `sh4der_fakeaf.h`; `test/fakeaf_test.c` |
-| dofmip | Depth-driven focus blur by texture mip bias: a bias code a polygon or object from its depth along the view, a sharp zone and a strength | depth of field, focus pull, rack focus, mip bias | a cutscene focus, a soft background | `sh4der_dofmip.h`; `test/dofmip_test.c` |
-| ground | A 64 x 64 RGB565 paving slab texture from an integer hash of a seed, tiling both ways | procedural texture, paving, floor tiles, slabs | a square's or a street's ground without a texture file | `sh4der_ground.h`; `test/ground_test.c` |
-| aomesh | A baked AO byte a vertex, cast against a triangle mesh through a cell grid (12 rays), with a byte grid over the ground, at load | baked occlusion over a mesh, mesh AO bake, ground AO grid | static scenery built from triangles, a walled street | `sh4der_aomesh.h`; `test/aomesh_test.c` |
-| aosky | The sky's occlusion drawn as K slid shadows into the sun's shadow target | sky occlusion, sky AO, shadow-target AO | flat ground under props | `sh4der_aosky.h`; `test/aosky_test.c` |
-| ao-bake | Baked ambient occlusion over any triangle list, on the host at build time: one byte a vertex from 64 cosine rays | baked AO, occlusion bake, lightmap bake | a room's and a road's vertex bytes | `tools/ao_bake_core.h`; `test/ao_bake_test.c` |
-| ca | The frame texture (the world drawn into a render target, then put on screen) and chromatic aberration through it | chromatic aberration, colour fringe, RGB split, render to texture | a lens edge, a hit, a glitch | `sh4der_ca.h`, `src/sh4der_ca.c`; `test/ca_test.c` |
-| shafts | Screen-space dark rays: the frame's dark shapes cast away from a light, from the frame read | shadow shafts, occlusion rays, volumetric shadows | trees against a low sun, a window | `sh4der_shafts.h`, `src/sh4der_shafts.c`; `test/shafts_test.c` |
-| core | The shared parts: the feather, the tube and blocker shapes, the breath tracker, the glint, the colour ramp, the SH4ZAM switch | — | every module | `sh4der_core.h`, `src/sh4der_core.c`; `test/core_test.c` |
-| boxfig | A block character: parts as boxes on a skeleton, posed by three angles a joint, with points and normals on each face, corners for a shadow caster and a two-bone reach | blocky character, voxel figure, skeleton rig, inverse kinematics | a small walking figure, a skater | `sh4der_boxfig.h`; `test/boxfig_test.c` |
-| boxfur | Fur on a block animal: boxes as cells with their own vertices, a patch colour a cell, smoothed normals, one strip a cell, a pose matrix a part | fur on blocks, calico, patchy coat | a cat, a mouse | `sh4der_boxfur.h`; `test/boxfur_test.c` |
-| critter | The cat and the mouse built from boxfur's boxes, with each part's pose at an instant | block cat, block mouse, animal rig | the cat-and-mouse scene | `sh4der_critter.h`; used by `test/boxfur_test.c` |
-| chase | A cat-and-mouse chase as a pure function of the time (stalk, crouch, pounce, land, dart, idle) round waypoints that avoid furniture, plus a camera kit | scripted chase, follow camera, camera clip | a short animated scene | `sh4der_chase.h`; `test/chase_test.c` |
-| colour | Vertex colours from two small tables: an add a vertex, plus an optional model palette. A thin forward to KOSMOS Maths | vertex colour table, colour lookup | colouring a big ground mesh each frame | `sh4der_colour.h`; `test/colour_test.c` |
-| emit | The weather emitter: streaks or specks that fall through the world's boxes, blended or additive, as triangles or quads, in presets (rain, drizzle, snow, ash, sparks, embers) | rain, snow, weather particles, particle emitter | rain on a street, snow, drifting embers | `sh4der_emit.h`, `src/sh4der_emit.c`; `test/emit_test.c` |
-| fxbase | The shared base of the emitters: wet and dry boxes with soft edges, the camera, the wind, a looping clock, and a particle field fixed to the world | particle world, weather volume, wind | what rain, splashes and puddles share | `sh4der_fxbase.h`; `test/fxbase_test.c` |
-| fxcam | The effect world's camera shared with the rest of a scene: yaw and pose conversions and a world quad cut at the near plane | camera bridge, near clip | keeping weather and a scene's camera in step | `sh4der_fxcam.h`; `test/fxcam_test.c` |
-| fur | Shell fur: each shell's size, gravity, alpha and root darkening from its number, strand and droop maths, and a hair texture from a hash | shell fur, fake fur, fuzz | a furry ball, a mohawk | `sh4der_fur.h`; `test/fur_test.c` |
-| impact | Bullet and rocket hits on flat ground: a list of hits, every particle a pure function of the hit and its age, a draw budget, a sheet and a shake sum | explosion, bullet hit, muzzle debris | a rocket blast, sparks on a wall or road | `sh4der_impact.h`, `sh4der_impact_rocket.h`, `src/sh4der_impact.c`; `test/impact_test.c` |
-| puddle | Puddles on the ground: hashed spots and placed ones kept inside wet boxes and outside dry ones, a wetness that rises with rain, and rings where drops land | wet ground, rain puddles, ripples | a rainy street | `sh4der_puddle.h`, `src/sh4der_puddle.c`; `test/puddle_test.c` |
-| shake | Camera shake as a pure function: an impact's strength, age and distance give an offset and a roll; impacts add up | screen shake, camera rumble | an explosion, a heavy landing | `sh4der_shake.h`; `test/shake_test.c` |
-| skate | A skateboard run as a pure function of the time: a ring path, pushes, a crouch, an ollie and a kickflip | skateboard animation, scripted trick | a skater scene | `sh4der_skate.h`; `test/skate_test.c` |
-| splash | Splashes where rain drops meet the ground: camera-facing quads from a small picture made at setup (crowns, a ring, a puddle blot) | rain splash, ground hit | rain on a street | `sh4der_splash.h`, `src/sh4der_splash.c`; `test/splash_test.c` |
-| sqsend | Fast vertex sending: two store queues take packed vertices straight to the graphics chip; on a host the plain-C versions run. A thin forward to KOSMOS Maths | store queue send, fast submit | a draw that sends thousands of vertices a frame | `sh4der_sqsend.h`; `test/sqsend_test.c` |
-| raytri | One ray against a triangle, with the sign taken off once and no divide for the hit | ray triangle test, ray cast | corner-shading bakes | `sh4der_raytri.h`; `test/raytri_test.c` |
-| suite | The start and return of a test disc: a mail found by its mark, the menu's place kept, a start of the next program, and a page loop | disc menu, chaining programs | one disc with many tests | `sh4der_suite.h`; `test/suite_test.c` |
+| blade | An animated glow, added on top of the picture, on one chosen group of materials. Soft tubes of light orbit an axis. A soft ball slides along a helix through them and hides the parts it covers. A pulse runs over the whole | energy glow, orbiting light bands, rim swirl, emissive animation | a glowing sword, a power cable, a reactor rod | `sh4der_blade.h`, `src/sh4der_blade.c`; `test/blade_test.c` |
+| holo | A light inside a translucent body that follows the body's own breathing. Each vertex has a weight, worked out at load. Each frame, the breath sets the brightness | inner glow, emissive core, heartbeat light | a hologram's chest, a glowing creature, a lantern body | `sh4der_holo.h`, `src/sh4der_holo.c`; `test/holo_test.c` |
+| bloom | A soft glow, added on top of the picture, made of a few flat shapes: a feathered ribbon and disc that face the camera (24 triangles), or rings, each with its own brightness | halo, light bloom, glow sprite, lens-flare ghost, sun disc | a glow round a blade, a lamp, a sun | `sh4der_bloom.h`, `src/sh4der_bloom.c`; `test/bloom_test.c` |
+| water | A wave surface made of directional sine waves (waves that travel in set directions). From them it works out the height and slope at each point, the normal used for lighting, the reflected sky direction, how much light reflects rather than enters (Fresnel), and the light that comes through a crest | ocean shader, Gerstner-like waves, wave normals | a sea, a lake, a puddle | `sh4der_water.h`; `test/water_test.c` |
+| look | Auto exposure and a colour grade, applied after the frame is drawn. The frame's log-average luma (its brightness averaged on a logarithmic scale) is read from a grid of samples. The eye adapts to it both ways: fast into light, slow into dark. A grade is a straight line per channel. Glare comes through the fog table | eye adaptation, tone mapping, HDR exposure, colour grading, LUT | any lit scene, a dark-to-bright doorway | `sh4der_look.h`; `test/look_test.c` |
+| frame | Reads the picture on screen back on a grid, and tells which frame each read came from, using a stamp on each frame | framebuffer read, scan-out read, frame tag | feeding exposure, bloom, shafts | `sh4der_frame.h`, `src/sh4der_frame.c`; `test/frame_test.c` |
+| taa | The maths of temporal anti-aliasing (smoothing jagged edges over several frames) on the PVR. Each frame the picture is moved by a small sub-pixel jitter. The last frame is blended in at a weight that falls when the camera turns fast, because the picture then moves too far to reuse | TAA, temporal AA, jitter AA | edge smoothing on a still or slow camera | `sh4der_taa.h`; `test/taa_test.c` |
+| glow | Screen bloom and god rays from one small bright map of the frame. The bright parts glow and the dark parts drop out. The rays are scaled copies of the picture about the sun | bloom, screen glow, light shafts, crepuscular rays, sun rays | sunlight, neon, explosions | `sh4der_glow.h`, `src/sh4der_glow.c`; `test/glow_test.c` |
+| warp | The maths of warps on the frame used as a texture on a mesh: a shockwave ring, a heat-haze column, an underwater wobble, a radial blur (scaled copies from the centre), a pixelate, and an ordered dither (a fixed dot pattern that breaks up bands) | screen distortion, heat haze, shockwave, refraction, underwater, zoom blur, mosaic | an explosion ring, heat over a road, a dream | `sh4der_warp.h`, `src/sh4der_warp.c`; `test/warp_test.c` |
+| trail | Motion blur. The last frame is read back from the front buffer (the picture on screen) and laid over this one, so the picture streaks when the camera moves fast (a still camera gets no blur). A mask in the alpha channel marks the even and odd columns, because the front buffer's halves are read in the wrong order on alternate columns. So each copy takes two passes | motion blur, frame blend, ghosting, accumulation | speed blur, the TAA history | `sh4der_trail.h`, `src/sh4der_trail.c`; `test/trail_test.c` |
+| lens | Overlays that read no frame: a vignette mesh (dark corners), film grain that keeps the average brightness, direction wedges that show where a hit came from, and a full-screen flash | vignette, film grain, damage indicator, screen flash | a camera feel, a hit from one side | `sh4der_lens.h`, `src/sh4der_lens.c`; `test/lens_test.c` |
+| focus | Fake depth of field: a small blurred copy of the frame is drawn through a mask, set by vertex alpha, that keeps a disc, band or rectangle sharp. It reads no depth | fake depth of field, DoF, tilt-shift, focus pull | a cutscene focus, a menu backdrop | `sh4der_focus.h`, `src/sh4der_focus.c`; `test/focus_test.c` |
+| visor | Preset screen looks for night vision, thermal and amber, each set by a table of numbers: a tint, grain, bloom, a vignette, scanlines, and a fade in and out. The thermal look maps brightness to a colour ramp (cold blue, red, white-hot) | night vision, thermal vision, colour filter, CRT scanlines | a night mode, a thermal camera, an amber display | `sh4der_visor.h`, `src/sh4der_visor.c`; `test/visor_test.c` |
+| torch | A flashlight's hotspot cut out of the picture: the area outside a circle is darkened, the centre is boosted, and the fog bends to black at the edge of reach. It is on only while the scene is dark enough, with hysteresis (a margin, so it does not flicker at the edge) | flashlight, torch, cone light, headlamp | a dark corridor walk | `sh4der_torch.h`, `src/sh4der_torch.c`; `test/torch_test.c` |
+| pvrx | Extras over KallistiOS's PVR driver: a render-done wait that the render-done interrupt wakes at once, once `sh4der_pvrx_wait_hook(1)` is on (without the hook it is KallistiOS's wait, which wakes on the next scheduler tick), a DMA copy of video memory to RAM, counters for the chip's error events, the Holly revision (Holly is the larger chip that holds the PowerVR core), and a change of user clip (the rectangle that limits what the chip draws) | PVR helpers, render-to-texture readback, VRAM DMA | any program that waits on or reads back the PVR | `sh4der_pvrx.h`, `src/sh4der_pvrx.c`; `test/pvrx_test.c` |
+| guard | Checks before sending: drop a triangle with no area on screen, and refuse a polygon header that was never compiled | validation, degenerate triangle cull, sanity checks | every draw path | `sh4der_guard.h`; `test/guard_test.c` |
+| normalmap | Normal map lighting with blending passes, since the chip has no bump unit. It packs and decodes a normal map, lights each vertex from it, and sends the polygons | normal map, dot3, per-pixel lighting | a floor or wall under a moving light | `sh4der_normalmap.h`; no test of its own (`demo/torchwalk_ab.c` shows it) |
+| sss | Light that comes through a thin part of a surface toward the eye, tinted by absorption over a thickness you supply. It is an artistic stand-in, worked out per vertex, not a full scattering calculation | subsurface scattering, SSS, translucency, back light | an ear against the sun, a leaf, a wave crest, wax | `sh4der_sss.h`; `test/sss_test.c` |
+| uvwarp | Moves each vertex's texture coordinates by an offset read from a small two-channel table. The table scrolls, is read bilinearly (blending the four nearest values), and wraps at the edges | UV distortion, flow map, UV scroll, heat ripple on a texture | a flag, water ripples on a texture, a force field | `sh4der_uvwarp.h`; `test/uvwarp_test.c` |
+| spark | A fixed pool of short-lived additive quads (flat pictures that brighten what is behind them) that face the camera. They can be flashes or streaks, with gravity, a fading tail, and a rule that keeps the important ones | particles, billboards, sprites, tracers, muzzle flash | sparks, flashes, tracers, lamp halos | `sh4der_spark.h`, `src/sh4der_spark.c`; `test/spark_test.c` |
+| bolt | Jagged, forking strands of light that flicker. Part of each strand is drawn again a few times a second | lightning, electric arc, tesla, procedural lightning | a storm, an arc between coils | `sh4der_bolt.h`, `src/sh4der_bolt.c`; `test/bolt_test.c` |
+| motes | A field of drifting specks with no stored state. Each speck's place and look come from its slot and the time, through an integer hash (a fixed scramble of numbers), so nothing is kept for each speck | ambient particles, dust motes, embers, snow | dust in a beam, ash, pollen | `sh4der_motes.h`, `src/sh4der_motes.c`; `test/motes_test.c` |
+| deform | Ground that keeps what pressed into it (snow, mud, sand). A grid of depths sits under a ground mesh. Feet and wheels press dents into it, a rim stands up round each dent, and footprint decals are kept | deformable terrain, snow trails, footprints, tyre tracks | snow, mud, sand | `sh4der_deform.h`; `test/deform_test.c` |
+| mist | Stacked see-through sheets that make a fog bank with a shape. Each sheet has drifting cloud on it, and its top edge fades out | volumetric fog, fog bank, ground fog, fog cards | a misty field, a swamp | `sh4der_mist.h`; `test/mist_test.c` |
+| rise | Points of light that sit on something (lamps, lanterns, embers), lift off one after another, drift up with a sway, shrink and cool, and settle as twinkling stars. Nothing is stored for each light | floating lanterns, fireflies, sky lanterns, embers | a lantern festival, candles | `sh4der_rise.h`; `test/rise_test.c` |
+| film | Old film wear over a finished picture: exposure flicker, vertical scratches, dust specks and gate weave (a slow sideways wobble of the picture). It reads no frame and keeps no state | old film, film grain, sepia, projector look | a flashback, a title | `sh4der_film.h`; `test/film_test.c` |
+| timebase | A video tape deck's timing errors, as a television shows them: each row of the picture is shifted sideways. The shifts come from the hook at the top of a tape that is under the wrong tension, the drum's flutter, and the step where the head switches. The picture is drawn as bands. A port of parts of NTSCRT by Finn McKenty (MIT) | tape look, VHS, time-base error, tracking, tape warp | a cutscene on tape, a security monitor | `sh4der_timebase.h`; `sh4der_ca_channel_rows` in `sh4der_ca.h`; `test/timebase_test.c` |
+| hexheat | Heat haze as a lattice of small hexagons fixed on the screen. Each hexagon shows the far picture under it, nudged about a quarter of its size by a smooth wave. Each hexagon is placed by the ground point it sees, found by a ray from the camera to the ground (the same pick a strategy game uses for the mouse). The far picture comes from a band that the program draws into a render target it already fills | heat haze, heat shimmer, mirage, refraction, screen distortion, screen to world, ray to ground | a hot road's far end, a desert horizon | `sh4der_hexheat.h`; `test/hexheat_test.c` |
+| cloudvolume | A cloud deck marched on the processor: each ray steps through a slab of cloud (a cover map, noise, sun light). The result goes into a small 8-bit buffer, which is drawn as one filtered quad | volumetric clouds, cloud ray marching | a flight through a cloud deck | `sh4der_cloudvolume.h`; `test/cloudvolume_test.c` |
+| pl4nar | Planar reflection: the world drawn a second time, mirrored about a plane (a floor or a road) into a small render target. Each vertex looks up its reflection, and the result is blended on top with Fresnel alpha (more reflection at shallow angles) | planar reflection, mirror, render-to-texture reflection, environment reflection | car paint, glass, a wet road, a floor | `sh4der_pl4nar.h`, `src/sh4der_pl4nar.c`; `test/pl4nar_test.c` |
+| fault | A report on screen when a program raises an exception, hangs, fails an assert or exits: the registers, the calls on the stack, and the last frame's breadcrumbs (marks the program left as it ran) | crash screen, hang screen, fault page, crash dump | a test image that dies with nothing on screen | `sh4der_fault.h`; `test/fault_test.c` |
+| split | A screen cut into a left and a right half by a divider that the triggers move, in 32-pixel tile columns. Each half has its own user clip (the rectangle that limits what it draws) | split screen, A/B wipe, comparison slider | a look on one half and not the other | `sh4der_split.h`; `test/split_test.c` |
+| tilecut | A render target pass through the screen's tile table (one entry for each of its 20 x 15 tiles, which the chip walks for every render), cut to the target's own size. The table is cut for the pass, and then every word is put back | tile list trim, region array cut, partial tile render | a mirror, a shadow tile, a small depth or glow target | `sh4der_tilecut.h`; `test/tilecut_test.c` |
+| page | Text pages with a checksum line, and graph pages (lines and bars). They are drawn into the frame buffer after the PVR is shut down | result page, test page, CRC page, graph page | a test's numbers on screen | `sh4der_page.h`; `test/page_test.c` |
+| menu | The rules of a menu, with nothing drawn: a list with headings, tabs, scrolling text, a held direction, tap or hold, word wrap, and the place kept in one 32-bit word | menu logic, list cursor, scroll bar, press and hold, tabs | a settings page, a result browser, the test disc menu | `include/sh4der_menu.h`; `test/menu_test.c` |
+| music | Looping music: track files streamed from the disc through a read-ahead ring (a ring buffer). The first track is chosen by a hash of a seed, then the rest play in order. Music stops before a program starts | background music, menu music, streamed audio, looping track | a menu's tune, a demo's theme | `sh4der_music.h`; `test/music_test.c`; `tools/music_adpcm.py` |
+| fxlabel | The effect label line: each effect by its name, who does the work (the SH-4, the PVR, or both) and when (baked, texture or real-time) | effect label, credits line, feature list | a demo screen's label for each mode | `sh4der_fxlabel.h`; `test/fxlabel_test.c`, `demo/psm/test/fx_tables_test.c` |
+| qrpage | 16 QR codes with known messages, at four module sizes (a module is one black or white square of a code), drawn on a result page | QR test, code test page | a photo test of the page reader | `sh4der_qrpage.h`; `test/qrpage_test.c` (make test-demo) |
+| ramp | A linear fade from 0 to 1 between two distances: one call, or set up once for a loop | distance fade, range weight, falloff | a shadow's fade by camera distance, a fake AF range weight | `sh4der_ramp.h`; `test/ramp_test.c` |
+| viewcull | Leaves out what is wholly off the screen before it is placed. A box is tested against the six planes of the view, and a grid of points is tested a block of cells at a time | frustum culling, view culling, box culling, terrain culling | a ground window or terrain grid while the camera turns, a list of objects with boxes | `sh4der_viewcull.h`; `test/viewcull_test.c` |
+| distfade | A multiply layer that fades with its distance from the eye along the ground: full out to the reach less a feather, nothing at the reach. Cells past the reach are left out. The fade is drawn with vertex alpha and the blend DESTCOLOR x INVSRCALPHA | distance fade, shadow distance, shadow fade-out, LOD fade | the ground shadow the graphics chip draws in the shadow demo (its route A, see psm_a), a light map or a dirt layer over a big ground | `sh4der_distfade.h`; `test/distfade_test.c` |
+| aolook | A curve on a baked occlusion value (plain, squared, or to the fourth power) that makes corner darkening show. It is applied where the ambient table is made | AO strength, AO contrast, crease darkening | a scene lit mostly by sun, with baked occlusion | `sh4der_aolook.h`; `test/aolook_test.c` |
+| campath | A test camera's walk as a pure function of the frame: a line out and back, a turn on the spot, a circle. Each move starts with 15 lead frames (`SH4DER_CAMPATH_LEAD`) that are not counted | camera path, benchmark camera, fly-through script | a cost test over a walk | `sh4der_campath.h`; `test/campath_test.c` |
+| costsweep | Runs every setting of an effect over the same camera moves, twice: once for frame time, once for the PVR's time. An effect's own PVR time is found by subtracting the reference setting's time at the same frame. The result is checked against a time band | parameter sweep, benchmark sweep, A/B sweep | choosing a reach, a size or a count against a PVR budget | `sh4der_costsweep.h`; `test/costsweep_test.c` |
+| softfade | Soft edges for light: how much of a light a point keeps near the surfaces (planes and rectangles) you name. A glow or a beam fades out at a wall, and no depth is read | soft halo, soft light edge, wall fade (not the camera depth fade) | a lamp's halo in a corner, a headlight beam at a barrier | `sh4der_softfade.h`; `test/softfade_test.c` |
+| pool | Fading decals on a plane: a disc, or a wedge for a headlight's beam. Each is a fan of triangles (triangles that share one centre point), and its alpha fades to nothing at the edge | light pool, fake light, blob shadow, projected decal | a street lamp's pool, a headlight beam, a car's shadow | `sh4der_pool.h`; `test/pool_test.c` |
+| psm | Shadow map fitting for a directional light: the uniform map and the perspective shadow map, the matrix that takes world points into the map, the depth key (the distance along the light, in metres), and the bias (a small offset in metres that stops a surface shadowing itself) | shadow map, PSM, perspective shadow map, light space fit | any sun shadow | `sh4der_psm.h`; `test/psm_test.c` |
+| psm_raster | A shadow map drawn on the SH-4 into RAM: caster triangles are written as 16-bit depth, and each receiver vertex is compared with the map | software shadow map, CPU shadow map, depth compare | a shadow at vertex detail, with self-shadowing | `sh4der_psm_raster.h`; `test/psm_raster_test.c` |
+| psm_pvr | A shadow map drawn by the graphics chip. The SH-4 cuts the casters into triangles for a render target and gives each ground vertex its lookup coordinates. There is no depth compare, so there is no self-shadowing | PVR shadow map, silhouette map, projected shadow texture | ground shadows from casters | `sh4der_psm_pvr.h`; `test/psm_pvr_test.c` |
+| psm_a | A pass for up to four moving casters (objects that cast shadows) over one patch of ground. The PVR draws their outlines from the light into a 128 x 128 picture, and the ground is drawn again with that picture multiplied on. Each caster has a strength. The shadow map keeps the same size and position while the light stays still. The tile cut keeps only the screen tiles the pass uses | moving shadow, character shadow, route A pass (the shadow demo's name for this method) | a few characters' shadows, with no depth compare | `sh4der_psm_a.h`, `sh4der_psm_a.c`; `test/psm_a_test.c` |
+| ao | Small-scale occlusion (darkening in creases and corners): a crease term from the angle between faces, for a bake, and a cavity cue from a small map of the picture | ambient occlusion, AO, cavity, crease shading | corners, folds, contact darkening | `sh4der_ao.h`; `test/ao_test.c` |
+| aobake | A baked AO byte for each vertex, cast against exact spheres, boxes and a plane, at load | baked ambient occlusion, contact shadow bake, AO bake | static scenery's vertex colour | `sh4der_aobake.h`; `test/aobake_test.c` |
+| fakeaf | Fake anisotropic filtering, for sharper floors at a grazing angle. Each polygon gets a mip bias from its slope to the eye. Distance ranges use copies of the texture squashed along the view, with a ramp between them | anisotropic filtering, mip bias, texture LOD bias, floor blur | a long floor, corridor or road at a grazing angle | `sh4der_fakeaf.h`; `test/fakeaf_test.c` |
+| dofmip | Focus blur from distance, done with a texture mip bias. Each polygon gets a bias code from its distance to the focus plane. The code is a number the chip reads: 4 means no change, lower is sharper, higher is blurrier | depth of field, focus pull, rack focus, mip bias | a cutscene focus, a soft background | `sh4der_dofmip.h`; `test/dofmip_test.c` |
+| ground | A 64 x 64 RGB565 paving texture made from an integer hash of a seed, tiling both ways | procedural texture, paving, floor tiles, slabs | a square's or a street's ground, with no texture file | `sh4der_ground.h`; `test/ground_test.c` |
+| aomesh | Baked corner shading for a whole triangle mesh, done at load. Each vertex casts 12 rays, and a grid of bytes covers the ground | baked occlusion over a mesh, mesh AO bake, ground AO grid | static scenery built from triangles, a walled street | `sh4der_aomesh.h`; `test/aomesh_test.c` |
+| aosky | Sky occlusion. For up to 8 sky directions, each prop's shadow is slid onto the ground along that direction. The shadows are drawn faintly into the sun's shadow target | sky occlusion, sky AO, shadow-target AO | flat ground under props | `sh4der_aosky.h`; `test/aosky_test.c` |
+| ao-bake | Baked ambient occlusion over any list of triangles, run on a PC at build time: one byte a vertex, from 64 cosine-weighted rays | baked AO, occlusion bake, lightmap bake | a room's and a road's vertex bytes | `tools/ao_bake_core.h`; `test/ao_bake_test.c` |
+| ca | The frame texture (the world drawn into a render target, then drawn on screen) and chromatic aberration (coloured fringes) through it | chromatic aberration, colour fringe, RGB split, render to texture | a lens edge, a hit, a glitch | `sh4der_ca.h`, `src/sh4der_ca.c`; `test/ca_test.c` |
+| shafts | Dark rays on the screen: the frame's dark shapes are cast away from a light, read from the picture | shadow shafts, occlusion rays, volumetric shadows | trees against a low sun, a window | `sh4der_shafts.h`, `src/sh4der_shafts.c`; `test/shafts_test.c` |
+| core | The parts every effect shares: the soft edge (the column feather from the soft shadows), tube and blocker shapes (a soft column of light, and a soft ball on a helix), the breath tracker (a pose's breathing as 0 to 1), the glint (a soft quad's brightness by camera depth), the colour ramp (a colour taken from a texture's average, saturated at the edge and white-hot at the peak), and the SH4ZAM switch (SH4ZAM is the maths library) | none | every module | `sh4der_core.h`, `src/sh4der_core.c`; `test/core_test.c` |
+| boxfig | A block character built from boxes on a skeleton. Each part is a box on a joint, posed by three angles per joint. It gives points and unit normals on each face, the corners and triangles for a shadow, and a two-bone reach (inverse kinematics: a two-part limb that reaches a target) | blocky character, voxel figure, skeleton rig, inverse kinematics | a small walking figure, a skater | `sh4der_boxfig.h`; `test/boxfig_test.c` |
+| boxfur | Fur on a block animal. Each box is cut into cells, and each cell has its own four vertices and a patch colour. The cells have smoothed normals, and each cell is one strip for the sender. Each part has its own pose matrix | fur on blocks, calico, patchy coat | a cat, a mouse | `sh4der_boxfur.h`; `test/boxfur_test.c` |
+| critter | The cat and the mouse, built from boxfur's boxes, with each part's pose at one instant | block cat, block mouse, animal rig | the cat-and-mouse scene | `sh4der_critter.h`; used by `test/boxfur_test.c` |
+| chase | A cat-and-mouse chase as a pure function of time (stalk, crouch, pounce, land, dart, idle), round waypoints that avoid furniture. It also has a small camera kit | scripted chase, follow camera, camera clip | a short animated scene | `sh4der_chase.h`; `test/chase_test.c` |
+| colour | Vertex colours from a small palette and two light values per vertex. A short wrapper that calls KOSMOS Maths, the maths library this project is built on | vertex colour table, colour lookup | colouring a big ground mesh each frame | `sh4der_colour.h`; `test/colour_test.c` |
+| emit | A weather emitter: streaks or specks that fall through the world's wet and dry boxes, blended or added, drawn as triangles or quads. It has presets: rain, drizzle, snow, ash, sparks and embers | rain, snow, weather particles, particle emitter | rain on a street, snow, drifting embers | `sh4der_emit.h`, `src/sh4der_emit.c`; `test/emit_test.c` |
+| fxbase | The shared base of the effect emitters: one world per scene, with wet and dry boxes that have soft edges, a camera, the wind, a looping clock, and a particle field fixed to the world | particle world, weather volume, wind | what rain, splashes and puddles share | `sh4der_fxbase.h`; `test/fxbase_test.c` |
+| fxcam | The effect world's camera, shared with the rest of a scene. It has yaw and pose conversions, and a world quad cut at the near plane | camera bridge, near clip | keeping weather and a scene's camera in step | `sh4der_fxcam.h`; `test/fxcam_test.c` |
+| fur | Shell fur. Each shell's size, gravity pull, alpha and root darkening come from its number. It also has the strand and droop maths, and a hair texture made from a hash | shell fur, fake fur, fuzz | a furry ball, a mohawk | `sh4der_fur.h`; `test/fur_test.c` |
+| impact | Bullet and rocket hits on flat ground. A list of hits, where each particle is a pure function of its hit and its age. A draw budget limits the quads sent. A sheet (one 64 x 64 picture in four 32 x 32 cells: a soft puff, a four-point spark, a ragged blot and a thin ring, all white, each shape in its alpha) is shared by the particles. The camera shake is the shake of every live impact, added up for the eye | explosion, bullet hit, muzzle debris | a rocket blast, sparks on a wall or road | `sh4der_impact.h`, `sh4der_impact_rocket.h`, `src/sh4der_impact.c`; `test/impact_test.c` |
+| puddle | Puddles that fill while it rains and dry out after. They are placed on the ground inside wet boxes and outside dry ones, and rings appear where drops land in them | wet ground, rain puddles, ripples | a rainy street | `sh4der_puddle.h`, `src/sh4der_puddle.c`; `test/puddle_test.c` |
+| shake | Camera shake as a pure function. An impact's strength, age and distance from the camera give an offset and a roll. Impacts add up | screen shake, camera rumble | an explosion, a heavy landing | `sh4der_shake.h`; `test/shake_test.c` |
+| skate | A skateboard run as a pure function of time: a ring path, pushes, a crouch, an ollie and a kickflip | skateboard animation, scripted trick | a skater scene | `sh4der_skate.h`; `test/skate_test.c` |
+| splash | Small crowns of water where falling drops meet the ground. They are camera-facing quads, drawn from a small picture made at setup (two crowns, a ring, a puddle blot) | rain splash, ground hit | rain on a street | `sh4der_splash.h`, `src/sh4der_splash.c`; `test/splash_test.c` |
+| sqsend | Fast vertex sending. Two store queues (small write buffers in the processor) carry packed vertices straight to the graphics chip. On a PC the plain-C versions run. A short wrapper that calls the KOSMOS Maths version, the maths library this project is built on | store queue send, fast submit | a draw that sends thousands of vertices a frame | `sh4der_sqsend.h`; `test/sqsend_test.c` |
+| raytri | One ray against one triangle, with the sign taken off once and no divide for the hit. The mesh bake and the ray speed test both use it | ray triangle test, ray cast | corner-shading bakes | `sh4der_raytri.h`; `test/raytri_test.c` |
+| suite | The start and return of a test disc: a 32-byte mail (a small block of memory that passes words between the menu and a test) is found by its mark, keeps the menu's place, starts the next program, and runs a page loop | disc menu, chaining programs | one disc with many tests | `sh4der_suite.h`; `test/suite_test.c` |
 | waitrun | A timed run for a live program: frame times are recorded, then a text page and a graph show the run | timed test, frame time graph | a demo started from the menu | `sh4der_waitrun.h`; `test/waitrun_test.c` |
+| sh4dow | Soft self-shadows on characters: a column of shade for each limb, foot cones under the feet, and a sun over a heightfield (a grid of height values) | soft character shadow, limb shadow, foot shadow, heightfield shadow | a walking character on a lit floor | `sh4dow_dc.h`, `src/sh4dow_dc.c`, `src/sh4dow_foot.c`, `sh4dow_heightfield.h`; `test/shade_test.c`, `test/foot_test.c` |
 
 ### Demo programs
 
-| Program | What it actually is | Other names | Where |
+| Program | What it does | Other names | Where |
 |---|---|---|---|
-| pl4nar street demo | A night street drive showing planar reflection on a car body, light pools, halos and shadow tiles | street demo, car reflection demo | `demo/pl4nar/`; `make pl4nar-demo` |
-| Match Light | A scripted 120-second film of a snowy night street: a dent grid, a mist bank, rising lights, spark pools and motes | short film, matchlight | `demo/matchlight/`; `make matchlight`; `test/matchlight_scene_test.c` |
-| ocean | A sunset sea: the wave surface, crest transmission, sky reflection and soft sun shadow, with live rows | sunset ocean, water demo | `demo/ocean.c`, `demo/ocean_scene.h`; `make ocean`; `test/ocean_scene_test.c` |
-| torch walk | A first-person walk over a dark floor: a normal map lit by the screen spotlight and a fired point light, with a cost label | torchwalk, normal map walk | `demo/torchwalk_ab.c`; `make torchwalk-ab`; no tests by design |
-| demo disc | Six screen effects as live rows (exposure and grade, screen bloom, spotlight, dark rays, TAA, chromatic aberration) plus the soft character shadows | sh4der-demo | `demo/main.c`; `make demo` |
+| pl4nar street demo | A street drive in a 45-second day, with a coupe and a chase camera. It shows planar reflection on the car, light pools at night, and halos from the street lamps | street demo, car reflection demo | `demo/pl4nar/`; `make pl4nar-demo` |
+| Match Light | A 120-second short film, a telling of a public-domain tale on a snowy night street. It uses a dent grid, a mist bank, rising lights, pools of sparks and drifting specks | short film, matchlight | `demo/matchlight/`; `make matchlight`; `test/matchlight_scene_test.c` |
+| ocean | A sunset sea: the wave surface, crest transmission, sky reflection and a soft sun shadow, with settings you change on screen | sunset ocean, water demo | `demo/ocean.c`, `demo/ocean_scene.h`; `make ocean`; `test/ocean_scene_test.c` |
+| torch walk | A first-person walk over a dark floor. A normal map is lit by the screen spotlight. Holding the right trigger fires a gun, and its muzzle lights the floor with a point light. A label shows the cost | torchwalk, normal map walk | `demo/torchwalk_ab.c`; `make torchwalk-ab`; no tests, by design |
+| demo disc | Six screen effects, each one a setting you change on screen (exposure and grade, screen bloom, spotlight, dark rays, TAA, chromatic aberration), plus the soft character shadows | sh4der-demo | `demo/main.c`; `make demo` |
 
 The demo folders and make targets keep their names.
-
-## 2. Old names and plain names
-
-The plain name is chosen by what the technique is. When the code is renamed, each module's header file, function prefix and macro prefix change together: `sh4der_<old>.h`, `sh4der_<old>_*` and `SH4DER_<OLD>_*` become `sh4der_<new>.h`, `sh4der_<new>_*` and `SH4DER_<NEW>_*`. Struct and type names follow the function prefix (`sh4der_<old>_*_t` becomes `sh4der_<new>_*_t`). Field names do not change. Until then the code keeps the old names.
-
-| Old name (header, functions, macros) | Plain name | Migration line | Need |
-|---|---|---|---|
-| `sh4der_blade.h`, `sh4der_blade_`, `SH4DER_BLADE_` | `sh4der_tubeglow.h`, `sh4der_tubeglow_` | Replace `blade` with `tubeglow` in the include, calls and macros | High: "blade" names a use |
-| `sh4der_holo.h`, `sh4der_holo_`, `SH4DER_HOLO_` | `sh4der_innerlight.h`, `sh4der_innerlight_` | Replace `holo` with `innerlight` | High |
-| `sh4der_bloom.h`, `sh4der_bloom_`, `SH4DER_BLOOM_` | `sh4der_meshbloom.h`, `sh4der_meshbloom_` | Replace `bloom` with `meshbloom` | High: it is not screen bloom (see risks) |
-| `sh4der_water.h`, `sh4der_water_`, `SH4DER_WATER_` | `sh4der_waves.h`, `sh4der_waves_` | Replace `water` with `waves` | Low: "water" is close already |
-| `sh4der_look.h`, `sh4der_look_`, `SH4DER_LOOK_` | `sh4der_grade.h`, `sh4der_grade_` | Replace `look` with `grade` | High |
-| `sh4der_frame.h`, `sh4der_frame_`, `SH4DER_FRAME_` | `sh4der_readback.h`, `sh4der_readback_` | Replace `frame` with `readback` | High: "frame" is used for many things |
-| `sh4der_taa.h` | no change | — | None |
-| `sh4der_glow.h`, `sh4der_glow_`, `SH4DER_GLOW_` | `sh4der_screenbloom.h`, `sh4der_screenbloom_` | Replace `glow` with `screenbloom` | Medium |
-| `sh4der_warp.h`, `sh4der_warp_`, `SH4DER_WARP_` | `sh4der_screenwarp.h`, `sh4der_screenwarp_` | Replace `warp` with `screenwarp` | Medium: tells it apart from uvwarp |
-| `sh4der_trail.h`, `sh4der_trail_`, `SH4DER_TRAIL_` | `sh4der_feedback.h`, `sh4der_feedback_` | Replace `trail` with `feedback` | Medium |
-| `sh4der_lens.h`, `sh4der_lens_`, `SH4DER_LENS_` | `sh4der_overlay.h`, `sh4der_overlay_` | Replace `lens` with `overlay` | Medium |
-| `sh4der_focus.h`, `sh4der_focus_`, `SH4DER_FOCUS_` | `sh4der_maskblur.h`, `sh4der_maskblur_` | Replace `focus` with `maskblur` | Medium |
-| `sh4der_visor.h`, `sh4der_visor_`, `SH4DER_VISOR_` | `sh4der_screenfilter.h`, `sh4der_screenfilter_` | Replace `visor` with `screenfilter` | High |
-| `sh4der_torch.h`, `sh4der_torch_`, `SH4DER_TORCH_` | `sh4der_screenspot.h`, `sh4der_screenspot_` | Replace `torch` with `screenspot` | High |
-| `sh4der_pvrx.h` | no change | — | None: "PVR extras" |
-| `sh4der_guard.h` | no change | — | None |
-| `sh4der_bump.h`, `sh4der_bump_`, `SH4DER_BUMP_` | `sh4der_normalmap.h`, `sh4der_normalmap_`, `SH4DER_NORMALMAP_` | Done: `include/sh4der_bump.h` forwards the old names | High: "bump" suggests the PVR's bump unit, which this does not use |
-| `sh4der_sss.h`, `sh4der_sss_`, `SH4DER_SSS_` | `sh4der_translucency.h`, `sh4der_translucency_` | Replace `sss` with `translucency` | Medium: "sss" promises a scattering solve |
-| `sh4der_uvwarp.h` | no change | — | None |
-| `sh4der_spark.h`, `sh4der_spark_`, `SH4DER_SPARK_` | `sh4der_sprites.h`, `sh4der_sprites_` | Replace `spark` with `sprites` | Medium |
-| `sh4der_bolt.h`, `sh4der_bolt_`, `SH4DER_BOLT_` | `sh4der_forklines.h`, `sh4der_forklines_` | Replace `bolt` with `forklines` | Low |
-| `sh4der_motes.h`, `sh4der_motes_`, `SH4DER_MOTES_` | `sh4der_particlefield.h`, `sh4der_particlefield_` | Replace `motes` with `particlefield` | Medium |
-| `sh4der_deform.h`, `sh4der_deform_`, `SH4DER_DEFORM_` | `sh4der_dentgrid.h`, `sh4der_dentgrid_` | Replace `deform` with `dentgrid` | Medium: "deform" also means mesh deformation |
-| `sh4der_mist.h`, `sh4der_mist_`, `SH4DER_MIST_` | `sh4der_fogslices.h`, `sh4der_fogslices_` | Replace `mist` with `fogslices` | Low |
-| `sh4der_rise.h`, `sh4der_rise_`, `SH4DER_RISE_` | `sh4der_risinglights.h`, `sh4der_risinglights_` | Replace `rise` with `risinglights` | Medium |
-| `sh4der_film.h`, `sh4der_film_`, `SH4DER_FILM_` | `sh4der_filmwear.h`, `sh4der_filmwear_` | Replace `film` with `filmwear` | Low |
-| `sh4der_cloudvolume.h` | no change | — | None |
-| `sh4der_pl4nar.h`, `sh4der_pl4nar_`, `SH4DER_PL4NAR_` | `sh4der_planar.h`, `sh4der_planar_` | Replace `pl4nar` with `planar` | Medium: the spelling hides the word from a search |
-| `sh4der_pool.h`, `sh4der_pool_`, `SH4DER_POOL_` | `sh4der_fandecal.h`, `sh4der_fandecal_` | Replace `pool` with `fandecal` | Medium: "pool" is also the spark pool |
-| `sh4der_psm.h`, `sh4der_psm_raster.h`, `sh4der_psm_pvr.h` | no change | — | None: PSM is the technique's published name (see risks) |
-| `sh4der_ao.h` | no change | — | None |
-| `sh4der_ca.h`, `sh4der_ca_`, `SH4DER_CA_` | `sh4der_chromatic.h`, `sh4der_chromatic_` | Replace `ca` with `chromatic` | Low |
-| `sh4der_shafts.h`, `sh4der_shafts_`, `SH4DER_SHAFTS_` | `sh4der_shadowrays.h`, `sh4der_shadowrays_` | Replace `shafts` with `shadowrays` | Low |
-| `sh4der_core.h` | no change | — | None |
-
-Each migration line ends the same way: **the old name keeps working until the owner names a version that drops it; none is named.**
-
-## 3. How the old names keep working
-
-Owner's rule: nothing breaks for anyone using the old names.
-
-- **The new header holds the code.** The old header becomes `#include "sh4der_<new>.h"`, the aliases, and a one-line note: `Deprecated name: use sh4der_<new>.h. Kept until the owner says.`
-- **Macros:** each old macro is defined as the new one (`SH4DER_BLADE_TURNS` as `SH4DER_TUBEGLOW_TURNS`).
-- **Types:** each old type is a typedef of the new one.
-- **Inline functions:** each old name is a `static inline` wrapper that calls the new one, so it type-checks and its address can still be taken.
-- **Functions in a .c:** each old symbol stays in the library as an alias of the new one (GCC `__attribute__((alias))`), so an object file built against the old header still links.
-- **The one macro a client can override:** `SH4DER_PSM_RASTER_STEP` (`sh4der_psm_raster.h`). It is not renamed. If a later rename touches an overridable macro, the new header must honour the old name when a client defines it.
-- **README's tuning tables** move to the new macro names and keep the old name in a note. `tools/check_tuning.py`, once the rename is made, must accept both.
-
-## 4. The rule for old names (for the wiki and AGENTS.md)
-
-1. **Old names are never removed without the owner's word.** No removal date is set until the owner sets one.
-2. **One test per old name.** A compatibility test (planned: `test/compat_test.c`, to run in `make test`) includes each old header, calls each old function and uses each old macro and type, and checks that the result equals the new name's. A rename that breaks an old name fails the suite.
-3. A new module gets a technique name from the start, by the rule on this page.
-
-## 5. Risks and ambiguous names
-
-- **Moving the oldest names.** The old names are kept in place and tested; the aliases must be in place, and tested, before the new names are documented.
-- **bloom against glow.** Today `bloom` is geometry and `glow` is the screen effect. In the plain names both have "bloom" in them (`meshbloom`, `screenbloom`), which is clear when new but could confuse a reader of old code. Keep both qualifiers; never shorten either to `bloom`.
-- **Modules that call each other.** visor and torch draw through look's layers (`sh4der_look_solve`); water wraps sss; bolt draws through `sh4der_spark_quad`; blade and bloom use the core's tubes. Rename in dependency order: look, sss and spark first, then the modules that call them, with the aliases of each in place.
-- **sss.** `transmit` would collide with `sh4der_water_transmit`, so the plain name is `translucency`.
-- **psm.** Three headers share the `sh4der_psm_` prefix, the town demo calls them throughout, and many existing notes and pages name them. PSM is also the published technique name, so no rename is planned.
-- **pl4nar.** The demo folder and the make target use the name. Only the API would be renamed; the folder and the target keep it.
-- **frame.** `frame` is also a struct name in other modules (`sh4der_blade_frame_t`). Only the module prefix changes, not the word in other modules' types.
-- **focus.** "Depth of field" would promise a depth read it does not have; hence `maskblur`.
-- **spark.** `sprites` keeps the function names readable (`sh4der_sprites_billboard`, `sh4der_sprites_streak`, `sh4der_sprites_quad`). `pool` was avoided because it is another module's old name.
-- **Effect pages in this wiki** (`wiki/effects/<old>.md`) keep their file names, so links do not break. Each page gets the plain name in its title.
 
 ## Related
 

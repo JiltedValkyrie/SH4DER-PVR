@@ -6,19 +6,19 @@ sources: [include/sh4der_qrpage.h, test/qrpage_test.c, tools/qr_check.py, demo/p
 ---
 # QR result pages [qrpage]: the test set
 
-**What you will learn:** what a QR code on a result page is for, the seven sets the header draws, where the encoder comes from, and how to draw a set step by step.
+**What you will learn:** what a QR code on a result page is for, the seven sets the header draws, where the encoder comes from (the code that makes the QR pattern), and how to draw a set step by step.
 **For:** a programmer who wants a result to reach a phone as a code, instead of being typed from a photograph of the screen.
 
 > **In plain words.** A result page is photographed off a television, and the numbers on it are typed in by hand. A QR code (the square of black and white dots a phone camera reads) on the same page carries the same text, so nothing has to be typed. This header draws 16 codes, each with a known text, at several sizes, so you can see which size a phone can still read off a screen. Each code's text checks itself: it holds an id and a CRC (a checksum), so a decoded string can be checked against what it should say.
 
 ## What it looks like
 
-Each code sits on a light square (the panel) with an empty border round it, the quiet zone the QR standard asks for. The codes are black squares on that panel. A page has one set of codes. If the page has room at the right of its codes, the text sits there: a header, the version and size, the bytes a code holds, the panel level, and the id and CRC of each code. If there is no room, a header line is drawn above the codes and the ids are listed below them. All of it stays inside the title-safe area of the screen (x 64 to 575, y 48 to 431).
+Each code sits on a light square (the panel), with an empty border round it. The QR standard asks for that border, called the quiet zone. The code itself is black squares on that panel. A page has one set of codes. If the page has room to the right of its codes, the text goes there: a header, the version and size, the bytes a code holds, the panel level, and the id and CRC (a checksum) of each code. If there is no room, a header line is drawn above the codes, and the ids are listed below them. All of it stays inside the title-safe area of the screen (x 64 to 575, y 48 to 431). That is the part of the screen a television is sure to show.
 
 ## How to add it
 
 1. **Get the encoder.** The codes are made by Project Nayuki's QR Code generator library (C, MIT licence). It is not in this repository. `python demo/psm/tools/fetch.py` downloads `qrcodegen.c` and `qrcodegen.h` into `demo/psm/assets/_dl` and checks their sha256 against `demo/psm/fetch_table.json`. A client gets the same two files from the same URLs, or from any copy of them.
-2. **Include in this order:** `qrcodegen.h` first (the header needs its buffer macro), then `sh4der_page.h` (the page kit: text, rectangles, the frame buffer, `vid_clear`), then `sh4der_qrpage.h`. The header stops with `#error` when `sh4der_page.h` has not been included before it.
+2. **Include in this order:** `qrcodegen.h` first (this header needs its buffer size macro), then `sh4der_page.h` (the page kit, which draws text and rectangles into the frame buffer, the picture memory the screen shows, and clears it with `vid_clear`), then `sh4der_qrpage.h`. The header stops with `#error` when `sh4der_page.h` has not been included before it.
 3. **Pick a set** from the table `qr_sets`, a `const qr_set_t` per page. For example `const qr_set_t *s = &qr_sets[0];` is the set of one 10-pixel code.
 4. **Draw the page:** `qr_draw(&qr_sets[k], page, pages, 232);`. The last argument is the panel's level, 0 to 255. `page` (counted from 0) and `pages` only fill in the header line ("p1/7"). `qr_draw` clears the frame buffer first, then draws the page. It returns 1 when every code was encoded, and 0 when the encoder refused one (that panel is left empty).
 5. **To get one code's text** without drawing it: `qr_fill(s, k, payload);` writes code `k`'s payload into a buffer of `QR_PAYLOAD_MAX + 1` bytes. `qr_encode(s, payload, code);` makes the code's modules in a `QR_BUF` buffer and returns 1 when the encoder took it. `qr_draw` does both steps itself; use these two calls when the same text must go somewhere else too.
@@ -28,13 +28,13 @@ Every payload has the same shape:
 
     q1 3-08-a 1a2b3c4d|...23 or 65 characters...
 
-The id is `version-pixels-letter`: `3-08-a` is version 3, 8 pixels a module, the first code of that size. The data is 23 characters for version 3 and 65 for version 5, from a fixed generator seeded by the id. The CRC is the CRC-32 (the one zip uses) of the data, as eight hex digits. So a decoded string checks itself, and `tools/qr_check.py` can make every payload again from its id.
+The id is `version-pixels-letter`. In `3-08-a`, 3 is the version, 08 is 8 pixels per module (a module is one black or white square of the code), and `a` is the first code of that size. The data is 23 characters for version 3 and 65 for version 5. A fixed generator makes it, seeded by the id. The CRC is the CRC-32 (the one zip uses) of the data, as eight hex digits. So a decoded string checks itself, and `tools/qr_check.py` can make every payload again from its id.
 
 ## Variants
 
-**The seven sets** (`qr_sets`). Each row is one page: the version, the pixels a module, the codes on the page and the columns they sit in.
+**The seven sets** (`qr_sets`). Each row is one page. The row gives the version, the pixels per module, the number of codes on the page, and the number of columns they sit in.
 
-| Index | Version | Pixels a module | Codes | Columns |
+| Index | Version | Pixels per module | Codes | Columns |
 |---|---|---|---|---|
 | 0 | 3 | 10 | 1 | 1 |
 | 1 | 3 | 8 | 1 | 1 |
@@ -44,7 +44,7 @@ The id is `version-pixels-letter`: `3-08-a` is version 3, 8 pixels a module, the
 | 5 | 3 | 4 | 6 | 3 |
 | 6 | 5 | 4 | 4 | 2 |
 
-Version 3 is 29 modules a side and holds 42 bytes; version 5 is 37 modules and holds 84 bytes (level M, byte mode, every code filled to its capacity). That makes 16 codes in all.
+Version 3 is 29 modules along each side and holds 42 bytes. Version 5 is 37 modules along each side and holds 84 bytes. Both use error correction level M and byte mode, and every code is filled to its capacity. Error correction is extra data in the code that lets a phone rebuild a part that is smudged or unclear. The QR standard has four levels, L, M, Q and H, and M is the second, with a moderate amount of correction. Byte mode stores the text as one byte for each character. Together the seven sets make 16 codes.
 
 **Text beside the codes or below them.** `qr_side_text(s)` says whether the page has room for the text at the right of its codes. `qr_draw` chooses the layout by it; you do not have to.
 
@@ -60,7 +60,7 @@ Version 3 is 29 modules a side and holds 42 bytes; version 5 is 37 modules and h
 
 ## Pitfalls
 
-- **The header is compiled after the encoder and the page kit.** Without `qrcodegen.h` the buffer macro is missing, and without `sh4der_page.h` the header stops with `#error`.
+- **Include the encoder and the page kit before this header.** Without `qrcodegen.h` the buffer size macro is missing. Without `sh4der_page.h` the header stops with `#error`.
 - **A code repeats the text on the page; it does not replace it.** Keep the number on the text page too.
 - **A photograph is not a clean copy.** A code a phone reads from a television picture may still be read wrong. Check each decoded string against its CRC, and against its id: `tools/qr_check.py` does both, and with `--matrices <dump>` decodes the module dump that `test/qrpage_test.c` writes, using a decoder that shares no code with the encoder.
 - **`qr_draw` clears the screen first.** Draw anything else on the page after the call, not before it.

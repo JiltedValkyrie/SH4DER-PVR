@@ -6,80 +6,80 @@ sources: [include/sh4der_glow.h, src/sh4der_glow.c, README.md "The glow effect",
 ---
 # Screen bloom [glow]: light from the bright parts, and god rays
 
-**What you will learn:** how the screen bloom is built from a small map of the frame, how to add god rays, and how to stop the glow feeding itself.
-**For:** a programmer who wants bright lights to bleed into the picture, or sun shafts.
+**What you will learn:** how the screen bloom is built from a small copy of the frame, how to add god rays (streaks of light from the sun), and how to stop the glow from feeding on its own light.
+**For:** a programmer who wants bright lights to bleed into the picture, or wants sun shafts.
 
 ## What it is
 
-Bright parts of the picture bleed light into the darker parts round them, the way a bright lamp looks in a photo. It works from a small copy of the picture that the console reads back each frame (a [frame read](frame.md)): the 80 x 60 grid of the frame, where dark cells die and bright ones stay ("darks die, brights stay"). That bright map is laid back over the screen, soft and blurred.
+Bright parts of the picture bleed light into the darker parts round them, the way a bright lamp looks in a photo. The effect (glow, `sh4der_glow.h`) works from a small copy of the picture that the console reads back from the screen each frame (the [frame read](frame.md)). That copy is a grid of 80 x 60 cells. The glow keeps only the bright cells and drops the dark ones, which gives a bright map. The bright map is then laid back over the screen, soft and blurred.
 
-**What it looks like:** lamps, neon, lava, a low sun or a white-hot blast spill a soft glow over what is round them; with rays on, the sun throws streaks of light across the screen.
+**What it looks like:** lamps, neon, lava, a low sun or a white-hot blast spill a soft glow over what is round them. With rays turned on, the sun throws streaks of light across the screen.
 
 ## The parts
 
 | Part | What it does |
 |---|---|
-| **Bloom** | The bright map (in a 128 x 64 RGB565 texture) added over the screen, filtered. |
-| **Halo** | A 20 x 15 shrink of the map (in a 32 x 16 texture) added over the screen for a wide soft glow. `radius` sets how much of the strength goes to it. |
-| **Darken** | A multiply under the bloom, balanced so a neutral scene keeps its mean brightness: the dark round a light settles a little darker, so the light stands out. |
-| **God rays** | Copies of the map, each scaled about the sun's place on screen, with weights that fall off copy to copy and with distance from the sun. |
-| **Shaft** | One copy of the map scaled about an anchor in one big step, so its dark gaps read as shadows cast through the light. |
+| **Bloom** | The bright map, held in a 128 x 64 RGB565 texture, added over the screen with filtering so it looks smooth. |
+| **Halo** | A 20 x 15 shrunk copy of the map, held in a 32 x 16 texture, added over the screen for a wide soft glow. `radius` sets how much of the strength goes to the halo. |
+| **Darken** | A layer that multiplies the screen darker, drawn under the bloom. It is balanced so a neutral scene keeps its average brightness: the dark round a light settles a little darker, so the light stands out more. |
+| **God rays** | Several copies of the map, each scaled up about the sun's place on screen. Each copy is weaker than the one before, and the rays also fade with distance from the sun. |
+| **Shaft** | One copy of the map scaled about a chosen point in one big step, so its dark gaps look like shadows cast through the light. |
 
 ## Try this first
 
-The bloom alone, no rays:
+The bloom alone, with no rays:
 
 - `SH4DER_GLOW_THRESHOLD` 0.62, `SH4DER_GLOW_POWER` 2, `SH4DER_GLOW_STRENGTH` 0.45, `SH4DER_GLOW_RADIUS` 0.5, `SH4DER_GLOW_DARKEN_MAX` 0.25.
-- `g.keep = 128` so a bright spot does not pulse.
-- To keep the glow to lights and the sun instead of mid-bright walls, use the straight ramp from 0.80: `sh4der_glow_curve(g.lut, 0.80f, 0)`.
+- Set `g.keep = 128` so a bright spot does not pulse.
+- To keep the glow on lights and the sun, and off walls of middling brightness, use a brightness curve that is 0 below 0.80 and then rises in a straight line: `sh4der_glow_curve(g.lut, 0.80f, 0)`. The last argument picks the shape: 0 a straight line, 1 a squared curve.
 
 Header: [include/sh4der_glow.h](../../include/sh4der_glow.h). Guide: [what do you want](../start-here/what-do-you-want.md).
 
 ## How to add it
 
-1. **Load:** `sh4der_glow_init(&g)`. A return of 0 means not enough video memory: draw no glow. Set `g.keep` (0 to 255; 128 moves the map half way to the new one each upload). Optionally `sh4der_glow_curve(g.lut, threshold, squared)` for your own curve.
-2. **Each frame, after the frame read** (`h` is the frame history, `sh4der_frame_hist_t`, and `seen` the frame that was read, both from [frame](frame.md); `radius` is the halo radius you pass to `sh4der_glow_halo` in step 4): take the glow and the gain the read frame carried off the grid, or the glow feeds itself. The header asks for both before step 3 and does not fix their order; this is the order the demo disc uses (`demo/main.c`):
-   - `sh4der_glow_halo(h.glow[seen], radius, &big, &small)`, with `radius` the one that frame was drawn with: the weights the unfeed needs. (The demo works these two weights out inside its own `bloom_unfeed` instead of calling `sh4der_glow_halo`, with the same sums for a strength and radius from 0 to 1.)
-   - `sh4der_glow_unfeed(grid, 80, 60, g.stage, 128, g.stage_small, 32, big, small)`, where `g.stage` and `g.stage_small` are the maps the last upload loaded (128 and 32 texels a row). Skip it when `h.glow[seen]` is 0.
-   - `sh4der_frame_degain(grid, 80 * 60, h.gain[seen])`: the frame's own gain (a gain of 1 changes nothing).
-3. `map_mean = sh4der_glow_upload(&g, grid)`: builds the map and the shrink and loads them. It returns the map's mean brightness. Call it once a frame, after the list's wait (`sh4der_glow.h`).
-4. `sh4der_glow_halo(strength, radius, &big, &small)` gives the two weights; `darken = sh4der_glow_darken(frame_mean, map_mean, strength)` the darken (`sh4der_glow_mean_luma` gives `frame_mean` from the grid).
-5. **In the translucent list, after the world:** `sh4der_glow_draw_halo(&g, x, y, w, h, z, strength, radius, darken)` over the screen rectangle. It draws the darken at z (only when darken > 0), the bloom (the map at weight big) at z + 0.25, and the halo (the shrink at weight small) at z + 0.5; a layer at weight 0 is skipped.
-6. **God rays (optional):** find the sun's screen point `(su, sv)`, 0 to 1 across the screen, then `sh4der_glow_draw_rays(&g, x, y, w, h, z, su, sv, share, rays)`, `share` how much of the sun is lit (0 to 1), `rays` 1 to 6. Or one shaft: `sh4der_glow_draw_shaft(&g, x, y, w, h, z, au, av, scale, weight)`.
-7. **Exit:** `sh4der_glow_free(&g)`.
+1. **At load:** call `sh4der_glow_init(&g)`. A return of 0 means there is not enough video memory, so draw no glow. Set `g.keep` (0 to 255): it says how much of the old map to keep each time a new one is loaded, and 128 moves the map half way to the new one. If you want your own brightness curve, call `sh4der_glow_curve(g.lut, threshold, squared)`.
+2. **Every frame, after the frame read, take the glow back out of the read.** The frame you read already has last frame's glow drawn on it, and may have been brightened or darkened by the look effect's automatic eye adjustment (a gain that brightens a dark scene, as an eye does; see [look](look.md)). If you leave both in, the glow sees its own light and feeds itself. Here `h` is the frame history (`sh4der_frame_hist_t`) and `seen` is the frame that was read, both from [frame](frame.md). Here `radius` means the halo radius that the frame being read was drawn with, which may differ from this frame's radius in step 4. Do both of the calls below before step 3; their order is free, and this is the order the project's demo program uses (`demo/main.c`):
+   - Call `sh4der_glow_halo(h.glow[seen], radius, &big, &small)`, with the `radius` that frame was drawn with. It gives the two weights the next call needs: `big`, the bloom's weight, and `small`, the halo's weight. (The demo works out these two weights inside its own function `bloom_unfeed` instead of calling `sh4der_glow_halo`, with the same sums for a strength and radius from 0 to 1.)
+   - Call `sh4der_glow_unfeed(grid, 80, 60, g.stage, 128, g.stage_small, 32, big, small)`. `g.stage` and `g.stage_small` are the maps the last upload loaded, 128 and 32 texels to a row. Skip this call when `h.glow[seen]` is 0.
+   - Call `sh4der_frame_degain(grid, 80 * 60, h.gain[seen])` to take off the frame's own gain. A gain of 1 changes nothing.
+3. **Build and load the map:** `map_mean = sh4der_glow_upload(&g, grid)`. It builds the map and its shrunk copy, loads them into video memory, and returns the map's average brightness. Call it once per frame, after waiting for the graphics chip to finish drawing the last frame's polygon lists, which read these textures.
+4. **Work out the weights:** `sh4der_glow_halo(strength, radius, &big, &small)` gives the bloom's and the halo's weights. `darken = sh4der_glow_darken(frame_mean, map_mean, strength)` gives the darken. `sh4der_glow_mean_luma` gives `frame_mean` from the grid.
+5. **Draw it in the translucent list** (the list of blended polygons, see the [glossary](../glossary.md)), **after the world:** `sh4der_glow_draw_halo(&g, x, y, w, h, z, strength, radius, darken)` over the screen rectangle. It draws the darken at depth z (only when darken is above 0), the bloom (the map at weight `big`) at z + 0.25, and the halo (the shrunk copy at weight `small`) at z + 0.5. A layer whose weight is 0 is skipped.
+6. **God rays (optional):** find the sun's place on screen `(su, sv)`, each 0 to 1 across the screen. Then call `sh4der_glow_draw_rays(&g, x, y, w, h, z, su, sv, share, rays)`, where `share` is how much of the sun is in view (0 to 1) and `rays` is 1 to 6. For a single shaft instead, call `sh4der_glow_draw_shaft(&g, x, y, w, h, z, au, av, scale, weight)`.
+7. **At exit:** call `sh4der_glow_free(&g)`.
 
-Each full-screen layer adds fill: count them. Bloom first, then halo, then rays; cut `rays` before anything else.
+Every layer that covers the whole screen costs the graphics chip a full screen of pixels to fill, so count them. Add the bloom first, then the halo, then the rays. If you need to save time, cut `rays` before anything else.
 
 ## Settings
 
-README "Glow tuning" has the whole table.
+The README section "Glow tuning" has the whole table.
 
 | Macro | Value | Meaning |
 |---|---|---|
 | `SH4DER_GLOW_THRESHOLD` | 0.62 | Brightness (0 to 1) where the glow starts |
-| `SH4DER_GLOW_POWER` | 2 | Curve power, whole, 1 to 3 |
-| `SH4DER_GLOW_STRENGTH` | 0.45 | Glow at full bloom, one draw |
-| `SH4DER_GLOW_RADIUS` | 0.5 | Share of the strength on the wide halo |
-| `SH4DER_GLOW_DARKEN_MAX` | 0.25 | Most the darken takes off |
-| `SH4DER_GLOW_RAYS` | 4 | Ray copies; 3 to 6 looks right, clamped to 1 to 6 |
-| `SH4DER_GLOW_RAY_STEP` | 0.12 | Scale step per ray copy |
-| `SH4DER_GLOW_RAY_WEIGHT` | 0.35 | First copy's weight |
-| `SH4DER_GLOW_RAY_DECAY` | 0.6 | Weight ratio from one copy to the next |
-| `SH4DER_GLOW_RAY_REACH` | 0.8 | Distance from the sun, in screen heights, where a ray is gone |
-| `SH4DER_GLOW_SUN_EDGE` | 0.25 | Sun this far off screen (screen heights): no rays |
-| `SH4DER_GLOW_MESH_X`, `_Y` | 8, 6 | Cells of a ray or shaft copy |
+| `SH4DER_GLOW_POWER` | 2 | Power of the brightness curve, a whole number from 1 to 3 |
+| `SH4DER_GLOW_STRENGTH` | 0.45 | Glow at full bloom, in one draw |
+| `SH4DER_GLOW_RADIUS` | 0.5 | Share of the strength that goes to the wide halo |
+| `SH4DER_GLOW_DARKEN_MAX` | 0.25 | The most the darken takes off |
+| `SH4DER_GLOW_RAYS` | 4 | Number of ray copies; 3 to 6 looks right, and it is clamped to 1 to 6 |
+| `SH4DER_GLOW_RAY_STEP` | 0.12 | How much each ray copy is scaled up from the one before |
+| `SH4DER_GLOW_RAY_WEIGHT` | 0.35 | Weight of the first copy |
+| `SH4DER_GLOW_RAY_DECAY` | 0.6 | Ratio of each copy's weight to the one before |
+| `SH4DER_GLOW_RAY_REACH` | 0.8 | Distance from the sun, in screen heights, where a ray has faded out |
+| `SH4DER_GLOW_SUN_EDGE` | 0.25 | When the sun is this far off screen (in screen heights), draw no rays |
+| `SH4DER_GLOW_MESH_X`, `_Y` | 8, 6 | Grid cells in each ray or shaft copy |
 
-Fixed: the grid is `SH4DER_GLOW_GRID_X` x `_Y` (80 x 60) in a `SH4DER_GLOW_TEX_W` x `_H` (128 x 64) texture; the shrink 20 x 15 in 32 x 16. The record holds 16 KB + 1 KB of RAM staging and the two textures in video memory (16 KB and 1 KB).
+Fixed sizes: the grid is `SH4DER_GLOW_GRID_X` x `_Y` (80 x 60) inside a `SH4DER_GLOW_TEX_W` x `_H` (128 x 64) texture, and the shrunk copy is 20 x 15 inside a 32 x 16 texture. The glow's state (the `sh4der_glow_t` struct) holds 16 KB + 1 KB of RAM for building the maps, and the two textures take 16 KB and 1 KB of video memory.
 
 ## Pitfalls
 
-- **Unfeed the read.** Without `sh4der_glow_unfeed` and `sh4der_frame_degain` the glow sees its own glow and feeds itself.
+- **Take the glow out of the read.** Without `sh4der_glow_unfeed` and `sh4der_frame_degain` the glow sees its own glow and feeds itself.
 - **Never draw the darken without the bloom,** or the whole scene gets darker.
-- **Keep the HUD out:** keep it under the threshold, or draw it after the glow.
-- **Rays only with the sun in front of the camera.** When it is more than `SH4DER_GLOW_SUN_EDGE` off screen, draw none.
-- **Strength above 1:** draw the bloom in passes of at most 1 each. When an eye has closed down (gain under 1), divide the strength by that gain.
-- The unfeed takes the nearest texel where the PVR drew filtered, so it is close, not exact; good enough to stop a bright spot feeding itself.
+- **Keep the HUD out of the glow:** keep its brightness under the threshold, or draw it after the glow.
+- **Draw rays only when the sun is in front of the camera.** When it is more than `SH4DER_GLOW_SUN_EDGE` off screen, draw none.
+- **Strength above 1:** draw the bloom in several passes, each with a strength of at most 1. When the eye adjustment has closed down (a gain under 1), divide the strength by that gain.
+- The graphics chip drew the glow with filtering, but taking the glow back out of the read (`sh4der_glow_unfeed`, step 2) uses the nearest texel, so the result is close rather than exact. It is good enough to stop a bright spot feeding itself.
 
 ## See also
 
-- [Frame read](frame.md), [Mesh bloom](bloom.md) (a glow with no frame read), [Dark shafts of light](shafts.md) (the dark twin), [look](look.md) (the eye's gain)
+- [Frame read](frame.md), [Mesh bloom](bloom.md) (a glow with no frame read), [Dark shafts of light](shafts.md) (the dark twin of god rays), [look](look.md) (the eye adjustment's gain)

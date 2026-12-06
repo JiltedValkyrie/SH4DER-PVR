@@ -13,13 +13,13 @@ sources: [third_party/skmp, demo/psm/POLLY2_NOTES.md]
 
 | Repository | Commit read | What it is | Licence |
 |---|---|---|---|
-| `polly2-rtl` | `53a62f5` | A model of the PowerVR2 CORE in SystemVerilog, said to match a console bit for bit. Its spec (`docs/spec/isp.md`, `tsp.md`, `numerics.md`) writes each rule in words and names the console test that pins it. | **No licence file, on purpose:** open source and free to use (the owner). Credit skmp anyway, by the owner's choice. |
+| `polly2-rtl` | `53a62f5` | A model of the PowerVR2's CORE (its drawing core) written in SystemVerilog, a hardware description language. It is said to match a console bit for bit. Its spec (`docs/spec/isp.md`, `tsp.md`, `numerics.md`) writes each rule in words and names the console test that pins it. | **No licence file, on purpose:** open source and free to use (the owner). Credit skmp anyway, by the owner's choice. |
 | `dreamcast-tests` | `a932980` | Console test programs, and what they found (`README.md`, `TODO.md`, `pvr-tests/`). Their results come from their console(s). | **No licence file, on purpose:** open source and free to use (the owner). Credit skmp anyway, by the owner's choice. |
 | `nulldc3` | `4e773df` | A Dreamcast emulator made to aid development, with reference software renderers (`libswirl/rend/refsw2`, `refsw-offline`). | **Mixed:** `LICENSE` is Reicast's BSD 3-clause; `LICENSE-GPL` (GPL v2) and `LICENSE-LGPL` (LGPL 2.1) cover parts of it. |
 
 ## The rules
 
-- **Cite, never copy.** Name the file and line. No code, no tables, no constants from these repositories go into this repository or this wiki. That includes the bump unit's measured tables.
+- **Cite, never copy.** Name the file and line. No code, tables or constants from these repositories go into this repository or this wiki. That includes the tables measured for the bump unit.
 - **How we cite them.**
   - A rule that polly2-rtl or dreamcast-tests states, with their console test behind it, is cited as their report, from their console and not ours.
   - An emulator's or reference renderer's output is cited as emulator output, and is not console evidence.
@@ -28,17 +28,17 @@ sources: [third_party/skmp, demo/psm/POLLY2_NOTES.md]
 
 ## What they gave us
 
-What they settled for our work, with each rule cited, is in [`demo/psm/POLLY2_NOTES.md`](../../demo/psm/POLLY2_NOTES.md):
+What they settled for our work, with each rule cited, is in [`demo/psm/POLLY2_NOTES.md`](../../demo/psm/POLLY2_NOTES.md). They cover:
 
-- the bump unit's exact form;
-- the punch-through test;
-- the fog index;
-- depth storage and compare;
-- the write-out pack;
-- the bilinear-only hang of non-twiddled bump maps.
+- the exact form of the bump unit (the PVR's per-pixel unit that gives a level from a texel and a light);
+- the punch-through test (the per-pixel alpha cut-off);
+- the fog index (how a pixel's depth picks an entry in the fog table);
+- how depth is stored and compared;
+- how the chip packs pixels when it writes them out (the write-out pack);
+- the hang that affects non-twiddled bump maps (maps not stored in the chip's interleaved texture order) and happens with bilinear filtering only.
 
 The ledger entries that rest on them say so: [PVR ledger](../hardware/ledger-pvr.md), [Errata](../errata/README.md).
 
-## What we gave them, or could
+## What we gave them, or could give them
 
-Their docs list render to texture in 1555 and 4444 as untested (`dreamcast-tests/TODO.md:93`). Our bump unit working as a subtract is recorded in the [PVR ledger](../hardware/ledger-pvr.md).
+Their docs list render to texture (drawing into video memory and then using what was drawn as a texture) in the 1555 and 4444 pixel formats as untested (`dreamcast-tests/TODO.md:93`). Both are 16 bits a pixel: 1555 has one bit of alpha (the see-through value) and five bits for each colour channel, and 4444 has four bits for each of alpha, red, green and blue. Our own result that the bump unit works as a subtract is recorded in the [PVR ledger](../hardware/ledger-pvr.md).

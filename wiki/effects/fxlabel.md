@@ -1,63 +1,70 @@
 ---
-title: "fxlabel (the effect label line)"
+title: "Effect label line [fxlabel]: what a screen says it draws"
 tags: [effect, label, page, live view, credits]
 updated: 2026-12-06
 sources: [include/sh4der_fxlabel.h, test/fxlabel_test.c, demo/psm/test/fx_tables_test.c, demo/psm/ao/ao_fx.h, demo/psm/hero/hero_fx.h, demo/pl4nar/src/pl4nar_fx.h, README.md "The effect labels"]
 ---
-# fxlabel: the effect label line
+# Effect label line [fxlabel]: what a screen says it draws
 
-**What you will learn:** how a demo screen says, in one small line, which effects are in use and how each is done, and the rules that keep such a label true.
+**What you will learn:** how a demo screen says, in one small line of text, which effects it uses and how each one is done, and the rules that keep that label true.
 **For:** a programmer whose demo or test screen should say honestly what it draws.
 
 ## What it is
 
-Each screen says, in small text, things like "Ambient Occlusion  SH-4  Baked". The words are the field's usual names, and each entry says who does the work (the SH-4, the PVR, or both) and when it is worked out (baked before the frame, kept in a texture, or every frame). This header turns a table of such entries into lines that fit the screen, and it refuses to shorten a name to make a table fit. The tables stay in each program; the rules and the formatter are the library's.
+Each demo screen shows a small line of text such as "Ambient Occlusion  SH-4  Baked". Every entry in it has three parts:
+
+- the effect's name, as graphics programmers usually call it;
+- who does the work: the SH-4 (the Dreamcast's main processor), the PVR (its graphics chip), or both (see the [glossary](../glossary.md));
+- when the work is done: baked before the game starts drawing frames, kept in a texture, or redone every frame.
+
+This header (fxlabel, `sh4der_fxlabel.h`) turns a table of such entries into lines that fit on the screen. It refuses to shorten a name to make a table fit. Each program keeps its own tables; the rules and the code that lays out the text belong to the library.
 
 **What it looks like:** one or two lines of small grey text, with every "Realtime<<" in yellow.
 
-## The rules
+## Rules for an honest label
 
-- **name:** the field's usual name, not a module's name. "Shadow Mapping" only where a depth is compared against a map; casters drawn into a render target and laid on the ground with no compare are a "Projected Shadow".
-- **Bloom** only for a bright map taken from the finished frame. A glow mesh round a light is a "Soft Halo" or "Glow".
-- **who:** `FX_SH4`, `FX_PVR` or `FX_BOTH`. The PVR counts only when it does work that belongs to the effect (a render target pass, a texture that carries the effect, an alpha test). Drawing what the SH-4 computed (a vertex colour, an offset colour) is the SH-4's effect. `FX_NONE` prints the name alone.
-- **when:** `FX_BAKED` (before the frame loop, kept in a vertex), `FX_TEXTURE` (before the loop, kept in a texture), `FX_REALTIME` (every frame, marked `<<`).
+- **The name** is the usual name in the graphics field, not the name of one of our modules. Call it "Shadow Mapping" only where a depth is compared against a shadow map. If the objects that cast shadows are drawn into a texture and that texture is laid on the ground with no depth compare, call it a "Projected Shadow".
+- **Bloom** is only for a bright map taken from the finished frame. A glowing mesh drawn round a light is a "Soft Halo" or a "Glow".
+- **Who does the work** is `FX_SH4`, `FX_PVR` or `FX_BOTH`. The graphics chip counts only when it does work that belongs to the effect: drawing into a texture for the effect (a render target pass), a texture that carries the effect, or an alpha test. Simply drawing something the processor worked out (a vertex colour, or an offset colour, the second vertex colour added after the texture) counts as the processor's work. `FX_NONE` prints the name alone.
+- **When it is done** is `FX_BAKED` (worked out before the frame loop and kept in each vertex), `FX_TEXTURE` (worked out before the frame loop and kept in a texture) or `FX_REALTIME` (worked out every frame, and marked with `<<`).
 
 ## Try this first
 
-1. One table of `fx_entry_t` per mode your program has: `{ name, who, when, detail }` (detail may be NULL).
-2. Live view: `fx_format(&t, table, n)`, then draw `t.line[0]` and `t.line[1]` with your own text path.
-3. Result page: after `pg_draw`, `fx_page(table, n)`.
+1. Write one table of `fx_entry_t` for each mode your program has. Each entry is `{ name, who, when, detail }`, and `detail` may be NULL. `detail` is a short note that tells two entries of the same name apart, such as "Lightmap" or "movers".
+2. On a live screen: call `fx_format(&t, table, n)`, then draw `t.line[0]` and `t.line[1]` with your own text drawing code.
+3. On a result page: after `pg_draw`, call `fx_page(table, n)`.
 
 Header: [include/sh4der_fxlabel.h](../../include/sh4der_fxlabel.h).
 
 ## How to add it
 
-1. **Each mode:** a table of `fx_entry_t`, at most `FX_MAX` entries.
-2. **Live view:** one of
-   - `fx_format(fx_text_t *t, const fx_entry_t *e, unsigned n)`: a whole screen;
-   - `fx_format_merged(t, e, n)`: as `fx_format`; when that does not fit, the names that share who and when are grouped ("N1, N2: WHO When") and the details are left out;
-   - `fx_format_split(t, left, nl, right, nr)`: a screen cut in two; matching entries are joined with their side (L, R, L+R).
-   Each returns 1 when everything fitted (also `t.fits`). Draw `t.line[0]` to `t.line[t.lines - 1]`; `fx_marked(&t, line, column)` says whether a character is inside a Realtime mark, for its colour.
-3. **Result page:** `fx_page(e, n)` after `pg_draw` draws the label in the row under the title. It needs `sh4der_page.h` included first. A second line shows only with `PG_TOP 1` defined before the include, a third with `PG_TOP 2`. Or `fx_format_page(&t, e, n)` / `fx_format_page_n(&t, e, n, max_lines)` to get the text and draw it yourself. A detail is left out of a page.
-4. **Hiding:** your program's own button chord through `fx_hide_chord(held, hit, &hidden)`. Result pages always show the line.
+1. **For each mode:** write a table of `fx_entry_t`, with at most `FX_MAX` entries.
+2. **On a live screen**, call one of these:
+   - `fx_format(fx_text_t *t, const fx_entry_t *e, unsigned n)` for a whole screen.
+   - `fx_format_merged(t, e, n)` works like `fx_format`. When that does not fit, it groups the names that share who and when into one entry ("N1, N2: WHO When") and leaves the details out.
+   - `fx_format_split(t, left, nl, right, nr)` for a screen cut into two halves. Entries that match on both sides are joined and marked with their side: L for the left half, R for the right half, L+R for both.
+
+   Each returns 1 when everything fitted (the same value is in `t.fits`). Draw `t.line[0]` to `t.line[t.lines - 1]`. To colour the Realtime marks, `fx_marked(&t, line, column)` says whether a character lies inside one.
+3. **On a result page** (one of the text pages a test program shows at its end, see [page](page.md)): `fx_page(e, n)`, called after `pg_draw`, draws the label in the row under the title. Include `sh4der_page.h` before this header. A second line appears only if you define `PG_TOP 1` before you include `sh4der_page.h`, and a third only with `PG_TOP 2`. If you want the text so that you can draw it yourself, call `fx_format_page(&t, e, n)` or `fx_format_page_n(&t, e, n, max_lines)` instead. Details are always left out on a page.
+4. **Hiding the label:** pass your program's own button combination through `fx_hide_chord(held, hit, &hidden)`: `held` is 1 while your program's own modifier button is down, and `hit` is 1 on the frame its own hide button is pressed. Result pages always show the label.
 
 ## Settings
 
 | Name | Value | Meaning |
 |---|---|---|
-| `FX_COLS` | 64 | Characters a line |
-| `FX_LINES` | 2 | Lines in a live view |
+| `FX_COLS` | 64 | Characters per line |
+| `FX_LINES` | 2 | Lines on a live screen |
 | `FX_LINES_MAX` | 3 | Lines on a result page (with `PG_TOP 2`) |
-| `FX_MAX` | 16 | Entries a table (both halves of a split together) |
-| `FX_MARK` | `"<<"` | The Realtime mark |
+| `FX_MAX` | 16 | Entries per table (both halves of a split screen counted together) |
+| `FX_MARK` | `"<<"` | The mark after Realtime |
 
 ## Pitfalls
 
-- A table that does not fit says so (a return of 0). Shorten the table, never the names.
-- A label that names an effect the program does not draw is a lie the header forbids; check each name against the code it names.
-- Turn the label off during timed autorun stages: it is a blended strip of text and adds fill.
-- `fx_page` needs `sh4der_page.h` first.
-- `demo/psm/test/fx_tables_test.c` (in `make test-demo`) checks every program's tables; add yours there.
+- A table that does not fit says so by returning 0. Shorten the table, never the names.
+- A label that names an effect the program does not draw is a lie, and the header forbids it. Check each name against the code it names.
+- Turn the label off while a demo times itself automatically. The label is a blended strip of text, so it adds pixels for the graphics chip to fill and changes the timing.
+- `fx_page` needs `sh4der_page.h` to be included first.
+- `demo/psm/test/fx_tables_test.c` (run by `make test-demo`) checks every program's tables. Add yours there.
 
 ## See also
 

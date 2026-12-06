@@ -9,16 +9,16 @@ sources: [include/sh4der_psm.h, include/sh4der_psm_raster.h, include/sh4der_psm_
 **What you will learn:** what a shadow map is, the two ways to place one (plain or perspective), the ways this library draws it (routes A, B and the AB idea), which one to pick, and how to add route B step by step.
 **For:** a programmer who wants the sun (or the moon) to cast shadows in a Dreamcast game.
 
-> **In plain words.** A shadow map is a picture of the scene taken from the sun. Each dot of the picture remembers how close the nearest thing was to the sun along that ray. To shade a point on the ground, you find its dot in the picture: if something nearer the sun was stored there, the point is in shadow. Words you may not know are in the [glossary](../glossary.md).
+> **In plain words.** A shadow map is a picture of the scene taken from the sun. Each dot of the picture (a texel) remembers how close the nearest thing was to the sun along that ray. To shade a point on the ground, you find its dot in the picture: if something nearer the sun was stored there, the point is in shadow. Words you may not know are in the [glossary](../glossary.md).
 
 ![The shadow map idea: seen from the sun, each pixel keeps the nearest distance, and a ground point is darker if something nearer the sun is stored at its pixel.](../images/shadow-map-idea.svg)
 
 ## Try this first
 
-1. Decide whether your light moves. A sun that moves (a time of day) wants [route A](psm-route-a.md). A sun that stands still, where characters and buildings must also shadow themselves, wants route B, on this page.
+1. This library has two ways, called routes, to draw and read a shadow map. In route A the graphics chip draws it; in route B the main processor does (the routes table below has the details). Decide whether your light moves. A sun that moves (a time of day) wants [route A](psm-route-a.md). A sun that stands still, where characters and buildings must also shadow themselves, wants route B, on this page.
 2. Use a uniform map first (`sh4der_psm_build_uniform`). Try the perspective map (`sh4der_psm_build_warp`) only once the plain one works.
-3. Start route B with a 256 x 256 depth map in RAM, the shadow demo's size (128 KB: 256 x 256 x 2 bytes).
-4. Bias: `SH4DER_PSM_BIAS_A` 0.02 m and `SH4DER_PSM_BIAS_B` 1.5 texels.
+3. Start route B with a 256 x 256 depth map in RAM (128 KB: 256 x 256 x 2 bytes). That is the size the shadow demo uses. The shadow demo (`demo/psm/psm_demo.c`) is a program that runs on a PC and draws one scene with both kinds of map into pictures.
+4. Bias: `SH4DER_PSM_BIAS_A` 0.02 m and `SH4DER_PSM_BIAS_B` 1.5 dots of the map.
 5. For a perspective map, set `warp_near` a little past the nearest ground you shadow. The shadow demo uses 4 m, for its eye 1.7 m up looking 7 degrees down.
 
 Headers: [sh4der_psm.h](../../include/sh4der_psm.h) (where the map goes), [sh4der_psm_raster.h](../../include/sh4der_psm_raster.h) (route B), [sh4der_psm_pvr.h](../../include/sh4der_psm_pvr.h) and [sh4der_psm_a.h](../../include/sh4der_psm_a.h) (route A). Guide: [Shadows and depth](../start-here/genre-shadows.md).
@@ -27,7 +27,7 @@ Headers: [sh4der_psm.h](../../include/sh4der_psm.h) (where the map goes), [sh4de
 
 Every shadow map has the same two jobs.
 
-1. **Place it.** Decide which patch of the world the picture covers, and which way it looks. That is one 4 x 4 matrix from world space to map space. `sh4der_psm.h` makes it.
+1. **Place it.** Decide which patch of the world the picture covers, and which way it looks. This choice is called the fit. It ends up as one 4 x 4 matrix that takes a point in the world to its place in the map. `sh4der_psm.h` makes it.
 2. **Draw it and read it.** Draw the things that cast shadows (the casters) into the map, then look each receiving point up in it. Who does that work is the route.
 
 ### Placing the map: uniform or perspective
@@ -36,7 +36,7 @@ Every shadow map has the same two jobs.
 |---|---|---|---|
 | Uniform (orthographic) | `sh4der_psm_build_uniform` | Every dot of the map covers the same size of ground. | Always first. It is also the fallback when a perspective build fails. Route A always uses it. |
 | Perspective shadow map (PSM) | `sh4der_psm_build_warp` | The same map built in the camera's view, so ground near the camera gets more dots and far ground fewer. Near shadows are sharper for the same map size. | Wide outdoor ground seen at a low angle, where near shadows look blocky on a uniform map. |
-| Held (either kind) | `sh4der_psm_build_uniform_held`, `sh4der_psm_build_warp_held` | Keeps the fit's size and moves its centre in whole dots, so the shadow's edge does not crawl as the camera moves. | A moving camera, once the plain build works. |
+| Held (either kind) | `sh4der_psm_build_uniform_held`, `sh4der_psm_build_warp_held` | Keeps the map the same size from frame to frame and moves its centre only in steps of one whole dot, so the shadow's edge does not crawl as the camera moves. | A moving camera, once the plain build works. |
 
 Both builds take `light`, the unit direction **from the ground toward the sun**, and a list of points the map must cover (the receivers inside the camera's view). Both return 0 when they cannot make a good map; then draw no shadow, or fall back to the uniform map.
 
@@ -112,16 +112,17 @@ void shadow_frame(const sh4der_psm_cam_t *cam, const float sun[3],
     /* 4: draw the casters */
     for (i = 0; i < cnt; i++) sh4der_psm_raster_tri(&r, cpos[cidx[i][0]], cpos[cidx[i][1]], cpos[cidx[i][2]]);
 
-    /* 5: the ground, one byte a vertex, 2 x 2 filtered (pcf 1) */
+    /* 5: the ground, one byte for each vertex. pcf 1: compare the four dots round each point, then blend the answers, for a soft edge */
     sh4der_psm_raster_lit_n(&r, &gpos[0][0], 3u * sizeof(float), gnv, gx, gz,
                             SH4DER_PSM_BIAS_A, SH4DER_PSM_BIAS_B, 1, glit, 1u);
+    /* 6, 7: the models and the vertex colour, as in the steps above (left out of this sketch) */
     /* 8: XMTRX now holds the map's matrix: load your own before you transform anything else */
 }
 ```
 
 ### Ground too coarse to carry the shadow's edge
 
-The ground's shadow lives in its vertex colours, so a ground made of big cells gives a blurred, blocky edge. Two ways out: cut the ground finer near the casters, or let the SH-4 write the ground's shadow as a picture. `sh4der_psm_raster_plane_tex` compares every map dot against a flat ground plane and writes an RGB565 texture (lit colour or shadow colour a dot). Draw that texture over the ground as a multiply layer, the way route A draws its map. It works on a uniform map only.
+The ground's shadow lives in its vertex colours, so a ground made of big cells gives a blurred, blocky edge. Two ways out: cut the ground finer near the casters, or let the SH-4 write the ground's shadow as a picture. `sh4der_psm_raster_plane_tex` compares every map dot against a flat ground plane and writes an RGB565 texture, with the lit colour or the shadow colour in each dot. Draw that texture over the ground as a multiply layer: the ground is sent once more with the texture on it, and the texture's colour is multiplied with the colour already on the screen, the way route A draws its map. It works on a uniform map only.
 
 ## Settings that matter
 
@@ -133,28 +134,28 @@ From README "Psm tuning". Change them in your build, not in the header.
 | `SH4DER_PSM_BIAS_B` | 1.5 | Extra bias in map dots, times the ground one dot covers there. Bigger dots need more bias. |
 | `SH4DER_PSM_MARGIN` | 1.01 | The fit is this much bigger than its points, so the edge of the map is not on the edge of the view. |
 | `SH4DER_PSM_MAX_PTS` | 64 | Most points a fit takes. A slab cut of the view gives up to 32. |
-| `SH4DER_PSM_HOLD_GROW` | 1.10 | A held fit is made this much bigger than it needs, so it can be kept for a while. |
-| `SH4DER_PSM_HOLD_BAND` | 1.30 | A held fit is kept until it needs more room, or this many times less. |
-| `SH4DER_PSM_HOLD_PAD` | 2.0 | Dots of room each side of a held fit for the centre's snap. |
+| `SH4DER_PSM_HOLD_GROW` | 1.10 | A held map is made this much bigger than the view needs, so the same size can be kept for a while. |
+| `SH4DER_PSM_HOLD_BAND` | 1.30 | A held map keeps its size until the view needs more room, or needs this many times less. |
+| `SH4DER_PSM_HOLD_PAD` | 2.0 | Spare dots on each side of a held map, so its centre can jump to the next whole dot without the view running off the edge. |
 | `SH4DER_PSM_RASTER_SIZE_MAX` | 1024 | Largest depth map side. |
-| `SH4DER_PSM_RASTER_TEXEL_MAX` | 5 | Largest dot size (metres) the bias follows. |
-| `SH4DER_PSM_RASTER_SLOPE_MAX` | 8 | Most depth a sloped surface may add across one dot in the ground compare, metres. |
+| `SH4DER_PSM_RASTER_TEXEL_MAX` | 5 | The largest dot size, in metres, that the bias follows. |
+| `SH4DER_PSM_RASTER_SLOPE_MAX` | 8 | The most depth, in metres, that a sloped surface may add across one dot when the ground is compared. |
 | `warp_near` (an argument) | 4 m in the shadow demo | The perspective map's own near plane. Set it a little past the nearest receiver, or use `sh4der_psm_near_from_pts`. |
 
 Memory: route B's depth map is `size` x `size` x 2 bytes of RAM (128 KB at 256) and no video memory.
 
 ## Pitfalls
 
-- **A build returned 0.** The perspective map cannot be made for this view and sun (the points spread over nearly 90 degrees from the sun's place, or a point is behind the camera). Use the uniform map this frame.
+- **A build returned 0.** The perspective map cannot be made for this view and sun (seen from the sun, the points the map must cover spread over a cone of 90 degrees or more, which means the sun sits inside the area to cover; or one of the points is behind the camera). Use the uniform map this frame.
 - **The perspective map looks worse than the plain one.** `warp_near` is too small. Near the camera the perspective warp spends depth fast: with a 1 m near plane the first metre after it takes half the depth range (`include/sh4der_psm.h`), so a near plane close to the eye leaves little of the map for the rest. Raise it to just past the nearest ground you shadow.
 - **Speckles or stripes on lit ground.** Not enough bias. Raise `SH4DER_PSM_BIAS_A` a little, keep `SH4DER_PSM_BIAS_B` on, and pass the ground's two axes to `sh4der_psm_raster_lit_n` (the ground compare follows the ground's slope inside each dot).
 - **Shadows float away from the feet.** Too much bias. Lower `SH4DER_PSM_BIAS_A`.
 - **Faces turned away from the sun show stripes.** Multiply by N.L as well as by the shadow byte: a face turned away is dark anyway.
 - **Route A and a perspective map.** The PVR has no fourth texture coordinate, so it can only spread a perspective map's lookup straight across each triangle. That is exact at the corners and off inside. Cut the ground into fine cells near the camera, or use the uniform map, which is always exact. `sh4der_psm_pvr_uv_error` tells you how many dots a triangle is off.
 - **Route A has no self-shadowing.** If an arm must shadow its own body, use route B.
-- **The receiver layer (route A, or the plane picture) must be one piece.** Where two pieces of the ground overlap, the shadow is multiplied in twice and shows a darker band. Keep it a few centimetres above the floor.
+- **The ground layer that carries the shadow must be one piece.** This is the ground sent a second time with the shadow on it: route A's map, or the picture from `sh4der_psm_raster_plane_tex`. Where two pieces of the ground overlap, the shadow is multiplied in twice and shows a darker band. Keep it a few centimetres above the floor.
 - **Your own matrix is gone.** The batch calls leave the map's matrix in XMTRX. Load yours again.
-- **The light moved.** A moving light means a new map and new compares every step. On route B that is the dear part: fix the light at build time, or use route A.
+- **The light moved.** A moving light means a new map and new compares every step. On route B that is the costly part: fix the light at build time, or use route A.
 
 ## Related
 

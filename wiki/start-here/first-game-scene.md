@@ -27,7 +27,7 @@ The headers are [sh4der_pool.h](../../include/sh4der_pool.h), [sh4der_blade.h](.
 
 | Setting | Start value | Where |
 |---|---|---|
-| Lamp disc, triangles | 10 | `sh4der_pool.h`, RECOMMENDED block |
+| Triangles in the lamp's disc | 10 | `sh4der_pool.h`, RECOMMENDED block |
 | Lamp centre lifted off the road | 2 to 4 cm | `sh4der_pool.h`, RECOMMENDED block |
 | Most triangles in one fan | `SH4DER_POOL_MAX_N` 16 | `sh4der_pool.h` |
 | Blade period | `SH4DER_BLADE_PERIOD` 192 ticks (a tick is 1/30 s) | `sh4der_blade.h` |
@@ -58,14 +58,14 @@ if (!sh4der_blade_params_valid(&blade)) { /* stop: bad settings */ }
 ### Each frame, in order
 
 1. **Clock.** Advance `dt` (seconds) and `tick`, a 30 Hz counter.
-2. **Cable state.** Call `sh4der_blade_prepare(&cable, &blade, tick + phase, 1.0f)`. A fade of 1 means no cloak. A return of 0 means the frame is dark.
+2. **Cable state.** Call `sh4der_blade_prepare(&cable, &blade, tick + phase, 1.0f)`. The fade is 1 minus the camouflage level (a cloak that hides the cable). A fade of 1 means no camouflage, so the cable is fully visible, and a lower fade makes it less visible. A return of 0 means the frame is dark.
 3. **Sparks.** Call `sh4der_spark_update(&sparks, dt, NULL)`. NULL means no gravity.
 4. **Events.** When the cable touches the post, your game code calls `sh4der_spark_burst(...)`, or a billboard for a flash.
 5. **Opaque world.** Draw the road, the post and the cable's solid parts with your own code.
 6. **Translucent list, after the world:**
    - **Lamp pool.** Call `sh4der_pool_disc(...)` with 10 triangles. Transform the vertices with your own matrix. Send each triangle after `sh4der_tri_area_ok` passes.
    - **Glowing cable.** Call `sh4der_blade_argb(&cable, ...)`, then draw the cable's triangles with the additive header.
-   - **Sparks.** Fill a view with the camera's right, up and forward axes and its eye, the near plane, the focal length in pixels, the least width, the inset and the atlas's cells. Make the screen with `sh4der_spark_screen_make(cx, cy, focal_y_px)`. Call `sh4der_spark_draw(&sparks, &view, &screen)`.
+   - **Sparks.** Fill a view with the camera's right, up and forward axes and its eye, the near plane, the focal length in pixels, the least width (the thinnest a streak may be on screen, in pixels), the inset (a thin margin at each cell's edge that the picture is not read from, so it does not bleed in from the next cell) and the atlas's cells (the equal squares the one texture is cut into). Make the screen with `sh4der_spark_screen_make(cx, cy, focal_y_px)`. Call `sh4der_spark_draw(&sparks, &view, &screen)`.
 7. **HUD and the rest,** last, with your own code.
 
 ```c
@@ -100,13 +100,13 @@ The full list is in [When it looks wrong](looks-wrong.md).
 
 - **No lamp pool, or it sits in the wrong place.** Check the lift (2 to 4 cm) and that the pool is drawn after the road.
 - **The cable is dark.** `sh4der_blade_prepare` returned 0, which means bad settings.
-- **Sparks are missing.** The pool may be full of KEEP quads, so a new plain quad is dropped.
-- **Sparks sit far behind the road.** The screen record's depth fields do not match your world.
-- **A bright line in the pool.** A fan seen edge-on has no screen area.
+- **Sparks are missing.** The pool may be full of quads (small squares that face the camera) marked `SH4DER_SPARK_KEEP`, which must never be pushed out, so a new plain quad (one without the KEEP mark) is dropped.
+- **Sparks sit far behind the road.** The depth fields in the screen record do not match your world.
+- **A bright line in the pool.** A fan of triangles seen edge-on has no area on screen. Skip it with `sh4der_tri_area_ok`.
 
 ## Related
 
 - [Licence and credit](license-and-credit.md): a game that uses any of this library must credit it.
 - [Call orders](call-orders.md)
 - [Racing game recipe](../guides/racing-game.md)
-- [Maturity page](../status/maturity.md): how far each part has been proven.
+- [Maturity page](../status/maturity.md): the state of each part.

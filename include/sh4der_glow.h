@@ -318,7 +318,7 @@ float sh4der_glow_upload(sh4der_glow_t *g, const uint16_t grid[SH4DER_GLOW_GRID_
 /** \brief The darken layer and the bloom over the rectangle (x, y, w, h), layers at z, z + 0.25, z + 0.5 (autosort). */
 void sh4der_glow_draw_halo(const sh4der_glow_t *g, float x, float y, float w, float h, float z, float strength, float radius, float darken);
 
-/** \brief The god rays over the rectangle: `rays` copies (1..6) about the sun at screen (su, sv), 0..1; `share` 0..1 lit. */
+/** \brief The god rays over the rectangle: `rays` copies (1..6) about the sun at screen (su, sv), 0..1; `share` 0..1, how much of the sun is visible. */
 void sh4der_glow_draw_rays(const sh4der_glow_t *g, float x, float y, float w, float h, float z, float su, float sv, float share, int rays);
 
 /** \brief A shaft: ONE copy of the map scaled by `scale` (under 1: pushed out from the anchor) about the anchor (au, av), 0..1 of the rectangle, at `weight` 0..1.

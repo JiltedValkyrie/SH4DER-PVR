@@ -9,32 +9,32 @@ sources: [include/sh4der_softfade.h, test/softfade_test.c, README.md "The softfa
 **What you will learn:** how to make a light (a glow, a pool or a beam) die softly at the walls and floors you name, instead of being cut off on a hard line; the three steps (near, fit, fade); the calls in order; and the mistakes to avoid.
 **For:** a programmer whose lamp's halo is cut by a wall on a hard straight line, or whose headlight beam runs through a barrier.
 
-> **In plain words.** A glow, a pool of light or a beam is normally cut off by a wall on a hard, straight line. This effect fades the light out as it nears a wall or floor the program has been told about, so the edge goes soft. The program tells the function where the walls and floors are, and it lowers the light at each corner of the shape that is near one of them. It knows only the walls and floors you name. It does not know about cars or people. Use it for a lamp's glow in a room's corner, or a headlight beam that runs into a kerb. Words you may not know are in the [glossary](../glossary.md).
+> **In plain words.** A glow, a pool of light or a beam is normally cut off by a wall on a hard, straight line. This effect fades the light out as it nears a wall or floor that the program has been told about, so the edge goes soft. The program tells the function where the walls and floors are. The function then lowers the light at each corner (vertex) of the shape that is near one of them. It knows only the walls and floors you name. It does not know about cars or people. Use it for a lamp's glow in a room's corner, or a headlight beam that runs into a kerb. Words you may not know are in the [glossary](../glossary.md).
 
 ## Try this first
 
-1. Make the fade distance once, at load: `sh4der_softfade_make(&f, SH4DER_SOFTFADE_DIST)`. `SH4DER_SOFTFADE_DIST` is 0.30 m: the distance in front of a surface over which the light comes back to full strength.
-2. Give each call only the surfaces near the light. `SH4DER_SOFTFADE_MAX` is 8: a call takes at most 8 planes and 8 walls. More than that, and the call gives no fade.
+1. Make the fade distance once, at load: `sh4der_softfade_make(&f, SH4DER_SOFTFADE_DIST)`. `SH4DER_SOFTFADE_DIST` is 0.30 m. It is the distance in front of a surface over which the light comes back to full strength.
+2. Give each call only the surfaces near the light. `SH4DER_SOFTFADE_MAX` is 8: a call takes at most 8 planes and 8 walls. Pass more than that and the call gives no fade.
 3. For each light, check first with `sh4der_softfade_near`. A 0 means no surface is close enough to matter: draw the light plain.
-4. For a four-vertex halo, scale its radius and its alpha by `sh4der_softfade_fit`. For a ring halo (`sh4der_bloom_rings`, up to `SH4DER_BLOOM_RINGS_MAX` 8 rings), fade its vertices with `sh4der_softfade_levels`. For a beam (`sh4der_pool_beam`, with `SH4DER_POOL_BEAM_ROWS` 3 arcs, at most `SH4DER_POOL_BEAM_ROWS_MAX` 4), fade its vertices with `sh4der_softfade_argb`.
-5. Set each plane's normal to point toward the lit side. Turned the wrong way, everything in front of the plane goes dark.
+4. For a four-vertex halo, scale its radius and its alpha by the number that `sh4der_softfade_fit` returns. For a ring halo (a round glow made of several rings of corner points, each with its own brightness, built by `sh4der_bloom_rings`, which takes up to `SH4DER_BLOOM_RINGS_MAX` 8 rings), fade its vertices with `sh4der_softfade_levels`. For a beam (built by `sh4der_pool_beam`, which uses `SH4DER_POOL_BEAM_ROWS` 3 arcs by default and at most `SH4DER_POOL_BEAM_ROWS_MAX` 4; an arc is a curved row of corner points across the beam, at one distance along its length), fade its vertices with `sh4der_softfade_argb`.
+5. Point each plane's normal toward the lit side. If it points the wrong way, everything in front of the plane goes dark.
 
-Header: [sh4der_softfade.h](../../include/sh4der_softfade.h). The test program is `test/softfade_test.c`, run by `make test`. A real caller: the lamp's halo in `demo/psm/ao/ao4_lamp.h`. Guide: [Light and glow](../start-here/genre-light-and-glow.md).
+Header: [sh4der_softfade.h](../../include/sh4der_softfade.h). The test program is `test/softfade_test.c`, run by `make test`. A working example: the lamp's halo in `demo/psm/ao/ao4_lamp.h`. Guide: [Light and glow](../start-here/genre-light-and-glow.md).
 
 ## What it does
 
-The fade works from the surfaces you name, not from the picture. The PVR cannot read the depth behind a pixel, so the program cannot know where a wall is in the picture. The program does know where its walls are, so the SH-4 takes the light away at the vertices near them.
+The fade works from the surfaces you name, not from the picture. The PVR (the Dreamcast's graphics chip) cannot read the depth behind a pixel, so the picture does not say where a wall is. The program does know where its walls are, so the main CPU (the SH-4) takes light away at the vertices near them.
 
 There are two kinds of surface:
 
 - A **plane** is an endless flat surface: a floor, or a wall that runs for ever. It is a unit normal pointing toward the lit side, and a point on the plane.
-- A **wall** is a plane that exists only over a rectangle: a centre, one unit axis in the plane, and two half sizes. A barrier does not fade a light that is far along its line. Past the rectangle's edge the wall's effect dies away over the fade distance.
+- A **wall** is a plane that exists only over a rectangle. It is given by a centre, one unit axis in the plane, and two half sizes. A barrier does not fade a light that sits far out along the line of its surface. Past the rectangle's edge, the wall's effect dies away over the fade distance.
 
-There are three steps, in the order to call them:
+There are three steps, to be called in this order:
 
 - **Near** asks whether any surface is close enough to the light for a fade to matter. If not, draw the light plain.
-- **Fit** gives one number, 0 to 1, for a four-vertex halo. Multiply the halo's radius and its alpha by it, and the quad never reaches the surface. The glow shrinks near a wall; it does not fade into it. No extra vertices are needed.
-- **Fade** gives the keep at each vertex: 0 on or behind a surface, 1 from the fade distance in front of it, and a smooth step between. Where several surfaces act, their keeps multiply. This needs vertices where the light acts, so use rings or beam arcs.
+- **Fit** gives one number, 0 to 1, for a four-vertex halo. Multiply the halo's radius and its alpha by it, so the quad never reaches the surface. The glow shrinks near a wall; it does not fade into it. No extra vertices are needed.
+- **Fade** works out the share of light that each vertex keeps (its keep). The keep is 0 on or behind a surface, 1 from the fade distance in front of it, and a smooth step between the two. Where several surfaces act, their keeps multiply together. This needs vertices where the light acts, so use rings or beam arcs.
 
 The header only works out the numbers. It draws nothing, and it needs no video memory and no PVR pass.
 
@@ -51,17 +51,17 @@ What you need: the positions of the walls and floors near your lights, the light
 
 ### At load
 
-1. `sh4der_softfade_make(&f, SH4DER_SOFTFADE_DIST)` once. It takes one reciprocal, so do not call it per vertex.
-2. For each floor or endless wall: `sh4der_softfade_plane(&pl[i], point, normal)`. The normal is a unit vector toward the lit side.
-3. For each barrier or building front: `sh4der_softfade_wall(&wl[j], centre, normal, u, hu, hv)`. `u` is a unit axis in the wall, `hu` and `hv` are the half sizes in metres. It returns 0 and writes nothing when a half size is not above 0.
+1. Call `sh4der_softfade_make(&f, SH4DER_SOFTFADE_DIST)` once. It works out one reciprocal (one divided by the distance) up front, so do not call it per vertex.
+2. For each floor or endless wall, call `sh4der_softfade_plane(&pl[i], point, normal)`. The normal is a unit vector toward the lit side.
+3. For each barrier or building front, call `sh4der_softfade_wall(&wl[j], centre, normal, u, hu, hv)`. `u` is a unit axis in the wall, and `hu` and `hv` are the half sizes in metres. It returns 0 and writes nothing when a half size is not above 0.
 
 ### Each frame, for each light
 
-4. `sh4der_softfade_near(&f, pl, np, wl, nw, centre, radius)`. If it returns 0, draw the light plain and go on to the next.
-5. For a four-vertex halo: `k = sh4der_softfade_fit(&f, pl, np, wl, nw, centre, radius)`, then multiply its radius and its alpha by `k`. If `k` is 0, do not draw it.
-6. For a ring halo: build its vertices with `sh4der_bloom_rings`, which gives the positions in `xyz` and a level for each vertex in `level`. Then `sh4der_softfade_levels(&f, pl, np, wl, nw, &xyz[0][0], 3u, level, nv)`. Its stride is in floats (3 for x, y, z). A 0 means no vertex has light: do not send the mesh.
-7. For a beam or any mesh whose light is the alpha byte: `sh4der_softfade_argb(&f, pl, np, wl, nw, &v[0].x, sizeof v[0], &v[0].argb, sizeof v[0], nv)`. Its strides are in bytes. A 0 means no vertex has light: do not send it.
-8. Send the faded halo, beam or glow in the translucent list as you normally do. The triangles come from `sh4der_bloom_rings_tris` or `sh4der_pool_beam_tris`.
+4. Call `sh4der_softfade_near(&f, pl, np, wl, nw, centre, radius)`. Here `np` and `nw` are the numbers of planes and walls. If it returns 0, draw the light plain and go on to the next one.
+5. For a four-vertex halo, call `k = sh4der_softfade_fit(&f, pl, np, wl, nw, centre, radius)`, then multiply its radius and its alpha by `k`. If `k` is 0, do not draw it.
+6. For a ring halo, build its vertices with `sh4der_bloom_rings`. That gives the positions in `xyz`, and a level (how much light it carries) for each vertex in `level`. Then call `sh4der_softfade_levels(&f, pl, np, wl, nw, &xyz[0][0], 3u, level, nv)`. The stride, the gap from one vertex to the next, is counted in floats (3 for a packed x, y, z). If the result is 0, no vertex has any light left: do not send the mesh.
+7. For a beam, or any mesh whose light is carried in its alpha byte, call `sh4der_softfade_argb(&f, pl, np, wl, nw, &v[0].x, sizeof v[0], &v[0].argb, sizeof v[0], nv)`. Its strides are in bytes. If the result is 0, no vertex has any light left: do not send it.
+8. Send the faded halo, beam or glow in the translucent list, as you normally do. The triangles come from `sh4der_bloom_rings_tris` or `sh4der_pool_beam_tris`.
 
 ### Code sketch
 
@@ -104,12 +104,12 @@ int softfade_beam(sh4der_pool_vtx_t *v, unsigned nv) {
 
 ### Settings that matter
 
-From README "Softfade tuning". The first two rows are this header's macros; the last three belong to the other headers and are listed here for reference.
+From README "Softfade tuning". The first two rows are this header's macros. The last three belong to the other headers, and are listed here for reference.
 
 | Macro | Default | What it does |
 |---|---|---|
-| `SH4DER_SOFTFADE_DIST` | 0.30 m | The distance in front of a surface over which the light comes back to full. A start value. |
-| `SH4DER_SOFTFADE_MAX` | 8 | The most planes, and the most walls, one call takes. More are refused: no fade. |
+| `SH4DER_SOFTFADE_DIST` | 0.30 m | The distance in front of a surface over which the light comes back to full. A starting value. |
+| `SH4DER_SOFTFADE_MAX` | 8 | The most planes, and the most walls, that one call takes. More than this and the call gives no fade. |
 | `SH4DER_BLOOM_RINGS_MAX` | 8 | (`sh4der_bloom.h`) The most rings a ring halo takes. |
 | `SH4DER_POOL_BEAM_ROWS` | 3 | (`sh4der_pool.h`) Arcs along a beam, the default. |
 | `SH4DER_POOL_BEAM_ROWS_MAX` | 4 | (`sh4der_pool.h`) The most arcs along a beam. |
@@ -117,14 +117,14 @@ From README "Softfade tuning". The first two rows are this header's macros; the 
 ## Pitfalls
 
 - **Planes and rectangles only.** Nothing fades against a car, a person or a curved shape. No depth is read.
-- **The fade is per vertex.** Where a wall crosses the middle of a large triangle, a hard edge of at most that triangle stays. Give the light vertices where it acts: rings for a halo, several arcs for a beam.
+- **The fade is per vertex.** Where a wall crosses the middle of a large triangle, the light can still show a hard edge somewhere inside that triangle. Give the light vertices where it acts: rings for a halo, and several arcs for a beam.
 - **A light within the fade distance in front of a wall is dimmed too.** That is the look, not a bug. Shorten `SH4DER_SOFTFADE_DIST` if it dims too much.
-- **Plane normals point toward the lit side.** Turned the wrong way, everything in front of the plane goes dark.
+- **Plane normals point toward the lit side.** If the normal points the wrong way, everything in front of the plane goes dark.
 - **Walls need a unit axis in the wall.** `u` must be a unit vector lying in the plane, perpendicular to the normal. The other axis is made from the normal and `u`.
-- **Batch past 8.** A call with more than `SH4DER_SOFTFADE_MAX` planes or walls gives no fade at all. For the mesh forms, split the surfaces into batches of 8 and call the mesh form once per batch on the same vertices: the keeps multiply, so the result matches a single call to within a rounding step. The lamp demo does this.
+- **Batch past 8.** A call with more than `SH4DER_SOFTFADE_MAX` planes or walls gives no fade at all. For the two mesh forms (`sh4der_softfade_levels` and `sh4der_softfade_argb`, which fade every vertex of a mesh in one call), split the surfaces into batches of 8, and call the mesh form once per batch on the same vertices. The keeps multiply together, so the result matches a single call, to within a rounding step. The lamp demo does this.
 - **The two mesh forms take strides in different units.** `sh4der_softfade_levels` takes its stride in floats (3 for a packed x, y, z). `sh4der_softfade_argb` takes its strides in bytes (`sizeof` the vertex). Mixing them up reads the wrong numbers.
 - **Bad arguments mean no fade, silently.** `sh4der_softfade_near` returns 0, which draws the light plain. `sh4der_softfade_point` and `sh4der_softfade_fit` return 1. The mesh forms return the vertex count and change nothing. Check your values if a light never fades.
-- **Call `sh4der_softfade_make` once.** It takes a reciprocal. Do not call it per vertex.
+- **Call `sh4der_softfade_make` once.** It works out a reciprocal. Do not call it per vertex.
 - **Keep the lists short.** Pass only the surfaces near the light. Each one adds a dot product and a smooth step for every vertex.
 
 ## Related

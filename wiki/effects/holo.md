@@ -2,7 +2,7 @@
 title: Inner light [holo]
 tags: [effect, holo]
 updated: 2026-12-06
-sources: [include/sh4der_holo.h, src/sh4der_holo.c, include/sh4der_core.h (the breath tracker, the glint), README.md "The holo effect"]
+sources: [include/sh4der_holo.h, src/sh4der_holo.c, include/sh4der_core.h (the breath tracker, the glint), src/sh4der_core.c (the glint's code), README.md "The holo effect"]
 ---
 # Inner light [holo]
 
@@ -18,15 +18,15 @@ A translucent body (a hologram, a ghost, a glass shell) with a soft round glow a
 
 ## How to add it
 
-The effect works on one vertex colour per vertex. Each frame it fills a 64-entry colour table, and each vertex then costs one table load.
+The effect gives each vertex a colour. Each frame the library fills a table of 64 colours, and then each vertex only looks up one entry in that table, which is cheap.
 
 1. **Start the settings.** Declare `sh4der_holo_params_t p;` and call `sh4der_holo_params_default(&p);`. It fills every field with the `SH4DER_HOLO_*` values in the settings table below. Call `sh4der_holo_params_valid(&p)` if you change any field: it returns 1 when the values are usable.
 
-2. **Give each vertex a weight, once, at load.** Call `sh4der_holo_weights(&p, xyz, xyz_stride, weight, count)`, where `xyz` is the body's bind-pose positions (x, y, z floats), `xyz_stride` is the distance in bytes from one vertex to the next, and `weight` is a `uint8_t` array of `count` entries. Each weight is 0 to 63: how close the vertex is to the core. Bad parameters give weight 0 everywhere.
+2. **Give each vertex a weight, once, at load.** Call `sh4der_holo_weights(&p, xyz, xyz_stride, weight, count)`, where `xyz` is the body's bind-pose positions (x, y, z floats; the bind pose is the pose the body has before any animation moves it), `xyz_stride` is the distance in bytes from one vertex to the next, and `weight` is a `uint8_t` array of `count` entries. Each weight is 0 to 63: how close the vertex is to the core. Bad parameters give weight 0 everywhere.
 
-3. **Keep one breath tracker per instance.** Declare `sh4der_breath_t breath;` and call `sh4der_breath_reset(&breath);` before the first frame (or zero it).
+3. **Keep one breath tracker per instance.** The breath tracker is a small record that remembers the recent chest movement, so it can tell breathing in from breathing out. Declare `sh4der_breath_t breath;` and call `sh4der_breath_reset(&breath);` before the first frame (or zero it).
 
-4. **Each frame, feed the breath.** Take the chest and the pelvis from the pose and call `float raw = sh4der_breath_raw(chest, pelvis_origin, pelvis_forward);`, then `float b = sh4der_breath_push(&breath, raw);`. `b` is 0 (breath out) to 1 (breath in). Feed the raw values in one space: world or model. A raw value that is not a number is not remembered and gives 0.5.
+4. **Each frame, feed the breath.** Read the chest's position from the pose, and the pelvis's position and facing direction too. `pelvis_origin` is the pelvis's position, and `pelvis_forward` is the direction the pelvis faces (a unit vector). The raw value is how far the chest sits along that facing direction, measured from the pelvis: `(chest - pelvis origin) . pelvis forward`. Call `float raw = sh4der_breath_raw(chest, pelvis_origin, pelvis_forward);`, then `float b = sh4der_breath_push(&breath, raw);`. `b` is 0 (breath out) to 1 (breath in). Use one space for every raw value, either world space or model space. A raw value that is not a number is not remembered and gives 0.5.
 
 5. **Each frame, fill the table.** Call `sh4der_holo_prepare(&frame, &p, b, fade);` where `fade` is 0 to 1 and becomes the alpha of every colour. The call returns 0 on bad parameters and leaves a cleared table (every entry 0).
 
@@ -34,7 +34,7 @@ The effect works on one vertex colour per vertex. Each frame it fills a 64-entry
 
 7. **Draw the body alpha-blended,** with the texture multiplied by that colour (the vertex colour is the glow).
 
-8. **Optional: the glint.** The shared part `sh4der_glint(depth, fade)` (in `sh4der_core.h`) returns the flare's brightness for a camera depth, from 0 up to `SH4DER_GLINT_BRIGHTNESS` at full, times `fade`. Behind the camera it gives 0. Draw a soft additive quad at the chest, with a half size of `SH4DER_GLINT_RADIUS` times `SH4DER_GLINT_SCALE_X` across and `SH4DER_GLINT_RADIUS` times `SH4DER_GLINT_SCALE_Y` up. Move the quad `SH4DER_GLINT_OFFSET` toward the viewer, keep the depth test, and turn the depth write off.
+8. **Optional: the glint.** The glint is declared in the shared core header, `sh4der_core.h`, and its code is in `src/sh4der_core.c`. The call `sh4der_glint(depth, fade)` returns the flare's brightness. Here `depth` is the distance from the camera along its view direction (straight ahead of the camera). Its brightness is 0 at a camera depth of `SH4DER_GLINT_FAR` (6.5) and full at `SH4DER_GLINT_NEAR` (3.0) or nearer, so it grows as the camera gets closer. Full brightness is `SH4DER_GLINT_BRIGHTNESS`, and the result is then multiplied by `fade`. Behind the camera it gives 0. Draw a soft quad (a flat shape with four corners) at the chest, added to what is behind it so that it brightens it, with a half size of `SH4DER_GLINT_RADIUS` times `SH4DER_GLINT_SCALE_X` across and `SH4DER_GLINT_RADIUS` times `SH4DER_GLINT_SCALE_Y` up. Move the quad `SH4DER_GLINT_OFFSET` toward the viewer, keep the depth test, and turn the depth write off.
 
 ## Settings
 
@@ -47,7 +47,7 @@ Default values are the header's macros (`include/sh4der_holo.h`, lines 62 to 77,
 | `SH4DER_HOLO_GLOW_AMP` | 0.10 | Added to the body factor at breath in. |
 | `SH4DER_HOLO_BASE` | 0.60 | Core strength at breath out. It never goes out. |
 | `SH4DER_HOLO_AMP` | 0.40 | Added to the core strength at breath in. |
-| `SH4DER_HOLO_BODY` | 0.62 | Vertex level away from the core. Bake the body texture 1 / 0.62 times brighter, so the body shows its texture as painted. |
+| `SH4DER_HOLO_BODY` | 0.62 | How bright each vertex is away from the core. Bake the body texture 1 / 0.62 times brighter, so the body shows its texture as painted. |
 | `SH4DER_HOLO_ADD` | 0.40 | Level the core adds at its centre. |
 | `SH4DER_HOLO_X` | -0.00642 | Core centre x, in the bind model's units. |
 | `SH4DER_HOLO_Y` | 0.0 | Core centre y. |

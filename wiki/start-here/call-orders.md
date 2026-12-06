@@ -20,9 +20,9 @@ The steps themselves live in [`AGENTS.md`](../../AGENTS.md) and [`README.md`](..
 2. **Each frame, before drawing:**
    - a `*_prepare` / `*_update` / `*_step` call does the per-frame maths on the SH-4;
    - it can refuse, and a refused frame draws nothing.
-3. **Per vertex or per quad:** an inline call gives a colour, alpha or offset colour.
+3. **For each vertex or quad:** a small inline call gives you a colour, an alpha or an offset colour.
 4. **While drawing:**
-   - put the result in the right display list (opaque, punch-through or translucent);
+   - put the result in the right display list (opaque, punch-through or translucent; a punch-through list draws each pixel either fully or not at all, by an alpha test: a check of how see-through the pixel is);
    - check every header with `sh4der_poly_hdr_ok`;
    - check every triangle with `sh4der_tri_area_ok` (see [Send checks](../effects/guard.md)).
 
@@ -51,10 +51,10 @@ Some [effect pages](../effects/README.md) link their own call order again. The t
 
 - The maths goes through SH4ZAM: [the SH4ZAM rule](../methods/sh4zam-rule.md).
 - Tuning values stay in your code. The library's maths is changed once, in the library.
-- Some calls leave the SH-4's matrix register (XMTRX) changed. The planar reflection lookups do. Load your own matrix again before you transform anything else.
+- Some calls change the SH-4's matrix register (XMTRX) and leave it changed. The planar reflection lookups do (the calls that read the reflection at each vertex, such as `sh4der_pl4nar_shade` and `sh4der_pl4nar_flat`). Load your own matrix again before you transform anything else.
 
 ## Related
 
 - [Setup](setup.md)
 - [What do you want to make?](what-do-you-want.md)
-- [Maturity page](../status/maturity.md): how far each part has been proven.
+- [Maturity page](../status/maturity.md): the state of each part.

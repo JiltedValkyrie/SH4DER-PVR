@@ -95,7 +95,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <rect x="44" y="959" width="76" height="22" rx="4" fill="#fff" stroke="#1f5fa8" stroke-width="1.4"/>
 <text x="82" y="975" class="k f" text-anchor="middle">ONE JOB</text>
 <text x="132" y="975" class="h2">The plan&#39;s bake</text>
-<text x="312" y="975" class="s">Rebake the static ground sun-shadow on the ARM when the sun moves; bring it back by G2 DMA (OFFLOAD_PLAN.md).</text>
+<text x="312" y="975" class="s">Rebake the static ground sun-shadow on the ARM when a light moves; bring it back by G2 DMA (OFFLOAD_PLAN.md).</text>
 <rect x="44" y="995" width="76" height="22" rx="4" fill="#fff" stroke="#666" stroke-width="1.4"/>
 <text x="82" y="1011" class="k o" text-anchor="middle">NO</text>
 <text x="132" y="1011" class="h2">S4 .. S9</text>
