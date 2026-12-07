@@ -1,10 +1,10 @@
 ---
-title: "Light through thin parts [sss]: back-lit transmission, and how to add it"
+title: "Subsurface Scattering"
 tags: [effect, sss]
 updated: 2026-12-06
 sources: [include/sh4der_sss.h, include/sh4der_water.h, demo/ocean_scene.h, test/sss_test.c, README.md "The sss effect", 'AGENTS.md "Call order: sss (transmission)"']
 ---
-# Light through thin parts [sss]: back-lit transmission, and how to add it
+# Subsurface Scattering
 
 **What you will learn:** what the transmission call gives back, what it does not do, how to set up one material, how to pass it each vertex every frame, and starting values for common materials.
 **For:** a programmer who wants light to glow through a thin edge that has a light behind it: an ear against a lamp, a leaf against the sun, wax, ice, or the crest of a wave.
@@ -19,7 +19,7 @@ sources: [include/sh4der_sss.h, include/sh4der_water.h, demo/ocean_scene.h, test
 4. Give coverage 1 on the thin part and 0 on the thick part. Give entry and visibility 1 when you have no Fresnel term (how much a surface reflects, which depends on the angle you look at it from) and no shadow term.
 5. Check the signs. As the light moves in front of the surface, the glow must fade to nothing. If it does not, the view or the light direction points the wrong way.
 
-Header: [sh4der_sss.h](../../include/sh4der_sss.h). Starting values for other materials are in the table further down. Water: [Water waves [water]](water.md). Guide: [Surfaces and materials](../start-here/genre-surfaces-and-materials.md).
+Header: [sh4der_sss.h](../../include/sh4der_sss.h). Starting values for other materials are in the table further down. Water: [Water](water.md). Guide: [Surfaces and materials](../start-here/genre-surfaces-and-materials.md).
 
 ## What it does
 
@@ -168,8 +168,8 @@ Memory: 40 bytes for each material, and nothing in video memory.
 
 ## Related
 
-- [Water waves [water]](water.md): the crest wrapper, and the wave maths it uses.
-- [Corner darkening [ao]](ao.md): the other per-vertex light, for flat or thick parts.
-- [Soft character shadows [sh4dow]](sh4dow.md): the library's soft shadows for characters, a source of a visibility term.
+- [Water](water.md): the crest wrapper, and the wave maths it uses.
+- [Ambient Occlusion: Crease and Screen-Space](ao.md): the other per-vertex light, for flat or thick parts.
+- [Soft Character Shadows](sh4dow.md): the library's soft shadows for characters, a source of a visibility term.
 - [Static lights](../methods/static-lights.md): why a fixed light keeps shadow terms cheap.
 - [Surfaces and materials](../start-here/genre-surfaces-and-materials.md): a guide to effects like this one.

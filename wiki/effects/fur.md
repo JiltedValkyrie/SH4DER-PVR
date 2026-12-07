@@ -1,10 +1,10 @@
 ---
-title: "Shell fur [fur]"
+title: "Shell Fur"
 tags: [effect, fur, surface, routine]
 updated: 2026-12-06
 sources: [include/sh4der_fur.h, include/sh4der_core.h, test/fur_test.c, demo/fur/fur.c, README.md "The fur effect"]
 ---
-# Shell fur [fur]
+# Shell Fur
 
 ![A sphere shaded plain on the left and with shell fur on the right](../images/fur.png)
 

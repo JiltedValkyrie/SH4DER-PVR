@@ -1,10 +1,10 @@
 ---
-title: "Effect world camera for the scene [fxcam]: your own ground and walls drawn from the rain's camera"
+title: "Effect World Camera"
 tags: [effect, fxcam, routine, camera, weather]
 updated: 2026-12-06
 sources: [include/sh4der_fxcam.h, test/fxcam_test.c, README.md "The fxcam helper", demo/weather/weather_scene.h]
 ---
-# Effect world camera for the scene [fxcam]: your own ground and walls drawn from the rain's camera
+# Effect World Camera
 
 **What you will learn:** how to draw your scene's own ground and walls with the same camera that the rain, splashes and puddles use, and how to drive that camera from a test camera walk.
 **For:** a programmer putting the weather effects into a scene that draws its own quads (four-cornered polygons).
@@ -55,4 +55,4 @@ There are no tuning macros. The near depth is an argument you pass. The puddles 
 
 ## See also
 
-- [Effect world [fxbase]](fxbase.md), [Puddles [puddle]](puddle.md), [Test camera walk [campath]](campath.md), [Chase helper [chase]](chase.md), [Cost sweep [costsweep]](costsweep.md)
+- [Effect World](fxbase.md), [Puddles](puddle.md), [Test camera walk [campath]](campath.md), [Chase helper [chase]](chase.md), [Cost sweep [costsweep]](costsweep.md)

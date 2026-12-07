@@ -1,10 +1,10 @@
 ---
-title: "Sky shading [aosky]: occlusion of the sky drawn into a shadow target"
+title: "Sky Ambient Occlusion"
 tags: [effect, ao, psm, pvr, shadow]
 updated: 2026-12-06
 sources: [include/sh4der_aosky.h, test/aosky_test.c, README.md "The aosky effect", README.md "Aosky tuning"]
 ---
-# Sky shading [aosky]: occlusion of the sky drawn into a shadow target
+# Sky Ambient Occlusion
 
 **What you will learn:** how to darken flat ground under props by drawing a few faint extra shadows into the sun's shadow target, with the real calls and settings.
 **For:** a programmer who already draws the sun's shadow into a render target for a flat ground, and wants contact darkening under props without a bake.
@@ -57,9 +57,9 @@ A closed mesh covers each texel of its shadow an even number of times, once by a
 | Tool | What it is | Where it runs |
 |---|---|---|
 | aosky (this page) | sky directions drawn as shadows into the sun's target | the ground only |
-| [Baked corner shading [aobake]](aobake.md) (`sh4der_aobake.h`) | rays at exact spheres, boxes and a plane, one byte a vertex, once at load | any static geometry |
-| [Corner darkening [ao]](ao.md) (`sh4der_ao.h`) | crease darkening from face angles, and a screen cavity cue | no rays, no target |
-| [Shadow maps](psm.md) (`sh4der_psm_pvr.h`) | the sun's shadow target this draws into | the target itself |
+| [Baked Ambient Occlusion: Boxes, Spheres and Ground](aobake.md) (`sh4der_aobake.h`) | rays at exact spheres, boxes and a plane, one byte a vertex, once at load | any static geometry |
+| [Ambient Occlusion: Crease and Screen-Space](ao.md) (`sh4der_ao.h`) | crease darkening from face angles, and a screen cavity cue | no rays, no target |
+| [Shadow Maps](psm.md) (`sh4der_psm_pvr.h`) | the sun's shadow target this draws into | the target itself |
 
 ## Pitfalls
 

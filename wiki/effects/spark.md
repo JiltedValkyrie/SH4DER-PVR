@@ -1,10 +1,10 @@
 ---
-title: "Sparks and tracers [spark]: a pool of short bright quads, and how to add one"
+title: "Sparks and Tracers"
 tags: [effect, spark, particles]
 updated: 2026-12-06
 sources: [include/sh4der_spark.h, src/sh4der_spark.c, test/spark_test.c, demo/matchlight/matchlight.c, README.md "The spark effect", README.md "Spark tuning", 'AGENTS.md "Call order: spark"']
 ---
-# Sparks and tracers [spark]: a pool of short bright quads, and how to add one
+# Sparks and Tracers
 
 ![the glow round a lit match](../images/spark.png)
 
@@ -162,8 +162,8 @@ Memory: the pool is 1,256 bytes (24 quads of 52 bytes, then 8 bytes), and your p
 ## Related
 
 - [Lightning [bolt]](bolt.md): the same view and screen records.
-- [Drifting specks [motes]](motes.md): the same screen record, for small textured specks.
-- [Emitter [emit]](emit.md): rain, snow and falling sparks as a field. Its textured mode draws with this quad.
-- [Light pools [pool]](pool.md): a lamp's glow on the ground, with a halo quad.
-- [Send checks [guard]](guard.md): the area test the draw uses.
+- [Dust and Embers](motes.md): the same screen record, for small textured specks.
+- [Particle Emitter](emit.md): rain, snow and falling sparks as a field. Its textured mode draws with this quad.
+- [Light Pools and Blob Shadows](pool.md): a lamp's glow on the ground, with a halo quad.
+- [Submission Guards](guard.md): the area test the draw uses.
 - [Light and glow](../start-here/genre-light-and-glow.md): the genre guide.

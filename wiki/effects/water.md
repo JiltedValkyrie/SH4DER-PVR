@@ -1,10 +1,10 @@
 ---
-title: "Water waves [water]: waves, reflection and glow for a sea or lake, and how to add them"
+title: "Water"
 tags: [effect, water]
 updated: 2026-12-06
 sources: [include/sh4der_water.h, include/sh4der_sss.h, README.md "The water effect", demo/ocean.c, demo/ocean_scene.h]
 ---
-# Water waves [water]: waves, reflection and glow for a sea or lake, and how to add them
+# Water
 
 ![Sunset over the ocean: rolling swell with the sun reflected on the water](../images/water.png)
 
@@ -20,7 +20,7 @@ sources: [include/sh4der_water.h, include/sh4der_sss.h, README.md "The water eff
 3. Call `sh4der_water_sample(waves, count, x, z, time, footprint, swell, ripple)`. Pass `footprint` as the distance between neighbouring vertices, in world units. The ocean demo passes the larger of its row and column steps. Pass `swell` and `ripple` as 1 to use the waves as they are written.
 4. The crest glow, as the ocean demo sets it: `sh4der_sss_init` with tint (1.00, 0.58, 0.30), absorption (0.50, 0.13, 0.07), gain 0.25, wrap 0.0 and distortion 0.0. In plain words: the tint is the colour of the light as it goes into the water. The absorption is how much each colour channel (red, green, blue) fades for each unit of path, the distance the light travels through the water. The gain is the overall strength. The wrap is how far the light reaches round to the side (0 means only light from directly behind counts). The distortion is how much the light is bent along the surface's normal, the arrow that points out of the surface (0 means not at all). The path through a crest runs from 4.4 at a trough, the low part between two waves, to 0.4 at a crest top, the top of a wave.
 
-Header: [include/sh4der_water.h](../../include/sh4der_water.h). The crest glow's maths is in [Light through thin parts [sss]](sss.md). The water header only wraps it. Client: `demo/ocean.c`, with its scene in `demo/ocean_scene.h`. Guide: [Genre guide: water and weather](../start-here/genre-water-and-weather.md), entry "Water waves [water]".
+Header: [include/sh4der_water.h](../../include/sh4der_water.h). The crest glow's maths is in [Subsurface Scattering](sss.md). The water header only wraps it. Client: `demo/ocean.c`, with its scene in `demo/ocean_scene.h`. Guide: [Genre guide: water and weather](../start-here/genre-water-and-weather.md), entry "Water waves [water]".
 
 ## What it does
 
@@ -60,7 +60,7 @@ What you need first: SH4ZAM linked (the water header calls it), your mesh's vert
 
 ### When the sun moves
 
-The sun is an input to every call. The crest glow and the sun shadow follow a sun that moves. The sun shadow is the shadow the waves cast on the water from the sun. It reaches the calls as the `visibility` value: 1 where the sun reaches, and 0 in shadow. The sun shadow is made again each frame while it is on. In the ocean demo that is its SH4DOW setting, which draws the sun over a height grid (see [Soft character shadows [sh4dow]](sh4dow.md)). The demo remakes the sun shadow every frame (`ocean_shadow_update` in `demo/ocean_scene.h`). A sun fixed at build time avoids that. See [static lights](../methods/static-lights.md).
+The sun is an input to every call. The crest glow and the sun shadow follow a sun that moves. The sun shadow is the shadow the waves cast on the water from the sun. It reaches the calls as the `visibility` value: 1 where the sun reaches, and 0 in shadow. The sun shadow is made again each frame while it is on. In the ocean demo that is its SH4DOW setting, which draws the sun over a height grid (see [Soft Character Shadows](sh4dow.md)). The demo remakes the sun shadow every frame (`ocean_shadow_update` in `demo/ocean_scene.h`). A sun fixed at build time avoids that. See [static lights](../methods/static-lights.md).
 
 ### Code sketch
 
@@ -110,7 +110,7 @@ The header has no tuning macros. The values below are the arguments you pass in.
 | `footprint` | the larger vertex step | Waves shorter than 2 steps fade out, and waves of 6 steps or more stay at full strength. One step is one footprint. Both limits are fixed in the header. 0 turns the fade off. |
 | `swell`, `ripple` | 1 and 1, or 0 to switch one kind off | How strong each kind of wave is. 1 is as written. 0 switches that kind off. |
 | Tint, absorption | (1.00, 0.58, 0.30), (0.50, 0.13, 0.07) | The colour of the light going in, and how much each colour channel (red, green, blue) fades along the path. |
-| Gain, wrap, distortion | 0.25, 0.0, 0.0 | The overall strength. The wrap lets light reach round to the side. The distortion bends the light. See [Light through thin parts [sss]](sss.md). |
+| Gain, wrap, distortion | 0.25, 0.0, 0.0 | The overall strength. The wrap lets light reach round to the side. The distortion bends the light. See [Subsurface Scattering](sss.md). |
 | `thin_path`, `thick_path` | 0.4, 4.4 | The path the light takes through the water at a crest top (`thin_path`) and at a trough (`thick_path`). A path of 1 passes exp(-absorption) of a channel (see the sss page). |
 
 ## Pitfalls
@@ -122,14 +122,14 @@ The header has no tuning macros. The values below are the arguments you pass in.
 - **Footprint.** Pass the spacing between neighbouring vertices. A value that is too small shows shimmer far away. 0 turns the fade off.
 - **Direction of the vectors.** `view` runs from the vertex to the eye, and `sun` from the vertex to the sun. If they are reversed, the glow shows on the wrong side. If the glow never fades when the sun is in front, check the signs.
 - **Visibility.** Without a shadow term, the glow shines through a wave that is in shadow. Pass 1 where the sun reaches, and 0 in shadow (the `visibility` value).
-- **Slivers.** A water grid sent as row strips can make triangles with almost no area on screen (slivers). They appear where distant rows bunch together, or where a crest folds one row over the next. The ocean demo sends each row through `sh4der_strip_rows_keep`, then `sh4der_strip_run` (see [Send checks [guard]](guard.md)).
+- **Slivers.** A water grid sent as row strips can make triangles with almost no area on screen (slivers). They appear where distant rows bunch together, or where a crest folds one row over the next. The ocean demo sends each row through `sh4der_strip_rows_keep`, then `sh4der_strip_run` (see [Submission Guards](guard.md)).
 - **Culling.** Culling skips triangles that face away from the camera. A run of triangles (a strip) that starts on an odd triangle is wound the other way round. So draw the water with culling off.
 - **The sky lookup is yours.** The reflection direction must be mapped to your sky texture by your own code.
 
 ## Related
 
-- [Light through thin parts [sss]](sss.md): the transmission maths that the crest glow calls.
-- [Planar reflection [pl4nar]](pl4nar.md): a true mirror of the world, for a surface that must reflect what is around it.
-- [Soft character shadows [sh4dow]](sh4dow.md): the sun over a height grid, which the ocean demo uses for its water shadows.
-- [Send checks [guard]](guard.md): the slivers' cut and the zero-area check.
+- [Subsurface Scattering](sss.md): the transmission maths that the crest glow calls.
+- [Planar Reflection](pl4nar.md): a true mirror of the world, for a surface that must reflect what is around it.
+- [Soft Character Shadows](sh4dow.md): the sun over a height grid, which the ocean demo uses for its water shadows.
+- [Submission Guards](guard.md): the slivers' cut and the zero-area check.
 - [Genre guide: water and weather](../start-here/genre-water-and-weather.md), [What do you want to make?](../start-here/what-do-you-want.md).

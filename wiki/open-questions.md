@@ -48,7 +48,7 @@ These are the questions most worth settling on the next console runs. Each row's
 | Q5 | How long does the PVR take to render a caster pass (a pass that draws only the objects that cast shadows) into a render target? | `pvr_get_stats` around a caster-only target pass, at 128 and 256 | [Shadow map routes](shadows/psm-routes.md) |
 | Q6 | Route B: how does its time split between drawing the depth map (raster) and comparing against it? | Read the cycle counter around each, in the town view | [Shadow map routes](shadows/psm-routes.md) |
 | Q8 | The picture-only photos of Full compare chain on a console [c4] (ten in `c4e`, `070703610` to `071118010`; five in `c4_c4`, `082228971` to `082329488`): which settings each shows. | Rerun with the settings on screen | [bump compare chain](shadows/bump-compare-chain.md) |
-| Q9 | Warp mesh: why it loses by store-queue runs (973 against 914 ns per vertex) when the pixelate pass gains (241 against 366). The source now defaults the mesh to `pvr_prim` | Vary the block size and alignment in bench h2's test 7 | BUS-004, [Screen warp [warp]](effects/warp.md) |
+| Q9 | Warp mesh: why it loses by store-queue runs (973 against 914 ns per vertex) when the pixelate pass gains (241 against 366). The source now defaults the mesh to `pvr_prim` | Vary the block size and alignment in bench h2's test 7 | BUS-004, [Screen Distortion](effects/warp.md) |
 | Q53 | **CLOSED 2026-11-25 by PVR-117.** The long frame is KallistiOS's sleeping render-done wait: it returns 2.9 to 9.9 ms after the render's interrupt, on the 100 Hz tick; polled, 7 to 8 us, and the frame falls from 39.9 to 23.3 ms (Shadow chain with polled waits [c4g] test 8b, one run) | done | PVR-094, PVR-104, PVR-117, errata K8 |
 | Q57 | Bias, narrowed by Shadow chain with polled waits (PVR-119): with the measured edge, acne is 0 at every b0 from 0 to 3 in both scenes at two suns; b0 only trades under 0.1 % of edge pixels. Still OPEN: a third sun | The sweep in Shadow chain with polled waits at a third sun (low, about 5°) | PVR-103, PVR-119 |
 | Q58 | Joining several compares into one mask (T4's three): a write that never clears a shadow bit an earlier pass set. The band write in Full compare chain on a console uses ONE/ZERO, which overwrites. **In part (Shadow chain with measured edges test 9):** the punch-through route gives the same single mask as the 1555 route to the pixel at two suns, for 14-18 % more PVR time, with a green depth pass first (PVR-105). Still OPEN: whether it joins several compares without clearing bits. Other candidate: a destination-alpha mask, as the library's trail pass already uses (`src/sh4der_trail.c:127-151`; [post-PVR tricks](research/post-pvr-tricks.md) H1) | Two overlapping compares into one target, by ONE/ZERO and by punch-through; count bits against the union on the host model | T4, PVR-065, PVR-105 |
@@ -201,21 +201,21 @@ These questions come from the "Open" section of each effect page. A question tha
 
 | # | Question | Test | From |
 |---|---|---|---|
-| Q36 | Is `src/sh4der_bloom.c` PVR drawing or maths only (its comments, bloom.c:35, 125, 212, 370)? **Answered: maths only.** `AGENTS.md` now says so too | A search of the source: 0 `pvr_` calls in `src/sh4der_bloom.c` | [Mesh bloom [bloom]](effects/bloom.md) |
-| Q37 | RAM a water wave: 24 B or 28 B? **Answered: 28 B.** The header (`include/sh4der_water.h`, line 19: 7 values, 28 B) and the README's water section now both say 28 B | `sizeof` on the host | [Water waves [water]](effects/water.md) |
+| Q36 | Is `src/sh4der_bloom.c` PVR drawing or maths only (its comments, bloom.c:35, 125, 212, 370)? **Answered: maths only.** `AGENTS.md` now says so too | A search of the source: 0 `pvr_` calls in `src/sh4der_bloom.c` | [Mesh Bloom](effects/bloom.md) |
+| Q37 | RAM a water wave: 24 B or 28 B? **Answered: 28 B.** The header (`include/sh4der_water.h`, line 19: 7 values, 28 B) and the README's water section now both say 28 B | `sizeof` on the host | [Water](effects/water.md) |
 | Q38 | The ocean demo: a steady 33.3 ms frame, and the cost of its BLOOM row | Console run with the readout, preset by preset | [Water waves](effects/water.md), [scenes](limits/scenes.md) |
-| Q39 | Glow: is the "GPU path" (render small, multiply with itself) built or tested? And its console cost | Read glow.h:~30 and the tests; time it | [Screen bloom [glow]](effects/glow.md) |
-| Q40 | Trail: its "measured constants" (trail.c:143-144) have no data in the repo; and its console cost (about 19 ms PVR for two copies, ESTIMATE) | Find or redo the measurement; time it | [Motion blur [trail]](effects/trail.md) |
+| Q39 | Glow: is the "GPU path" (render small, multiply with itself) built or tested? And its console cost | Read glow.h:~30 and the tests; time it | [Bloom and God Rays](effects/glow.md) |
+| Q40 | Trail: its "measured constants" (trail.c:143-144) have no data in the repo; and its console cost (about 19 ms PVR for two copies, ESTIMATE) | Find or redo the measurement; time it | [Motion Blur](effects/trail.md) |
 | Q41 | Visor: the thermal ramp's fit error | Read the host test's print | [Screen filters [visor]](effects/visor.md) |
-| Q42 | Normal map: the azimuth's turn against v, the axis signs, 565 palette banding | Console checks (README:1200) | [Normal map [normalmap]](effects/normalmap.md) |
-| Q43 | Planar reflection: every console time, and the render-target path on a console | Fill `demo/pl4nar/AGENT_WORKFLOW.md:60-71` | [Planar reflection [pl4nar]](effects/pl4nar.md) |
+| Q42 | Normal map: the azimuth's turn against v, the axis signs, 565 palette banding | Console checks (README:1200) | [Normal Mapping](effects/normalmap.md) |
+| Q43 | Planar reflection: every console time, and the render-target path on a console | Fill `demo/pl4nar/AGENT_WORKFLOW.md:60-71` | [Planar Reflection](effects/pl4nar.md) |
 | Q44 | Planar reflection: the cause of the wrong-camera bug that appears when the view is built from a chain of matrix calls | Isolate on a console (README:860) | [Planar reflection](effects/pl4nar.md) |
-| Q45 | Light pools: how much PVR fill one fan of triangles uses | `pvr_get_stats` with pools on and off | [Light pools [pool]](effects/pool.md) |
-| Q46 | Sun shadow map: route A's render-target pass and its layer, as library code | Write them | [Shadow maps](effects/psm.md) |
+| Q45 | Light pools: how much PVR fill one fan of triangles uses | `pvr_get_stats` with pools on and off | [Light Pools and Blob Shadows](effects/pool.md) |
+| Q46 | Sun shadow map: route A's render-target pass and its layer, as library code | Write them | [Shadow Maps](effects/psm.md) |
 | Q47 | Colour fringe: the cost of the second scene on a console | Time it | [Colour fringe [ca]](effects/ca.md) |
-| Q48 | Soft character shadows: packed lists, foot cones and shade cost on our console | Part of Q1's bench | [Soft character shadows [sh4dow]](effects/sh4dow.md) |
-| Q49 | Guard: photos of the three hardware faults for the ledger | Photograph each on a console | [Send checks [guard]](effects/guard.md), PVR-080, PVR-081, VID-009 |
-| Q50 | Look and frame: the 80 × 60 frame read's time; whether a cached read pays for a sparse grid | Time both | [Exposure and grade [look]](effects/look.md), [Frame read [frame]](effects/frame.md), Q34 |
+| Q48 | Soft character shadows: packed lists, foot cones and shade cost on our console | Part of Q1's bench | [Soft Character Shadows](effects/sh4dow.md) |
+| Q49 | Guard: photos of the three hardware faults for the ledger | Photograph each on a console | [Submission Guards](effects/guard.md), PVR-080, PVR-081, VID-009 |
+| Q50 | Look and frame: the 80 × 60 frame read's time; whether a cached read pays for a sparse grid | Time both | [Eye Adaptation and Colour Grading](effects/look.md), [Frame Readback](effects/frame.md), Q34 |
 | Q51 | mist, rise, film, deform, cloudvolume: any console time | Time each in a demo | the five pages |
 | Q52 | `AGENTS.md`'s file list lacks deform, mist, rise, film and cloudvolume | To be added to AGENTS.md | [effects index](effects/README.md) |
 

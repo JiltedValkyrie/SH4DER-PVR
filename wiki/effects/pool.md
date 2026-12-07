@@ -1,10 +1,10 @@
 ---
-title: Light pools [pool] (fading round or wedge-shaped light on a plane)
+title: "Light Pools and Blob Shadows"
 tags: [effect, pool, shadow, light]
 updated: 2026-12-06
 sources: [include/sh4der_pool.h, include/sh4der_ramp.h, test/pool_test.c, README.md "The pool effect", AGENTS.md "Call order: pool"]
 ---
-# Light pools [pool]: fading round or wedge-shaped light on a plane
+# Light Pools and Blob Shadows
 
 **What you will learn:** how to draw a lamp's pool of light, a headlight's beam, or a blob shadow under a car. Each one is a fan of triangles lying on the ground. Its alpha (how see-through it is) fades to nothing at the edge, so the rim is invisible.
 **For:** a programmer lighting coarse ground under street lamps or headlights, or adding a blob shadow under a car.

@@ -1,10 +1,10 @@
 ---
-title: "Shadow fade by distance [distfade]: a ground layer that thins out and stops past a set distance"
+title: "Distance Fade"
 tags: [effect, distfade, shadow, routine]
 updated: 2026-12-06
 sources: [include/sh4der_distfade.h, include/sh4der_ramp.h, test/distfade_test.c, README.md "The distfade effect", AGENTS.md "Files"]
 ---
-# Shadow fade by distance [distfade]: a ground layer that thins out and stops past a set distance
+# Distance Fade
 
 **What you will learn:** how to fade out a layer drawn over the ground (a shadow, a light map, a dirt layer) as it gets further from the camera, and how to skip the far squares of ground completely.
 **For:** a programmer whose ground shadow layer costs the graphics chip too much drawing time far away.
@@ -55,11 +55,11 @@ You choose the reach for each scene. In a closed space whose farthest ground poi
 ## Pitfalls
 
 - Keep the feather wider than the ground cells near the reach. Otherwise the fade follows the edges of the cells instead of a circle, because the PVR only blends between vertices.
-- Use it only on a shadow that does not fall on the objects casting it (such as the map the graphics chip draws in [Moving shadows drawn by the PVR](psm-route-a.md)). A shadow that also shades the casters themselves would lose that shading far away too.
+- Use it only on a shadow that does not fall on the objects casting it (such as the map the graphics chip draws in [Shadow Maps: Drawn by the PVR](psm-route-a.md)). A shadow that also shades the casters themselves would lose that shading far away too.
 - The fading header reads the vertex's alpha, not the texture's. A layer whose texture has its own alpha does not fade correctly, so the layer's texture should be RGB565.
 - Compile the fading header at load, not during the frame, and keep the normal header for when the fade is off.
 - Call `sh4der_distfade_make` once per frame, not once per vertex.
 
 ## See also
 
-- [Distance ramp [ramp]](ramp.md) (the ramp it uses), [Moving shadows drawn by the PVR](psm-route-a.md), [Shadow maps](psm.md), [Cost sweep [costsweep]](costsweep.md), [Test camera walk [campath]](campath.md)
+- [Distance Ramp](ramp.md) (the ramp it uses), [Shadow Maps: Drawn by the PVR](psm-route-a.md), [Shadow Maps](psm.md), [Cost sweep [costsweep]](costsweep.md), [Test camera walk [campath]](campath.md)

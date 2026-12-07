@@ -1,10 +1,10 @@
 ---
-title: "Dented ground [deform]: ground that keeps a dent"
+title: "Deformable Ground"
 tags: [effect, deform, ground, snow, mud]
 updated: 2026-12-06
 sources: [include/sh4der_deform.h, test/deform_test.c, README.md "The deform effect (ground that keeps a dent)"]
 ---
-# Dented ground [deform]: ground that keeps a dent
+# Deformable Ground
 
 ![footprints left in the snow](../images/deform.png)
 
@@ -69,6 +69,6 @@ Mud has no set refill rate. Start at a few steps per second (a step is 1/128 of 
 
 ## See also
 
-- [Mist bank [mist]](mist.md) and [rising lights [rise]](rise.md), used with it in the Match Light film (a short demo film of a snowy street at night, `demo/matchlight`)
-- [Light pools [pool]](pool.md) (the same rule of lifting a flat picture off the ground)
+- [Volumetric Fog Bank](mist.md) and [rising lights [rise]](rise.md), used with it in the Match Light film (a short demo film of a snowy street at night, `demo/matchlight`)
+- [Light Pools and Blob Shadows](pool.md) (the same rule of lifting a flat picture off the ground)
 - [Recommended limits](../limits/recommended-limits.md)

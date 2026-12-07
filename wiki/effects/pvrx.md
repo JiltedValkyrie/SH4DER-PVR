@@ -1,10 +1,10 @@
 ---
-title: "PVR extras [pvrx]: the wake-up wait, a video memory copy, error counts and a clip"
+title: "PVR Extensions"
 tags: [effect, pvrx, pvr, wait, dma, clip, tools]
 updated: 2026-12-06
 sources: [include/sh4der_pvrx.h, src/sh4der_pvrx.c, src/sh4der_pvrx_wrap.c, test/pvrx_test.c, "AGENTS.md (Call order: pvrx, Waiting for the PVR)"]
 ---
-# PVR extras [pvrx]: the wake-up wait, a video memory copy, error counts and a clip
+# PVR Extensions
 
 **What you will learn:** what this layer adds on top of KallistiOS's PVR driver (KallistiOS is the operating system the Dreamcast programs run on), which calls to make and in what order, and what each setting does.
 **For:** a programmer whose program waits for the PVR every frame, reads a render target back, or wants to know whether the tile accelerator ran out of room in a frame.
@@ -93,8 +93,8 @@ Only `sh4der_pvrx_wait_ready_poll` spins against its timeout. It uses processor 
 
 ## Related
 
-- [Tile-cut pass [tilecut]](tilecut.md): cuts a render target's pass to its own size, so a small target is not drawn through the whole screen's tile list.
-- [Moving shadows drawn by the PVR](psm-route-a.md): a render target pass that waits for the PVR every frame.
+- [Tile-Cut Render Pass](tilecut.md): cuts a render target's pass to its own size, so a small target is not drawn through the whole screen's tile list.
+- [Shadow Maps: Drawn by the PVR](psm-route-a.md): a render target pass that waits for the PVR every frame.
 - [Timed run for a live program [waitrun]](waitrun.md): a run that records frame times and shuts the PVR down at its end.
 - [Tools and safety](../start-here/genre-tools-and-safety.md): the guide that puts this layer with the other tools.
 

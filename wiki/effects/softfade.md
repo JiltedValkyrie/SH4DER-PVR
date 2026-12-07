@@ -1,10 +1,10 @@
 ---
-title: "Soft edges for light [softfade]: a glow or a beam fades out at a wall"
+title: "Soft Light Edges"
 tags: [effect, softfade, light]
 updated: 2026-12-06
 sources: [include/sh4der_softfade.h, test/softfade_test.c, README.md "The softfade effect", README.md "Softfade tuning", demo/psm/ao/ao4_lamp.h]
 ---
-# Soft edges for light [softfade]: a glow or a beam fades out at a wall
+# Soft Light Edges
 
 **What you will learn:** how to make a light (a glow, a pool or a beam) die softly at the walls and floors you name, instead of being cut off on a hard line; the three steps (near, fit, fade); the calls in order; and the mistakes to avoid.
 **For:** a programmer whose lamp's halo is cut by a wall on a hard straight line, or whose headlight beam runs through a barrier.
@@ -129,7 +129,7 @@ From README "Softfade tuning". The first two rows are this header's macros. The 
 
 ## Related
 
-- [Light pools [pool]](pool.md): the beams and discs the mesh forms fade.
-- [Sparks and tracers [spark]](spark.md): the camera-facing quads a halo can use.
-- [Distance ramp [ramp]](ramp.md): the linear ramp used for fades by distance.
+- [Light Pools and Blob Shadows](pool.md): the beams and discs the mesh forms fade.
+- [Sparks and Tracers](spark.md): the camera-facing quads a halo can use.
+- [Distance Ramp](ramp.md): the linear ramp used for fades by distance.
 - [Light and glow](../start-here/genre-light-and-glow.md), [What do you want to make?](../start-here/what-do-you-want.md).

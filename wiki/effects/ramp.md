@@ -1,10 +1,10 @@
 ---
-title: "Distance ramp [ramp]: one linear 0..1 ramp between two distances"
+title: "Distance Ramp"
 tags: [effect, ramp]
 updated: 2026-12-06
 sources: [include/sh4der_ramp.h, test/ramp_test.c, README.md "The ramp helper", AGENTS.md "Files"]
 ---
-# Distance ramp [ramp]: one linear 0..1 ramp between two distances
+# Distance Ramp
 
 **What you will learn:** how to turn a distance into a strength that eases from 0 to 1 between two distances, in the two forms the header offers (one call, or a prepared ramp for a loop), and what each one needs.
 **For:** a programmer fading a shadow, a fog, a level of detail or a light's reach by the camera's distance.
@@ -58,8 +58,8 @@ The ramp has no macros. The two distances are the caller's.
 
 ## Related
 
-- [Light pools [pool]](pool.md): a fade by distance for light pools, which uses this ramp for its lamp's reach.
-- [Shadow maps](psm.md): shadow tiles and the shadow demo.
+- [Light Pools and Blob Shadows](pool.md): a fade by distance for light pools, which uses this ramp for its lamp's reach.
+- [Shadow Maps](psm.md): shadow tiles and the shadow demo.
 - [Fake anisotropic filter [fakeaf]](fakeaf.md): its distance ranges fade between copies with this ramp.
 
 Header: [include/sh4der_ramp.h](../../include/sh4der_ramp.h). Test: [test/ramp_test.c](../../test/ramp_test.c), which runs with `make test`.

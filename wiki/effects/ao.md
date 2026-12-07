@@ -1,10 +1,10 @@
 ---
-title: "Corner darkening [ao] (small-scale occlusion)"
+title: "Ambient Occlusion: Crease and Screen-Space"
 tags: [effect, ao, crease, screen]
 updated: 2026-12-06
 sources: [include/sh4der_ao.h, README.md "The ao effect"]
 ---
-# Corner darkening [ao]: small-scale occlusion
+# Ambient Occlusion: Crease and Screen-Space
 
 ![A room in clay shading, without occlusion on the left and with baked corner darkening on the right](../images/ao.png)
 
@@ -78,6 +78,6 @@ These are the values in `include/sh4der_ao.h` and in the README's "Ao tuning" ta
 
 ## See also
 
-- [Baked corner shading [aobake]](aobake.md): real occlusion found by casting rays against boxes, spheres and a floor, at load.
-- [Baked occlusion over a triangle mesh [aomesh]](aomesh.md): occlusion found by casting rays against your triangle mesh, at load.
+- [Baked Ambient Occlusion: Boxes, Spheres and Ground](aobake.md): real occlusion found by casting rays against boxes, spheres and a floor, at load.
+- [Baked Ambient Occlusion: Triangle Mesh](aomesh.md): occlusion found by casting rays against your triangle mesh, at load.
 - [Frame read](frame.md), [Exposure and grade](look.md).

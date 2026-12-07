@@ -58,8 +58,8 @@ The preview line says it is a host raster with no PVR bloom. The picture is the 
 ## d. Learn from what you saw
 
 - **The cloud picture:** read the top comment of `include/sh4der_cloudvolume.h`, then [Cloud deck [cloudvolume]](../effects/cloudvolume.md).
-- **The sea picture:** read [Water waves [water]](../effects/water.md), then `demo/OCEAN.md` for the sunset demo's rows.
-- **The next effect to learn:** [Light pools [pool]](../effects/pool.md). The header [sh4der_pool.h](../../include/sh4der_pool.h) has a "Start with" note at the top with start values. Its call order is in [`AGENTS.md`](../../AGENTS.md), "Call order: pool".
+- **The sea picture:** read [Water](../effects/water.md), then `demo/OCEAN.md` for the sunset demo's rows.
+- **The next effect to learn:** [Light Pools and Blob Shadows](../effects/pool.md). The header [sh4der_pool.h](../../include/sh4der_pool.h) has a "Start with" note at the top with start values. Its call order is in [`AGENTS.md`](../../AGENTS.md), "Call order: pool".
 - **A whole recipe:** the [racing game guide](../guides/racing-game.md) builds one scene from several effects.
 - **Three effects in one scene:** [Your first game scene](first-game-scene.md).
 

@@ -1,10 +1,10 @@
 ---
-title: "Ground colours (colour)"
+title: "Vertex Colour Tables"
 tags: [effect, colour, routine, cache]
 updated: 2026-12-06
 sources: [include/sh4der_colour.h, third_party/kosmaths/include/kosmaths/ksma_colour.h, test/colour_test.c, demo/psm/test/psm_colour_test.c, README.md "The colour helper"]
 ---
-# Ground colours (colour)
+# Vertex Colour Tables
 
 **What you will learn:** how to colour thousands of lit vertices each frame from two small tables, with the output written a whole cache line at a time.
 **For:** a programmer who colours lots of ground vertices every frame from a shadow byte and a baked occlusion byte.

@@ -1,10 +1,10 @@
 ---
-title: "Mesh bloom [bloom]"
+title: "Mesh Bloom"
 tags: [effect, bloom, glow, halo]
 updated: 2026-12-06
 sources: [include/sh4der_bloom.h, src/sh4der_bloom.c, README.md "The bloom effect"]
 ---
-# Mesh bloom [bloom]
+# Mesh Bloom
 
 **What you will learn:** how to put a soft glow round a blade, a lamp or the sun without reading the picture back from the screen.
 **For:** a programmer who wants a cheap halo, sun disc or lens-flare ghost.

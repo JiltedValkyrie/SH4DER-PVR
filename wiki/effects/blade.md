@@ -1,10 +1,10 @@
 ---
-title: "Glowing tubes [blade]"
+title: "Blade Glow"
 tags: [effect, blade, glow, vertex-colour]
 updated: 2026-12-06
 sources: [include/sh4der_blade.h, src/sh4der_blade.c, README.md "The blade effect", 'AGENTS.md "Call order: blade"']
 ---
-# Glowing tubes [blade]
+# Blade Glow
 
 **What you will learn:** how to make a blade, rod or tube look filled with moving light, using only the colours of its vertices.
 **For:** a programmer adding an energy sword, a magic staff, a neon tube or an engine's flame to a model.

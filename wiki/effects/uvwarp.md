@@ -1,10 +1,10 @@
 ---
-title: "Texture ripple [uvwarp]: how to shift a texture at each corner of a mesh"
+title: "UV Distortion"
 tags: [effect, uvwarp]
 updated: 2026-12-06
 sources: [include/sh4der_uvwarp.h, README.md "The uvwarp effect (per-vertex texture offset)", test/uvwarp_test.c]
 ---
-# Texture ripple [uvwarp]: how to shift a texture at each corner of a mesh
+# UV Distortion
 
 **What you will learn:** how to make the small table, how each corner's texture coordinate is pushed, which call to use inside a loop over a mesh, and the limits that keep the offset correct.
 **For:** a programmer who wants a crawling arc, a rippling banner or a shimmering water strip: a distortion that the PVR (the Dreamcast's graphics chip, see the [glossary](../glossary.md)) cannot do for each pixel.
@@ -110,6 +110,6 @@ Memory: the table takes 2 KB for 64 x 16. It uses no video memory.
 
 ## Related
 
-- [Screen warp [warp]](warp.md): the route that warps the picture pixel by pixel, through a frame texture.
-- [Water waves [water]](water.md) and [Light through thin parts [sss]](sss.md): other surfaces that move or glow along a mesh.
+- [Screen Distortion](warp.md): the route that warps the picture pixel by pixel, through a frame texture.
+- [Water](water.md) and [Subsurface Scattering](sss.md): other surfaces that move or glow along a mesh.
 - [Surfaces and materials guide](../start-here/genre-surfaces-and-materials.md).

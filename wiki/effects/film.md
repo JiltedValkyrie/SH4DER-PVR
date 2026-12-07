@@ -1,10 +1,10 @@
 ---
-title: "Old film wear [film]"
+title: "Film Grain and Wear"
 tags: [effect, film, overlay]
 updated: 2026-12-06
 sources: [include/sh4der_film.h, test/film_test.c, README.md effect table]
 ---
-# Old film wear [film]
+# Film Grain and Wear
 
 **What you will learn:** how to make a clean picture look like old film running through a projector, and what each setting changes.
 **For:** a programmer making a newsreel, a flashback, a silent-film scene or a found-footage look.

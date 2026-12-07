@@ -1,10 +1,10 @@
 ---
-title: "Send checks [guard] (real hardware checks)"
+title: "Submission Guards"
 tags: [effect, guard, hardware]
 updated: 2026-12-06
 sources: [include/sh4der_guard.h, README.md "Real hardware notes", README.md "Guard tuning"]
 ---
-# Send checks [guard]: checks for what an emulator forgives
+# Submission Guards
 
 **What you will learn:** two faults that break a picture on a real Dreamcast but not on an emulator, and the checks that catch them before you send your polygons.
 **For:** anyone sending their own quads, fans or strips to the graphics chip (the PVR; see the [glossary](../glossary.md)). Read this before you first run on a real console.

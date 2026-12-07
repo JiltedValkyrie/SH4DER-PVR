@@ -1,10 +1,10 @@
 ---
-title: "Planar reflection [pl4nar]: the world mirrored in a floor, car paint or a wet road"
+title: "Planar Reflection"
 tags: [effect, pl4nar, reflection]
 updated: 2026-12-06
 sources: [include/sh4der_pl4nar.h, src/sh4der_pl4nar.c, README.md "The pl4nar effect", AGENTS.md "Call order: pl4nar", AGENTS.md "pl4nar in an engine that has no normals", demo/pl4nar/AGENT_WORKFLOW.md, tools/pl4nar_normals.py]
 ---
-# Planar reflection [pl4nar]: the world mirrored in a floor, car paint or a wet road
+# Planar Reflection
 
 ![A car in a lit garage with the ceiling lights reflected in its paint](../images/pl4nar.png)
 

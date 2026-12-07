@@ -18,7 +18,7 @@ sources: [include/sh4der_waitrun.h, include/sh4der_suite.h, include/sh4der_pvrx.
 3. Start the run only from the suite menu. Check `suite_present()` before both calls.
 4. Call `sh4der_waitrun_frame` in the same place every frame, at the top of the frame loop.
 
-Header: [include/sh4der_waitrun.h](../../include/sh4der_waitrun.h). It brings in the suite (the code that starts a test from the menu and returns to it), the [PVR extras [pvrx]](pvrx.md) layer (the library's extra code over KallistiOS's driver for the PVR, the Dreamcast's graphics chip) and the page kit (the code that draws the result pages). Guide: [Genre guide: tools and safety](../start-here/genre-tools-and-safety.md) lists it with the other helpers.
+Header: [include/sh4der_waitrun.h](../../include/sh4der_waitrun.h). It brings in the suite (the code that starts a test from the menu and returns to it), the [PVR Extensions](pvrx.md) layer (the library's extra code over KallistiOS's driver for the PVR, the Dreamcast's graphics chip) and the page kit (the code that draws the result pages). Guide: [Genre guide: tools and safety](../start-here/genre-tools-and-safety.md) lists it with the other helpers.
 
 ## What it does
 
@@ -32,7 +32,7 @@ Header: [include/sh4der_waitrun.h](../../include/sh4der_waitrun.h). It brings in
 
 It does not return to your program. It hands over to the suite's page loop, which is the code that turns the pages. A and B turn the pages. Holding A for two seconds on the last page, or pressing A, B, X and Y together, goes back to the menu.
 
-The run uses the wait that [PVR extras [pvrx]](pvrx.md) describes. The program sleeps during each wait, and is woken as soon as the PVR has finished rendering. The pages are drawn with the [result page kit [page]](page.md).
+The run uses the wait that [PVR Extensions](pvrx.md) describes. The program sleeps during each wait, and is woken as soon as the PVR has finished rendering. The pages are drawn with the [result page kit [page]](page.md).
 
 ## When to use it
 
@@ -110,5 +110,5 @@ int main(void) {
 
 - [Test disc menu [suite]](suite.md): the menu, its start and its page loop.
 - [Result pages [page]](page.md): the text and graph pages this uses.
-- [PVR extras [pvrx]](pvrx.md): the render wait that is woken as soon as the render finishes, and the scene ends it needs.
+- [PVR Extensions](pvrx.md): the render wait that is woken as soon as the render finishes, and the scene ends it needs.
 - [Genre guide: tools and safety](../start-here/genre-tools-and-safety.md), [What do you want to make?](../start-here/what-do-you-want.md).

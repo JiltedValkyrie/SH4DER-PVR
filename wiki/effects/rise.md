@@ -1,10 +1,10 @@
 ---
-title: "Rising lights [rise]: lights that lift off one by one and settle as stars"
+title: "Rising Lights"
 tags: [effect, rise]
 updated: 2026-12-06
 sources: [include/sh4der_rise.h, test/rise_test.c, README.md effect table, README.md "The rise effect", README.md "Rise tuning", demo/matchlight/matchlight.c]
 ---
-# Rising lights [rise]: lights that lift off one by one and settle as stars
+# Rising Lights
 
 **What you will learn:** what the rise effect draws, how each light's life (sitting on its source, rising, and resting as a star) is worked out from the time, and how to add a field of lights to a program: the calls in order, the settings, and the mistakes to avoid.
 **For:** a programmer who wants lanterns let go into the sky, candles that turn into stars, or fireflies leaving a bush.
@@ -40,7 +40,7 @@ The header works out only the positions, sizes, colours and brightness. The call
 - A field of small lights that leave a surface and settle in the sky: lanterns let go, candles turning into stars, fireflies leaving a bush, sparks that become a night sky.
 - When the lights must sit still, lift off in turn and settle, all driven by one clock.
 - Not for a light that must follow a moving object. It lifts from a fixed source. The effect has no physics: the path is fixed by the source, the index and the time.
-- For specks that drift with no start and no end, use [Drifting specks [motes]](motes.md).
+- For specks that drift with no start and no end, use [Dust and Embers](motes.md).
 
 ## How to add it
 
@@ -154,7 +154,7 @@ These are the fields of `sh4der_rise_params_t`, set by `sh4der_rise_init` (value
 
 ## Related
 
-- [Sparks and tracers [spark]](spark.md): a pool of camera-facing squares, which a rising light can use instead of its own quads (the Match Light demo, a two-minute short film of a snowy night street in which a girl strikes matches and, in one shot, the candles on a small tree rise, `demo/matchlight/matchlight.c`, sends its lights that way).
-- [Drifting specks [motes]](motes.md): the same stateless idea for a steady field of specks.
+- [Sparks and Tracers](spark.md): a pool of camera-facing squares, which a rising light can use instead of its own quads (the Match Light demo, a two-minute short film of a snowy night street in which a girl strikes matches and, in one shot, the candles on a small tree rise, `demo/matchlight/matchlight.c`, sends its lights that way).
+- [Dust and Embers](motes.md): the same stateless idea for a steady field of specks.
 - [Recommended limits](../limits/recommended-limits.md).
 - [What do you want to make?](../start-here/what-do-you-want.md).

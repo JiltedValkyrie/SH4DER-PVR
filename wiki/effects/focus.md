@@ -1,10 +1,10 @@
 ---
-title: "Fake focus blur [focus]"
+title: "Depth of Field"
 tags: [effect, focus, post]
 updated: 2026-12-06
 sources: [include/sh4der_focus.h, src/sh4der_focus.c, README.md "The focus effect"]
 ---
-# Fake focus blur [focus]
+# Depth of Field
 
 **What you will learn:** how to keep one part of the picture sharp and let the rest go soft, without needing to know how far away each pixel is.
 **For:** a programmer who wants a close-up with a soft background, a scope with a soft rim, a blurred game behind a pause menu, or a tilt-shift "toy town" look.

@@ -1,10 +1,10 @@
 ---
-title: Drifting specks [motes] (a steady field of dust, embers and pollen)
+title: "Dust and Embers"
 tags: [effect, motes, particles]
 updated: 2026-12-06
 sources: [include/sh4der_motes.h, src/sh4der_motes.c, README.md "The motes effect"]
 ---
-# Drifting specks [motes]: a steady field of dust, embers and pollen
+# Dust and Embers
 
 ![drifting snow specks](../images/motes.png)
 
@@ -104,8 +104,8 @@ With the embers look, an emitter has 30 x 7.0 = 210 slots.
 
 ## Related
 
-- [Sparks and tracers [spark]](spark.md): a pool of short bright sprites, for sparks rather than a steady drift.
+- [Sparks and Tracers](spark.md): a pool of short bright sprites, for sparks rather than a steady drift.
 - [Emitter on the effect base [emit]](emit.md): a general emitter that can use this look.
-- [Rising lights [rise]](rise.md): lanterns and fireflies that rise instead of drifting.
-- [Mist bank [mist]](mist.md): the fog that the specks float in.
+- [Rising Lights](rise.md): lanterns and fireflies that rise instead of drifting.
+- [Volumetric Fog Bank](mist.md): the fog that the specks float in.
 - [Names](names.md): every effect's name and which genre it sits in.

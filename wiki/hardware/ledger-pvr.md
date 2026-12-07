@@ -103,7 +103,7 @@ These rows feed the [bump compare chain](../shadows/bump-compare-chain.md).
 
 | ID | Claim | Status | Evidence | Source | Test | Used by |
 |---|---|---|---|---|---|---|
-| PVR-080 | A triangle with no screen area drew short bright lines on a real console (an emulator drew nothing). | FACT (seen on a console) | — | README.md:1304 | — | [Send checks [guard]](../effects/guard.md) |
+| PVR-080 | A triangle with no screen area drew short bright lines on a real console (an emulator drew nothing). | FACT (seen on a console) | — | README.md:1304 | — | [Submission Guards](../effects/guard.md) |
 | PVR-081 | A polygon header never compiled (command word 0) ends the list; a real console can stop. | FACT (seen on a console) | — | README.md:1305 | — | [Send checks](../effects/guard.md) |
 | PVR-082 | A pixel is drawn when its centre is inside all edges; a sliver can draw nothing; a triangle with three equal corners can fill whole tile rows. | REPORTED (skmp) | — | — | — | band cutters |
 | PVR-083 | The Z buffer stays on chip per tile; no register writes it to memory. | FACT (no such register in Sega §8.4.2) | — | PVR_FEATURES.md:44, 95 | — | why shadow maps are hard |

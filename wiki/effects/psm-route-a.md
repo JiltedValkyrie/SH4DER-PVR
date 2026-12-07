@@ -1,10 +1,10 @@
 ---
-title: "Moving shadows drawn by the PVR: route A step by step"
+title: "Shadow Maps: Drawn by the PVR"
 tags: [effect, shadow, psm, psm_a, pvr, render-target, tilecut, pvrx]
 updated: 2026-12-06
 sources: [include/sh4der_psm_a.h, src/sh4der_psm_a.c, include/sh4der_psm_pvr.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, README.md "The psm route A pass", README.md "Psm route A tuning", demo/psm/routea/routea_spike.c]
 ---
-# Moving shadows drawn by the PVR: route A step by step
+# Shadow Maps: Drawn by the PVR
 
 ![A running soldier casting a shadow on the ground](../images/psm-route-a.png)
 
@@ -20,7 +20,7 @@ sources: [include/sh4der_psm_a.h, src/sh4der_psm_a.c, include/sh4der_psm_pvr.h, 
 - Leave the tile cut on its default, `SH4DER_PSM_A_CUT_PASS`, which `sh4der_psm_a_cfg_default` sets. The tile cut makes the graphics chip work only on the small corner of the screen that the shadow map needs. It is explained under "What happens each frame".
 - Call `sh4der_pvrx_wait_hook(1)` after `pvr_init`. While the program waits for the graphics chip to finish a picture, it sleeps. This call makes it wake at once when the picture is done, instead of at the next tick of KallistiOS's scheduler (the clock that decides when sleeping code runs again).
 
-Header: [include/sh4der_psm_a.h](../../include/sh4der_psm_a.h); source: [src/sh4der_psm_a.c](../../src/sh4der_psm_a.c). Guide: [Shadows and depth](../start-here/genre-shadows.md#moving-shadows-drawn-by-the-pvr-psm_a). The other shadow routes: [Shadow maps](psm.md).
+Header: [include/sh4der_psm_a.h](../../include/sh4der_psm_a.h); source: [src/sh4der_psm_a.c](../../src/sh4der_psm_a.c). Guide: [Shadows and depth](../start-here/genre-shadows.md#moving-shadows-drawn-by-the-pvr-psm_a). The other shadow routes: [Shadow Maps](psm.md).
 
 ## When to use it
 
@@ -171,7 +171,7 @@ Video memory: `size` x (`row` x 32 + `size`) x 2 bytes, 32 KB for a 128 map at r
 - **Settle before the screen.** Call `sh4der_psm_a_settle` before the screen's scene opens. If it returns other than 0, shut the PVR down and start it again.
 - **Releasing the held table.** In `SH4DER_PSM_A_CUT_HOLD`, the pass's own tile table stays cut from frame to frame. Call `sh4der_psm_a_release` to put it back before any frame with no pass, before another scene on the pass's table, at exit and before `pvr_shutdown` (see the rules above).
 - **Overlapping shadows.** Where two characters' shadows overlap, the first one drawn wins. Send the strongest first.
-- **A refused caster.** Do not send its triangles some other way; draw a blob shadow for it instead ([Light pools [pool]](pool.md)).
+- **A refused caster.** Do not send its triangles some other way; draw a blob shadow for it instead ([Light Pools and Blob Shadows](pool.md)).
 - **The floor layer must be one piece.** Where two pieces of the floor overlap, the shadow is multiplied in twice and shows a darker band. Keep it a few centimetres above the floor.
 - **A dark line at the foot.** If you do not want a dark line where a character's feet touch the floor, keep the floor layer's triangles clear of that spot.
 - **Casters outside the patch** are cut away, whatever their height: centre the patch on your characters.
@@ -179,8 +179,8 @@ Video memory: `size` x (`row` x 32 + `size`) x 2 bytes, 32 KB for a 128 map at r
 
 ## Related
 
-- [Shadow maps](psm.md): what a shadow map is, and route B.
+- [Shadow Maps](psm.md): what a shadow map is, and route B.
 - [Shadow map routes](../shadows/psm-routes.md), [Shadows on the Dreamcast](../shadows/README.md).
-- [Tile-cut pass [tilecut]](tilecut.md), [pvrx](pvrx.md) (the render wait and scene end).
-- [Soft character shadows [sh4dow]](sh4dow.md): soft shadows on the characters themselves.
+- [Tile-Cut Render Pass](tilecut.md), [pvrx](pvrx.md) (the render wait and scene end).
+- [Soft Character Shadows](sh4dow.md): soft shadows on the characters themselves.
 - [Static lights](../methods/static-lights.md).

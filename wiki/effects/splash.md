@@ -1,10 +1,10 @@
 ---
-title: "Rain splashes [splash]: little crowns of water where rain lands, and how to add them"
+title: "Rain Splashes"
 tags: [effect, splash, particles, weather]
 updated: 2026-12-06
 sources: [include/sh4der_splash.h, src/sh4der_splash.c, include/sh4der_fxbase.h, include/sh4der_emit.h, test/splash_test.c, demo/weather/weather.c, README.md "The splash effect", README.md "Splash tuning"]
 ---
-# Rain splashes [splash]: little crowns of water where rain lands, and how to add them
+# Rain Splashes
 
 **What you will learn:** how the splashes find the spot where each raindrop lands, how the extra splashes are placed, and the calls to make, in order, from the world and the rain to the crowns on the ground.
 **For:** a programmer who already has rain, from the [emitter](emit.md) on an [effect world](fxbase.md), and who wants the ground to show each landing.
@@ -142,9 +142,9 @@ The values below come from the README's "Splash tuning" section. The first group
 
 ## Related
 
-- [Emitter [emit]](emit.md): the rain itself, and the rules for sending it that the splash follows.
-- [Effect world [fxbase]](fxbase.md): where it rains, and the walk over contacts that finds where drops land.
-- [Sparks and tracers [spark]](spark.md): the quad each crown is drawn with.
-- [Puddles [puddle]](puddle.md): the rings that drizzle and rain leave in puddles, taken from the same atlas.
+- [Particle Emitter](emit.md): the rain itself, and the rules for sending it that the splash follows.
+- [Effect World](fxbase.md): where it rains, and the walk over contacts that finds where drops land.
+- [Sparks and Tracers](spark.md): the quad each crown is drawn with.
+- [Puddles](puddle.md): the rings that drizzle and rain leave in puddles, taken from the same atlas.
 - [Water and weather](../start-here/genre-water-and-weather.md): the genre guide.
 - [The weather demo](../../demo/weather/README.md): a night street in rain with splashes and puddles, in one program.

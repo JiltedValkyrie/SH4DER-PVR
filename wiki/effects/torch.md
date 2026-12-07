@@ -1,10 +1,10 @@
 ---
-title: "Screen spotlight [torch]: how to add a flashlight with no light source"
+title: "Flashlight"
 tags: [effect, torch, post]
 updated: 2026-12-06
 sources: [include/sh4der_torch.h, src/sh4der_torch.c, include/sh4der_guard.h, README.md "The torch effect", README.md "Torch tuning", demo/main.c, demo/torchwalk_ab.c, test/torch_test.c]
 ---
-# Screen spotlight [torch]: how to add a flashlight with no light source
+# Flashlight
 
 ![A dark floor lit by a flashlight spot](../images/torch.png)
 
@@ -68,7 +68,7 @@ The two layers are strips, which are bands of triangles that join end to end. Th
 7. `k = d * power;` is the strength of the carve and of the near light. The boost uses `power` alone, so it stays a little on in daylight (the header's rule). The demo disc also scales the boost by `d`.
 8. When you light the world's vertices, add `sh4der_torch_near(dist2, k)` to each vertex's light. `dist2` is the squared distance from the eye to the vertex, in world units. The demo disc adds it to red, and adds it to green and blue multiplied by `SH4DER_TORCH_TINT_G` and `SH4DER_TORCH_TINT_B`.
 9. Work out the circle with `sh4der_torch_radii(focal, focal, tan_r, &rx, &ry);`. `focal` is the projection's focal length in pixels. The centre of the circle is the middle of the screen. If the projection already stretches x for 2X anti-aliasing, see Pitfalls.
-10. In the translucent list, after the world and before the layers of the exposure and grade effect ([Exposure and grade [look]](look.md)), build the carve with `n = sh4der_torch_carve_mesh_to(tv, cx, cy, rx, ry, k, sh4der_torch_umax(cx, cy, rx, ry, 640.0f, 480.0f));`. Then draw it with `sh4der_torch_draw(&hdr[0], tv, n, z);`.
+10. In the translucent list, after the world and before the layers of the exposure and grade effect ([Eye Adaptation and Colour Grading](look.md)), build the carve with `n = sh4der_torch_carve_mesh_to(tv, cx, cy, rx, ry, k, sh4der_torch_umax(cx, cy, rx, ry, 640.0f, 480.0f));`. Then draw it with `sh4der_torch_draw(&hdr[0], tv, n, z);`.
 11. Build the boost the same way: `n = sh4der_torch_boost_mesh(tv, cx, cy, rx, ry, power);`. Then draw it with `sh4der_torch_draw(&hdr[1], tv, n, z + 0.25f);`.
 12. Give both layers a depth `z` below the look's layers.
 
@@ -158,7 +158,7 @@ The header's recommended settings differ from these defaults in four places: the
 
 ## Related
 
-- [Normal map [normalmap]](normalmap.md): relief lit by a moving torch.
-- [Exposure and grade [look]](look.md): hold the eye's exposure still while the torch is lit, and keep the look's layers above the torch.
-- [Send checks [guard]](guard.md): the no-area test and the other send checks.
+- [Normal Mapping](normalmap.md): relief lit by a moving torch.
+- [Eye Adaptation and Colour Grading](look.md): hold the eye's exposure still while the torch is lit, and keep the look's layers above the torch.
+- [Submission Guards](guard.md): the no-area test and the other send checks.
 - [Light and glow guide](../start-here/genre-light-and-glow.md).

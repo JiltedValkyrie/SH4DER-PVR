@@ -1,10 +1,10 @@
 ---
-title: "Normal map [normalmap]: relief on a flat surface, lit by a moving light with blend passes"
+title: "Normal Mapping"
 tags: [effect, normalmap]
 updated: 2026-12-06
 sources: [include/sh4der_normalmap.h, README.md "The normal map effect", AGENTS.md "Call order: normal map (highlight power 2)", demo/torchwalk_ab.c]
 ---
-# Normal map [normalmap]: relief on a flat surface, lit by a moving light with blend passes
+# Normal Mapping
 
 ![A normal-mapped tile lit by a moving light](../images/normalmap.gif)
 
@@ -84,7 +84,7 @@ Header: [sh4der_normalmap.h](../../include/sh4der_normalmap.h). The worked examp
 
 ## Related
 
-- [Packed normals and tiered vertex light [normal]](normal-light.md): the normals a model is lit from when the light moves and the model is not a flat surface.
+- [Packed Normals and Vertex Lighting](normal-light.md): the normals a model is lit from when the light moves and the model is not a flat surface.
 - [Screen spotlight](torch.md): the torch that moves the light.
 - [Normal map compare chain [bump]](../shadows/bump-compare-chain.md): a different use of the PVR's bump unit, to compare a shadow map per pixel.
 - [Static lights](../methods/static-lights.md).

@@ -1,10 +1,10 @@
 ---
-title: "Ray against a triangle [raytri]: one kernel for bakes and picks"
+title: "Ray-Triangle Intersection"
 tags: [effect, routine, ray, triangle, bake, ao]
 updated: 2026-12-06
 sources: [include/sh4der_raytri.h, test/raytri_test.c, include/sh4der_aomesh.h, demo/psm/bench/ray_kernels.h, README.md "The raytri effect", AGENTS.md]
 ---
-# Ray against a triangle [raytri]: one kernel for bakes and picks
+# Ray-Triangle Intersection
 
 **What you will learn:** what it means to ask whether a ray hits a triangle, how the header works out the answer, which of its three calls to use, and what it cannot promise.
 **For:** a programmer who casts rays at triangles (for a bake, a shadow test or a mouse pick) and wants the same answer everywhere, with no divide where none is needed.

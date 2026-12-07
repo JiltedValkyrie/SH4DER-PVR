@@ -1,10 +1,10 @@
 ---
-title: "Impacts [impact]: dust, sparks, holes, fireballs and debris where a shot lands"
+title: "Bullet and Rocket Impacts"
 tags: [effect, impact, particles, explosion, routine]
 updated: 2026-12-06
 sources: [include/sh4der_impact.h, include/sh4der_impact_rocket.h, src/sh4der_impact.c, test/impact_test.c, include/sh4der_shake.h, include/sh4der_spark.h, README.md "The impact effect"]
 ---
-# Impacts [impact]: dust, sparks, holes, fireballs and debris where a shot lands
+# Bullet and Rocket Impacts
 
 **What you will learn:** how to make a bullet hit and a rocket hit draw their dust, sparks, holes, fireballs, smoke, ground rings, debris and scorch marks on flat ground. You will learn how to call the library, what each setting does, and what to watch for.
 
@@ -124,7 +124,7 @@ The default values are in `include/sh4der_impact.h` (lines 102 to 113). The laye
 
 ## Related
 
-- [Camera shake [shake]](shake.md): the shake's maths, used here for the rocket's kick.
+- [Camera Shake](shake.md): the shake's maths, used here for the rocket's kick.
 - [Sparks [spark]](spark.md): the quad and the view that the impact draws with.
-- [Light pools [pool]](pool.md)
+- [Light Pools and Blob Shadows](pool.md)
 - [Surfaces and materials](../start-here/genre-surfaces-and-materials.md), [What do you want?](../start-here/what-do-you-want.md)

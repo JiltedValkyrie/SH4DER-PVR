@@ -1,10 +1,10 @@
 ---
-title: "Screen bloom [glow]: light from the bright parts, and god rays"
+title: "Bloom and God Rays"
 tags: [effect, glow, post]
 updated: 2026-12-06
 sources: [include/sh4der_glow.h, src/sh4der_glow.c, README.md "The glow effect", README.md "Glow tuning"]
 ---
-# Screen bloom [glow]: light from the bright parts, and god rays
+# Bloom and God Rays
 
 ![God rays streaming between beams in front of the sun](../images/glow.png)
 

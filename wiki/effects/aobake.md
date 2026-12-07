@@ -1,10 +1,10 @@
 ---
-title: "Baked corner shading [aobake]: baked occlusion against exact shapes"
+title: "Baked Ambient Occlusion: Boxes, Spheres and Ground"
 tags: [effect, ao, bake, load, host]
 updated: 2026-12-06
 sources: [include/sh4der_aobake.h, test/aobake_test.c, tools/ao_bake_core.h, test/ao_bake_test.c, demo/pl4nar/tools/map_ao.c, README.md "The aobake effect"]
 ---
-# Baked corner shading [aobake]: baked occlusion against exact shapes
+# Baked Ambient Occlusion: Boxes, Spheres and Ground
 
 **What you will learn:** how to work out one shading byte for each vertex, so corners and the ground under props come out darker. You can do it on the console while the level loads, or on your PC when you build the game.
 **For:** a programmer with scenery that does not move, who wants soft contact shadows in the vertex colours and wants to pay for them only once.
@@ -87,7 +87,7 @@ PC bake tool (`tools/ao_bake_core.h`):
 ## Pitfalls
 
 - **Bake once, never every frame.** An object that moves would need a new bake, so leave moving objects out of the shapes.
-- **It only dims the ambient light.** It does not dim direct sunlight. If the darkening hardly shows in a sunny scene, see [Corner darkening look [aolook]](aolook.md).
+- **It only dims the ambient light.** It does not dim direct sunlight. If the darkening hardly shows in a sunny scene, see [Ambient Occlusion Contrast Curve](aolook.md).
 - **A point inside a sphere or a box bakes black (0).** That is right for a point sunk into a prop, but wrong if your shapes are a little too big, so check their sizes.
 - **A ray that only grazes a box does not count.** A ray that just touches a box's face is treated as a miss.
 - **0 rays, or a reach of 0, give 255 everywhere.** Nothing breaks, but nothing darkens either.
@@ -97,7 +97,7 @@ PC bake tool (`tools/ao_bake_core.h`):
 
 ## See also
 
-- [Baked occlusion over a triangle mesh [aomesh]](aomesh.md): the console bake against a triangle mesh, with a grid of bytes for the ground.
-- [Corner darkening [ao]](ao.md): crease darkening and a screen cavity hint, with no rays.
-- [Corner darkening look [aolook]](aolook.md): make the baked darkening easier to see.
+- [Baked Ambient Occlusion: Triangle Mesh](aomesh.md): the console bake against a triangle mesh, with a grid of bytes for the ground.
+- [Ambient Occlusion: Crease and Screen-Space](ao.md): crease darkening and a screen cavity hint, with no rays.
+- [Ambient Occlusion Contrast Curve](aolook.md): make the baked darkening easier to see.
 - [Static lights](../methods/static-lights.md): why the occlusion of the sky is baked once, whatever the sun does.

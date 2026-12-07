@@ -1,10 +1,10 @@
 ---
-title: "Tape wobble [timebase]: how to bend a picture like a worn tape"
+title: "VHS Tape Wobble"
 tags: [effect, timebase, tape, frame-texture]
 updated: 2026-12-06
 sources: [include/sh4der_timebase.h, include/sh4der_ca.h, src/sh4der_ca.c, README.md "The timebase effect", README.md "Timebase tuning", README.md "The frame texture and chromatic aberration", test/timebase_test.c]
 ---
-# Tape wobble [timebase]: how to bend a picture like a worn tape
+# VHS Tape Wobble
 
 ![tape wobble over a snowy street](../images/timebase.png)
 
@@ -54,7 +54,7 @@ The module needs about 4.2 KB of stack space while `sh4der_timebase_field` runs.
 
 ### Each displayed field
 
-4. Draw the world into the texture. Call `sh4der_ca_begin(&gpu, 0)` in place of `pvr_scene_begin`. Draw the world in the opaque list, close the list, and end the scene with `sh4der_pvrx_scene_finish()`. Use that call and not `pvr_scene_finish()`, because the wait hook is on. The wait hook is the switch that the code sketch turns on at load (`sh4der_pvrx_wait_hook(1)`, see [PVR extras [pvrx]](pvrx.md)). With it on, a wait for the PVR to finish drawing wakes as soon as the drawing is done, and only the scenes ended through this call are counted for that wait. Then call `sh4der_pvrx_wait_idle()`, because the screen must not read the texture until it has finished rendering.
+4. Draw the world into the texture. Call `sh4der_ca_begin(&gpu, 0)` in place of `pvr_scene_begin`. Draw the world in the opaque list, close the list, and end the scene with `sh4der_pvrx_scene_finish()`. Use that call and not `pvr_scene_finish()`, because the wait hook is on. The wait hook is the switch that the code sketch turns on at load (`sh4der_pvrx_wait_hook(1)`, see [PVR Extensions](pvrx.md)). With it on, a wait for the PVR to finish drawing wakes as soon as the drawing is done, and only the scenes ended through this call are counted for that wait. Then call `sh4der_pvrx_wait_idle()`, because the screen must not read the texture until it has finished rendering.
 5. Call `n = sh4der_timebase_field(&deck, &st, field, shift);`. It fills `shift[0]` to `shift[n - 1]`, one value for each row, and returns how many rows it wrote. It returns 0 and writes nothing when the settings are invalid, when a pointer is missing, or when the loop's state holds a value that is not a number.
 6. Choose the mesh rows: one for every sixth picture row. Each mesh row has a height on the screen and the shift for its picture row. Heights rise down the screen and never fall. If the picture has fewer rows than the screen has lines, scale the heights to the screen. Two mesh rows at the same height make a break, which is what a head switch looks like. Add the bottom row too, so the bottom edge has its own shift.
 7. In a new scene, draw the bands. Call `sh4der_ca_channel_rows(&gpu, 0, SH4DER_CA_GREEN, 0.0f, 640.0f, 480.0f, z, row_y, row_shift, m, 8.0f);` in the opaque list. Then draw `SH4DER_CA_RED` and `SH4DER_CA_BLUE` with the same arguments in the translucent list. The fourth argument is the strength of the colour split, and 0 gives no split. Draw the HUD after the three calls.
@@ -151,6 +151,6 @@ Memory: the settings take 40 bytes and the state takes 4 bytes. A call needs abo
 ## Related
 
 - [Colour fringe [ca]](ca.md): the frame texture, and the band call `sh4der_ca_channel_rows`.
-- [Old film wear [film]](film.md): the wear of old film, laid over the same picture.
+- [Film Grain and Wear](film.md): the wear of old film, laid over the same picture.
 - [Camera and screen guide](../start-here/genre-camera-and-screen.md).
 - [Frame budgets](../limits/budgets.md).

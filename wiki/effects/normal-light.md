@@ -1,10 +1,10 @@
 ---
-title: "Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex"
+title: "Packed Normals and Vertex Lighting"
 tags: [effect, light, routine, kosmaths]
 updated: 2026-12-06
 sources: [third_party/kosmaths/include/kosmaths/ksma_normal.h, third_party/kosmaths/tests/host/normal_test.c, third_party/kosmaths/include/kosmaths/ksma_vertex.h]
 ---
-# Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex
+# Packed Normals and Vertex Lighting
 
 **What you will learn:** how to store each vertex's normal (the arrow that says which way its piece of surface faces) in 4 bytes instead of 12, how to work out each vertex's brightness from that word, and how to choose between one light and four.
 **For:** a programmer who lights a model's vertices every frame, with lights that move.
@@ -66,7 +66,7 @@ There are no `SH4DER_*` macros here. The settings are the arguments you pass, an
 
 ## Related
 
-- [Normal map [normalmap]](normalmap.md): relief on a flat surface, lit by a moving light, using blend passes.
+- [Normal Mapping](normalmap.md): relief on a flat surface, lit by a moving light, using blend passes.
 - [Static lights](../methods/static-lights.md): what to do with a light that does not move.
 - [Light and glow (genre guide)](../start-here/genre-light-and-glow.md) and [what do you want](../start-here/what-do-you-want.md).
 - Header: [ksma_normal.h](../../third_party/kosmaths/include/kosmaths/ksma_normal.h). Host test: `third_party/kosmaths/tests/host/normal_test.c`.

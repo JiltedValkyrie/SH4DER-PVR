@@ -1,10 +1,10 @@
 ---
-title: Mist bank [mist] (a bank of slices)
+title: "Volumetric Fog Bank"
 tags: [effect, mist, fog, translucent]
 updated: 2026-12-06
 sources: [include/sh4der_mist.h, README.md "The mist effect (a bank of slices)", test/mist_test.c]
 ---
-# Mist bank [mist]: a fog bank with a shape
+# Volumetric Fog Bank
 
 ![a bank of mist over the snow](../images/mist.png)
 
@@ -114,7 +114,7 @@ The block that `sh4der_mist_init` fills:
 
 ## Related
 
-- [Drifting specks [motes]](motes.md): small dust and embers for the same air.
+- [Dust and Embers](motes.md): small dust and embers for the same air.
 - [Names](names.md): every effect's name and which genre it sits in.
 - [Genre: water and weather](../start-here/genre-water-and-weather.md): where a mist bank fits among the water and weather effects.
 - [Budgets](../limits/budgets.md) and [recommended limits](../limits/recommended-limits.md): how many layers a frame can pay for.

@@ -17,11 +17,11 @@ Two terms used below. A "frame read" is a grid of sample points taken from the f
 
 | Part | Plain name | What it adds | Needed? |
 |---|---|---|---|
-| The bright map | [Screen bloom [glow]](../effects/glow.md) | A small map of the frame's bright parts; they bleed light into the dark | Yes: the rays are copies of it |
+| The bright map | [Bloom and God Rays](../effects/glow.md) | A small map of the frame's bright parts; they bleed light into the dark | Yes: the rays are copies of it |
 | The rays | `sh4der_glow_draw_rays` | Copies of the bright map, each scaled about the sun's screen position and drawn one over another | Yes |
-| The dark beams | [Dark shafts of light [shafts]](../effects/shafts.md) | Dark shapes (trees, pillars, window bars) cast a darker copy of themselves, pushed away from the light, which reads as streaks | Optional |
-| The sun itself | [Mesh bloom [bloom]](../effects/bloom.md) | A soft disc or ring round the sun, a lamp or a lens-flare ghost (a faint spot of light that a camera lens makes) | Optional |
-| The picture it works from | [Frame read [frame]](../effects/frame.md) | A grid of sample points taken from the finished frame, read back every frame, which the bloom and the shafts start from | Yes |
+| The dark beams | [Shadow Shafts](../effects/shafts.md) | Dark shapes (trees, pillars, window bars) cast a darker copy of themselves, pushed away from the light, which reads as streaks | Optional |
+| The sun itself | [Mesh Bloom](../effects/bloom.md) | A soft disc or ring round the sun, a lamp or a lens-flare ghost (a faint spot of light that a camera lens makes) | Optional |
+| The picture it works from | [Frame Readback](../effects/frame.md) | A grid of sample points taken from the finished frame, read back every frame, which the bloom and the shafts start from | Yes |
 
 So "god rays" here means the bloom's ray copies. If you want shade as well as light, add the dark shafts. For a visible source, add a sun disc.
 
@@ -57,7 +57,7 @@ Start with the bloom and the rays, using the header's starting values.
 ## Step by step
 
 1. **Get the frame read working.** Read a grid of sample points from the frame every frame ([frame read](../effects/frame.md)). Nothing below works without it. Check: you can see the small map on screen.
-2. **Take your own glow off the read.** If an exposure effect changed the frame's gain, call `sh4der_frame_degain` first. Then call `sh4der_glow_unfeed` with the arguments given in [Screen bloom [glow]](../effects/glow.md), step 2. Do this before the bloom uses the read. Otherwise the glow feeds on itself and pulses. Check: a still scene does not shimmer.
+2. **Take your own glow off the read.** If an exposure effect changed the frame's gain, call `sh4der_frame_degain` first. Then call `sh4der_glow_unfeed` with the arguments given in [Bloom and God Rays](../effects/glow.md), step 2. Do this before the bloom uses the read. Otherwise the glow feeds on itself and pulses. Check: a still scene does not shimmer.
 3. **Bloom with no rays.** Do these in order.
    1. Call `sh4der_glow_init`.
    2. Set `g.keep = 128`, so that each upload moves the map half way to the new one.
@@ -98,7 +98,7 @@ Every full-screen layer costs real drawing time, and each ray copy can be one mo
 
 ## Related
 
-- [Screen bloom [glow]](../effects/glow.md): the setup guide for the rays, with every setting.
-- [Dark shafts of light [shafts]](../effects/shafts.md): the shafts' settings and call order.
+- [Bloom and God Rays](../effects/glow.md): the setup guide for the rays, with every setting.
+- [Shadow Shafts](../effects/shafts.md): the shafts' settings and call order.
 - [Light and glow](../start-here/genre-light-and-glow.md): the other light effects (lamps, pools, sparks).
 - [What do you want to make?](../start-here/what-do-you-want.md): other looks and their effects.

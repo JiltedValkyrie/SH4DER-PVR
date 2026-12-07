@@ -1,17 +1,17 @@
 ---
-title: "Dark shafts of light [shafts]: dark shapes cast shade toward you from a light"
+title: "Shadow Shafts"
 tags: [effect, shafts, post]
 updated: 2026-12-06
 sources: [include/sh4der_shafts.h, src/sh4der_shafts.c, test/shafts_test.c, README.md "The shadow shafts", README.md "Shafts tuning", demo/main.c]
 ---
-# Dark shafts of light [shafts]: dark shapes cast shade toward you from a light
+# Shadow Shafts
 
 ![Hands held against a bright sky, their dark shapes cast away from the light](../images/shafts.png)
 
 **What you will learn:** how the dark parts of a picture can throw darker copies of themselves away from a light, how to add the effect to a frame, the settings, and the mistakes to avoid.
 **For:** a programmer who wants shade to fall toward the viewer from a low sun, a window or a bright doorway: a tree or a set of bars standing between the eye and the light.
 
-> **In plain words.** Stand a tree in front of a low sun and the tree looks dark against a bright sky. Shafts make the dark parts of the picture throw a darker copy of themselves away from the light, so the shade seems to reach toward you. It only works near the light on the screen, and only when you turn toward the light. It is the dark twin of the god rays in [Screen bloom [glow]](glow.md): those spread the bright parts, and this spreads the dark ones. Keep the strength low. A strong shade looks like a second, wrong shadow. Words you may not know are in the [glossary](../glossary.md).
+> **In plain words.** Stand a tree in front of a low sun and the tree looks dark against a bright sky. Shafts make the dark parts of the picture throw a darker copy of themselves away from the light, so the shade seems to reach toward you. It only works near the light on the screen, and only when you turn toward the light. It is the dark twin of the god rays in [Bloom and God Rays](glow.md): those spread the bright parts, and this spreads the dark ones. Keep the strength low. A strong shade looks like a second, wrong shadow. Words you may not know are in the [glossary](../glossary.md).
 
 ## Try this first
 
@@ -21,7 +21,7 @@ sources: [include/sh4der_shafts.h, src/sh4der_shafts.c, test/shafts_test.c, READ
 4. Each frame, map the shade, upload it outside any list, then draw it in the translucent list.
 5. When the light leaves the view, clear the map once with `sh4der_shafts_clear`.
 
-Header: [sh4der_shafts.h](../../include/sh4der_shafts.h). Source: [sh4der_shafts.c](../../src/sh4der_shafts.c). The test program is `test/shafts_test.c`, run by `make test`. The frame read it needs: [Frame read [frame]](frame.md). Guide: [Light and glow](../start-here/genre-light-and-glow.md).
+Header: [sh4der_shafts.h](../../include/sh4der_shafts.h). Source: [sh4der_shafts.c](../../src/sh4der_shafts.c). The test program is `test/shafts_test.c`, run by `make test`. The frame read it needs: [Frame Readback](frame.md). Guide: [Light and glow](../start-here/genre-light-and-glow.md).
 
 ## What it does
 
@@ -34,8 +34,8 @@ Each frame does three things:
 ## When to use it
 
 - Trees, pillars, a figure or window bars against a low sun, a bright window or a bright doorway.
-- Not for a shadow that lies on a surface in the world. This is a screen effect on the picture. For shadows on the ground and on models, see [Shadow maps](psm.md).
-- Draw it under the look effect's layers (the exposure and colour grade, see [Exposure and grade [look]](look.md)) and the glow, not over the HUD (the on-screen display). The demo draws it at depth 425 among its layers (`demo/main.c`, function `effects`).
+- Not for a shadow that lies on a surface in the world. This is a screen effect on the picture. For shadows on the ground and on models, see [Shadow Maps](psm.md).
+- Draw it under the look effect's layers (the exposure and colour grade, see [Eye Adaptation and Colour Grading](look.md)) and the glow, not over the HUD (the on-screen display). The demo draws it at depth 425 among its layers (`demo/main.c`, function `effects`).
 
 ## How to add it
 
@@ -53,7 +53,7 @@ What you need: a translucent screen layer, the frame read (a grid of 80 x 60 col
 5. Map and upload, outside any list. If the light is on the screen and `sh4der_shafts_toward(facing)` is above 0.01, call `sh4der_shafts_map(map, 128, raw, su, sv, sh4der_shafts_depth(strength, toward))`, then `sh4der_shafts_upload(&gpu, map)`.
 6. Draw, in the translucent list after the world, with `sh4der_shafts_draw(&gpu, su, sv, sh4der_shafts_scale(strength), screen_w, screen_h, z)`. Draw it only when step 5 mapped and uploaded the map this frame.
 7. Otherwise, clear the RAM map once, when the light leaves the view. Keep a flag so that you do not clear it every frame.
-8. Read the frame once the picture is on the screen, with `sh4der_frame_read(raw, NULL, screen_w, screen_h)` (see [Frame read [frame]](frame.md)). The demo reads it every frame in its effects step (`demo/main.c`, function `effects`). That step calls a function the demo has of its own, `frame_read`, and not `sh4der_frame_read`. The map uses the grid from the read before it.
+8. Read the frame once the picture is on the screen, with `sh4der_frame_read(raw, NULL, screen_w, screen_h)` (see [Frame Readback](frame.md)). The demo reads it every frame in its effects step (`demo/main.c`, function `effects`). That step calls a function the demo has of its own, `frame_read`, and not `sh4der_frame_read`. The map uses the grid from the read before it.
 
 ### Code sketch
 
@@ -131,8 +131,8 @@ From README "Shafts tuning" and the header's defaults. Define a macro before inc
 
 ## Related
 
-- [Screen bloom [glow]](glow.md): the god rays, the bright twin of this effect.
-- [Frame read [frame]](frame.md): how the grid is read and stamped, and in what order.
+- [Bloom and God Rays](glow.md): the god rays, the bright twin of this effect.
+- [Frame Readback](frame.md): how the grid is read and stamped, and in what order.
 - [God rays: a tutorial](../guides/god-rays.md): the bright and dark parts together.
 - [Light and glow](../start-here/genre-light-and-glow.md), [What do you want to make?](../start-here/what-do-you-want.md).
-- [Shadow maps](psm.md): real shadows that lie on surfaces.
+- [Shadow Maps](psm.md): real shadows that lie on surfaces.

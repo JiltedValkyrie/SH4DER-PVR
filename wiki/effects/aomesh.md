@@ -1,10 +1,10 @@
 ---
-title: "Baked occlusion over a triangle mesh [aomesh]"
+title: "Baked Ambient Occlusion: Triangle Mesh"
 tags: [effect, ao, bake, mesh, load]
 updated: 2026-12-06
 sources: [include/sh4der_aomesh.h, test/aomesh_test.c, demo/psm/psm_ao.h, README.md "The aomesh effect"]
 ---
-# Baked occlusion over a triangle mesh [aomesh]
+# Baked Ambient Occlusion: Triangle Mesh
 
 **What you will learn:** how to work out one shading byte for each vertex of scenery made of triangles, plus a grid of bytes for the ground, once while the level loads on the console.
 **For:** a programmer with scenery made of triangles that does not move (a walled street, a room), who wants soft contact shadows in the vertex colours.
@@ -59,7 +59,7 @@ Header: [include/sh4der_aomesh.h](../../include/sh4der_aomesh.h).
    - `tick`: a function the bake calls every 256 vertices and every 8 rows of ground, or NULL.
    - It returns 1 when the bake is done. It returns 0, and changes nothing, when a buffer is too small, a pointer is NULL or the mesh cannot be used.
 5. After the bake, free `box`, `cell` and `list`. Keep `vert_out` and the grid bytes.
-6. Every frame, multiply the ambient light by the byte. Do this through a table, so that [Corner darkening look [aolook]](aolook.md) can bend the values.
+6. Every frame, multiply the ambient light by the byte. Do this through a table, so that [Ambient Occlusion Contrast Curve](aolook.md) can bend the values.
 
 ## Settings
 
@@ -88,8 +88,8 @@ These are the starting values in `include/sh4der_aomesh.h` and in the README's "
 
 ## See also
 
-- [Baked corner shading [aobake]](aobake.md): the bake against simple boxes, spheres and a floor, and the bake tool that runs on your PC.
-- [Corner darkening [ao]](ao.md): crease darkening and a screen cavity hint, with no rays.
-- [Corner darkening look [aolook]](aolook.md): make the bytes easier to see.
+- [Baked Ambient Occlusion: Boxes, Spheres and Ground](aobake.md): the bake against simple boxes, spheres and a floor, and the bake tool that runs on your PC.
+- [Ambient Occlusion: Crease and Screen-Space](ao.md): crease darkening and a screen cavity hint, with no rays.
+- [Ambient Occlusion Contrast Curve](aolook.md): make the bytes easier to see.
 - [A ray against a triangle [raytri]](raytri.md): the ray test inside the bake.
 - [Static lights](../methods/static-lights.md): why a bake like this one is made once and kept, as long as the light does not move.

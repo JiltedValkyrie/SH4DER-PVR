@@ -1,10 +1,10 @@
 ---
-title: "Puddles [puddle]: wet patches that fill in the rain and dry after"
+title: "Puddles"
 tags: [effect, puddle, weather]
 updated: 2026-12-06
 sources: [include/sh4der_puddle.h, src/sh4der_puddle.c, include/sh4der_splash.h, include/sh4der_fxbase.h, include/sh4der_emit.h, test/puddle_test.c, test/fx_harness.h, README.md "The puddle effect"]
 ---
-# Puddles [puddle]: wet patches that fill in the rain and dry after
+# Puddles
 
 **What you will learn:** where the puddles come from, how they fill up and dry out, the calls to make in order, and what each setting does.
 **For:** a programmer who already has rain or drizzle from the [emitter](emit.md) (the part that makes the drops) and wants the ground to get wet.
@@ -74,8 +74,8 @@ The setters have their own defaults:
 
 ## Related
 
-- [Rain splashes [splash]](splash.md): the atlas the puddles are drawn from, and the splash rings.
-- [Emitter [emit]](emit.md): the rain whose drops ring the puddles.
-- [Effect world [fxbase]](fxbase.md): the wet and dry boxes, and the walk that finds where drops land.
-- [Effect world camera for the scene [fxcam]](fxcam.md): the near cut the puddles are drawn through.
+- [Rain Splashes](splash.md): the atlas the puddles are drawn from, and the splash rings.
+- [Particle Emitter](emit.md): the rain whose drops ring the puddles.
+- [Effect World](fxbase.md): the wet and dry boxes, and the walk that finds where drops land.
+- [Effect World Camera](fxcam.md): the near cut the puddles are drawn through.
 - [The weather street run](../../demo/weather/README.md): a night street in rain, with splashes and puddles.

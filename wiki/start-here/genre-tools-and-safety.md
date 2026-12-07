@@ -149,7 +149,7 @@ This guide is about safety and speed more than about pictures. Most of the parts
 | `AOB_INSIDE` | 0.25 | The share of back-facing hits on a closed triangle that marks a point as inside. |
 
 For a road, use a 10 m reach at a scale of `AOB_R` / 10. Fill a point that sits inside a solid from its neighbours (`aob_fill`), or bake it inside its own triangles (`aob_at_in`). Never ship the tool in a console build.
-**Read more:** [header](../../tools/ao_bake_core.h) (under tools/, not include/), [effect page](../effects/aobake.md#the-pc-bake-tool-toolsao_bake_coreh). The console's own load-time bake is a different routine on the same page: [Baked corner shading [aobake]](../effects/aobake.md).
+**Read more:** [header](../../tools/ao_bake_core.h) (under tools/, not include/), [effect page](../effects/aobake.md#the-pc-bake-tool-toolsao_bake_coreh). The console's own load-time bake is a different routine on the same page: [Baked Ambient Occlusion: Boxes, Spheres and Ground](../effects/aobake.md).
 
 ## Which to pick
 

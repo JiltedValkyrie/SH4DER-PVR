@@ -1,10 +1,10 @@
 ---
-title: "Screen warp [warp]: shockwaves, heat haze and wobble on the finished picture, and how to add them"
+title: "Screen Distortion"
 tags: [effect, warp, post]
 updated: 2026-12-06
 sources: [include/sh4der_warp.h, src/sh4der_warp.c, README.md "The warp effect", README.md "Warp tuning"]
 ---
-# Screen warp [warp]: shockwaves, heat haze and wobble on the finished picture, and how to add them
+# Screen Distortion
 
 **What you will learn:** how to bend a finished picture with a shockwave ring, a heat-haze column, an underwater wobble, a speed blur or a pixel break, and which call each one takes.
 **For:** a programmer adding an explosion's shockwave, haze over a fire, an underwater level or a boost blur.
@@ -42,7 +42,7 @@ A warp frame (`sh4der_warp_frame_t`) holds up to four sources, and their pushes 
 - **Shockwave**: a ring from an explosion's point.
 - **Haze**: a column over a fire, an exhaust or a hot road.
 - **Wobble**: a whole underwater level.
-- **Speed blur**: a boost or a fast move, out from the middle. For a blur that uses the picture already on screen, see [Motion blur [trail]](trail.md).
+- **Speed blur**: a boost or a fast move, out from the middle. For a blur that uses the picture already on screen, see [Motion Blur](trail.md).
 - **Pixel break**: a retro wipe between scenes.
 
 ## How to add it
@@ -63,7 +63,7 @@ What you need first: SH4ZAM (the maths library) linked into your build, a Kallis
 2. In the opaque list (the PVR's list for solid things), call `sh4der_warp_draw_mesh(tex, &frame, nx, ny, sx, sy, z, argb)`, or `sh4der_warp_draw_pixel(tex, sx, sy, z)`. The mesh's grid must be 1 to 40 cells across and 1 to 30 down.
 3. In the translucent list (the list for see-through things), after the opaque draws, call `sh4der_warp_draw_dither(dither_tex, sx, sy, z)`.
 4. For the speed blur, call `sh4der_warp_draw_blur(tex, k, strength, cx, cy, sx, sy, z)`. Here k is the number of copies, from 1 up to `SH4DER_WARP_BLUR_COPIES`. Copy 0 is opaque, so it goes in the opaque list. Copies 1 to k - 1 are added in the translucent list. Copy number n (copy 1 is the first of them) is drawn at `z` plus 0.25 times n. Here `z` is the layer's depth value, where a larger value is nearer the camera (see 1/w in the [glossary](../glossary.md)). The warp sets its depth test to always pass, so `z` does not hide one copy behind another. One call sends both kinds, so open both lists to match.
-5. End the scene with `sh4der_pvrx_scene_finish()` if the wait hook is on. The wait hook is a switch in the pvrx layer, which is the library's extra code over the PVR driver ([PVR extras [pvrx]](pvrx.md)). It is turned on with `sh4der_pvrx_wait_hook(1)` after `pvr_init`, and it makes a program's wait for the PVR wake as soon as the drawing is done. While it is on, each scene must end through this call, so that the scene is counted.
+5. End the scene with `sh4der_pvrx_scene_finish()` if the wait hook is on. The wait hook is a switch in the pvrx layer, which is the library's extra code over the PVR driver ([PVR Extensions](pvrx.md)). It is turned on with `sh4der_pvrx_wait_hook(1)` after `pvr_init`, and it makes a program's wait for the PVR wake as soon as the drawing is done. While it is on, each scene must end through this call, so that the scene is counted.
 
 Frame pixels are the pixels of the 320 x 240 picture before it is scaled. `sx` and `sy` scale frame pixels to screen pixels. Using 2.0 for both takes the 320 x 240 picture to a 640 x 480 screen.
 
@@ -152,7 +152,7 @@ Set in `src/sh4der_warp.c`, not in the header:
 
 ## Related
 
-- [Colour fringe (ca)](ca.md): the frame texture, and the render-to-texture route that a warp needs.
-- [Motion blur [trail]](trail.md): a blur from the picture already on screen.
+- [Chromatic Aberration](ca.md): the frame texture, and the render-to-texture route that a warp needs.
+- [Motion Blur](trail.md): a blur from the picture already on screen.
 - [Store-queue vertex submit [sqsend]](../methods/sq-vertex-submit.md): what the store-queue runs are, and when they help.
 - [Genre guide: camera and screen](../start-here/genre-camera-and-screen.md), [What do you want to make?](../start-here/what-do-you-want.md).

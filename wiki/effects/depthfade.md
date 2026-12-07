@@ -1,10 +1,10 @@
 ---
-title: "Glow that fades at walls [depthfade]: a halo that softens to nothing where it meets the scene"
+title: "Soft Particles (Depth Fade)"
 tags: [effect, depthfade, glow, halo, depth, bump]
 updated: 2026-12-06
 sources: [include/sh4der_depthfade.h, src/sh4der_depthfade.c, test/depthfade_test.c, "README.md: The depthfade effect", demo/psm/ao/d1_spike.c]
 ---
-# Glow that fades at walls [depthfade]: a halo that softens to nothing where it meets the scene
+# Soft Particles (Depth Fade)
 
 ![A glow in the corner of a room: with the fade off it is cut along the walls; with it on it fades out softly in front of them](../images/depthfade.png)
 
@@ -107,7 +107,7 @@ sh4der_pvrx_scene_finish();
 
 ## See also
 
-- [Soft edges for light [softfade]](softfade.md): fades a glow, a pool or a beam at walls you name, with no depth map.
-- [Mesh bloom [bloom]](bloom.md): the glow round a blade or a lamp, drawn from vertices.
-- [Planar reflection [pl4nar]](pl4nar.md): another effect that draws the scene into a render target each frame.
+- [Soft Light Edges](softfade.md): fades a glow, a pool or a beam at walls you name, with no depth map.
+- [Mesh Bloom](bloom.md): the glow round a blade or a lamp, drawn from vertices.
+- [Planar Reflection](pl4nar.md): another effect that draws the scene into a render target each frame.
 - [Glossary](../glossary.md): the PVR and render targets.

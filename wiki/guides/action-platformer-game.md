@@ -134,7 +134,7 @@ The frame read is the program reading the finished picture back from the screen,
 - **Piling many translucent quads into one screen tile.** Spread them out.
 - **An unaligned 4-byte write.** It stops a console. Also, a triangle with no screen area draws bright lines.
 - **Baking inside a frame.** Bake when the level loads.
-- **A plain sleeping wait every frame, with the wait hook off.** A sleeping wait lets the program sleep until the graphics chip has finished the picture, instead of checking again and again. The plain wait wakes only at the system's next scheduler tick, so the program can sit idle for a while after the picture is already done. Turn the library's wait hook on after `pvr_init` with `sh4der_pvrx_wait_hook(1)`, and wait with `sh4der_pvrx_wait_idle()`. Then the same sleeping wait wakes at once. End every scene with `sh4der_pvrx_scene_finish`. The full rules are on [PVR extras [pvrx]](../effects/pvrx.md).
+- **A plain sleeping wait every frame, with the wait hook off.** A sleeping wait lets the program sleep until the graphics chip has finished the picture, instead of checking again and again. The plain wait wakes only at the system's next scheduler tick, so the program can sit idle for a while after the picture is already done. Turn the library's wait hook on after `pvr_init` with `sh4der_pvrx_wait_hook(1)`, and wait with `sh4der_pvrx_wait_idle()`. Then the same sleeping wait wakes at once. End every scene with `sh4der_pvrx_scene_finish`. The full rules are on [PVR Extensions](../effects/pvrx.md).
 - **An emulator reads the frame as black.** Judge the frame read on a console.
 
 ## Related

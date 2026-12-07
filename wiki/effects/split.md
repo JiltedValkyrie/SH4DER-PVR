@@ -41,7 +41,7 @@ The header holds only the maths and the held-trigger stepping. It sends nothing.
 ### What you need
 
 - `include/` on your include path. The header is plain C.
-- A way to set the user clip inside an open drawing list (the batch of polygons the chip is given in one go). The [PVR extras [pvrx]](pvrx.md) layer gives `sh4der_pvrx_clip_set`.
+- A way to set the user clip inside an open drawing list (the batch of polygons the chip is given in one go). The [PVR Extensions](pvrx.md) layer gives `sh4der_pvrx_clip_set`.
 - A dummy polygon header for that list: a polygon header that is untextured and can use any clip mode, compiled once at load.
 
 ### At load
@@ -128,6 +128,6 @@ The values below come from the README's "Split tuning" section. They are the hea
 
 ## Related
 
-- [PVR extras [pvrx]](pvrx.md): the clip call, and the dummy polygon it sends.
+- [PVR Extensions](pvrx.md): the clip call, and the dummy polygon it sends.
 - [Result pages [page]](page.md): the title-safe area that the labels stay inside.
 - [Tools and safety](../start-here/genre-tools-and-safety.md): a guide to effects like this one.

@@ -15,9 +15,9 @@ The code blocks show calls by name, not a whole program. Your scene needs your o
 
 A dark road at night, with three things on it:
 
-1. A street lamp throws a round pool of warm light on the road. This is [Light pools [pool]](../effects/pool.md).
-2. A power cable runs over the road and glows with moving light. This is [Glowing tubes [blade]](../effects/blade.md).
-3. Where the cable touches a post, sparks fly out and fall. This is [Sparks and tracers [spark]](../effects/spark.md).
+1. A street lamp throws a round pool of warm light on the road. This is [Light Pools and Blob Shadows](../effects/pool.md).
+2. A power cable runs over the road and glows with moving light. This is [Blade Glow](../effects/blade.md).
+3. Where the cable touches a post, sparks fly out and fall. This is [Sparks and Tracers](../effects/spark.md).
 
 All three draw in the translucent list: the part of the frame drawn after the solid world, blended with what is already there. The [glossary](../glossary.md) explains the list.
 
