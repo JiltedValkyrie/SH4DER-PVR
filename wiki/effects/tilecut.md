@@ -1,10 +1,10 @@
 ---
-title: "Tile-cut pass [tilecut]: how to cut a small target's tiles"
+title: "Tile-Cut Render Pass"
 tags: [effect, tilecut, pvr, render-target]
 updated: 2026-12-06
 sources: [include/sh4der_tilecut.h, src/sh4der_psm_a.c, test/tilecut_test.c, README.md "The tilecut pass (a render target through its own tiles)", README.md "Tilecut tuning", README.md "The psm route A pass", AGENTS.md Files]
 ---
-# Tile-cut pass [tilecut]: how to cut a small target's tiles
+# Tile-Cut Render Pass
 
 **What you will learn:** what a tile table is and why a small render target makes the PVR walk a whole screen's worth of tiles, how to shorten the table to the target's own tiles for one pass and then put it back, the two ways to do this, and the rules that keep it safe.
 **For:** a programmer with a render target pass (a shadow map, a mirror, a small buffer) that is smaller than the screen.

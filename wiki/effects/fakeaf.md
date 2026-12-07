@@ -1,10 +1,10 @@
 ---
-title: "Sharper far floors [fakeaf]: fake anisotropic filtering"
+title: "Fake Anisotropic Filtering"
 tags: [effect, filter, texture, mip, bias, floor]
 updated: 2026-12-06
 sources: [include/sh4der_fakeaf.h, test/fakeaf_test.c, demo/psm/fakeaf.h, README.md "The fakeaf effect"]
 ---
-# Sharper far floors [fakeaf]: fake anisotropic filtering
+# Fake Anisotropic Filtering
 
 ![A torch-lit stone corridor whose far floor and walls stay sharp](../images/fakeaf.png)
 

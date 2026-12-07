@@ -1,10 +1,10 @@
 ---
-title: Mist bank [mist] (a bank of slices)
+title: "Volumetric Fog Bank"
 tags: [effect, mist, fog, translucent]
 updated: 2026-12-06
 sources: [include/sh4der_mist.h, README.md "The mist effect (a bank of slices)", test/mist_test.c]
 ---
-# Mist bank [mist]: a fog bank with a shape
+# Volumetric Fog Bank
 
 ![a bank of mist over the snow](../images/mist.png)
 

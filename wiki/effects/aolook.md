@@ -1,10 +1,10 @@
 ---
-title: "Corner darkening look [aolook]: making baked corner shading easy to see"
+title: "Ambient Occlusion Contrast Curve"
 tags: [effect, aolook, ao, routine]
 updated: 2026-12-06
 sources: [include/sh4der_aolook.h, test/aolook_test.c, README.md "The aolook helper"]
 ---
-# Corner darkening look [aolook]: making baked corner shading easy to see
+# Ambient Occlusion Contrast Curve
 
 **What you will learn:** why baked corner shading can almost vanish in a sunny scene, and the one-line curve that brings it back.
 **For:** a programmer who baked corner shading ([aomesh](aomesh.md) or [aobake](aobake.md)) and sees little difference on screen.

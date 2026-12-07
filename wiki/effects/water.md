@@ -1,10 +1,10 @@
 ---
-title: "Water waves [water]: waves, reflection and glow for a sea or lake, and how to add them"
+title: "Water"
 tags: [effect, water]
 updated: 2026-12-06
 sources: [include/sh4der_water.h, include/sh4der_sss.h, README.md "The water effect", demo/ocean.c, demo/ocean_scene.h]
 ---
-# Water waves [water]: waves, reflection and glow for a sea or lake, and how to add them
+# Water
 
 ![Sunset over the ocean: rolling swell with the sun reflected on the water](../images/water.png)
 

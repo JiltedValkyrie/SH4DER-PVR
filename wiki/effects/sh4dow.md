@@ -1,10 +1,10 @@
 ---
-title: "Soft character shadows [sh4dow]: limb columns, foot cones and a heightfield sun"
+title: "Soft Character Shadows"
 tags: [effect, shadows, character, cpu, foot, heightfield]
 updated: 2026-12-06
 sources: [include/sh4dow_dc.h, src/sh4dow_dc.c, src/sh4dow_foot.c, include/sh4dow_heightfield.h, test/shade_test.c, test/foot_test.c, example/example.c, example/quickstart.c, example/feet.c, "README.md: The sh4dow effect (soft character shadows)", "AGENTS.md: Call order: sh4dow"]
 ---
-# Soft character shadows [sh4dow]: limb columns, foot cones and a heightfield sun
+# Soft Character Shadows
 
 ![A character with the arms clear of the face, then raised and casting a soft shadow across it](../images/sh4dow.png)
 

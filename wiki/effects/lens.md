@@ -1,10 +1,10 @@
 ---
-title: Screen overlays [lens]
+title: "Vignette, Film Grain and Flash"
 tags: [effect, lens, post]
 updated: 2026-12-06
 sources: [include/sh4der_lens.h, src/sh4der_lens.c, README.md "The lens effect", README.md "Lens tuning"]
 ---
-# Screen overlays [lens]
+# Vignette, Film Grain and Flash
 
 **What you will learn:** how to lay a dark edge, moving film grain, damage wedges and a white flash over the picture. You will use the library's simple calls, which draw the vignette, the grain and the flash over the whole screen with their default settings, and the damage wedges along the screen's edges. You will also learn the variations, for when the simple calls do not fit.
 

@@ -1,10 +1,10 @@
 ---
-title: "Effect world [fxbase]: where rain, snow, ash and embers fall, and how the wind moves them"
+title: "Effect World"
 tags: [effect, fxbase, particles, weather, wind]
 updated: 2026-12-06
 sources: [include/sh4der_fxbase.h, test/fxbase_test.c, test/fx_harness.h, tools/check_nodes.py, README.md "The fx base"]
 ---
-# Effect world [fxbase]: where rain, snow, ash and embers fall, and how the wind moves them
+# Effect World
 
 **What you will learn:** how one shared record says where a weather or particle effect is, how strong it is and how the wind moves it, so that every particle emitter in your game can use the same one.
 **For:** a programmer adding falling or floating particles round the player (rain, snow, ash, sparks, embers), or writing a new emitter.

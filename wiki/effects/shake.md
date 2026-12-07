@@ -1,10 +1,10 @@
 ---
-title: "Camera shake [shake]: a jolt that fades with time and distance"
+title: "Camera Shake"
 tags: [effect, shake, camera, routine]
 updated: 2026-12-06
 sources: [include/sh4der_shake.h, include/sh4der_impact.h, test/shake_test.c, README.md "The shake effect", AGENTS.md "Files"]
 ---
-# Camera shake [shake]: a jolt that fades with time and distance
+# Camera Shake
 
 **What you will learn:** how an impact near the camera jolts it, how to add the shake to a camera each frame, the launch kick for a heavy gun, the settings, and the mistakes to avoid.
 **For:** a programmer who wants the camera to shake after a rocket, an explosion or a heavy landing, and a big gun to kick it, while a bullet does nothing.

@@ -1,10 +1,10 @@
 ---
-title: "Frame read [frame]"
+title: "Frame Readback"
 tags: [effect, frame, post]
 updated: 2026-12-06
 sources: [include/sh4der_frame.h, src/sh4der_frame.c, README.md "The frame read"]
 ---
-# Frame read [frame]
+# Frame Readback
 
 **What you will learn:** how to read the finished picture back off the screen, and why every frame carries a small numbered mark in its corner.
 **For:** a programmer using [Exposure and grade](look.md), [Screen bloom](glow.md), [Dark shafts of light](shafts.md), [Fake focus blur](focus.md) or [Corner darkening](ao.md), or anything else that must know what the viewer actually sees.

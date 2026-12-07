@@ -1,10 +1,10 @@
 ---
-title: "Cloud deck (cloudvolume)"
+title: "Volumetric Clouds"
 tags: [effect, cloudvolume, sky, clouds]
 updated: 2026-12-06
 sources: [include/sh4der_cloudvolume.h, demo/cloudvolume.c, test/cloudvolume_test.c, README.md effect table]
 ---
-# Cloud deck (cloudvolume)
+# Volumetric Clouds
 
 ![Flying through a cloud deck at sunset](../images/cloudvolume.jpg)
 

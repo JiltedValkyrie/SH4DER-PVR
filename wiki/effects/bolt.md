@@ -1,10 +1,10 @@
 ---
-title: "Lightning (bolt)"
+title: "Lightning"
 tags: [effect, bolt, particles, lightning]
 updated: 2026-12-06
 sources: [include/sh4der_bolt.h, src/sh4der_bolt.c, include/sh4der_spark.h, README.md "The bolt effect"]
 ---
-# Lightning (bolt)
+# Lightning
 
 **What you will learn:** how to draw lightning or an electric arc that flickers a few times a second.
 **For:** a programmer adding lightning, an arc between two posts, a spark gap or cracks of light.

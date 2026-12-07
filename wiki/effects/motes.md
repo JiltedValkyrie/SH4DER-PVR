@@ -1,10 +1,10 @@
 ---
-title: Drifting specks [motes] (a steady field of dust, embers and pollen)
+title: "Dust and Embers"
 tags: [effect, motes, particles]
 updated: 2026-12-06
 sources: [include/sh4der_motes.h, src/sh4der_motes.c, README.md "The motes effect"]
 ---
-# Drifting specks [motes]: a steady field of dust, embers and pollen
+# Dust and Embers
 
 ![drifting snow specks](../images/motes.png)
 

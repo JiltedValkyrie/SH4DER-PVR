@@ -1,10 +1,10 @@
 ---
-title: Inner light [holo]
+title: "Hologram Inner Light"
 tags: [effect, holo]
 updated: 2026-12-06
 sources: [include/sh4der_holo.h, src/sh4der_holo.c, include/sh4der_core.h (the breath tracker, the glint), src/sh4der_core.c (the glint's code), README.md "The holo effect"]
 ---
-# Inner light [holo]
+# Hologram Inner Light
 
 **What you will learn:** how to light a see-through body from inside with a glowing core that breathes with the body's own pose, and how to add the small glint flare at the chest.
 

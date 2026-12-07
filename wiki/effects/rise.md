@@ -1,10 +1,10 @@
 ---
-title: "Rising lights [rise]: lights that lift off one by one and settle as stars"
+title: "Rising Lights"
 tags: [effect, rise]
 updated: 2026-12-06
 sources: [include/sh4der_rise.h, test/rise_test.c, README.md effect table, README.md "The rise effect", README.md "Rise tuning", demo/matchlight/matchlight.c]
 ---
-# Rising lights [rise]: lights that lift off one by one and settle as stars
+# Rising Lights
 
 **What you will learn:** what the rise effect draws, how each light's life (sitting on its source, rising, and resting as a star) is worked out from the time, and how to add a field of lights to a program: the calls in order, the settings, and the mistakes to avoid.
 **For:** a programmer who wants lanterns let go into the sky, candles that turn into stars, or fireflies leaving a bush.

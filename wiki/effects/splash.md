@@ -1,10 +1,10 @@
 ---
-title: "Rain splashes [splash]: little crowns of water where rain lands, and how to add them"
+title: "Rain Splashes"
 tags: [effect, splash, particles, weather]
 updated: 2026-12-06
 sources: [include/sh4der_splash.h, src/sh4der_splash.c, include/sh4der_fxbase.h, include/sh4der_emit.h, test/splash_test.c, demo/weather/weather.c, README.md "The splash effect", README.md "Splash tuning"]
 ---
-# Rain splashes [splash]: little crowns of water where rain lands, and how to add them
+# Rain Splashes
 
 **What you will learn:** how the splashes find the spot where each raindrop lands, how the extra splashes are placed, and the calls to make, in order, from the world and the rain to the crowns on the ground.
 **For:** a programmer who already has rain, from the [emitter](emit.md) on an [effect world](fxbase.md), and who wants the ground to show each landing.

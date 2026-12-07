@@ -1,10 +1,10 @@
 ---
-title: "Visor looks [visor]: night vision, amber and thermal, and how to add one"
+title: "Night Vision and Thermal Visor"
 tags: [effect, visor, post]
 updated: 2026-12-06
 sources: [include/sh4der_visor.h, src/sh4der_visor.c, include/sh4der_look.h, include/sh4der_focus.h, README.md "The visor effect", README.md "Visor tuning"]
 ---
-# Visor looks [visor]: night vision, amber and thermal, and how to add one
+# Night Vision and Thermal Visor
 
 **What you will learn:** how to make the whole picture look as if it is seen through goggles or a scope (night vision, amber or thermal), how it fades in and out, and the calls a program makes, in the order it makes them.
 **For:** a programmer making goggles, a thermal scope, an old monitor or a robot's point of view.

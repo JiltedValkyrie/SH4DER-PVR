@@ -1,10 +1,10 @@
 ---
-title: "Emitter [emit]: rain, drizzle, snow, sparks, ash and embers from the effect world"
+title: "Particle Emitter"
 tags: [effect, emit, particles, weather]
 updated: 2026-12-06
 sources: [include/sh4der_emit.h, src/sh4der_emit.c, test/emit_test.c, test/fx_harness.h, README.md "The emit effect"]
 ---
-# Emitter [emit]: rain, drizzle, snow, sparks, ash and embers from the effect world
+# Particle Emitter
 
 **What you will learn:** how to draw the particles of the [effect world](fxbase.md) as streaks or specks, and what each setting does.
 **For:** a programmer who wants rain, drizzle, snow, ash, falling sparks or rising embers round the player.

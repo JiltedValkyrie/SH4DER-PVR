@@ -1,10 +1,10 @@
 ---
-title: "Paving slab texture [ground]"
+title: "Procedural Paving Texture"
 tags: [effect, texture, procedural, load, tiling]
 updated: 2026-12-06
 sources: [include/sh4der_ground.h, test/ground_test.c, demo/psm/psm_dc.c, README.md "The ground texture (paving slabs)"]
 ---
-# Paving slab texture [ground]
+# Procedural Paving Texture
 
 **What you will learn:** how to make a 64 x 64 paving slab texture when your game loads, from a seed number and with no image file, so that it repeats seamlessly in both directions.
 **For:** a programmer who needs a ground or floor texture without an image file, and wants something better than a two-colour chequer board.

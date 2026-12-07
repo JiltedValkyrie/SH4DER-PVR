@@ -1,10 +1,10 @@
 ---
-title: "Screen warp [warp]: shockwaves, heat haze and wobble on the finished picture, and how to add them"
+title: "Screen Distortion"
 tags: [effect, warp, post]
 updated: 2026-12-06
 sources: [include/sh4der_warp.h, src/sh4der_warp.c, README.md "The warp effect", README.md "Warp tuning"]
 ---
-# Screen warp [warp]: shockwaves, heat haze and wobble on the finished picture, and how to add them
+# Screen Distortion
 
 **What you will learn:** how to bend a finished picture with a shockwave ring, a heat-haze column, an underwater wobble, a speed blur or a pixel break, and which call each one takes.
 **For:** a programmer adding an explosion's shockwave, haze over a fire, an underwater level or a boost blur.

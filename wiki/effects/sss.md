@@ -1,10 +1,10 @@
 ---
-title: "Light through thin parts [sss]: back-lit transmission, and how to add it"
+title: "Subsurface Scattering"
 tags: [effect, sss]
 updated: 2026-12-06
 sources: [include/sh4der_sss.h, include/sh4der_water.h, demo/ocean_scene.h, test/sss_test.c, README.md "The sss effect", 'AGENTS.md "Call order: sss (transmission)"']
 ---
-# Light through thin parts [sss]: back-lit transmission, and how to add it
+# Subsurface Scattering
 
 **What you will learn:** what the transmission call gives back, what it does not do, how to set up one material, how to pass it each vertex every frame, and starting values for common materials.
 **For:** a programmer who wants light to glow through a thin edge that has a light behind it: an ear against a lamp, a leaf against the sun, wax, ice, or the crest of a wave.

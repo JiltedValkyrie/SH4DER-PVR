@@ -1,10 +1,10 @@
 ---
-title: "Shared parts (core)"
+title: "Core"
 tags: [effect, core]
 updated: 2026-12-06
 sources: [include/sh4der_core.h, src/sh4der_core.c, README.md "The core (shared parts)", README.md "Shared tuning"]
 ---
-# Shared parts (core)
+# Core
 
 **What you will learn:** what the shared parts in `sh4der_core.h` are (most effects include this header), and how to call them yourself.
 **For:** a programmer using any effect, or building a new effect from the shared pieces.

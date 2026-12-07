@@ -1,10 +1,10 @@
 ---
-title: "Shadow maps: what a shadow map is and how to add one"
+title: "Shadow Maps"
 tags: [effect, psm, shadows]
 updated: 2026-12-06
 sources: [include/sh4der_psm.h, include/sh4der_psm_raster.h, include/sh4der_psm_pvr.h, include/sh4der_psm_a.h, README.md "The psm effect", README.md "Psm tuning", demo/psm/psm_demo.c, demo/psm/psm_scene.h]
 ---
-# Shadow maps: what a shadow map is and how to add one
+# Shadow Maps
 
 ![A car casting a shadow on the road, from the SH-4 depth map (route B)](../images/psm-route-b.png)
 

@@ -1,10 +1,10 @@
 ---
-title: "Baked occlusion over a triangle mesh [aomesh]"
+title: "Baked Ambient Occlusion: Triangle Mesh"
 tags: [effect, ao, bake, mesh, load]
 updated: 2026-12-06
 sources: [include/sh4der_aomesh.h, test/aomesh_test.c, demo/psm/psm_ao.h, README.md "The aomesh effect"]
 ---
-# Baked occlusion over a triangle mesh [aomesh]
+# Baked Ambient Occlusion: Triangle Mesh
 
 **What you will learn:** how to work out one shading byte for each vertex of scenery made of triangles, plus a grid of bytes for the ground, once while the level loads on the console.
 **For:** a programmer with scenery made of triangles that does not move (a walled street, a room), who wants soft contact shadows in the vertex colours.

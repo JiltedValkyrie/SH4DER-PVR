@@ -1,10 +1,10 @@
 ---
-title: "Dark shafts of light [shafts]: dark shapes cast shade toward you from a light"
+title: "Shadow Shafts"
 tags: [effect, shafts, post]
 updated: 2026-12-06
 sources: [include/sh4der_shafts.h, src/sh4der_shafts.c, test/shafts_test.c, README.md "The shadow shafts", README.md "Shafts tuning", demo/main.c]
 ---
-# Dark shafts of light [shafts]: dark shapes cast shade toward you from a light
+# Shadow Shafts
 
 ![Hands held against a bright sky, their dark shapes cast away from the light](../images/shafts.png)
 

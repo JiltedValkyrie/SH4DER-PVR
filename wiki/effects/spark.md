@@ -1,10 +1,10 @@
 ---
-title: "Sparks and tracers [spark]: a pool of short bright quads, and how to add one"
+title: "Sparks and Tracers"
 tags: [effect, spark, particles]
 updated: 2026-12-06
 sources: [include/sh4der_spark.h, src/sh4der_spark.c, test/spark_test.c, demo/matchlight/matchlight.c, README.md "The spark effect", README.md "Spark tuning", 'AGENTS.md "Call order: spark"']
 ---
-# Sparks and tracers [spark]: a pool of short bright quads, and how to add one
+# Sparks and Tracers
 
 ![the glow round a lit match](../images/spark.png)
 

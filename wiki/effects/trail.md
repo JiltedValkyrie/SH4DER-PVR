@@ -1,10 +1,10 @@
 ---
-title: "Motion blur [trail]: how to smear the picture along a fast turn"
+title: "Motion Blur"
 tags: [effect, trail, post]
 updated: 2026-12-06
 sources: [include/sh4der_trail.h, src/sh4der_trail.c, README.md "The trail effect", README.md "Trail tuning", test/trail_test.c]
 ---
-# Motion blur [trail]: how to smear the picture along a fast turn
+# Motion Blur
 
 **What you will learn:** how the trail lays last frame's picture over this one, how far each copy moves as the camera turns, and how to draw it on the Dreamcast's screen.
 **For:** a programmer adding a speed boost, a stunned or dizzy view, or a smear on a 640 x 480 screen as the camera turns.

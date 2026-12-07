@@ -1,10 +1,10 @@
 ---
-title: "Puddles [puddle]: wet patches that fill in the rain and dry after"
+title: "Puddles"
 tags: [effect, puddle, weather]
 updated: 2026-12-06
 sources: [include/sh4der_puddle.h, src/sh4der_puddle.c, include/sh4der_splash.h, include/sh4der_fxbase.h, include/sh4der_emit.h, test/puddle_test.c, test/fx_harness.h, README.md "The puddle effect"]
 ---
-# Puddles [puddle]: wet patches that fill in the rain and dry after
+# Puddles
 
 **What you will learn:** where the puddles come from, how they fill up and dry out, the calls to make in order, and what each setting does.
 **For:** a programmer who already has rain or drizzle from the [emitter](emit.md) (the part that makes the drops) and wants the ground to get wet.

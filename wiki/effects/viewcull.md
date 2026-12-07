@@ -1,10 +1,10 @@
 ---
-title: "Off-screen skip [viewcull]: leave out what the camera cannot see, and how to add it"
+title: "Frustum Culling"
 tags: [effect, viewcull, routine, camera]
 updated: 2026-12-06
 sources: [include/sh4der_viewcull.h, include/sh4der_fxbase.h, demo/psm/psm_scene.h, README.md "The viewcull helper", README.md "Viewcull tuning"]
 ---
-# Off-screen skip [viewcull]: leave out what the camera cannot see, and how to add it
+# Frustum Culling
 
 **What you will learn:** how to test a box, or a grid of points, against the camera's view before you place those points on the screen. You will also see what each call gives back, and what to do with the answer.
 **For:** a programmer whose ground, terrain or object list is placed on screen again every frame the camera moves.

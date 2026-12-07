@@ -1,10 +1,10 @@
 ---
-title: "Focus pull by texture blur [dofmip]: depth of field by mip bias"
+title: "Depth of Field by Mip Bias"
 tags: [effect, focus, dofmip, camera, texture, mip]
 updated: 2026-12-06
 sources: [include/sh4der_dofmip.h, test/dofmip_test.c, include/sh4der_fakeaf.h, README.md "The dofmip effect"]
 ---
-# Focus pull by texture blur [dofmip]: depth of field by mip bias
+# Depth of Field by Mip Bias
 
 **What you will learn:** how to make textures nearer and farther than a chosen focus distance go soft, with no extra drawing pass and no extra video memory.
 **For:** a programmer with a cutscene or close-up camera who wants to animate the focus.

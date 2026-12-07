@@ -1,10 +1,10 @@
 ---
-title: "Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex"
+title: "Packed Normals and Vertex Lighting"
 tags: [effect, light, routine, kosmaths]
 updated: 2026-12-06
 sources: [third_party/kosmaths/include/kosmaths/ksma_normal.h, third_party/kosmaths/tests/host/normal_test.c, third_party/kosmaths/include/kosmaths/ksma_vertex.h]
 ---
-# Packed normals and tiered vertex light [normal]: a normal in one word, one light or four per vertex
+# Packed Normals and Vertex Lighting
 
 **What you will learn:** how to store each vertex's normal (the arrow that says which way its piece of surface faces) in 4 bytes instead of 12, how to work out each vertex's brightness from that word, and how to choose between one light and four.
 **For:** a programmer who lights a model's vertices every frame, with lights that move.

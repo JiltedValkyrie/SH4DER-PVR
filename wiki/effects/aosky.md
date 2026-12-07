@@ -1,10 +1,10 @@
 ---
-title: "Sky shading [aosky]: occlusion of the sky drawn into a shadow target"
+title: "Sky Ambient Occlusion"
 tags: [effect, ao, psm, pvr, shadow]
 updated: 2026-12-06
 sources: [include/sh4der_aosky.h, test/aosky_test.c, README.md "The aosky effect", README.md "Aosky tuning"]
 ---
-# Sky shading [aosky]: occlusion of the sky drawn into a shadow target
+# Sky Ambient Occlusion
 
 **What you will learn:** how to darken flat ground under props by drawing a few faint extra shadows into the sun's shadow target, with the real calls and settings.
 **For:** a programmer who already draws the sun's shadow into a render target for a flat ground, and wants contact darkening under props without a bake.

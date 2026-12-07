@@ -1,10 +1,10 @@
 ---
-title: "Shadow fade by distance [distfade]: a ground layer that thins out and stops past a set distance"
+title: "Distance Fade"
 tags: [effect, distfade, shadow, routine]
 updated: 2026-12-06
 sources: [include/sh4der_distfade.h, include/sh4der_ramp.h, test/distfade_test.c, README.md "The distfade effect", AGENTS.md "Files"]
 ---
-# Shadow fade by distance [distfade]: a ground layer that thins out and stops past a set distance
+# Distance Fade
 
 **What you will learn:** how to fade out a layer drawn over the ground (a shadow, a light map, a dirt layer) as it gets further from the camera, and how to skip the far squares of ground completely.
 **For:** a programmer whose ground shadow layer costs the graphics chip too much drawing time far away.

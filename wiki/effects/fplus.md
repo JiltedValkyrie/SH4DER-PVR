@@ -1,10 +1,10 @@
 ---
-title: "Tiled point lights [fplus]"
+title: "Tiled Point Lights"
 tags: [effect, fplus, light, routine, design]
 updated: 2026-12-06
 sources: [third_party/kosmaths/include/kosmaths/ksma_light.h, include/sh4der_viewcull.h, include/sh4der_torch.h]
 ---
-# Tiled point lights [fplus]
+# Tiled Point Lights
 
 **What you will learn:** the plan for lighting a dark level with many small lights (lamps, a torch, gunfire) while each vertex is lit by no more than four of them.
 **For:** a programmer making a dark first-person game, or any dark scene with many small lights.

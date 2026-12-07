@@ -1,10 +1,10 @@
 ---
-title: "Colour fringe (ca): the frame texture and chromatic aberration"
+title: "Chromatic Aberration"
 tags: [effect, ca, post, render-target]
 updated: 2026-12-06
 sources: [include/sh4der_ca.h, src/sh4der_ca.c, README.md "The frame texture and chromatic aberration"]
 ---
-# Colour fringe (ca): the frame texture and chromatic aberration
+# Chromatic Aberration
 
 ![A brick room with red and blue fringes along the bright edges](../images/ca.png)
 

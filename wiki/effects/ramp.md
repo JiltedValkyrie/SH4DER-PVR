@@ -1,10 +1,10 @@
 ---
-title: "Distance ramp [ramp]: one linear 0..1 ramp between two distances"
+title: "Distance Ramp"
 tags: [effect, ramp]
 updated: 2026-12-06
 sources: [include/sh4der_ramp.h, test/ramp_test.c, README.md "The ramp helper", AGENTS.md "Files"]
 ---
-# Distance ramp [ramp]: one linear 0..1 ramp between two distances
+# Distance Ramp
 
 **What you will learn:** how to turn a distance into a strength that eases from 0 to 1 between two distances, in the two forms the header offers (one call, or a prepared ramp for a loop), and what each one needs.
 **For:** a programmer fading a shadow, a fog, a level of detail or a light's reach by the camera's distance.

@@ -1,10 +1,10 @@
 ---
-title: Exposure and grade [look]
+title: "Eye Adaptation and Colour Grading"
 tags: [effect, look, post]
 updated: 2026-12-06
 sources: [include/sh4der_look.h, README.md "The look effect", README.md "Look tuning", README.md "Recommended settings"]
 ---
-# Exposure and grade [look]
+# Eye Adaptation and Colour Grading
 
 **What you will learn:** how to make the picture adjust its brightness like an eye, how to grade its colours over the whole screen, and how to add fog glare near a bright light.
 

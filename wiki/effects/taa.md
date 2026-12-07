@@ -1,10 +1,10 @@
 ---
-title: "Smooth edges over time [taa]: how to add the temporal blend"
+title: "Temporal Anti-Aliasing"
 tags: [effect, taa, post]
 updated: 2026-12-06
 sources: [include/sh4der_taa.h, include/sh4der_trail.h, src/sh4der_trail.c, include/sh4der_ca.h, README.md "The temporal AA maths", README.md "TAA tuning", README.md "Recommended settings", demo/main.c, demo/matchlight/matchlight.c, test/taa_test.c]
 ---
-# Smooth edges over time [taa]: how to add the temporal blend
+# Temporal Anti-Aliasing
 
 ![Edges of a pillar with temporal anti-aliasing off and on](../images/taa.png)
 

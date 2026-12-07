@@ -1,10 +1,10 @@
 ---
-title: "Baked corner shading [aobake]: baked occlusion against exact shapes"
+title: "Baked Ambient Occlusion: Boxes, Spheres and Ground"
 tags: [effect, ao, bake, load, host]
 updated: 2026-12-06
 sources: [include/sh4der_aobake.h, test/aobake_test.c, tools/ao_bake_core.h, test/ao_bake_test.c, demo/pl4nar/tools/map_ao.c, README.md "The aobake effect"]
 ---
-# Baked corner shading [aobake]: baked occlusion against exact shapes
+# Baked Ambient Occlusion: Boxes, Spheres and Ground
 
 **What you will learn:** how to work out one shading byte for each vertex, so corners and the ground under props come out darker. You can do it on the console while the level loads, or on your PC when you build the game.
 **For:** a programmer with scenery that does not move, who wants soft contact shadows in the vertex colours and wants to pay for them only once.

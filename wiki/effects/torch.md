@@ -1,10 +1,10 @@
 ---
-title: "Screen spotlight [torch]: how to add a flashlight with no light source"
+title: "Flashlight"
 tags: [effect, torch, post]
 updated: 2026-12-06
 sources: [include/sh4der_torch.h, src/sh4der_torch.c, include/sh4der_guard.h, README.md "The torch effect", README.md "Torch tuning", demo/main.c, demo/torchwalk_ab.c, test/torch_test.c]
 ---
-# Screen spotlight [torch]: how to add a flashlight with no light source
+# Flashlight
 
 ![A dark floor lit by a flashlight spot](../images/torch.png)
 

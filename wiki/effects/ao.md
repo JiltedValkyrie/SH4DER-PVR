@@ -1,10 +1,10 @@
 ---
-title: "Corner darkening [ao] (small-scale occlusion)"
+title: "Ambient Occlusion: Crease and Screen-Space"
 tags: [effect, ao, crease, screen]
 updated: 2026-12-06
 sources: [include/sh4der_ao.h, README.md "The ao effect"]
 ---
-# Corner darkening [ao]: small-scale occlusion
+# Ambient Occlusion: Crease and Screen-Space
 
 ![A room in clay shading, without occlusion on the left and with baked corner darkening on the right](../images/ao.png)
 

@@ -1,10 +1,10 @@
 ---
-title: "Heat haze hexagons [hexheat]: a honeycomb of small hexagons that shimmers over a hot far view"
+title: "Heat Haze"
 tags: [effect, hexheat, heat-haze, render-target, screen-to-world]
 updated: 2026-12-06
 sources: [include/sh4der_hexheat.h, test/hexheat_test.c, README.md "The hexheat effect", demo/pl4nar/src/heat_hex.h, demo/pl4nar/src/demo.c, demo/pl4nar/host/heat_hex_test.c]
 ---
-# Heat haze hexagons [hexheat]: a honeycomb of small hexagons that shimmers over a hot far view
+# Heat Haze
 
 ![Heat haze shimmering over the road ahead of a car](../images/hexheat.gif)
 
