@@ -27,7 +27,7 @@ Each effect carries a version and a label. The version records how far the effec
 |---|---|
 | v0.10 | Passes its host maths tests. |
 | v0.50 | Runs on screen in a demo or suite program that has run on a console. |
-| v1.00 | Used in a released game. |
+| v1.00 | Finished: complete and run on a console, or used in a released game. |
 
 | Label | Rule |
 |---|---|
@@ -42,14 +42,14 @@ An effect is never labelled above its weakest claim, so one open question caps i
 
 | Feature | Description | Label | Version |
 |---|---|---|---|
-| [ao](effects/ao.md)<br>`sh4der_ao.h` | Ambient occlusion: darker creases from the angle between faces, baked once, and darker hollows read from the screen | PROTOTYPE | v0.50 |
-| [baked AO](effects/aobake.md)<br>`sh4der_aobake.h` | Baked ambient occlusion: one byte per vertex, baked at load against spheres, boxes and a ground plane | ALPHA | v0.50 |
-| [psm_a](effects/psm-route-a.md)<br>`sh4der_psm_a.h` | Perspective shadow map, drawn by the PVR, for up to four moving objects and one light | PROTOTYPE | v0.50 |
-| [psm_pvr](effects/psm.md)<br>`sh4der_psm_pvr.h` | Perspective shadow map, drawn by the PVR (route A) | ALPHA | v0.50 |
-| [psm_raster](effects/psm.md)<br>`sh4der_psm_raster.h` | Perspective shadow map, drawn in RAM by the SH-4 (route B) | ALPHA | v0.50 |
-| [sh4dow](effects/sh4dow.md)<br>`sh4dow_dc.h` | Soft shadows on characters per vertex: limb columns, foot cones, a heightfield sun (experimental) | PROTOTYPE | v0.50 |
+| [ao](effects/ao.md)<br>`sh4der_ao.h` | Ambient occlusion: darker creases from the angle between faces, baked once, and darker hollows read from the screen | PROTOTYPE | v1.00 |
+| [baked AO](effects/aobake.md)<br>`sh4der_aobake.h` | Baked ambient occlusion: one byte per vertex, baked at load against spheres, boxes and a ground plane | ALPHA | v1.00 |
+| [psm_a](effects/psm-route-a.md)<br>`sh4der_psm_a.h` | Perspective shadow map, drawn by the PVR, for up to four moving objects and one light | PROTOTYPE | v1.00 |
+| [psm_pvr](effects/psm.md)<br>`sh4der_psm_pvr.h` | Perspective shadow map, drawn by the PVR (route A) | ALPHA | v1.00 |
+| [psm_raster](effects/psm.md)<br>`sh4der_psm_raster.h` | Perspective shadow map, drawn in RAM by the SH-4 (route B) | ALPHA | v1.00 |
+| [sh4dow](effects/sh4dow.md)<br>`sh4dow_dc.h` | Soft shadows on characters per vertex: limb columns, foot cones, a heightfield sun (experimental) | PROTOTYPE | v1.00 |
 | [shafts](effects/shafts.md)<br>`sh4der_shafts.h` | Dark shapes cast away from a light | PROTOTYPE | v1.00 |
-| [sky AO (method 2)](effects/aosky.md)<br>`sh4der_aosky.h` | Sky ambient occlusion: places that see little sky drawn darker, into the sun's shadow map | PROTOTYPE | v0.50 |
+| [sky AO (method 2)](effects/aosky.md)<br>`sh4der_aosky.h` | Sky ambient occlusion: places that see little sky drawn darker, into the sun's shadow map | PROTOTYPE | v1.00 |
 
 ## Light and glow
 
@@ -110,7 +110,7 @@ An effect is never labelled above its weakest claim, so one open question caps i
 | [look](effects/look.md)<br>`sh4der_look.h` | Eye adaptation, a grade as full-screen layers, fog glare | PROTOTYPE | v0.50 |
 | [shake](effects/shake.md)<br>`sh4der_shake.h` | Camera shake: an offset and a small roll from an impact's strength, age and distance, and a launch kick (one heavy low jolt, `sh4der_shake_kick_at`) (`sh4der_shake.h`) | PROTOTYPE | v0.10 |
 | [taa](effects/taa.md)<br>`sh4der_taa.h` | Temporal anti-aliasing: camera jitter, how much of the last frame to keep, and the shift for a panning camera | PROTOTYPE | v1.00 |
-| [timebase](effects/timebase.md)<br>`sh4der_timebase.h` | A video tape's bent picture: a sideways shift a row, drawn as bands of the frame texture (`sh4der_ca_channel_rows`) | PROTOTYPE | v0.50 |
+| [timebase](effects/timebase.md)<br>`sh4der_timebase.h` | A video tape's bent picture: a sideways shift a row, drawn as bands of the frame texture (`sh4der_ca_channel_rows`) | PROTOTYPE | v1.00 |
 | [trail](effects/trail.md)<br>`sh4der_trail.h` | The previous frame laid over this one: motion blur and the temporal anti-aliasing blend | PROTOTYPE | v0.10 |
 | [visor](effects/visor.md)<br>`sh4der_visor.h` | Night, amber and thermal visor looks | PROTOTYPE | v0.10 |
 | [warp](effects/warp.md)<br>`sh4der_warp.h` | The frame through a mesh: shockwave, haze, wobble, blur, pixelate, dither | ALPHA | v0.50 |
@@ -126,7 +126,7 @@ Shared code the effects are built on.
 | [fxbase](effects/fxbase.md)<br>`sh4der_fxbase.h` | The shared base of the effect emitters: wet and dry boxes with soft edges, a particle field fixed to the world, the game's wind and gusts as inputs, a clock that wraps without a jump, and a walk over the ground contacts of the field (`sh4der_fxbase.h`). Draws nothing | PROTOTYPE | v0.10 |
 | [fxcam](effects/fxcam.md)<br>`sh4der_fxcam.h` | The effect world's camera shared with a scene's own ground and walls: a walk's yaw turned into the world's, the world's camera at a walk's pose, the chase kit's camera from it, and a world quad cut at a near depth as one strip of 3 to 5 records (`sh4der_fxcam.h`). A helper: draws nothing | PROTOTYPE | v0.10 |
 | [guard](effects/guard.md)<br>`sh4der_guard.h` | Drops zero-area triangles and never-compiled headers | ALPHA | v0.50 |
-| [psm](effects/psm.md)<br>`sh4der_psm.h` | Perspective shadow map placement: where a uniform or perspective shadow map covers what the camera sees | ALPHA | v0.50 |
+| [psm](effects/psm.md)<br>`sh4der_psm.h` | Perspective shadow map placement: where a uniform or perspective shadow map covers what the camera sees | ALPHA | v1.00 |
 | [PVR-DMA download](effects/pvrx.md)<br>`sh4der_pvrx.h` | Video memory back to RAM by Holly's own DMA | ALPHA | v0.50 |
 | [pvrx](effects/pvrx.md)<br>`sh4der_pvrx.h` | A layer over KallistiOS's PVR driver: polled waits, PVR-DMA download, TA error counts, Holly revision, user clip with its dummy | PROTOTYPE | v0.50 |
 | [raytri](effects/raytri.md)<br>`sh4der_raytri.h` | A ray against a triangle: one kernel for the mesh bake and the ray bench | PROTOTYPE | v0.50 |
