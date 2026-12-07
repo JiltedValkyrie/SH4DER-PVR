@@ -42,14 +42,14 @@ An effect is never labelled above its weakest claim, so one open question caps i
 
 | Feature | Description | Label | Version |
 |---|---|---|---|
-| [ao](effects/ao.md)<br>`sh4der_ao.h` | Crease darkening for a bake, a screen cavity cue (`sh4der_ao.h`) | PROTOTYPE | v0.10 |
-| [baked AO](effects/aobake.md)<br>`sh4der_aobake.h` | The suite's AO byte a vertex, baked at load (the bake: `include/sh4der_aobake.h` since 2026-11-26; the scenes of Room shading, four ways use it) | ALPHA | v0.50 |
-| [psm_a](effects/psm-route-a.md)<br>`sh4der_psm_a.h` | Route A as a library pass: up to four moving casters, one light, a held square patch, the PVR draws the map, the tile cut at a row origin (`sh4der_psm_a.h`) | PROTOTYPE | v0.50 |
-| [psm_pvr](effects/psm.md)<br>`sh4der_psm_pvr.h` | Route A: the PVR draws the map | ALPHA | v0.50 |
-| [psm_raster](effects/psm.md)<br>`sh4der_psm_raster.h` | Route B: the shadow map in RAM on the SH-4 | ALPHA | v0.50 |
+| [ao](effects/ao.md)<br>`sh4der_ao.h` | Ambient occlusion: darker creases from the angle between faces, baked once, and darker hollows read from the screen | PROTOTYPE | v0.10 |
+| [baked AO](effects/aobake.md)<br>`sh4der_aobake.h` | Baked ambient occlusion: one byte per vertex, baked at load against spheres, boxes and a ground plane | ALPHA | v0.50 |
+| [psm_a](effects/psm-route-a.md)<br>`sh4der_psm_a.h` | Perspective shadow map, drawn by the PVR, for up to four moving objects and one light | PROTOTYPE | v0.50 |
+| [psm_pvr](effects/psm.md)<br>`sh4der_psm_pvr.h` | Perspective shadow map, drawn by the PVR (route A) | ALPHA | v0.50 |
+| [psm_raster](effects/psm.md)<br>`sh4der_psm_raster.h` | Perspective shadow map, drawn in RAM by the SH-4 (route B) | ALPHA | v0.50 |
 | [sh4dow](effects/sh4dow.md)<br>`sh4dow_dc.h` | Soft shadows on characters per vertex: limb columns, foot cones, a heightfield sun (experimental) | PROTOTYPE | v0.50 |
 | [shafts](effects/shafts.md)<br>`sh4der_shafts.h` | Dark shapes cast away from a light | PROTOTYPE | v1.00 |
-| [sky AO (method 2)](effects/aosky.md)<br>`sh4der_aosky.h` | The sky's occlusion drawn as K slid shadows into the sun's shadow target, one side, plain blending | PROTOTYPE | v0.50 |
+| [sky AO (method 2)](effects/aosky.md)<br>`sh4der_aosky.h` | Sky ambient occlusion: places that see little sky drawn darker, into the sun's shadow map | PROTOTYPE | v0.50 |
 
 ## Light and glow
 
@@ -63,7 +63,7 @@ An effect is never labelled above its weakest claim, so one open question caps i
 | [holo](effects/holo.md)<br>`sh4der_holo.h` | An inner light in a translucent body that follows its breathing | PROTOTYPE | v0.10 |
 | [pool](effects/pool.md)<br>`sh4der_pool.h` | Light pools and blob shadows as fading fans | ALPHA | v0.50 |
 | [softfade](effects/softfade.md)<br>`sh4der_softfade.h` | Soft edges for light: a per-vertex fade near planes and walls the caller names | PROTOTYPE | v0.50 |
-| [sss](effects/sss.md)<br>`sh4der_sss.h` | Back-lit transmission per vertex | ALPHA | v0.50 |
+| [sss](effects/sss.md)<br>`sh4der_sss.h` | Subsurface scattering: light shining through thin parts such as ears, leaves or fruit, per vertex | ALPHA | v0.50 |
 | [torch](effects/torch.md)<br>`sh4der_torch.h` | A flashlight carved on screen, fog bent to black | PROTOTYPE | v0.50 |
 
 ## Surfaces and materials
@@ -71,7 +71,7 @@ An effect is never labelled above its weakest claim, so one open question caps i
 | Feature | Description | Label | Version |
 |---|---|---|---|
 | [deform](effects/deform.md)<br>`sh4der_deform.h` | Ground that keeps a dent | PROTOTYPE | v0.50 |
-| [fakeaf bias code](effects/fakeaf.md)<br>`sh4der_fakeaf.h` | A sharper or softer texture level for each polygon, set by its slope to the eye | ALPHA | v0.50 |
+| [fakeaf bias code](effects/fakeaf.md)<br>`sh4der_fakeaf.h` | Fake anisotropic filtering: a sharper or softer texture level for each polygon, set by its slope to the eye | ALPHA | v0.50 |
 | [fur](effects/fur.md)<br>`sh4der_fur.h` | Shell fur: a mesh drawn as a skin and as stacked, fainter shells pulled by gravity (`sh4der_fur.h`) | PROTOTYPE | v0.50 |
 | [normalmap](effects/normalmap.md)<br>`sh4der_normalmap.h` | A normal map lit by blend passes, no bump unit (`sh4der_normalmap.h`) | PROTOTYPE | v0.50 |
 | [uvwarp](effects/uvwarp.md)<br>`sh4der_uvwarp.h` | A per-vertex texture offset from a small scrolling table | PROTOTYPE | v0.10 |
@@ -102,16 +102,16 @@ An effect is never labelled above its weakest claim, so one open question caps i
 
 | Feature | Description | Label | Version |
 |---|---|---|---|
-| [ca](effects/ca.md)<br>`sh4der_ca.h` | The frame texture and chromatic aberration | PROTOTYPE | v0.50 |
+| [ca](effects/ca.md)<br>`sh4der_ca.h` | Chromatic aberration: colour fringes at the edges of the picture, through a frame texture | PROTOTYPE | v0.50 |
 | [film](effects/film.md)<br>`sh4der_film.h` | Old film wear: flicker, scratches, dust, weave | PROTOTYPE | v0.50 |
 | [focus](effects/focus.md)<br>`sh4der_focus.h` | Fake depth of field through a vertex-alpha mask | PROTOTYPE | v0.10 |
 | [hexheat](effects/hexheat.md)<br>`sh4der_hexheat.h` | Heat haze as a lattice of hexagons fixed on the screen, each moved about 2 pixels at most (2.56 the limit) by a smooth rising wave and sampling a band of a render target drawn the same frame (the street demo: its reflection target). The second design, 2026-11-26: the first (a few floating hexagons that popped) was judged wrong by eye | PROTOTYPE | v0.50 |
 | [lens](effects/lens.md)<br>`sh4der_lens.h` | Vignette, film grain, hit wedges, flash | PROTOTYPE | v0.50 |
 | [look](effects/look.md)<br>`sh4der_look.h` | Eye adaptation, a grade as full-screen layers, fog glare | PROTOTYPE | v0.50 |
 | [shake](effects/shake.md)<br>`sh4der_shake.h` | Camera shake: an offset and a small roll from an impact's strength, age and distance, and a launch kick (one heavy low jolt, `sh4der_shake_kick_at`) (`sh4der_shake.h`) | PROTOTYPE | v0.10 |
-| [taa](effects/taa.md)<br>`sh4der_taa.h` | Jitter, history weight, pan shift for temporal AA | PROTOTYPE | v1.00 |
+| [taa](effects/taa.md)<br>`sh4der_taa.h` | Temporal anti-aliasing: camera jitter, how much of the last frame to keep, and the shift for a panning camera | PROTOTYPE | v1.00 |
 | [timebase](effects/timebase.md)<br>`sh4der_timebase.h` | A video tape's bent picture: a sideways shift a row, drawn as bands of the frame texture (`sh4der_ca_channel_rows`) | PROTOTYPE | v0.10 |
-| [trail](effects/trail.md)<br>`sh4der_trail.h` | The frame before over this one: motion blur and the TAA blend | PROTOTYPE | v0.10 |
+| [trail](effects/trail.md)<br>`sh4der_trail.h` | The previous frame laid over this one: motion blur and the temporal anti-aliasing blend | PROTOTYPE | v0.10 |
 | [visor](effects/visor.md)<br>`sh4der_visor.h` | Night, amber and thermal visor looks | PROTOTYPE | v0.10 |
 | [warp](effects/warp.md)<br>`sh4der_warp.h` | The frame through a mesh: shockwave, haze, wobble, blur, pixelate, dither | ALPHA | v0.50 |
 
@@ -126,7 +126,7 @@ Shared code the effects are built on.
 | [fxbase](effects/fxbase.md)<br>`sh4der_fxbase.h` | The shared base of the effect emitters: wet and dry boxes with soft edges, a particle field fixed to the world, the game's wind and gusts as inputs, a clock that wraps without a jump, and a walk over the ground contacts of the field (`sh4der_fxbase.h`). Draws nothing | PROTOTYPE | v0.10 |
 | [fxcam](effects/fxcam.md)<br>`sh4der_fxcam.h` | The effect world's camera shared with a scene's own ground and walls: a walk's yaw turned into the world's, the world's camera at a walk's pose, the chase kit's camera from it, and a world quad cut at a near depth as one strip of 3 to 5 records (`sh4der_fxcam.h`). A helper: draws nothing | PROTOTYPE | v0.10 |
 | [guard](effects/guard.md)<br>`sh4der_guard.h` | Drops zero-area triangles and never-compiled headers | ALPHA | v0.50 |
-| [psm](effects/psm.md)<br>`sh4der_psm.h` | Shadow map placement: uniform and perspective | ALPHA | v0.50 |
+| [psm](effects/psm.md)<br>`sh4der_psm.h` | Perspective shadow map placement: where a uniform or perspective shadow map covers what the camera sees | ALPHA | v0.50 |
 | [PVR-DMA download](effects/pvrx.md)<br>`sh4der_pvrx.h` | Video memory back to RAM by Holly's own DMA | ALPHA | v0.50 |
 | [pvrx](effects/pvrx.md)<br>`sh4der_pvrx.h` | A layer over KallistiOS's PVR driver: polled waits, PVR-DMA download, TA error counts, Holly revision, user clip with its dummy | PROTOTYPE | v0.50 |
 | [raytri](effects/raytri.md)<br>`sh4der_raytri.h` | A ray against a triangle: one kernel for the mesh bake and the ray bench | PROTOTYPE | v0.50 |
