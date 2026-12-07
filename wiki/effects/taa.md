@@ -6,6 +6,8 @@ sources: [include/sh4der_taa.h, include/sh4der_trail.h, src/sh4der_trail.c, incl
 ---
 # Smooth edges over time [taa]: how to add the temporal blend
 
+![Edges of a pillar with temporal anti-aliasing off and on](../images/taa.png)
+
 **What you will learn:** how the small nudge each frame (the jitter), the blend amount (the weight) and the reset on a fast turn (the cut) work; how to blend last frame into this one on the Dreamcast, in two ways; and which settings to start from.
 **For:** a programmer whose camera mostly rests (a cutscene, a menu over a 3D backdrop, a photo mode) and who wants smoother edges.
 

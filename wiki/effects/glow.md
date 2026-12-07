@@ -6,6 +6,10 @@ sources: [include/sh4der_glow.h, src/sh4der_glow.c, README.md "The glow effect",
 ---
 # Screen bloom [glow]: light from the bright parts, and god rays
 
+![God rays streaming between beams in front of the sun](../images/glow.png)
+
+![A bright sign with screen bloom off and on](../images/glow-bloom.png)
+
 **What you will learn:** how the screen bloom is built from a small copy of the frame, how to add god rays (streaks of light from the sun), and how to stop the glow from feeding on its own light.
 **For:** a programmer who wants bright lights to bleed into the picture, or wants sun shafts.
 

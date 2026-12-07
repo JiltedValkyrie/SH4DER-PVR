@@ -6,6 +6,8 @@ sources: [include/sh4der_shafts.h, src/sh4der_shafts.c, test/shafts_test.c, READ
 ---
 # Dark shafts of light [shafts]: dark shapes cast shade toward you from a light
 
+![Hands held against a bright sky, their dark shapes cast away from the light](../images/shafts.png)
+
 **What you will learn:** how the dark parts of a picture can throw darker copies of themselves away from a light, how to add the effect to a frame, the settings, and the mistakes to avoid.
 **For:** a programmer who wants shade to fall toward the viewer from a low sun, a window or a bright doorway: a tree or a set of bars standing between the eye and the light.
 

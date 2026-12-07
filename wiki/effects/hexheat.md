@@ -6,6 +6,8 @@ sources: [include/sh4der_hexheat.h, test/hexheat_test.c, README.md "The hexheat 
 ---
 # Heat haze hexagons [hexheat]: a honeycomb of small hexagons that shimmers over a hot far view
 
+![Heat haze shimmering over the road ahead of a car](../images/hexheat.gif)
+
 **What you will learn:** how to make heat shimmer over a far view with a honeycomb of small hexagons. The hexagons stay in place and move only a little. You will also learn where the far picture under them comes from, and how to place the honeycomb in the world.
 
 **For:** a programmer who wants heat shimmer over a hot far view (a road, a runway, a desert horizon) on the PVR, which is the Dreamcast's graphics chip, without copying the screen.
