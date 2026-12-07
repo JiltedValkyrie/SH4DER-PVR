@@ -1,4 +1,4 @@
-/* SH4DER-PVR: a host prototype of the town's static shadow bake (TOWN_NOTES.md, "Static on static: the bake")
+/* SH4DER-PVR: a host prototype of the town's static shadow bake
    demo/psm/tools/town_bake.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 

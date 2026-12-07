@@ -22,25 +22,14 @@ A few words used in the tables below:
 
 | Note | Date | What it settled |
 |---|---|---|
-| `demo/psm/bench/NOTES.md` | 2026-11-25 | Two benchmark programs for the chips, h1 and h2. They measured the cache, vertex transforms, memory copies, sending vertices to the tile accelerator (TA, the part of the PVR that takes in triangles), texture uploads, the PVR's fill rate, DMA transfers (copies the hardware does by itself) and the G2 bus (the bus the SH-4 uses to reach the sound chip). The second program (h2) corrects how the first (h1) placed its buffers. |
-| `demo/psm/compare/NOTES.md` | 2026-11-25 | Four spikes run on a console: Compare by blending [c1], Bump unit as a subtract [c3b], Full compare chain [c4], and Measured edges and punch-through route [c4b]. The note records the design of the Full compare chain, its two runs (a live view, and a tile stage with all six result pages), and what the console said against the model. It also records the measured window edges, the placing fix, the frame waits and the punch-through mask route of Measured edges and punch-through route (`:413-463`). |
-| `demo/psm/bench/RAY1_RESULTS_cortana.md`, `RAY1_RESULTS_junior.md` | 2026-11-25 | Run one of the ray bench, Ray bench, run one [ray1], read from its photos. It overturned the thesis's claim P1, found P2 mixed, and left P9 standing. It also covers the transform with 1/w, the operand-cache RAM (OC-RAM) and the clock lines that were flagged. Ledger rows SH4-051 to SH4-055. |
-| `demo/psm/bench/RAY2_RESULTS_cortana.md`, `RAY2_RESULTS_junior.md` | 2026-11-25 | The repeat run of the ray bench, Ray bench, repeat and clock [ray2], read from its photos. The repeat confirmed the P1 line, a 47 us cold start for P2 again, P9 at 137.80, h3, and the OC-RAM verdict. It also confirmed that the KallistiOS nanosecond clock reloads in steps of 2.5 ms, and timed the ray-triangle test (33.16 cycles when prepared for one direction, 62.49 for any direction). Ledger rows SH4-056 to SH4-066. |
-| `demo/psm/ROUTE_AB_NOTES.md` | 2026-11-24 | Whether route AB is feasible: a PVR-DMA download, exact codes, held pixels and dither. |
 | `demo/psm/PVR_FEATURES.md` | not dated | An index of the PVR's per-pixel operations, ranked ideas for depth compares, Sega's list of bugs, and known problems in KallistiOS (KOS, the open-source Dreamcast development library). |
-| `demo/psm/POLLY2_NOTES.md` | 2026-11-25 | Rules read from skmp's model of the PowerVR2 and from his console tests (cited, nothing copied), and a check of the Full compare chain against them. |
-| `demo/psm/ARM7_TOOLCHAIN_NOTES.md` | 2026-11-25 | The sound chip's processor is an ARMv3, which a modern GCC cannot target. The note also records how KOS builds code for it. |
 | `demo/psm/OFFLOAD_PLAN.md` | 2026-11-25 | Which idle chips could take over some work. Its figures for sound RAM speed are Sega's, and they are about twice as hopeful as what we measured (AICA-024). |
 | `demo/psm/SHZ_TRIG_PROBE.md` | 2026-11-25 | How accurate SH4ZAM's trigonometry is when run on a host computer. It was written for a report to SH4ZAM's authors. |
 | `demo/psm/THESIS_SH4_SHADOWS.md` | 2026-11-25 draft | The idea of keeping each vertex's sun visibility cached. See [the thesis](../shadows/thesis.md). |
-| `demo/psm/GPU_GEMS_NOTES.md` | 2026-11-25 | A reading list of 17 GPU Gems chapters, and what each would need here. |
 | `demo/psm/PRIOR_ART.md` | not dated | What earlier consoles and games are documented to have done for shadows. It also gives safe wording for claims. |
-| `demo/psm/LATEGEN_NOTES.md` | not dated | What gives a late-generation console look on hardware like this: baked vertex light (lighting worked out ahead of time and stored in each vertex's colour), table fog (the PVR's lookup-table fog) and detail textures. |
 | `demo/psm/TOWN_STORY.md`, `TOWN_MOCKUP.md`, `TOWN_LOOK.md` | not dated | The town scene: its setting, layout and budgets, the findings from its mockup, and the look it aims for. See [scenes](../limits/scenes.md). |
 | `demo/psm/DC_MOCKUP.md` | not dated | How the field scene's disc is laid out, and its cost label and controls. |
 | `demo/psm/CREDITS.md` | not dated | Credits for the CC0 art and for the sources of the techniques. |
-| `demo/psm/RECIPES_NOTES.md` | 2026-11-25 | Recipes for crude programmable shading out of the PVR's fixed units. Each recipe lists its settings, the SH-4 maths, the evidence and a host test. It builds on the two idea pages below. Nothing is built or run. |
-| `demo/psm/BUMP_REVIEW_NOTES.md` | 2026-11-25 | Could `sh4der_normalmap.h` use Bump unit as a subtract and the measured level table of the Full compare chain? Not directly: from version 0.14 on, that header does not use the bump unit. |
 | `demo/psm/town_ray_data.h` (made by `demo/psm/tools/town_ray_data.c`) | 2026-11-25 | Generated data for the thesis's ray bench (its claims P1, P2 and P9): the static town's 64 × 64 height grid of 1.5 m cells, the block maxima, the overhangs, and the twelve movers with their shadow runs at 14:00 and 16:00. A host tool makes it, and it changes nothing in the town. |
 
 ## Pages written here

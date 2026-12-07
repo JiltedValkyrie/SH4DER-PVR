@@ -4,7 +4,7 @@
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
    Needs: SH4ZAM
 
-   The camera depth map several recipes need (RECIPES_NOTES.md R9; wiki depth-shading ideas D1, D2, D5, C1, C4) is
+   The camera depth map several recipes need (recipe R9; wiki depth-shading ideas D1, D2, D5, C1, C4) is
    OPEN: nobody has drawn one. Two ways to make it, 128 x 96, one 8-bit code a pixel (linear in 1/z between near
    and far, the quantity a screen-space interpolation keeps exact):
 

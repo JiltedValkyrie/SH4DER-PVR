@@ -2,7 +2,7 @@
 title: "Forward+ shading on the PVR2: what the chip can and cannot do"
 tags: [method, pvr, light, hardware, fplus]
 updated: 2026-12-06
-sources: [demo/psm/PVR_FEATURES.md, demo/psm/POLLY2_NOTES.md, wiki/glossary.md, include/sh4der_pvrx.h, include/sh4der_normalmap.h]
+sources: [demo/psm/PVR_FEATURES.md, wiki/glossary.md, include/sh4der_pvrx.h, include/sh4der_normalmap.h]
 ---
 # Forward+ shading on the PVR2: what the chip can and cannot do
 
@@ -60,8 +60,8 @@ The bump unit turns two texel angles and one light angle into a brightness per p
 
 1. **The light is per triangle.** A moving light close to a large floor changes its angle across the floor, and the unit cannot show that across one triangle. Our method lights each vertex on the SH-4 and blends grey passes per cell (a grey pass is one more drawing of the cell with one grey map, a picture of shades of grey, added on top; see the [normal map](../effects/normalmap.md) and `include/sh4der_normalmap.h`).
 2. **A moving light means a new light value on every triangle each frame.** For a light that stays put, the bump unit is a fine choice.
-3. **The traps.** From skmp's reading of a computer model of the chip (skmp is an outside developer whose model is polly2-rtl; the notes are in `demo/psm/POLLY2_NOTES.md`), a bump polygon keeps its light across tiles until another polygon sets one, so always set the Offset bit (the switch that turns on the offset colour) on bump polygons. Sega's errata says a non-twiddled bump map hangs the chip. A later reading from skmp's model says the hang needs bilinear filtering, so keep a bump map twiddled (stored in the chip's interleaved pixel order; see the [glossary](../glossary.md)), or point sampled (each pixel takes one texel's value, with no blending between neighbouring texels; see the [bump compare chain](../shadows/bump-compare-chain.md)).
-4. **No offset on a bump texel.** From skmp's reading of the chip's model (`demo/psm/POLLY2_NOTES.md`), no offset is added to a bump texel, and the unit's output replaces the texel as the light, so a bump layer adds no ambient on its own.
+3. **The traps.** From skmp's reading of a computer model of the chip (skmp is an outside developer whose model is polly2-rtl), a bump polygon keeps its light across tiles until another polygon sets one, so always set the Offset bit (the switch that turns on the offset colour) on bump polygons. Sega's errata says a non-twiddled bump map hangs the chip. A later reading from skmp's model says the hang needs bilinear filtering, so keep a bump map twiddled (stored in the chip's interleaved pixel order; see the [glossary](../glossary.md)), or point sampled (each pixel takes one texel's value, with no blending between neighbouring texels; see the [bump compare chain](../shadows/bump-compare-chain.md)).
+4. **No offset on a bump texel.** From skmp's reading of the chip's model, no offset is added to a bump texel, and the unit's output replaces the texel as the light, so a bump layer adds no ambient on its own.
 
 The trade: the bump unit makes one textured pass; our method makes several grey passes per lit spot, and in return the light moves smoothly across each cell.
 

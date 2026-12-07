@@ -2,7 +2,7 @@
 title: GPU Gems depth techniques on the PVR
 tags: [research, pvr, depth, gpu-gems]
 updated: 2026-12-06
-sources: [demo/psm/GPU_GEMS_NOTES.md, GPU Gems 1-3 (NVIDIA online editions), wiki/hardware/ledger-pvr.md, wiki/research/post-pvr-tricks.md]
+sources: [GPU Gems 1-3 (NVIDIA online editions), wiki/hardware/ledger-pvr.md, wiki/research/post-pvr-tricks.md]
 ---
 # GPU Gems depth techniques on the PVR
 
@@ -11,7 +11,7 @@ sources: [demo/psm/GPU_GEMS_NOTES.md, GPU Gems 1-3 (NVIDIA online editions), wik
 
 **Status: research ideas only.** Nothing here was built or run. Every mapping onto the PVR is **ESTIMATE** or **OPEN**. The costs come from MEASURED ledger rows. The figures quoted from a chapter are the chapter's own, measured on the chapter's hardware, so they are not evidence for ours. The [status legend](../STRUCTURE.md#status-legend) explains these words.
 
-**How the chapters were read.** We used NVIDIA's free online editions on 2026-11-25. We read 33 chapters for this page: 9 from Gems 1, 13 from Gems 2 and 11 from Gems 3. We did not read the 17 shadow, occlusion and visibility chapters again, because they are already covered in `demo/psm/GPU_GEMS_NOTES.md`. We judged 81 other chapters from their tables of contents only. The tool we used to fetch pages returns a summary of a page, not its text, so every mechanism below is our own paraphrase. Check any chapter number, or any number quoted from a chapter, on the page itself before it goes into a ledger. Chapters whose title or body names a commercial game, engine or studio are cited by book and chapter number only, under the wiki's rule against naming games and engines.
+**How the chapters were read.** We used NVIDIA's free online editions on 2026-11-25. We read 33 chapters for this page: 9 from Gems 1, 13 from Gems 2 and 11 from Gems 3. We did not read the 17 shadow, occlusion and visibility chapters again, because we had already covered them. We judged 81 other chapters from their tables of contents only. The tool we used to fetch pages returns a summary of a page, not its text, so every mechanism below is our own paraphrase. Check any chapter number, or any number quoted from a chapter, on the page itself before it goes into a ledger. Chapters whose title or body names a commercial game, engine or studio are cited by book and chapter number only, under the wiki's rule against naming games and engines.
 
 **The building blocks and their costs.** The tables below name the PVR and SH-4 building blocks each technique would use, by a short key: CMP (the compare step of Full compare chain [c4]), RAMP (a ramp texture), BUMP (the bump unit), TILE (cutting the tile list), FOG (table fog), PT (punch-through transparency), TR (a translucent layer), DA (destination alpha), MV (modifier volume), RTT (render to texture), READ (reading the frame back to the SH-4), VTX (sending vertices) and SH4 (per-vertex maths on the SH-4). Each is defined once, with its ledger rows, in [post-PVR tricks](post-pvr-tricks.md#the-pvr-pieces-and-what-each-costs).
 
@@ -142,7 +142,7 @@ Two chapters we read use no depth and add nothing here: Gems 1 ch. 35, which bak
 
 ## Not found in the three books
 
-Our reader found no chapter on any of these: screen-space occlusion from depth, beyond the chapters already in `GPU_GEMS_NOTES.md`; shells and fins; water that reads scene depth (foam, absorption); particle collisions against the depth buffer; a fog table indexed by depth. That is judged from the tables of contents and the chapters we read, not by reading every chapter.
+Our reader found no chapter on any of these: screen-space occlusion from depth, beyond the shadow and visibility chapters already covered; shells and fins; water that reads scene depth (foam, absorption); particle collisions against the depth buffer; a fog table indexed by depth. That is judged from the tables of contents and the chapters we read, not by reading every chapter.
 
 ## Sources
 
@@ -150,7 +150,6 @@ NVIDIA, *GPU Gems* (2004), *GPU Gems 2* (2005) and *GPU Gems 3* (2007), in their
 
 ## Related
 
-- `demo/psm/GPU_GEMS_NOTES.md` (the shadow and visibility chapters)
 - [Tricks from after and around the PVR](post-pvr-tricks.md)
 - [Depth shading ideas](depth-shading-ideas.md)
 - [Depth fog ideas](depth-fog-ideas.md)

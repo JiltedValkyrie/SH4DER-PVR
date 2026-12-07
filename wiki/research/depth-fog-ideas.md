@@ -2,7 +2,7 @@
 title: Depth fog and glow ideas
 tags: [research, pvr, fog, depth]
 updated: 2026-12-06
-sources: [wiki/hardware/ledger-pvr.md, demo/psm/PVR_FEATURES.md, demo/psm/compare/NOTES.md, public sources listed under Sources]
+sources: [wiki/hardware/ledger-pvr.md, demo/psm/PVR_FEATURES.md, public sources listed under Sources]
 ---
 # Depth fog and glow ideas
 

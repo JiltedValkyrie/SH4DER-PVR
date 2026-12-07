@@ -25,7 +25,7 @@ Research only. Nothing here was built or run.
 | Sega, *Dreamcast/Dev.Box System Architecture* (1999-09, 407 pp.) | https://segaretro.org/images/7/78/DreamcastDevBoxSystemArchitecture.pdf | Everything below: the graphics system (§3), TA parameters, ISP/TSP words (§3.7.9), registers (§8.4.2) | **Yes**, the text of §3 and the §8.4.2 graphics registers. Figures came through partly garbled. |
 | Sega, *Notes concerning Drawing System Registers* ("Holly TA&CORE") | https://segaretro.org/images/8/82/Holly_TA%26CORE_e.pdf | Product values and "must not be rewritten while drawing" notes for each register | Yes |
 | Sega, *How to change interrupt registers with Holly* (1999-03-10) | https://segaretro.org/images/6/62/Holly_int990310_e.pdf | The interrupt mask procedure | Yes |
-| Sega, *SH4 access* table (1999) | https://www.segaretro.org/images/3/3f/SH4_access990312_e.pdf | Bus and DMA timings (see ROUTE_AB_NOTES.md) | Yes |
+| Sega, *SH4 access* table (1999) | https://www.segaretro.org/images/3/3f/SH4_access990312_e.pdf | Bus and DMA timings | Yes |
 | Sega, Dreamcast Developers Conference 1999, day 2 | https://www.segaretro.org/images/2/21/DreamcastDevelopersConverence_Day2_1999-03-20.pdf | KAMUI slides | **No** (over 10 MB) |
 | Sega Retro, official documentation index | https://segaretro.org/Category:Dreamcast_official_documentation_files | The list of the other Sega PDFs | **No**: a bot wall (Anubis) blocks it. Not bypassed. |
 | KallistiOS headers, master | https://github.com/KallistiOS/KallistiOS/tree/master/kernel/arch/dreamcast/include/dc | The API: pvr.h, pvr_header.h, pvr_regs.h, pvr_pal.h, pvr_misc.h, asic.h | Yes (REP) |
@@ -121,7 +121,7 @@ The primary list is SysArc §9 "Bug List" (pp.402–407).
 |---|---|---|---|---|
 | CORE 26 | "Operation hangs if a non-twiddled format bump texture is used. Use only twiddled format for bump textures." Marked "will become part of the specifications", so permanent. | **Rank 1 cannot read the render target as a bump texture directly.** The map must be twiddled first: download (0.93 ms measured at 128²), twiddle on the SH-4, upload. That is a copy, not a compare, but it brings back SH-4 time. §3.6.4 lists bump as non-twiddle-capable: the doc contradicts its own bug list. | DOC | Do not test the hang. Test the twiddled path: a 128² map downloaded, twiddled, uploaded, with the time. |
 | CORE 25 | "If the polygon edge is located on the negative side (near 0) of the pixel center position, the gap will be written twice." | An additive compare layer (C1) could add twice on a shared edge. c1 measured rag 0 / btw 0 on a two-triangle quad, so no sign of it there (INF). | DOC | C1 on a 32 x 32 triangle grid; count pixels with a double add. |
-| CORE 10, 11, 15 | "Pixel write operation to the FB is not performed, and the previous pixels remain"; End_Of_Render then missing. Worse with the X scaler. | Possibly related to our held last 32 bytes (ROUTE_AB s2/s3: the last row's 16 pixels are written at the next render). INF only; the symptoms differ. **Not on a 2.x part:** CORE 10 and 11 are marked on none of the listed revisions and CORE 15 on 1.5 only (SysArc pp.405-406), so the held bytes have another cause; the nearest listed bug is CORE 24 ([pvr-bugs-as-features](../../wiki/research/pvr-bugs-as-features.md); our console reads 2.42, PVR-123). | DOC | Already worked round: a 130-row pass for a 128 map (measured, s3). |
+| CORE 10, 11, 15 | "Pixel write operation to the FB is not performed, and the previous pixels remain"; End_Of_Render then missing. Worse with the X scaler. | Possibly related to our held last 32 bytes (the last row's 16 pixels are written at the next render). INF only; the symptoms differ. **Not on a 2.x part:** CORE 10 and 11 are marked on none of the listed revisions and CORE 15 on 1.5 only (SysArc pp.405-406), so the held bytes have another cause; the nearest listed bug is CORE 24 ([pvr-bugs-as-features](../../wiki/research/pvr-bugs-as-features.md); our console reads 2.42, PVR-123). | DOC | Already worked round: a 130-row pass for a 128 map (measured, s3). |
 | CORE 21 | Missing or misshapen tiles. Fix: multipass with 4 region-array entries a tile (opaque, a dummy full-screen translucent, translucent, an accumulation-buffer flush). | Sega's own multipass recipe, the same mechanism as KOS PR #1594 (below). **Fixed on Holly 2.4 and 2.42** (marked on 2.2 and 2.3 only, SysArc p.406): on a 2.4 part the recipe is a tool, not a fix ([pvr-bugs-as-features](../../wiki/research/pvr-bugs-as-features.md); our console reads 2.42, PVR-123). | DOC | — |
 | CORE 22 | Switching translucent sort mode per tile can hang. Fix: do not, or register a full-screen opaque background polygon. | Per-tile presort (type 2 region array) is unsafe; set the sort mode per render. | DOC | — |
 | CORE 23 | Where a non-twiddled texture meets a palette texture at a polygon edge, 2 pixels on the non-twiddled side get wrong colours. | Do not mix a non-twiddled map and palette textures in one render's compare pass. **Fixed on Holly 2.4 and 2.42** (marked on 2.2 and 2.3 only, SysArc p.407), so the rule is not needed on our console, which reads 2.42 ([pvr-bugs-as-features](../../wiki/research/pvr-bugs-as-features.md); PVR-123). | DOC | — |
@@ -138,11 +138,11 @@ The primary list is SysArc §9 "Bug List" (pp.402–407).
 | Punch-through rule | §3.4.3: texel alpha >= PT_ALPHA_REF; §3.7.9.2: only PIX[A] = 1.0 | c1 line 4: every pixel drawn whatever the product was (C3 "not working") | DOC against DOC; measured: neither rule seen |
 | Punch-through depth mode | §3.4.3 GreaterEq, §3.7.9.1 LessEq | Flycast: "Z Write Disable seems to be ignored for punch-through" (fixes Worms World Party, Bust-a-Move 4, Re-Volt) | DOC; REP |
 | Bump shading | §3.7.9.1 flat only; Fig. 3-21 Gouraud | — | DOC |
-| PVR-DMA direction | §2.6.9 documents only SB_PDDIR = 0 (system → palette RAM / CORE) | **Measured** (ROUTE_AB s2/s3): SB_PDDIR = 1 copies texture memory to RAM, 0 of 524,288 bytes different, about 35 MB/s against Sega's table 51.4 | DOC gap; measured |
+| PVR-DMA direction | §2.6.9 documents only SB_PDDIR = 0 (system → palette RAM / CORE) | **Measured** (s2/s3): SB_PDDIR = 1 copies texture memory to RAM, 0 of 524,288 bytes different, about 35 MB/s against Sega's table 51.4 | DOC gap; measured |
 | Render-to-texture formats | §3.4.10: the 16-bit modes only | KOS #1506: RTT takes the main frame buffer's pack mode from `vid_set_mode` (RGB0888 breaks RTT) | DOC; REP |
 | Height | TA object lists to 2048 x 480, 600 tiles (MetalliC, quoted in KOS #696) | **Measured**: KOS's 512 target renders only to row 479 | REP; measured |
 
-### Our own console findings (from ROUTE_AB_NOTES.md and compare/NOTES.md, measured)
+### Our own console findings (measured)
 
 | Finding | Use |
 |---|---|
@@ -205,7 +205,7 @@ Lead asked for a short list, so the reading stopped here. Ranked by use to the s
 - Sega, Dreamcast/Dev.Box System Architecture (1999), https://segaretro.org/images/7/78/DreamcastDevBoxSystemArchitecture.pdf : §3.4.1–3.4.14, §3.6.1.3–3.6.4, §3.7.1.3, §3.7.7, §3.7.9.1–3.7.9.2, §3.8.1, §8.4.2 (FB_W_CTRL, FPU_PERP_VAL, ISP_BACKGND_D/T, ISP_FEED_CFG and the register list).
 - Sega, Holly TA&CORE notes: https://segaretro.org/images/8/82/Holly_TA%26CORE_e.pdf
 - Sega, Holly interrupt procedure: https://segaretro.org/images/6/62/Holly_int990310_e.pdf
-- KallistiOS headers (master) and Flycast (local, 6d81b9981), as REP. See ROUTE_AB_NOTES.md for the readback and DMA side.
+- KallistiOS headers (master) and Flycast (local, 6d81b9981), as REP.
 - The bug list: SysArc §9 (pp.402–407), and §2.6.9 for the PVR-DMA set-up.
 - KallistiOS issues and PRs #1594, #1595, #1506, #696, #1375, #878, #1366, #962: https://github.com/KallistiOS/KallistiOS/issues
 - Flycast quirks: `core/rend/gles/gldraw.cpp` (punch-through Z write), `core/hw/pvr/ta_vtx.cpp` (intensity rule, background depth bias).

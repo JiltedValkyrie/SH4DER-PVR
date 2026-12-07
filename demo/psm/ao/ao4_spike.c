@@ -16,7 +16,7 @@
               (../ao_layer.h): THE GROUND ONLY, nothing on walls or shapes
      3 LIGHTMAP  scene C alone: each flat surface (the floor, a wall) as ONE quad with its baked AO as a texture, in
               place of its grid of vertices: method 1's AO with far fewer vertices, for a texture's video memory
-     3+M      scene C alone: 3, and a tile a hen (ao4_hens.h, ../AO2_DESIGN.md's movers' half): the hens' casters
+     3+M      scene C alone: 3, and a tile a hen (ao4_hens.h): the hens' casters
               drawn from the K sky directions into a 128 x 128 target, a 32-pixel tile each, every frame, and one
               multiply quad a hen on the floor. What 2 does for a mover, without sending the room's casters
      looks    CLAY (grey, the ambient strong), COLOUR, AO ONLY (white x AO, no sun)

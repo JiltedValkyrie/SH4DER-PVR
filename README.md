@@ -2357,9 +2357,9 @@ Cost: RAM is the menu's binary, read whole at `suite_init` and kept until the pr
 What the suite runs showed (one console; ledger and notes):
 
 - A start from the menu repeated Shadow chain with measured edges' results (PVR-116, `wiki/hardware/ledger-pvr.md`): one test, not the same binary as its own disc. Whether a menu start can change a result is OPEN.
-- Every started test's result pages carry "ABXY menu" (MEASURED, `demo/psm/suite/NOTES.md`, "First run of s1"). c4g was started by RUN ALL and its header says "(auto)" (the same table).
-- The owner's s7 video shows every started entry going back to the menu (`demo/psm/suite/NOTES.md`, "s7 ran"; no ledger row states it).
-- OPEN: the four-button return in a photo, the 5 s countdown, a chained test going back by itself, and the fault page's return (no photo; `demo/psm/suite/NOTES.md`). The fault page's return runs KallistiOS's shutdown from inside a fault and may hang.
+- Every started test's result pages carry "ABXY menu" (MEASURED). c4g was started by RUN ALL and its header says "(auto)" (the same table).
+- The owner's s7 video shows every started entry going back to the menu (no ledger row states it).
+- OPEN: the four-button return in a photo, the 5 s countdown, a chained test going back by itself, and the fault page's return (no photo). The fault page's return runs KallistiOS's shutdown from inside a fault and may hang.
 
 Not for: a program that needs its RAM kept across a start (the heap holds what was there), or a mark that is edited (the menu and every test match on it).
 

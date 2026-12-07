@@ -35,4 +35,3 @@ A review of the demos found that most of them are very hard to read. Someone wat
 - [Header RECOMMENDED block](header-recommended.md): the same idea for headers
 - [Frame budget](frame-budget.md)
 - [Video ledger](../hardware/ledger-video.md)
-- [Demo readability audit](demo-readability-audit.md): every program scored, 2026-11-25

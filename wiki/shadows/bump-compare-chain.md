@@ -2,7 +2,7 @@
 title: Normal map compare chain [bump] (spikes c1 to c4b)
 tags: [shadows, pvr, bump]
 updated: 2026-11-26
-sources: [demo/psm/compare/NOTES.md, demo/psm/POLLY2_NOTES.md, demo/psm/PVR_FEATURES.md]
+sources: [demo/psm/PVR_FEATURES.md]
 ---
 # Normal map compare chain [bump] (spikes c1 to c4b)
 
@@ -15,7 +15,7 @@ Route B's compare runs on the SH-4, per vertex (see [PSM routes](psm-routes.md))
 
 ## Compare by blending [c1] (MEASURED, one console)
 
-Saturating adds, an invert and doublings in a mask target (`compare/NOTES.md:15-90`):
+Saturating adds, an invert and doublings in a mask target:
 
 - The compare works: 254 of 256 rows found, one clean edge a row. But every edge is **one level off** (PVR-040). The doublings lose a difference of exactly 1 (PVR-041).
 - It needs about 11 translucent layers: at 320 × 240, about 0.77 ms each (PVR-004).
@@ -25,8 +25,6 @@ Saturating adds, an invert and doublings in a mask target (`compare/NOTES.md:15-
 - A modifier volume was exact and its cost did not show (PVR-044).
 
 ## Bump unit as a subtract [c3b] (MEASURED, one console)
-
-(`compare/NOTES.md:92-178`)
 
 - The bump unit's level follows 128 + 127·sin(M − Q). M is the map's code in the texture; Q is one value a polygon (PVR-045).
 - Equal depths are undecided: a bias of at least one code is needed (PVR-046). Its neighbour, a depth union in a render-to-texture translucent pass, fails on this console (PVR-127); the chain does not use one.
@@ -38,19 +36,19 @@ Saturating adds, an invert and doublings in a mask target (`compare/NOTES.md:15-
 
 ## Outside rules
 
-skmp's PowerVR2 model gives the bump unit's exact form, the punch-through rule, the fog index and the blend rounding (REPORTED, their console; `demo/psm/POLLY2_NOTES.md`). Six of seven Bump unit as a subtract levels match it. The +1 of Compare by blending is predicted by its blend rule. See [outside sources](../research/outside-sources.md). No table of theirs is copied.
+skmp's PowerVR2 model gives the bump unit's exact form, the punch-through rule, the fog index and the blend rounding (REPORTED, their console). Six of seven Bump unit as a subtract levels match it. The +1 of Compare by blending is predicted by its blend rule. See [outside sources](../research/outside-sources.md). No table of theirs is copied.
 
 ## Full compare chain [c4] (MEASURED, one console, two runs)
 
 ![The Full compare chain chain: a map drawn from the sun (3.2-3.3 ms), a mask pass where the bump unit compares each receiver band against the map and the 1555 write keeps one bit (4.8-10.2 ms by band width), and one screen layer that darkens by the mask (6.5 ms, the difference of two measured screen passes); one console, 2026-11-25, ledger PVR-028, 045, 090, 091, 094-101.](../images/c4-chain.svg)
 
-Program `demo/psm/compare/c4_spike.c`; image `demo/psm/out/cdi/psm-c4-c4.cdi`; design in `compare/NOTES.md:180-244`:
+Program `demo/psm/compare/c4_spike.c`; image `demo/psm/out/cdi/psm-c4-c4.cdi`. The design:
 
 1. The PVR draws the map through a depth-lookup ramp into a 128 × 128 target.
 2. A 320 × 240 mask pass uses the map as a bump texture. Receiver faces are cut into bands of equal depth; bias b0 + half a band + half a map texel of slope, b0 1.5; the 1555 threshold makes the mask bit.
 3. A screen layer applies the mask.
 
-**Status:** run twice on one console, 2026-11-25. First run: the live view and the tile stage (`logs/benchmarks/c4e/`, write-up `compare/NOTES.md:246-284`). Second run: all six result pages, tests 0 to 7 (`logs/benchmarks/c4_c4/`, write-up `compare/NOTES.md:286-381`). The pages are numbered 1 to 6; page 1 opens with test 0, so nothing is missing.
+**Status:** run twice on one console, 2026-11-25. First run: the live view and the tile stage (`logs/benchmarks/c4e/`). Second run: all six result pages, tests 0 to 7 (`logs/benchmarks/c4_c4/`). The pages are numbered 1 to 6; page 1 opens with test 0, so nothing is missing.
 
 **What works (MEASURED, one run each):**
 
@@ -103,14 +101,14 @@ The projection's Full compare chain cycle counts (132.5 against 138.8 a vertex) 
 
 PVR-DMA: 36.1 to 37.8 MB/s at 128 KB and 512 KB (BUS-050, BUS-051).
 
-Before the console run, the design was checked against skmp's rules (`POLLY2_NOTES.md`, "Spike c4 checked"). Two risks from that check:
+Before the console run, the design was checked against skmp's rules. Two risks from that check:
 
 - Their level windows are 1-3 codes narrower at window 32. The console agrees in size (PVR-096).
 - A band with three equal corners can fill whole tile rows (PVR-082).
 
 ## Measured edges, placing fixed, frame waits and punch-through route [c4b] (MEASURED, one console, one run)
 
-Image `demo/psm/out/cdi/psm-c4-c4b.cdi`, run on one console on 2026-11-25. Photos `logs/benchmarks/c4b/PXL_20261125_134720968.jpg` to `135001261` (25: pages p1 to p11, three live pictures, and the same run paged through again). Write-up `demo/psm/compare/NOTES.md:413-463`. What changed from Full compare chain: Q made from window edges measured at boot; the projection's arrays placed apart; a frame-wait test; the punch-through mask route behind a switch.
+Image `demo/psm/out/cdi/psm-c4-c4b.cdi`, run on one console on 2026-11-25. Photos `logs/benchmarks/c4b/PXL_20261125_134720968.jpg` to `135001261` (25: pages p1 to p11, three live pictures, and the same run paged through again). What changed from Full compare chain: Q made from window edges measured at boot; the projection's arrays placed apart; a frame-wait test; the punch-through mask route behind a switch.
 
 **What it settled:**
 
@@ -165,11 +163,11 @@ The catches:
 - **Joining the compares into one mask is OPEN (Q58).** Three compares must write into one mask without a later one clearing a shadow bit an earlier one set. Today's bands write with blend ONE/ZERO, which overwrites. A write that can only set the bit is needed; the punch-through route (PVR-065) is a candidate: a failing pixel is not written with KallistiOS's blend (PVR-061), so a pass drawing "shadow" only where the test passes would leave earlier bits alone (ESTIMATE; which way round the level must point for that is part of Q58). A second candidate: a destination-alpha mask, which the library's trail pass already uses to choose the pixels a pass lands on (`src/sh4der_trail.c:127-151`; [post-PVR tricks](../research/post-pvr-tricks.md) H1). ESTIMATE.
 
 
-Why the static part should be baked: band counts on the town (ESTIMATE, host, `demo/psm/TOWN_NOTES.md` TOWN-051 to TOWN-055; see [scenes](../limits/scenes.md#the-town-shadow-demo)):
+Why the static part should be baked: band counts on the town (ESTIMATE, host; see [scenes](../limits/scenes.md#the-town-shadow-demo)):
 
-![Band counts under Full compare chain's rules: the whole static town needs 44,577 / 26,969 / 18,097 band vertices at bands 1 / 2 / 4 codes wide, the boot view 11,146 / 7,090 / 5,174, and the movers' patches only 864 / 460 / 260, against 2,464 / 1,288 / 692 in Full compare chain's measured scene; the town counts and every cost on top are host ESTIMATEs (TOWN-051 to 055), which is why static shadow goes to a bake and Full compare chain runs for movers only.](../images/town-band-counts.svg)
+![Band counts under Full compare chain's rules: the whole static town needs 44,577 / 26,969 / 18,097 band vertices at bands 1 / 2 / 4 codes wide, the boot view 11,146 / 7,090 / 5,174, and the movers' patches only 864 / 460 / 260, against 2,464 / 1,288 / 692 in Full compare chain's measured scene; the town counts and every cost on top are host ESTIMATEs, which is why static shadow goes to a bake and Full compare chain runs for movers only.](../images/town-band-counts.svg)
 
-![The static bake split (ESTIMATE, host, TOWN-060 to 067): static casters on static receivers are baked once a sun at load (a byte a vertex for the models, a 256 x 256 ground lightmap; about 169,000 ray-triangle tests, about 0.04 s at an assumed 50 cycles a test; 8,697 B + 64 KB, sizes FACT from the counts) and cost nothing a frame, while the movers' shadows go through Full compare chain on 12 ground patches (mask pass about 1.1 to 4.1 ms); the share of model vertices in shadow moves with where the ray starts (14:00: 41.6 % from 0.05 m out against 28.5 % from 0.3 m + 0.5 m, screen mesh as casters), which is OPEN.](../images/static-bake-split.svg)
+![The static bake split (ESTIMATE, host): static casters on static receivers are baked once a sun at load (a byte a vertex for the models, a 256 x 256 ground lightmap; about 169,000 ray-triangle tests, about 0.04 s at an assumed 50 cycles a test; 8,697 B + 64 KB, sizes FACT from the counts) and cost nothing a frame, while the movers' shadows go through Full compare chain on 12 ground patches (mask pass about 1.1 to 4.1 ms); the share of model vertices in shadow moves with where the ray starts (14:00: 41.6 % from 0.05 m out against 28.5 % from 0.3 m + 0.5 m, screen mesh as casters), which is OPEN.](../images/static-bake-split.svg)
 
 **Test that would settle it:** now that Measured edges and punch-through route works (PVR-103), and with the render-done wait polled (PVR-117), time one static map plus one mover map against the single full map, by `pvr_get_stats` and the frame time.
 
@@ -185,7 +183,7 @@ Which Full compare chain page or setting each photo shows is not recorded, so th
 
 ## Open
 
-The same comparator in texture space, where Q is one value for the whole object and no bands are needed (`demo/psm/RECIPES_NOTES.md` R7, R8; ESTIMATE):
+The same comparator in texture space, where Q is one value for the whole object and no bands are needed (recipes R7 and R8; ESTIMATE):
 
 ![The bump comparator in texture space (recipes R7 and R8, not built): when M is a texture in the object's own u, v (a height or a noise) and Q is one value for the whole object (a water level, a dissolve time), the bump unit's window passes exactly the pixels with |M - Q| <= w, with no bands, no camera depth map and no screen coordinates; the mechanism is MEASURED (PVR-045, PVR-065), the window edges must come from boot measurements (PVR-096, Q56), and the recipes are ESTIMATE.](../images/bump-texture-space.svg)
 
@@ -202,7 +200,7 @@ The same comparator in texture space, where Q is one value for the whole object 
 - A cached static map plus mover maps (T4), and how its compares join into one mask (Q58; the punch-through route works for one mask, PVR-105).
 - Punch-through: blended with alpha 0 or not drawn; the texture × vertex rounding; the depth mode with an occluder (Q16, Q21).
 - PVR-046: why equal depths are undecided; and why the depth union fails (PVR-127, Q76).
-- Bump unit as a subtract's level 28 where the rules say 32 (`POLLY2_NOTES.md:276`).
+- Bump unit as a subtract's level 28 where the rules say 32.
 - Town-scale test [c2] (modifier volumes at town scale): built, not run.
 
 ## Related

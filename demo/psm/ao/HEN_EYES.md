@@ -2,7 +2,7 @@
 
 A test of one idea: an agent that walks on a floor (a hen here; an enemy in a shooter is the real question) looks with a few rays on a timer, in place of sweeping its body against the world every frame. This page says what was built, what it costs by our ledger, and how it compares with a conventional sweep on the same scene.
 
-**Status: host only.** Nothing here has run on a Dreamcast. Every count below is exact and repeatable. Every cycle and microsecond figure is a model: **ESTIMATE**. One constant in the model is measured (a ray against a triangle, 62.49 cycles, SH4-066); the rest are guesses that the console entry must replace.
+**Status: host, with one console run.** Every count below is exact and repeatable. The cycle and microsecond figures are a model: **ESTIMATE**, unless ledger row SH4-080 gives the console number for the same case. One constant in the model is measured (a ray against a triangle, 62.49 cycles, SH4-066); the rest are guesses that the console entry must replace.
 
 ## The short answer
 

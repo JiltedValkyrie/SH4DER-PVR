@@ -52,7 +52,6 @@ wiki/
     frame-budget.md          practices that keep the frame rate: which side bounds a frame, measured feature costs, what to do, the default look
     header-recommended.md    the RECOMMENDED block at the top of each public header: start settings, cost, status, do and do not
     demo-readability.md      the six rules every demo and test disc keeps: first screen, plain stage titles, controls from one table, verdict first, plain names, no game names
-    demo-readability-audit.md  each demo and test program scored against those rules (2026-11-25), and the fixes ranked cheapest first
     recommended-limits.md    the "do this, not that" table: limit, why, number, status, scene it came from
     scenes.md                the scenes the numbers came from (town, ocean, street, torch walk), with their counts
   hardware/
@@ -78,7 +77,6 @@ wiki/
     thesis.md                summary of THESIS_SH4_SHADOWS.md with its predictions and their status
   research/
     README.md                one line a research note, with its date and what it settled
-    (links to demo/psm/*_NOTES.md; a page here summarises, the note stays where it is)
     outside-sources.md       third_party/skmp (polly2-rtl, dreamcast-tests, nulldc3 with refsw2): what each is,
                              its licence, cite only, never copy; an emulator result is REPORTED, "emulator, not evidence"
   glossary.md                PVR, TA, ISP, TSP, tile, list, 1/w, Q, K1..K3, twiddle, FIPR, FTRV, store queue, ...
@@ -124,7 +122,7 @@ One table row a fact. The ID never changes, even when the fact moves.
 | Claim | One sentence, our own words. |
 | Status | One tag from the legend below. |
 | Evidence | MEASURED: console count, date, and the photo or log name. FACT: the doc and section. REPORTED: who, and where. |
-| Source | The file in this repo that holds the detail, with a line or section (for example `demo/psm/compare/NOTES.md` "c3b"). |
+| Source | The file in this repo that holds the detail, with a line or section. |
 | Test | The program and page line that measures it, or the test that would. |
 | Used by | The effects and limits that rest on it. |
 
@@ -185,10 +183,9 @@ Read-only harvest agents, one a source group. Each returns facts with source, li
 
 1. `AGENTS.md`, `README.md`, `LICENSE` (start-here, call orders, credit).
 2. `include/*.h` macro tables and header comments (effect pages: what, cost notes, limits stated in comments).
-3. `demo/psm/PVR_FEATURES.md`, `ROUTE_AB_NOTES.md`, `POLLY2_NOTES.md`, `ARM7_TOOLCHAIN_NOTES.md` (ledger-pvr, ledger-bus-dma, ledger-aica, errata).
-4. `demo/psm/bench/NOTES.md`, `demo/psm/compare/NOTES.md` (MEASURED entries, with photo names).
-5. `demo/psm/THESIS_SH4_SHADOWS.md`, `OFFLOAD_PLAN.md`, `GPU_GEMS_NOTES.md`, `PRIOR_ART.md`, `TOWN_*.md`, `DC_MOCKUP.md`, `LATEGEN_NOTES.md`, `SHZ_TRIG_PROBE.md` (shadows, research, scenes).
-6. README.md's soft character shadows section and `third_party/dc-forerunner/DREAMCAST_MAGIC.md` (methods, sh4dow page, ledger-sh4 lessons).
+3. `demo/psm/PVR_FEATURES.md` (ledger-pvr, ledger-bus-dma, ledger-aica, errata).
+4. `demo/psm/THESIS_SH4_SHADOWS.md`, `OFFLOAD_PLAN.md`, `PRIOR_ART.md`, `TOWN_STORY.md`, `DC_MOCKUP.md`, `SHZ_TRIG_PROBE.md` (shadows, research, scenes).
+5. README.md's soft character shadows section and `third_party/dc-forerunner/DREAMCAST_MAGIC.md` (methods, sh4dow page, ledger-sh4 lessons).
 
 I assemble the pages and the ledger, then seed `limits/` with what we have, each number tagged, gaps OPEN. Examples:
 

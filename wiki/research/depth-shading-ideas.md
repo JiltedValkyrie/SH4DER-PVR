@@ -2,7 +2,7 @@
 title: "Depth shading ideas: material inputs on the PVR"
 tags: [research, pvr, shading, depth]
 updated: 2026-12-06
-sources: [wiki/hardware/ledger-pvr.md, demo/psm/compare/NOTES.md, public shading write-ups described under Sources]
+sources: [wiki/hardware/ledger-pvr.md, public shading write-ups described under Sources]
 ---
 # Depth shading ideas: material inputs on the PVR
 
@@ -31,17 +31,17 @@ The [bump compare chain](../shadows/bump-compare-chain.md) (the test Full compar
 
 So Full compare chain is **not** a camera depth test for each pixel. Every idea below that needs to know how deep the rest of the scene is "behind this pixel" needs two more things:
 
-1. **A camera-view depth map.** Full compare chain's map pass (its MAP pass) gets a depth code for each pixel by looking a texture up with 1/z (`compare/NOTES.md:189-193`), so the same pass drawn from the camera gives a camera depth map. Glow that meets a wall [d1] drew one, and the codes read back right on a flat quad and on a tilted quad (PVR-164, four runs of the same test: PVR-171, PVR-202), and the depth fade of idea D1 is built on it. Two parts have not run: a camera depth map of slanted faces cut into bands (idea D2), and the lookup by screen position on a slanted face (point 2 below, OPEN). "What to test first" at the end of the page lists what has run. The measured costs are:
+1. **A camera-view depth map.** Full compare chain's map pass (its MAP pass) gets a depth code for each pixel by looking a texture up with 1/z, so the same pass drawn from the camera gives a camera depth map. Glow that meets a wall [d1] drew one, and the codes read back right on a flat quad and on a tilted quad (PVR-164, four runs of the same test: PVR-171, PVR-202), and the depth fade of idea D1 is built on it. Two parts have not run: a camera depth map of slanted faces cut into bands (idea D2), and the lookup by screen position on a slanted face (point 2 below, OPEN). "What to test first" at the end of the page lists what has run. The measured costs are:
    - Full compare chain's map pass takes 3.2-3.3 ms when it runs through the whole tile list, and 375 us when it is cut down to its 20 tiles (PVR-090, PVR-091, PVR-092).
    - A 320 × 240 pass cut to its 80 tiles takes 3.76 ms (PVR-092).
    - On top of that, the vertices have to be sent again, at about 142 ns each when they go through the SH-4's store queues, its fast path to the PVR (BUS-003).
 2. **Screen-space texture coordinates.** The PVR interpolates texture coordinates with perspective, using each vertex's 1/w. A lookup by screen position is therefore exact only when all of a polygon's vertices share one depth. That is true for a quad that faces the camera and false for a long slanted face, so slanted faces must be cut small, as route A cuts its ground (route A is the shadow method in which the PVR draws the map; see [PSM routes](../shadows/psm-routes.md)). This is OPEN on a console.
 
-**Precision.** The bump unit works on 8-bit codes, and the codes wrap around: there are 256 codes in one full turn (`compare/NOTES.md:169`). A depth window must therefore fit inside one turn.
+**Precision.** The bump unit works on 8-bit codes, and the codes wrap around: there are 256 codes in one full turn. A depth window must therefore fit inside one turn.
 
 **Neighbour compares are OPEN.** In one bump pass, a pixel reads one texel (M) at its own texture coordinate and compares it with the polygon's Q. If you shift the texture coordinates, the pixel reads a neighbour's M, but it still compares that with the same Q for the whole polygon, not with this pixel's own depth. Whether the bump unit can compare a pixel with its neighbour is OPEN. The chain of blends in the spike Compare by blending [c1] can subtract two shifted copies for each pixel, but it needed about 11 layers (PVR-040, PVR-004).
 
-**A compare that needs no bands.** Suppose M is a texture laid on the object using the object's own texture coordinates u and v (a height map or a noise map), and Q is one value for the whole object (a water level, or a dissolve time). Then the bump window lets through exactly the pixels near Q. No bands and no camera depth map are needed (`demo/psm/RECIPES_NOTES.md` R7, R8; ESTIMATE):
+**A compare that needs no bands.** Suppose M is a texture laid on the object using the object's own texture coordinates u and v (a height map or a noise map), and Q is one value for the whole object (a water level, or a dissolve time). Then the bump window lets through exactly the pixels near Q. No bands and no camera depth map are needed (recipes R7 and R8; ESTIMATE):
 
 ![The bump comparator in texture space (recipes R7 and R8, not built): when M is a texture in the object's own u, v (a height or a noise) and Q is one value for the whole object (a water level, a dissolve time), the bump unit's window passes exactly the pixels with |M - Q| <= w, with no bands, no camera depth map and no screen coordinates; the mechanism is MEASURED (PVR-045, PVR-065), the window edges must come from boot measurements (PVR-096, Q56), and the recipes are ESTIMATE.](../images/bump-texture-space.svg)
 
@@ -165,7 +165,7 @@ Here a function's maths is done for each vertex, unless a PVR unit can do it for
 | Normal | **Normal map** | Per-pixel normal for light | `sh4der_normalmap.h` (blend passes); the bump unit (hardware) | per pixel | already per pixel | FACT (unit), ESTIMATE (passes) |
 | Normal, UV | **Parallax** | Texture shifted by view angle × height, so flat surfaces look deep | `sh4der_uvwarp.h` (a UV offset per vertex from a table; not view-driven) | per vertex | per pixel parallax needs a texture read that depends on another texture: the PVR cannot do that. Idea M3 gives the depth by layers instead | per vertex: ESTIMATE; per pixel: not possible |
 | Opacity, world position offset | **Shells** (fur, grass, moss) | N copies of the mesh pushed out along the normals, each cut by a noise alpha | `sh4der_holo.h` names a translucent shell, but not stacked shells | — | Idea C5: punch-through drawing, with each shell's own cut-off set through the vertex alpha | ESTIMATE |
-| Base colour | **Detail texture** | A small tiling texture multiplied over the base up close | none; `LATEGEN_NOTES.md` lists it | per pixel (second pass) | a multiply pass (DESTCOLOR blend), faded out by vertex alpha with distance | ESTIMATE |
+| Base colour | **Detail texture** | A small tiling texture multiplied over the base up close | none | per pixel (second pass) | a multiply pass (DESTCOLOR blend), faded out by vertex alpha with distance | ESTIMATE |
 | Specular | **Matcap / sphere map** | A pre-lit sphere picture looked up by the view-space normal | none | — | per vertex: the SH-4 writes the view-space normal's x, y as u, v; the PVR interpolates and looks up per pixel | ESTIMATE |
 | AO | **Baked occlusion** | Darkening in creases | `sh4der_ao.h` (crease bake), `sh4der_pool.h` (blob) | per vertex | a lightmap pass (a DESTCOLOR multiply blend) gives it for each pixel | ESTIMATE |
 | Opacity | **Depth fade** | Fade where the surface meets geometry | none | — | Idea D1 (camera depth map) | MEASURED (idea D1 says what ran); needs the camera depth map |
@@ -201,7 +201,7 @@ The column "Camera depth map?" says whether an idea needs the camera-view depth 
 | D6 | **Inverted hull outlines** | A thick dark border round a character | none | The SH-4 pushes a copy of the mesh outward along its normals. The copy is drawn in a flat colour with culling reversed. | no | Doubles the outline mesh's vertices (BUS-003) and adds a little fill. | ESTIMATE |
 
 
-Idea D4 written out as a drawing recipe (`demo/psm/RECIPES_NOTES.md` R1):
+Idea D4 written out as a drawing recipe (recipe R1):
 
 ![Recipe R1, not built: the SH-4 puts clamp(N.L, 0, 1) in each vertex's u, the PVR interpolates it, and a point-sampled 8 x 1 ramp turns it into hard tone bands per pixel in one opaque pass (a textured model adds one multiply pass at equal depth); it rests on the 10-bit texture-coordinate path and the hole-free equal-depth pass (MEASURED PVR-023, PVR-097), and the recipe itself is ESTIMATE.](../images/cel-ramp-recipe.svg)
 
@@ -319,7 +319,7 @@ X42 had several unknowns, each OPEN until Mip-map cost test ran on the console. 
 - the cost of trilinear filtering and the number of passes it needs, and whether its fraction is usable as a value;
 - whether Sega's CORE 26 bilinear hang (PVR-071, errata E3) can happen here. CORE 26 is about a bump map that is not twiddled, and a mipmapped texture is twiddled, so it should not apply, but nothing of ours shows that.
 
-Related items: AO method 2 and its banding, which comes from stacking one-sided shadows (PVR-145, how it looks; PVR-153, the target passes of Room shading, build h, which repeat those of Room shading, build d; PVR-127, one side; `demo/psm/ao/NOTES.md`, the try with 32 directions, and the photos of Room shading, build d from suite 6b), and the graded value that X42 might give in its place; PVR-095 (the bump chain's ramp, which X42 would do without); [D1](#most-useful) (the fade it could feed); X41 (the probe it could replace). Nothing here is proven.
+Related items: AO method 2 and its banding, which comes from stacking one-sided shadows (PVR-145, how it looks; PVR-153, the target passes of Room shading, build h, which repeat those of Room shading, build d; PVR-127, one side; the try with 32 directions, and the photos of Room shading, build d from suite 6b), and the graded value that X42 might give in its place; PVR-095 (the bump chain's ramp, which X42 would do without); [D1](#most-useful) (the fade it could feed); X41 (the probe it could replace). Nothing here is proven.
 
 **Mip-map cost test's answers (one run, one console, 2026-11-25; PVR-167 to PVR-170).**
 
@@ -341,7 +341,7 @@ What this means for the uses (ESTIMATE): a depth fog or tint down a floor works 
 - The different forms of Q in Measured edges and punch-through route (SH4-068): the same cost, so there is nothing to reuse.
 - The depth union for AO (PVR-127) fails, and drawing one side saves no PVR time (PVR-130). It is kept only as an open question (Q76) and as the reason for X23.
 - Repeat runs of Town autorun, polled wait test and of Town autorun, run d [r3-d] (run 2) (PVR-133, PVR-134, SH4-074): they repeat earlier results and give nothing new to reuse. They bring PVR-117, PVR-118, PVR-120 and SH4-048 up to two runs each.
-- HUD test, base build [hud1b] (TOWN-125): its cause was tracked down by bisection (trying builds with and without each change) in suite 6b (PVR-151); the use is X35.
+- HUD test, base build [hud1b]: its cause was tracked down by bisection (trying builds with and without each change) in suite 6b (PVR-151); the use is X35.
 - Town corner shading run [ao1c] (PVR-148): a repeat of Town corner shading, build 1 [ao1]. It brings PVR-135 up to three runs and shows that the largest frame in a segment does not repeat from run to run (a row in the limits pages).
 - Repeat runs of Space soldier, build h1e, of Hens that see the room [hens-eyes], build d, and of the target passes of Room shading, build h (PVR-153, PVR-159, SH4-084, SH4-085): nothing new to reuse. They bring PVR-140, PVR-146, PVR-147, SH4-079 and SH4-080 up to two runs each.
 - The "+0 us" of test T3 in Wall glow (PVR-165): two identical stages were compared, so it is not a result.

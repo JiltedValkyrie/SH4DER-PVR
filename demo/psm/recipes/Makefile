@@ -1,4 +1,4 @@
-# SH4DER-PVR: host reference models of the pass recipes (demo/psm/RECIPES_NOTES.md R1, R3, R4, R5). Host only; not
+# SH4DER-PVR: host reference models of the pass recipes (recipes R1, R3, R4, R5). Host only; not
 # part of the library build. Run from this folder:
 #
 #   make test                        SH4ZAM's software back end, SH4ZAM= the checkout, default ../../../third_party/sh4zam

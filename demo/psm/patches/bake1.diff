@@ -70,7 +70,7 @@
 --- /dev/null	2026-11-25 09:28:03.000000000 -0500
 +++ b/demo/psm/psm_bake.h	2026-11-25 09:27:45.314865100 -0500
 @@ -0,0 +1,224 @@
-+/* SH4DER-PVR: the town's static shadow, baked for a fixed sun (prototype; TOWN_NOTES.md "Static on static: the bake")
++/* SH4DER-PVR: the town's static shadow, baked for a fixed sun (prototype)
 +   demo/psm/psm_bake.h
 +   Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
 +

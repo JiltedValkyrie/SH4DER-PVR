@@ -22,7 +22,6 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 ## effects
 
 - [effects/README.md](effects/README.md) | Effects index | effect, index | 2026-12-06 | what each effect and helper in the library does, in one line each, with a link to the page that shows how to use it.
-- [effects/ao-bake.md](effects/ao-bake.md) | Bake tool [ao-bake]: baked occlusion over any triangle list (host tool) | tool, ao, bake, host | 2026-12-06 | a pointer to the occlusion bake page [aobake].
 - [effects/ao.md](effects/ao.md) | Corner darkening [ao] (small-scale occlusion) | effect, ao, crease, screen | 2026-12-06 | two cheap ways to darken creases and the spots where objects touch, so shapes look solid.
 - [effects/aobake.md](effects/aobake.md) | Baked corner shading [aobake]: baked occlusion against exact shapes | effect, ao, bake, load, host | 2026-12-06 | how to work out one shading byte for each vertex, so corners and the ground under props come out darker. You can do it on the console while the level loads, or on your PC when you build the game.
 - [effects/aolook.md](effects/aolook.md) | Corner darkening look [aolook]: making baked corner shading easy to see | effect, aolook, ao, routine | 2026-12-06 | why baked corner shading can almost vanish in a sunny scene, and the one-line curve that brings it back.
@@ -130,7 +129,6 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 ## limits
 
 - [limits/budgets.md](limits/budgets.md) | Frame budgets | limits, budget | 2026-12-06 | the measured costs of the basic operations, so that you can build a frame budget from them and add them up without fooling yourself.
-- [limits/demo-readability-audit.md](limits/demo-readability-audit.md) | Demo readability audit, 2026-11-25 | limits, practice, demos, suite, audit | 2026-12-06 | how each demo and test program scores against the readability standard, and which fixes to make, cheapest first.
 - [limits/demo-readability.md](limits/demo-readability.md) | Demo readability: the standard for every demo and test disc | limits, practice, demos, suite | 2026-12-06 | the six rules that every demo program and every test disc keeps, so that someone who has never seen the program knows what it shows, what to look at and what the numbers mean.
 - [limits/frame-budget.md](limits/frame-budget.md) | Frame budget: practices that keep the frame rate | limits, budget, practice | 2026-12-06 | how to tell whether the SH-4 or the PVR is holding a frame back, what each measured feature costs, and the practices that follow, each with the test that measures it on your own console.
 - [limits/header-recommended.md](limits/header-recommended.md) | Header RECOMMENDED block: the template | limits, practice, headers, agents | 2026-12-06 | what the short block of starting settings at the top of each public header contains, what goes on each of its lines, and the rules for the numbers in it.
@@ -151,7 +149,6 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 - [methods/static-lights.md](methods/static-lights.md) | Static lights: keep your sun and lamps still | method, shadows, light, psm | 2026-12-06 | why a light that moves makes a shadowed scene do more work, how to build the scene so the light never moves, and which shadow route to pick when you need a light that does move.
 - [methods/test-disc.md](methods/test-disc.md) | The test disc | method, suite, disc, menu | 2026-12-06 | what is on the test disc, how to use its menu, and how to get back to the menu from a demo.
 - [methods/u16-angles.md](methods/u16-angles.md) | 16-bit angles: a turn in 65,536 steps | method, sh4, bench | 2026-12-06 | what a 16-bit angle (u16) is, why it skips the conversion a float angle needs, and how to time it against a float angle.
-- [methods/wet-surface-spec.md](methods/wet-surface-spec.md) | Wet surface and specular layers: a spec by inputs and outputs | method, material, wet, specular | 2026-12-06 | what a wet wall takes in, what it hands back each frame, and how the wet look is made from the few tools of the PVR (the Dreamcast's graphics chip): a texture, a vertex colour, an offset colour and an extra pass.
 
 ## research
 

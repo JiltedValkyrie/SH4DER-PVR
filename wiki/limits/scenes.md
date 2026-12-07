@@ -72,23 +72,23 @@ The PSM spreads the map's texels much more evenly with distance.
 
 The TA line of the same photos is explained in [VID-011](../hardware/ledger-video.md).
 
-**An earlier figure** comes from a different view and is MEASURED by relay (someone passed it on, and the photo's file name is OPEN). It is from build a3 of Town HUD, another view: camera at x −1.7, z −11.8, heading 337°, route A, map 256. It read 28,699 TA vertices, SH-4 22.6 ms, PVR 16.0 ms and 25 fps (`demo/psm/TOWN_NOTES.md` TOWN-001; `THESIS_SH4_SHADOWS.md:45-65`). The HUD photo was relayed without a file name (errata O5).
+**An earlier figure** comes from a different view and is MEASURED by relay (someone passed it on, and the photo's file name is OPEN). It is from build a3 of Town HUD, another view: camera at x −1.7, z −11.8, heading 337°, route A, map 256. It read 28,699 TA vertices, SH-4 22.6 ms, PVR 16.0 ms and 25 fps (`THESIS_SH4_SHADOWS.md:45-65`). The HUD photo was relayed without a file name (errata O5).
 
-**Band counts for the compare chain (c4) on the town (ESTIMATE, from the host; `demo/psm/TOWN_NOTES.md` TOWN-051 to TOWN-055).** No console has run c4 on the town. A counting program run on the host (a PC) says the whole static town would need 44,577, 26,969 and 18,097 band vertices when the bands are 1, 2 and 4 codes wide. The boot view would need 11,146, 7,090 and 5,174, and only the movers' ground patches would need 864, 460 and 260. In c4's measured scene (PVR-100) the same three counts were 2,464, 1,288 and 692. Scaled by c4's measured mask passes, the visible static bands alone would take 12 to 33 ms (TOWN-053, ESTIMATE). The notes recommend baking static shadows onto static surfaces once, ahead of time, and running c4 for the movers only (TOWN-055; the [T4 idea](../shadows/bump-compare-chain.md#idea-a-cached-static-map-plus-small-mover-maps-t4-estimate--open)).
+**Band counts for the compare chain (c4) on the town (ESTIMATE, from the host).** No console has run c4 on the town. A counting program run on the host (a PC) says the whole static town would need 44,577, 26,969 and 18,097 band vertices when the bands are 1, 2 and 4 codes wide. The boot view would need 11,146, 7,090 and 5,174, and only the movers' ground patches would need 864, 460 and 260. In c4's measured scene (PVR-100) the same three counts were 2,464, 1,288 and 692. Scaled by c4's measured mask passes, the visible static bands alone would take 12 to 33 ms (ESTIMATE). The recommendation is to bake static shadows onto static surfaces once, ahead of time, and running c4 for the movers only (the [T4 idea](../shadows/bump-compare-chain.md#idea-a-cached-static-map-plus-small-mover-maps-t4-estimate--open)).
 
 ![Band counts under c4's rules, as a picture](../images/town-band-counts.svg)
 
-The picture shows the same band counts. The town counts, and every cost worked out from them, are host ESTIMATEs (TOWN-051 to TOWN-055). That is why the static shadow goes to a bake and c4 runs for the movers only.
+The picture shows the same band counts. The town counts, and every cost worked out from them, are host ESTIMATEs. That is why the static shadow goes to a bake and c4 runs for the movers only.
 
 ![The static bake split, as a picture](../images/static-bake-split.svg)
 
-What the static bake split picture shows (ESTIMATE, from the host, TOWN-060 to TOWN-067):
+What the static bake split picture shows (ESTIMATE, from the host):
 
 - Static casters (objects that never move and cast shadows) on static receivers are baked once for each sun position, at load time. The models get one byte per vertex and the ground gets a 256 × 256 lightmap, which come to 8,697 B + 64 KB (sizes FACT, taken from the counts). The bake needs about 169,000 ray-triangle tests, which is about 0.04 s at an assumed 50 cycles a test, and after that it costs nothing in each frame.
 - The movers' shadows go through c4 on 12 ground patches (the mask pass takes about 1.1 to 4.1 ms).
 - The share of model vertices in shadow depends on where each ray starts. At 14:00 it is 41.6 % when rays start 0.05 m out, against 28.5 % when they start from 0.3 m + 0.5 m, with the screen mesh counted as casters. Which is right is OPEN.
 
-Other town findings are kept in `demo/psm/TOWN_NOTES.md` in ledger form: the video memory free after loading (VID-012), one crash with no message while turning (TOWN-004), and a shadow map at 64 × 64 whose shadows swim, that is, crawl across the ground (TOWN-006).
+Other town findings: the video memory free after loading (VID-012), one crash with no message while turning, and a shadow map at 64 × 64 whose shadows swim, that is, crawl across the ground.
 
 ## The field (first shadow scene)
 

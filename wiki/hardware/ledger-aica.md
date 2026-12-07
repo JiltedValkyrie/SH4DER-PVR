@@ -2,7 +2,7 @@
 title: "Ledger: AICA sound chip and its ARM7DI"
 tags: [hardware, ledger, aica]
 updated: 2026-11-25
-sources: [demo/psm/ARM7_TOOLCHAIN_NOTES.md, demo/psm/bench/NOTES.md h2, demo/psm/OFFLOAD_PLAN.md]
+sources: [demo/psm/OFFLOAD_PLAN.md]
 ---
 # Ledger: AICA sound chip and its ARM7DI
 
@@ -16,13 +16,13 @@ The AICA has its own ARM processor and 2 MB of its own RAM. The SH-4 reaches tha
 **Sources.**
 
 - SysArc = Sega, *Dreamcast/Dev.Box System Architecture* (last update 99/09/03).
-- KOS = KallistiOS at commit 568c3404, as read in `demo/psm/ARM7_TOOLCHAIN_NOTES.md`.
+- KOS = KallistiOS at commit 568c3404.
 
 ## The processor
 
 | ID | Claim | Status | Evidence | Source | Test | Used by |
 |---|---|---|---|---|---|---|
-| AICA-001 | The sound processor is an ARM7DI. | FACT | SysArc §4.2.2, p. 227 | `demo/psm/ARM7_TOOLCHAIN_NOTES.md` row 1 | — | toolchain choice |
+| AICA-001 | The sound processor is an ARM7DI. | FACT | SysArc §4.2.2, p. 227 | — | — | toolchain choice |
 | AICA-002 | ARM7DI is architecture ARMv3 (binutils maps `arm7di` to ARMv3), not ARMv4T. | FACT | binutils 2.45.1 `gas/config/tc-arm.c:30567` | same, row 2 | — | toolchain choice |
 | AICA-003 | It has no 16-bit loads or stores (LDRH, STRH, LDRSB), no 64-bit multiply (UMULL, SMULL), no Thumb and no BX. | REPORTED | dc-arm7wrestler, a CPU test run on a console by its author | same, row 6 | Console test 3 in the notes: run one `ldrh` and one `umull` behind a logging undefined-instruction vector. | toolchain, code rules |
 | AICA-004 | GCC 9 and later cannot target it. KallistiOS builds its sound driver with GCC 8.5.0, `-mcpu=arm7di`. | FACT | GCC 9 changes; KOS `utils/kos-chain/doc/CHANGELOG.md:111`, `profiles/aica/stable.mk` | same, (1) | — | toolchain choice |
@@ -46,16 +46,16 @@ The AICA has its own ARM processor and 2 MB of its own RAM. The SH-4 reaches tha
 
 ## Moving data to and from sound RAM
 
-The numbers below are from chip bench h2: one run on one console, 2026-11-25, read from photos `logs/benchmarks/psm-bench-h2/PXL_20261125_072202636.jpg` to `..072218093.jpg`. The write-up is `demo/psm/bench/NOTES.md`, "Hardware result h2", groups 3 and 4.
+The numbers below are from chip bench h2: one run on one console, 2026-11-25, read from photos `logs/benchmarks/psm-bench-h2/PXL_20261125_072202636.jpg` to `..072218093.jpg`.
 
 | ID | Claim | Status | Evidence | Source | Test | Used by |
 |---|---|---|---|---|---|---|
-| AICA-020 | G2 DMA writes main RAM → sound RAM at 5.7 MB/s at every size from 4 KB to 512 KB (512 KB: 90,816 us). The SH-4 keeps 99-100 % of a register loop meanwhile. | MEASURED | h2, one console | NOTES.md h2 group 3 | bench h2 | sound RAM as storage |
+| AICA-020 | G2 DMA writes main RAM → sound RAM at 5.7 MB/s at every size from 4 KB to 512 KB (512 KB: 90,816 us). The SH-4 keeps 99-100 % of a register loop meanwhile. | MEASURED | h2, one console | — | bench h2 | sound RAM as storage |
 | AICA-021 | G2 DMA reads sound RAM → main RAM at 4.9-5.0 MB/s (512 KB: 104,066 us). It works with KOS's channel 0 settings. | MEASURED | h2 | same | bench h2 | same |
 | AICA-022 | The SH-4 writing by store queue (`spu_memload_sq`) is quicker than the DMA, 7.5 MB/s, but the SH-4 does the work. Reading by register reads (`spu_memread`) is 2.5 MB/s, half the DMA. | MEASURED | h2 | same | bench h2 | drivers |
-| AICA-023 | One G2 DMA copies sound RAM → texture memory directly: 32 KB in 6,511 us (5.0 MB/s), every byte right, the texture address given as 0x04000000 + offset. A KOS comment says the protection register admits system memory only; that is not what this console did. | MEASURED | h2 | NOTES.md h2 group 4 | bench h2 | streaming textures from sound RAM |
-| AICA-024 | Sega gives 11.3 and 14.4 MB/s for AICA DMA ("simulation optimums"). Our console did about half. Plans built on Sega's rate (`OFFLOAD_PLAN.md` Q2) are about twice too hopeful. | DISPUTED (Sega's table against our console) | Sega SH4 access table | `demo/psm/OFFLOAD_PLAN.md:45`; NOTES.md h2 "G2" | — | offload planning |
-| AICA-025 | So a 128 × 128 16-bit map (32 KB) made in sound RAM costs 6.5 ms to bring to RAM or to a texture. A per-frame shadow map through sound RAM does not fit a frame. | ESTIMATE (arithmetic on AICA-021/023) | — | NOTES.md h2 "G2" | — | offload planning |
+| AICA-023 | One G2 DMA copies sound RAM → texture memory directly: 32 KB in 6,511 us (5.0 MB/s), every byte right, the texture address given as 0x04000000 + offset. A KOS comment says the protection register admits system memory only; that is not what this console did. | MEASURED | h2 | — | bench h2 | streaming textures from sound RAM |
+| AICA-024 | Sega gives 11.3 and 14.4 MB/s for AICA DMA ("simulation optimums"). Our console did about half. Plans built on Sega's rate (`OFFLOAD_PLAN.md` Q2) are about twice too hopeful. | DISPUTED (Sega's table against our console) | Sega SH4 access table | `demo/psm/OFFLOAD_PLAN.md:45` | — | offload planning |
+| AICA-025 | So a 128 × 128 16-bit map (32 KB) made in sound RAM costs 6.5 ms to bring to RAM or to a texture. A per-frame shadow map through sound RAM does not fit a frame. | ESTIMATE (arithmetic on AICA-021/023) | — | — | — | offload planning |
 
 ## From the AICA manual
 

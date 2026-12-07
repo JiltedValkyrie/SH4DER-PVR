@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1010" viewBox="0 0 1200 1010" role="img" aria-labelledby="ttl dsc">
 <title id="ttl">The static bake split: static on static baked once, movers through c4 patches</title>
-<desc id="dsc">Left: at load, static casters are binned on a 96 by 96 grid and one ray a model vertex and a ground texel gives a byte a vertex and a ground lightmap. Right: what the bake writes, its memory and its per-frame cost. Bottom: movers cast through c4 on ground patches round them; an open question on where the ray starts; the rule from TOWN-055. All host estimates.</desc>
+<desc id="dsc">Left: at load, static casters are binned on a 96 by 96 grid and one ray a model vertex and a ground texel gives a byte a vertex and a ground lightmap. Right: what the bake writes, its memory and its per-frame cost. Bottom: movers cast through c4 on ground patches round them; an open question on where the ray starts; the rule that follows. All host estimates.</desc>
 <style>
 text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 .t{font-size:22px;font-weight:700}.s{font-size:13px;fill:#4a5263}.h{font-size:16px;font-weight:700}.h2{font-size:14px;font-weight:700}
@@ -14,7 +14,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <rect width="1200" height="1010" fill="#fbfaf7"/>
 <text x="30" y="36" class="t">The static bake split: static on static baked once, movers through c4 patches</text>
 <rect x="30" y="48" width="1140" height="30" rx="4" fill="#fbf1e2" stroke="#a86a00"/>
-<text x="42" y="68" class="b"><tspan class="k e">ESTIMATE (host).</tspan> demo/psm/TOWN_NOTES.md TOWN-060 .. 067, from the host tool town_bake. Nothing here has run on a console.</text>
+<text x="42" y="68" class="b"><tspan class="k e">ESTIMATE (host).</tspan> From the host tool town_bake. Nothing here has run on a console.</text>
 <text x="30" y="100" class="s">Status: <tspan class="k m">MEASURED</tspan> our console · <tspan class="k f">FACT</tspan> a manual or our code · <tspan class="k e">ESTIMATE</tspan> our arithmetic or model · <tspan class="k o">OPEN</tspan> not known</text>
 <rect x="30" y="120" width="560" height="400" rx="6" class="st"/>
 <text x="44" y="146" class="h">At load, once a sun: static casters on static receivers</text>
@@ -89,16 +89,16 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="204" y="218" class="b">82 triangles (14:00), 103 (16:00).</text>
 <text x="204" y="242" class="b">A ray tests 18.0 / 13.6 triangles for a</text>
 <text x="204" y="260" class="b">model vertex, 1.0 .. 1.2 for a ground texel</text>
-<text x="204" y="278" class="b"><tspan class="k e">[ESTIMATE TOWN-060]</tspan></text>
+<text x="204" y="278" class="b"><tspan class="k e">[ESTIMATE]</tspan></text>
 <text x="204" y="298" class="s">(8 x 8 drawn; illustration)</text>
 <text x="44" y="342" class="h2">Cost a sun</text>
 <text x="44" y="362" class="b">168,965 ray-triangle tests with the caster proxies (models 88,328</text>
 <text x="44" y="380" class="b">+ ground 80,637), 577,635 with the screen mesh. At about 50 cycles</text>
 <text x="44" y="398" class="b">a test (assumed, not measured): about 0.04 s or 0.14 s at load</text>
-<text x="44" y="416" class="b"><tspan class="k e">[ESTIMATE TOWN-063]</tspan></text>
+<text x="44" y="416" class="b"><tspan class="k e">[ESTIMATE]</tspan></text>
 <text x="44" y="444" class="b">Proxies against the screen mesh as casters: 43.4 against 41.6 %</text>
 <text x="44" y="462" class="b">(14:00), 73.9 against 70.3 % (16:00), ground 23.8 against 22.4 %.</text>
-<text x="44" y="480" class="b">Good enough to bake with, at a third of the tests <tspan class="k e">[ESTIMATE TOWN-064]</tspan></text>
+<text x="44" y="480" class="b">Good enough to bake with, at a third of the tests <tspan class="k e">[ESTIMATE]</tspan></text>
 <text x="44" y="502" class="s">Faces away from the sun need no ray: dark by n · s alone.</text>
 <rect x="610" y="120" width="560" height="400" rx="6" class="tm"/>
 <text x="624" y="146" class="h">What the bake writes, and what it costs a frame</text>
@@ -112,7 +112,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="705.93" y="249" class="s">2,131 shadowed</text>
 <text x="636" y="270" class="s">43.4 % of sun-facing (14:00),</text>
 <text x="636" y="286" class="s">73.9 % (16:00); proxies as casters</text>
-<text x="636" y="304" class="s"><tspan class="k e">[ESTIMATE TOWN-061]</tspan></text>
+<text x="636" y="304" class="s"><tspan class="k e">[ESTIMATE]</tspan></text>
 <rect x="890" y="164" width="266" height="150" rx="5" class="box"/>
 <text x="902" y="186" class="h2">Ground: a lightmap</text>
 <rect x="902" y="198" width="64" height="64" fill="#e8c062" stroke="#5b6577"/>
@@ -123,13 +123,13 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="976" y="212" class="s">256² at 0.375 m</text>
 <text x="976" y="228" class="s">23.8 % shadowed, 14:00</text>
 <text x="976" y="244" class="s">30.8 %, 16:00</text>
-<text x="976" y="260" class="s"><tspan class="k e">[ESTIMATE TOWN-062]</tspan></text>
+<text x="976" y="260" class="s"><tspan class="k e">[ESTIMATE]</tspan></text>
 <text x="902" y="280" class="s">Tower (28 m): its shadow about 56 m</text>
 <text x="902" y="296" class="s">at 14:00, off the map at 16:00</text>
-<text x="624" y="342" class="h2">Memory <tspan class="k f">[FACT TOWN-067, sizes from the counts]</tspan></text>
+<text x="624" y="342" class="h2">Memory <tspan class="k f">[FACT, sizes from the counts]</tspan></text>
 <text x="624" y="362" class="b">8,697 B models + 64 KB ground at 256² (16 KB at 128²), in RAM.</text>
 <text x="624" y="380" class="b">0 B of video memory, unless the textured fallback (64 KB, PAL8).</text>
-<text x="624" y="408" class="h2">Each frame after the bake <tspan class="k e">[ESTIMATE TOWN-066]</tspan></text>
+<text x="624" y="408" class="h2">Each frame after the bake <tspan class="k e">[ESTIMATE]</tspan></text>
 <text x="624" y="428" class="b">Static models and ground: 0 for the sun.</text>
 <text x="624" y="446" class="b">Ground re-read on a re-centre: 6,305 bilinear reads, about 1 ms,</text>
 <text x="624" y="464" class="b">only on frames that re-centre (30 cycles a read, not measured).</text>
@@ -157,10 +157,10 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="290" y="652" class="b">the square: 0.159 m a code (14:00).</text>
 <text x="290" y="676" class="b">Mask pass at 2-code bands:</text>
 <text x="290" y="694" class="b">1.1 .. 2.2 ms (14:00), 2.1 .. 4.1 ms (16:00)</text>
-<text x="290" y="712" class="b"><tspan class="k e">[ESTIMATE TOWN-054]</tspan></text>
+<text x="290" y="712" class="b"><tspan class="k e">[ESTIMATE]</tspan></text>
 <text x="290" y="736" class="b">Patches move, so bands are cut each frame:</text>
 <text x="290" y="754" class="b">the cut&#39;s own cost <tspan class="k o">[OPEN]</tspan></text>
-<text x="44" y="778" class="s">Movers receiving: 36 rays, ~600 tests, ~0.15 ms <tspan class="k e">[ESTIMATE TOWN-066]</tspan></text>
+<text x="44" y="778" class="s">Movers receiving: 36 rays, ~600 tests, ~0.15 ms <tspan class="k e">[ESTIMATE]</tspan></text>
 <rect x="610" y="540" width="560" height="250" rx="6" class="box" stroke-dasharray="6 4"/>
 <text x="624" y="566" class="h">OPEN: the ray&#39;s start moves the answer</text>
 <text x="624" y="586" class="s">Sun-facing model vertices shadowed, screen mesh as casters</text>
@@ -177,9 +177,9 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="624" y="740" class="s">(The proxies as casters from 0.05 m out: 43.4 and 73.9 %.)</text>
 <text x="624" y="762" class="s">The vertices that change sit where walls meet roofs and under eaves:</text>
 <text x="624" y="778" class="s">one ray is a poor sample. Fix: average a few points, or the 2 x 2 rule.</text>
-<text x="1036" y="566" class="b"><tspan class="k o">[OPEN TOWN-065]</tspan></text>
+<text x="1036" y="566" class="b"><tspan class="k o">[OPEN]</tspan></text>
 <rect x="30" y="810" width="1140" height="180" rx="6" class="box"/>
-<text x="44" y="836" class="h">The rule (TOWN-055, an inference from TOWN-050 .. 054)</text>
+<text x="44" y="836" class="h">The rule</text>
 <text x="44" y="862" class="b">Do not run c4 on the static town. Static on static goes to the bake: a byte a vertex for the models, the lightmap for the ground.</text>
 <text x="44" y="883" class="b">Also left to the bake: every face away from the sun, the 5 .. 21 steep faces, the tower and far roofs (their depth is what stretches c4&#39;s fit).</text>
 <text x="44" y="904" class="b">c4 runs only for the movers&#39; shadows on the ground patches round them, at 2-code bands.</text>

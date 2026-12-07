@@ -1,6 +1,6 @@
 # demo/psm/recipes: host models of the pass recipes
 
-Host reference models and tests for four recipes of `demo/psm/RECIPES_NOTES.md`. Host only, for review: nothing in `include/`, `src/` or `test/` uses this folder, and
+Host reference models and tests for four pass recipes. Host only, for review: nothing in `include/`, `src/` or `test/` uses this folder, and
 
 | File | Recipe | What it checks |
 |---|---|---|
@@ -9,9 +9,7 @@ Host reference models and tests for four recipes of `demo/psm/RECIPES_NOTES.md`.
 | `recipe_dither_test.c` | R3 dither and dissolve | the punch-through rounding rules against the c3b and c4 counts; the console lines that split the rules still standing; the fade table per rule; the dither index |
 | `recipe_fogpulse_test.c` | R4 fog pulse and contours | the table index against an exact reference and c3b's two fog lines; pack and read back; pulse peak, loss and width in metres; contours |
 | `recipe_softplane_test.c` | R5 soft particles | the fade against a reference; the error and the alpha left on the contact line by cut size; two planes |
-| `CONSOLE_PAGES.md` | R3, R7, R8 | the console pages that would show them (spec only, not built) |
-| `R3_PAGE_SPEC.md` | R3 | the punch-through product page in detail, for coding from c4's `punch_pass`: lines, counts per rule, the decision table |
-| `SH4ZAM_NOTES.md`, `shz_notes_repro.c` | — | notes for SH4ZAM's author on the fast exp / log family (`shz_pow2f`, `shz_ldexpf`, `shz_expf`, `shz_powf`, `shz_logf`, `shz_expm1f`, `shz_log2f`), with a repro (not filed upstream), and where SH4DER-PVR stands |
+| `shz_notes_repro.c` | — | a repro for two findings about SH4ZAM's fast exp / log family (`shz_ldexpf` with whole exponents, `shz_log2f`'s offset); not filed upstream |
 | `depthmap_model.c` | R9 depth map | a camera depth map, 128 x 96, 8-bit, by SH-4 raster against PVR-drawn: the raster checked against a ray cast; work counted and priced from the ledger, 98 to 12,002 triangles (one program, its build line in its header) |
 
 ## Run

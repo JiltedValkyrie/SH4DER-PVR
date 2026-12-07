@@ -224,7 +224,7 @@ static uint32_t est_last;                 /* plan_lazy: the last frame's own byt
 /* TA SEND (a menu row). Runs: each header and vertex is one 32-byte record in ta_run, its cache line taken with MOVCA (no
    read of RAM), and a full run (or the list's end, ta_flush) goes to the TA as one store-queue copy (pvr_prim: sq_fast_cpy
    to the TA input). The lines are then invalidated, so the written records are never written back to RAM. Off: one
-   pvr_dr store-queue write a vertex, as before. The measured rates (demo/psm/bench/NOTES.md h1): 144 ns a vertex in one
+   pvr_dr store-queue write a vertex, as before. The measured rates: 144 ns a vertex in one
    store-queue run, about 258 ns a vertex one at a time. */
 #define TA_RUN 256u                        /* records a run: 8 KB, half the operand cache */
 static uint32_t ta_run[TA_RUN][8] __attribute__((aligned(32)));

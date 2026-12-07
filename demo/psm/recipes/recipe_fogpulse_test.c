@@ -5,7 +5,7 @@
 
    The table index (16 entries an octave of the scaled 1/w, linear inside one) against an exact reference; its
    inverse; the model against c3b's two fog lines (the levels the console read, MEASURED once, 2026-11-25:
-   compare/NOTES.md c3b 6a and 6b); the packed table read back; a pulse: where its peak falls, how much of it a
+   c3b 6a and 6b); the packed table read back; a pulse: where its peak falls, how much of it a
    narrow pulse loses between entries, how wide it is in metres; scene fog kept under it; contours by period.
    Prints PASS and FAIL counts.
 */

@@ -29,8 +29,7 @@
 
    Only RAM and SH-4 registers are written (the OC-RAM switch is in the cache's own register: a power cycle clears it).
    No flash, no GD-ROM, no sound chip, no PVR drawing. Every loop has a fixed count.
-   Build: python demo/psm/bench/build.py --src bench_ray.c --tag <new tag>. Image ray1 ran on a console on 2026-11-25
-   (NOTES.md). ray2, changes: CLOCK reads both clocks together (ray1's CLOCK.2 held a print) and
+   Build: python demo/psm/bench/build.py --src bench_ray.c --tag <new tag>. Image ray1 ran on a console on 2026-11-25. ray2, changes: CLOCK reads both clocks together (ray1's CLOCK.2 held a print) and
    looks for the ns clock's step once a second; every P1 row prints the ns less the cycles, the read gaps, whether the ns
    clock's second changed, and the interrupts of a second run; P1.2 and P1.4 run three times; page RT times a shadow ray
    against a triangle (the kernels and their references are in ray_kernels.h, host tested).
@@ -479,7 +478,7 @@ static void t_rt(void) {
     for (k = 0; k < 4u; k++) say("RESULT RT.%u %s: %u.%02u cycles a test (%u tests a pass)", k + 1u, name[k], F2(cy[k]), tests[k]);
     say("RESULT RT.5 any direction, kernel against reference: %s", same_any ? "the same bytes" : "BYTES DIFFER");
     say("RESULT RT.6 prepared, kernel against reference: %s; %u of %u rays shadowed", memcmp(o[2], o[3], RT_P) ? "BYTES DIFFER" : "the same bytes", dark, RT_P);
-    say("  (a test includes the loop over triangles; the town notes' TOWN-063 assumes 50 cycles a test: ESTIMATE)");
+    say("  (a test includes the loop over triangles; the town's static-sun bake estimate assumes 50 cycles a test: ESTIMATE)");
     say("  (host test: 472,197 tests for 4,096 points x 128 triangles; this page's scene is smaller)");
 }
 

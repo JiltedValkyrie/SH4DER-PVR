@@ -15,7 +15,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="30" y="36" class="t">The ray bench: three predictions, run twice on a console</text>
 <rect x="30" y="48" width="1140" height="46" rx="4" fill="#eef6f0" stroke="#1d7a3a"/>
 <text x="42" y="67" class="b"><tspan class="k m">RUN: MEASURED, one console, 2026-11-25, two runs.</tspan> Images psm-bench-ray1 and ray2. Kernel bytes the same as the reference in every run.</text>
-<text x="42" y="85" class="s">Read from photos PXL_20261125_*: demo/psm/bench/RAY1_RESULTS_*.md and RAY2_RESULTS_*.md; ledger SH4-050 .. 066. THESIS §6 P1, P2, P9; h3; RT.</text>
+<text x="42" y="85" class="s">Read from photos PXL_20261125_*; ledger SH4-050 .. 066. THESIS §6 P1, P2, P9; h3; RT.</text>
 <text x="30" y="116" class="s">Status: <tspan class="k m">MEASURED</tspan> our console · <tspan class="k f">FACT</tspan> a manual or our code · <tspan class="k e">ESTIMATE</tspan> our arithmetic or model · <tspan class="k o">OPEN</tspan> not known</text>
 <rect x="30" y="130" width="1140" height="276" rx="6" class="box"/>
 <text x="44" y="154" class="h">What is timed: a ray walking a 4 KB height grid toward the sun (thesis §5.3)</text>
@@ -324,7 +324,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="44" y="1185" class="s">triangle alone, worked out once, 64 bytes a triangle.</text>
 <text x="44" y="1204" class="s">Same bytes as the reference in both forms; 44 of 256 rays shadowed.</text>
 <text x="44" y="1223" class="s">A town-sized set (1,162 x 64 B = 74 KB) does not fit the 16 KB</text>
-<text x="44" y="1242" class="s">cache: its cost <tspan class="k o">[OPEN TOWN-085]</tspan>.</text>
+<text x="44" y="1242" class="s">cache: its cost <tspan class="k o">[OPEN]</tspan>.</text>
 <text x="820" y="1128" class="s">cycles a test</text>
 <text x="812" y="1128" class="s" text-anchor="end">ray2, 96 triangles in the cache</text>
 <rect x="820" y="1140" width="181" height="20" fill="#1d7a3a"/>
@@ -340,7 +340,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="812" y="1239" class="s" text-anchor="end">prepared, reference</text>
 <text x="1071" y="1239" class="k" text-anchor="end" style="fill:#fff">88.60</text>
 <path d="M965 1134 L965 1254" stroke="#a86a00" stroke-width="1.6" stroke-dasharray="5 4"/>
-<text x="1156" y="1270" class="s" text-anchor="end">TOWN-063 assumed 50 <tspan class="k e">[ESTIMATE]</tspan>: between the two forms</text>
+<text x="1156" y="1270" class="s" text-anchor="end">The bake assumed 50 <tspan class="k e">[ESTIMATE]</tspan>: between the two forms</text>
 <text x="44" y="1264" class="s">Prepared saves 47 %; early outs save 46 % (any direction) and 63 % (prepared) <tspan class="k e">[DERIVED]</tspan>.</text>
 <rect x="30" y="1294" width="1140" height="190" rx="6" class="box"/>
 <text x="44" y="1320" class="h">What the two runs change</text>
