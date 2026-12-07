@@ -92,6 +92,7 @@ You can make a glowing blade, a lamp that lights the ground under it, and a sun 
 - A flashlight in a dark corridor: screen spotlight.
 - An energy blade: glowing tubes, with mesh bloom for the tip.
 - Flashes and tracers: sparks. A storm or an arc: lightning.
+- A glow close to a wall, the floor or furniture that is cut along a hard line: [Glow that fades at walls [depthfade]](../effects/depthfade.md) makes it fade out softly in front of whatever is behind it.
 
 ## Pitfalls
 

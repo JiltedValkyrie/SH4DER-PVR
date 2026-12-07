@@ -6,6 +6,8 @@ sources: [include/sh4der_ao.h, README.md "The ao effect"]
 ---
 # Corner darkening [ao]: small-scale occlusion
 
+![A room in clay shading, without occlusion on the left and with baked corner darkening on the right](../images/ao.png)
+
 **What you will learn:** two cheap ways to darken creases and the spots where objects touch, so shapes look solid.
 **For:** a programmer whose models look flat, with no dark line where a wall meets a floor.
 

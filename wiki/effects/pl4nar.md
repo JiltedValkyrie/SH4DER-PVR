@@ -6,6 +6,8 @@ sources: [include/sh4der_pl4nar.h, src/sh4der_pl4nar.c, README.md "The pl4nar ef
 ---
 # Planar reflection [pl4nar]: the world mirrored in a floor, car paint or a wet road
 
+![A car in a lit garage with the ceiling lights reflected in its paint](../images/pl4nar.png)
+
 **What you will learn:** how the world is mirrored into a small picture that is then looked up for each vertex, the steps in order, the settings that matter, and how to add it to an engine whose meshes have no normals.
 **For:** a programmer adding reflections to car paint, glass, chrome, a wet road, water or a polished floor.
 

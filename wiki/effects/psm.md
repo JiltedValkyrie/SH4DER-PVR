@@ -6,6 +6,10 @@ sources: [include/sh4der_psm.h, include/sh4der_psm_raster.h, include/sh4der_psm_
 ---
 # Sun shadow map [psm]: what a shadow map is and how to add one
 
+![A car casting a shadow on the road, from the SH-4 depth map (route B)](../images/psm-route-b.png)
+
+![A skateboarder whose arms and body shadow themselves, from the SH-4 depth map (route B)](../images/psm-self-shadow.png)
+
 **What you will learn:** what a shadow map is, the two ways to place one (plain or perspective), the ways this library draws it (routes A, B and the AB idea), which one to pick, and how to add route B step by step.
 **For:** a programmer who wants the sun (or the moon) to cast shadows in a Dreamcast game.
 

@@ -6,6 +6,8 @@ sources: [include/sh4der_psm_a.h, src/sh4der_psm_a.c, include/sh4der_psm_pvr.h, 
 ---
 # Moving shadows drawn by the PVR [psm_a]: route A step by step
 
+![A running soldier casting a shadow on the ground](../images/psm-route-a.png)
+
 **What you will learn:** what route A does, when to use it, and how to add it to a game: the calls in order, a code sketch, the settings, and the mistakes to avoid.
 **For:** a programmer with a few moving characters on a floor, one sun or other directional light, who wants their shadows on the ground.
 

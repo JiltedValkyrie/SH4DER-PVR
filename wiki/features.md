@@ -58,7 +58,7 @@ An effect is never labelled above its weakest claim, so one open question caps i
 | [blade](effects/blade.md)<br>`sh4der_blade.h` | Light tubes, a blocker and a pulse in vertex colours for a glowing blade | PROTOTYPE | v1.00 |
 | [bloom: blade glow](effects/bloom.md)<br>`sh4der_bloom.h` | The feathered ribbon and tip disc round a blade (`sh4der_bloom_blade`) | PROTOTYPE | v1.00 |
 | [bloom: rings](effects/bloom.md)<br>`sh4der_bloom.h` | A round glow with a level per ring (`sh4der_bloom_rings`) | ALPHA | v0.50 |
-| D1 depth fade | A halo that fades where it meets the scene, by a camera depth map | ALPHA | v0.50 |
+| [depth fade](effects/depthfade.md)<br>`sh4der_depthfade.h` | A halo that fades where it meets the scene, by a camera depth map | ALPHA | v0.50 |
 | [glow](effects/glow.md)<br>`sh4der_glow.h` | Screen bloom from a small bright map, halo, darken layer, god rays | PROTOTYPE | v1.00 |
 | [holo](effects/holo.md)<br>`sh4der_holo.h` | An inner light in a translucent body that follows its breathing | PROTOTYPE | v0.10 |
 | [pool](effects/pool.md)<br>`sh4der_pool.h` | Light pools and blob shadows as fading fans | ALPHA | v0.50 |
