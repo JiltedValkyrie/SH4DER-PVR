@@ -34,7 +34,6 @@ Each effect carries a version, and the version sets its label.
 | **PROTOTYPE** | v0.10. Behaviour or API may change. |
 | **ALPHA** | v0.50. The API may still change. |
 | **BETA** | v1.00. |
-| **STABLE** | v1.00, repeated on more than one console. |
 
 ## Shadows
 
