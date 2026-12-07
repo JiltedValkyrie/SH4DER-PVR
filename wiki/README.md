@@ -6,7 +6,7 @@ sources: [README.md, AGENTS.md, wiki/STRUCTURE.md, wiki/start-here/what-do-you-w
 ---
 # SH4DER-PVR wiki
 
-Effects list: [effects/README.md](effects/README.md)
+Effects list: [features.md](features.md)
 
 **What you will learn:** what this wiki holds, how to read a page, and where to start.
 **For:** everyone: people setting up a project with SH4DER-PVR, people porting to the Dreamcast, and agents working in this repository.
