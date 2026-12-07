@@ -14,7 +14,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <rect width="1200" height="820" fill="#fbfaf7"/>
 <text x="30" y="36" class="t">Idea T4: a cached static map plus a small mover map</text>
 <rect x="30" y="48" width="1140" height="30" rx="4" fill="#fbf1e2" stroke="#a86a00"/>
-<text x="42" y="68" class="b"><tspan class="k e">NOT BUILT. ESTIMATE / OPEN.</tspan> The owner's idea for a sun that does not move. The only MEASURED numbers come from the c4 passes, not from this design.</text>
+<text x="42" y="68" class="b"><tspan class="k e">NOT BUILT. ESTIMATE / OPEN.</tspan> A design idea for a sun that does not move. The only MEASURED numbers come from the c4 passes, not from this design.</text>
 
 <!-- column heads -->
 <text x="30" y="110" class="h">Once, at load (the sun is fixed)</text>

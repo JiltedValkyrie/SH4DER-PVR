@@ -7,7 +7,7 @@ sources: [wiki/hardware/ledger-sh4.md, wiki/hardware/ledger-aica.md, wiki/resear
 # Ray uses beyond shadows
 
 **What you will learn:** what else the town's grid rays can do besides sun shadows: sound, AI sight, culling, picking, projectiles, ground probes, wind and occlusion. For each use: how many rays per frame it needs, what that costs by our measured ray and ray-triangle rows, what the sound chip side needs, and the test that would prove it.
-**For:** anyone planning the game side of a scene that already has the height grid, and the owner choosing the next ray spike (a small one-off test program). Research, not a recipe.
+**For:** anyone planning the game side of a scene that already has the height grid, and anyone choosing the next ray spike (a small one-off test program). Research, not a recipe.
 
 **Status: ideas only.** Nothing on this page was built or run as a use. Every cost is **DERIVED** (arithmetic on MEASURED rows), and every use is **ESTIMATE** or **OPEN** until it has its own console row. The [status legend](../STRUCTURE.md#status-legend) explains these words.
 

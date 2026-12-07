@@ -44,7 +44,7 @@ So the fog table is a per-light falloff only for a light sitting at the eye. The
 | Modifier volumes | A 1-bit flag per pixel inside a closed volume, or an intensity factor | Intensity mode gives one factor for the whole volume (Sega's PowerVR documentation, section 3.4.5, gives this). |
 | Texture or blend passes | Whatever the texture holds, the same for each light | Each light is another pass over the geometry |
 
-The library does not use modifier volumes. The project's owner decided this, and the chip notes in `demo/psm/PVR_FEATURES.md` record the decision with no reason given.
+The library does not use modifier volumes. This is a project decision, and the chip notes in `demo/psm/PVR_FEATURES.md` record the decision with no reason given.
 
 There is no general route. A per-light falloff per pixel comes free only from the eye-centred fog. A per-light angle on a bump map costs a new value on each triangle. A volume is geometry too. Re-rendering the same list with another fog table is not in the library.
 

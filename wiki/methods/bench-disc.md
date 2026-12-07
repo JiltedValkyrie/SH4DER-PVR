@@ -7,7 +7,7 @@ sources: [AGENTS.md, demo/psm/suite/build.py, wiki/effects/suite.md, wiki/effect
 # The benchmark disc: four entries and what to read from each
 
 **What you will learn:** what is on the benchmark disc, what each of its four entries shows, and what to read from each when you run it.
-**For:** the owner, running the disc on her console; and whoever files the results in the hardware ledger (the project's record of facts measured on a real console).
+**For:** whoever runs the disc on a console, and whoever files the results in the hardware ledger (the project's record of facts measured on a real console).
 
 The disc is the file `out/cdi/psm-suite-bench-latest.cdi`. It is built from the current suite list by `demo/psm/suite/build.py`, and each new build replaces it. `build.py` never overwrites an image itself, so move the old file out of `out/cdi` first, then build with `--image psm-suite-bench-latest.cdi`. The menu is the suite menu described on the [suite page](../effects/suite.md). It groups the four entries under Town and Tools.
 

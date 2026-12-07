@@ -7,7 +7,7 @@ sources: [third_party/sega-docs/DreamcastDevBoxSystemArchitecture.pdf (§9, pp.4
 # PVR bugs as features
 
 **What you will learn:** every bug in Sega's bug list for the Holly chip (the Dreamcast's main custom chip, which holds the PVR graphics core, the tile accelerator and the system bus), in our own words. The list is in section 9, pages 402-407, of Sega's Dev.Box System Architecture document. For each bug, the page says which Holly revisions it touches, whether it can touch the stock (retail) console, what it breaks, and any way we might use it: a look, a trick, a saving, or a mode we would not otherwise have. Each bug is checked against our measured rows.
-**For:** anyone who reads Sega's list and wants to know which items matter on a retail console, and the owner choosing a spike (a small test program written to answer one question). Research, not a recipe.
+**For:** anyone who reads Sega's list and wants to know which items matter on a retail console, and anyone choosing a spike (a small test program written to answer one question). Research, not a recipe.
 
 **Status.** The revision marks are **FACT**, because they come from Sega's document. What the marks mean is our own reading; see "How to read the marks". **Our console reads Holly 2.42.** Two programs printed its revision registers on their result pages, on one console (REVISION 0x0011, SB_REVISION 0x0B: [PVR-123](../hardware/ledger-pvr.md), MEASURED 2026-11-25), and the name 2.42 is DERIVED from Sega's table. Every idea for using a bug is **ESTIMATE** or **OPEN** until it has its own console row.
 

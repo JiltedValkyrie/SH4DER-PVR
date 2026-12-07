@@ -68,4 +68,4 @@ Five more files sit at the top of the wiki:
 
 - After every console run, the agent who owns the run writes each finding into the hardware ledger (see [hardware/README.md](hardware/README.md)).
 - The wiki names no game and no game engine. If you need to say that something is new, write "we know of no earlier use". Never write "first".
-- Do not copy code or tables from `third_party/skmp` into the wiki. We read that folder for reference only, and none of it goes into this tree unless the owner says so. Do not copy the library's source or tuning tables into the wiki either; link to them instead.
+- Do not copy code or tables from `third_party/skmp` into the wiki. We read that folder for reference only, and none of it goes into this tree unless a project decision allows it. Do not copy the library's source or tuning tables into the wiki either; link to them instead.

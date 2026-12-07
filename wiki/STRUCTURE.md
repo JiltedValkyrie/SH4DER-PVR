@@ -2,7 +2,7 @@
 
 This is the plan for the wiki. The pages come after it is approved.
 
-**Model.** The owner's wiki for an earlier port project: one landing page with a nav tree, one page per system, findings with a status, an open-questions page, and diagrams. Read 2026-11-25 at commit `ad6e8d2` (in a sibling repository; its name is left out here under rule 2).
+**Model.** The wiki of an earlier port project: one landing page with a nav tree, one page per system, findings with a status, an open-questions page, and diagrams. Read 2026-11-25 at commit `ad6e8d2` (in a sibling repository; its name is left out here under rule 2).
 
 **Location.** This folder holds the wiki. It lives in the repository, with the code, and can be split out later.
 
@@ -136,7 +136,7 @@ One table row a fact. The ID never changes, even when the fact moves.
 | MEASURED | Our own run on a real Dreamcast. An emulator is never evidence. | Date, console count (one console so far), photo or log, program and page line. |
 | FACT | Read in a primary document (Sega, Hitachi, Yamaha), or in source we hold, where the source *is* the behaviour (for example what KallistiOS writes to a register). | Doc and section, or file:line. |
 | REPORTED | A third party says it: KallistiOS comments, homebrew, skmp's console tests, an emulator's code (an emulator is its authors' model). | Who, and where. Cite only. |
-| OBSERVED | Seen running on a real Dreamcast by the owner, with no figures recorded. A look, not a measurement: no number may come from it, no limit may rest on it, and no label rises on it. | Who (the owner), which program, the disc build or the date (or "not recorded"), and the ledger ID. |
+| OBSERVED | Seen running on a real Dreamcast, with no figures recorded. A look, not a measurement: no number may come from it, no limit may rest on it, and no label rises on it. | Which program, the disc build or the date (or "not recorded"), and the ledger ID. |
 | ESTIMATE | Our model, host run or arithmetic. | Which model, and what it assumed. |
 | DISPUTED | Sources disagree. | Every side, with its tag. The rule we follow until it is measured. |
 | OPEN | Not known. | The test that would settle it. Listed in `open-questions.md`. |
@@ -147,7 +147,7 @@ A limit in `recommended-limits.md` is **PROVEN** only when the number behind it 
 
 1. **Our own words.** Link `README.md`, `AGENTS.md`, `LICENSE` and the notes; do not copy them.
    - Do not copy SH4DER-PVR source or its tuning tables: link the README tables.
-   - Do not copy anything from `third_party/skmp` (a reading reference, kept out of this tree unless the owner says so): cite file and line only.
+   - Do not copy anything from `third_party/skmp` (a reading reference, kept out of this tree unless a project decision allows it): cite file and line only.
    - Do not copy SH4ZAM, the soft character shadow code or KallistiOS code.
 2. **No game or engine names** in this folder (the AGENTS.md rule). A scene is named by what it shows, for example "the town scene" or "the street scene".
 3. **Every number carries its status, its date and its console count.** MEASURED and ESTIMATE are never mixed in one cell or one sum. A sum of the two is an ESTIMATE.

@@ -2,18 +2,18 @@
 title: "Heat haze reference: floating hexagons, measured from a video"
 tags: [research, heat, haze, reference, car]
 updated: 2026-12-06
-sources: [the owner's reference video (kept outside the repository), demo/pl4nar/src/heat.h]
+sources: [a reference video (kept outside the repository), demo/pl4nar/src/heat.h]
 ---
 # Heat haze reference: floating hexagons, measured from a video
 
-**What you will learn:** what the heat haze in the owner's reference video does, pixel by pixel: how big its hexagons are, how they move, how far they shift the picture, and where on the screen the haze sits. These are the numbers to match when reworking `demo/pl4nar/src/heat.h`.
-**For:** whoever reworks the street demo's heat haze, and the owner.
+**What you will learn:** what the heat haze in a reference video does, pixel by pixel: how big its hexagons are, how they move, how far they shift the picture, and where on the screen the haze sits. These are the numbers to match when reworking `demo/pl4nar/src/heat.h`.
+**For:** whoever reworks the street demo's heat haze.
 
-> **What shipped is different.** The street demo's heat haze, version 2 (`demo/pl4nar/src/heat.h`), is a smooth wobble of less than a pixel (0.7 px up and down, 0.35 px sideways), not hexagons. The owner approved it from pictures rendered on a host computer (not the console) on 2026-11-25. We also built an earlier hexagon effect to this note's numbers: a few floating hexagons that pop on and off, each with a shift chosen at random ten times a second. The owner judged it wrong on 2026-11-26, because scattered popping tiles are not the look she wants. The library's hexagon effect is now a lattice of hexagons fixed on the screen and moved by a smooth wave, built from the owner's own formulas: [Heat haze hexagons [hexheat]](../effects/hexheat.md). This note stays as the record of what the video shows.
+> **What shipped is different.** The street demo's heat haze, version 2 (`demo/pl4nar/src/heat.h`), is a smooth wobble of less than a pixel (0.7 px up and down, 0.35 px sideways), not hexagons. It was approved from pictures rendered on a host computer (not the console) on 2026-11-25. We also built an earlier hexagon effect to this note's numbers: a few floating hexagons that pop on and off, each with a shift chosen at random ten times a second. It was judged wrong by eye on 2026-11-26, because scattered popping tiles are not the look wanted. The library's hexagon effect is now a lattice of hexagons fixed on the screen and moved by a smooth wave, built from formulas designed for this project: [Heat haze hexagons [hexheat]](../effects/hexheat.md). This note stays as the record of what the video shows.
 
 ## The source
 
-- **The video.** It is the owner's reference video of a driving game's heat haze. It stays outside the repository, and the game is not named here.
+- **The video.** It is a reference video of a driving game's heat haze. It stays outside the repository, and the game is not named here.
   - It is 640 × 480, 30 frames a second, 51.1 s long and 1,533 frames, encoded as H.264 at about 1.09 Mbit/s.
   - **Frames 1 to 3 and frames 1,531 to 1,533 are a still of the scene.** The camera is parked. The view is a road leading to a wall, a gantry, banners, trees and a mountain, with distant cars at the road's far end.
   - Every frame between those is black, except where the picture differs from that still. So the video shows the haze as a difference against the still (ESTIMATE: we do not know how the video was made).

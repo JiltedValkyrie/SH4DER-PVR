@@ -29,7 +29,7 @@ sources: [wiki/methods/small-world.md, README.md "The shadow demo's kept caster 
 4. Also on route B, `PSM_KEEP_RECV` 8 (used together with `PSM_KEEP_CAST`) checks, once, whether each vertex of the still models is in shadow (a shadow check against the map), and after that re-checks only the vertices near a mover. `PSM_KEEP_COLOUR` 4 keeps the floor's and the still buildings' colours while the camera stands still.
 5. If you want more than one look (day, dusk, night), build one scene per look, each with its own fixed light. Switch between them at a loading moment (a door, a loading screen), never in the middle of a frame.
 6. Keep the movers' shadows live. People, animals and cars cover few texels of the map, so their live shadows stay cheap. Do not try to bake them.
-7. If a light really must move (a swinging lamp, a torch, a time of day), use route A for the shadow, or use the effects made for moving lights instead of the sun shadow map. See [shadows and depth](../start-here/genre-shadows.md) and [light pools](../start-here/genre-light-and-glow.md). If you are unsure whether a moving light is worth it, ask the project's owner before you build it.
+7. If a light really must move (a swinging lamp, a torch, a time of day), use route A for the shadow, or use the effects made for moving lights instead of the sun shadow map. See [shadows and depth](../start-here/genre-shadows.md) and [light pools](../start-here/genre-light-and-glow.md). If you are unsure whether a moving light is worth it, get a project decision before you build it.
 
 The settings from these steps:
 

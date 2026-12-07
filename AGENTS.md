@@ -22,6 +22,8 @@ There is no game header and no game data here. The example client is `example/bl
 
 ## Where code lives: standing rule for every agent
 
+- **Never commit demo results.** Console run results, result-page transcriptions, run notes, spike notes, logs, photos, videos and disc images stay on the owner's machine (J:\dev\kosmos-scratch or a git-ignored folder), never in the repository: people clone it. A finding that matters goes into the hardware ledger as one row; the raw results do not.
+- **The library is a visual effects suite, not a landfill.** `include/` and `src/` hold visual effects and the core they need (the shared maths, the PVR helpers every effect draws through). Nothing else. A demo's rig, script, camera walk, model builder, menu, result screen, test-run layout or game logic is a child of that demo and lives in the demo's folder, even when a second demo could use it. When unsure whether something is an effect or core, ask before putting it in the library.
 - **`demo/` holds assets and what is needed to build that demo, and the demo's own scene.** Models, textures, fetch tables, credits, build scripts, disc lists, the program's `main` and the data that only that demo has.
 - **Real code goes where it belongs from the first commit.** Anything a second client could call (a routine, a table builder, a pass, a tool, a host test) is written in `include/`, `src/`, `tools/` or `test/`, with its header RECOMMENDED block, README row and wiki page, even while it is still a spike. Do not write it in `demo/` "for now" and move it later.
 - **A demo includes the library; the library never includes a demo.** If a spike needs a routine, put the routine in the library and call it.
@@ -34,6 +36,10 @@ The owner's standard for everything written in this project (2026-12-06). The sa
 Every agent reads this before writing anything a person will read: a wiki page, a README, a header comment, a commit message, a report, a message to the owner or to another session. It applies in every project.
 
 The one test: **could someone who programs, but has never seen this project, read it once and understand it?** If not, rewrite it.
+
+### 0. Give readers what they need, nothing more
+
+Never overexplain or talk down to the reader. Readers are capable programmers. State what they need, once, and stop. Clear does not mean childish: no cheerful hand-holding, no "click here to", no restating the obvious.
 
 ### 1. Write like a person explaining to a friend
 
@@ -84,6 +90,7 @@ Keep out of it:
 - History: "moved from", "was X, now Y", "v0.3 fixed ...". Git history is the record.
 - Status words such as MEASURED, NOT RUN, PROTOTYPE or ESTIMATE, unless the page's whole job is tracking status (a ledger, a maturity table).
 - One page per version, run or disc. Keep one page and update it; git keeps the old versions.
+- People. Never write "the owner", "the lead", a session's name or anyone's words in a published page. Say what was done or decided ("run on one console", "a project decision"), not who did it. Readers see "the owner said" and think the page was written by a bot.
 
 Results, measurements and status go in the project's own record pages (a ledger, a status page), not in the guides.
 
@@ -106,6 +113,7 @@ If any answer is wrong, rewrite that sentence. Then hand it in.
 
 ## Wiki for people: standing rule for every agent
 
+- **Every feature page shows a screenshot of the effect in a real demo** on a Dreamcast, at the top of the page, saved as `wiki/images/<feature>.png`. A screenshot that shows the effect is documentation, not a result: it carries no figures, overlays or run notes. **No feature page is committed or pushed until its screenshot exists.** A new effect, or a page without one, waits.
 - **The wiki teaches people, not only agents.** Plain words a 15 year old follows, plain names first (a code name or ledger ID goes in brackets once, never alone).
 - **Write so a stranger can follow it**: see "Writing standard" above. The model page is `wiki/methods/test-disc.md`.
 - **Every new effect or routine ships with its human guide entry in the same change as its page:** its plain name, what it looks like, a "Try this first" block with settings from the README tuning table, and a link into the genre and game-type guides (`wiki/start-here/what-do-you-want.md`).

@@ -55,7 +55,7 @@ Guides: [Light and glow](../start-here/genre-light-and-glow.md), [What do you wa
 
 The order of a cell's list is: the torch, the flash, the room's moving light, then the static lamps from brightest down. The torch is never dropped.
 
-Each of these moving lights needs the project owner's approval before it is built, because the project's rule is to keep light sources still ([static lights](../methods/static-lights.md)).
+Each of these moving lights needs a project decision before it is built, because the project's rule is to keep light sources still ([static lights](../methods/static-lights.md)).
 
 ## Settings (planned)
 
@@ -68,7 +68,7 @@ Each of these moving lights needs the project owner's approval before it is buil
 
 ## Lights stay still
 
-The library's rule is that lights stay where they are ([static lights](../methods/static-lights.md)). This design keeps that rule for every lamp: a lamp is sorted into its cells once and never checked again. A lamp that a switch turns on or off, or that flickers in colour, still counts as static: only its colour changes, and the cells that hold it are lit again on the frame it changes. Only the three kinds of moving light above go through the every-frame check. A program that wants more moving lights asks the owner first.
+The library's rule is that lights stay where they are ([static lights](../methods/static-lights.md)). This design keeps that rule for every lamp: a lamp is sorted into its cells once and never checked again. A lamp that a switch turns on or off, or that flickers in colour, still counts as static: only its colour changes, and the cells that hold it are lit again on the frame it changes. Only the three kinds of moving light above go through the every-frame check. A program that wants more moving lights needs a project decision first.
 
 ## Pitfalls
 
@@ -76,7 +76,7 @@ The library's rule is that lights stay where they are ([static lights](../method
 - **Light through a doorway.** List the light in both rooms' cells when you sort them, or its light stops dead at the door.
 - **Moving lights push lamps out.** With the torch, a flash and a moving light in one cell, only one lamp is left. Check that a room does not go too dark with the torch on.
 - **Outdoors under the sun** there are no cells: the sun is a light from one direction, lit with `ksma_light_rgb4_batch` as it is today.
-- **Lights stay still.** A lamp is sorted once, and a moving light needs the owner's OK first (AGENTS.md: keep light sources static).
+- **Lights stay still.** A lamp is sorted once, and a moving light needs a project decision first (AGENTS.md: keep light sources static).
 
 ## See also
 

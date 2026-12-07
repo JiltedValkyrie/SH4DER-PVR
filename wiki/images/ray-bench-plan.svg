@@ -347,7 +347,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="44" y="1346" class="b">P1: every §5 cycle count built on 12 .. 16 a step and 30 a setup is low; the slice k and the refresh period P = N / (k f) need redoing.</text>
 <text x="44" y="1370" class="b">P2: run the slice batched, before the transform; interleaving costs 16 .. 30 % more a ray. Keep the grid in RAM: OC-RAM&#39;s halved cache costs more.</text>
 <text x="44" y="1394" class="b">P9: the movers&#39; proxies fit beside one slice. h3, two runs: the DCE batch is 5.7 .. 6.0 % slower than mat_transform in the cache</text>
-<text x="44" y="1418" class="b">and 5.5 .. 7.3 % out of it (SH4-065): no measured gain <tspan class="k m">[MEASURED]</tspan>; whether it stays is the owner&#39;s call.</text>
+<text x="44" y="1418" class="b">and 5.5 .. 7.3 % out of it (SH4-065): no measured gain <tspan class="k m">[MEASURED]</tspan>; whether it stays needs a project decision.</text>
 <text x="44" y="1442" class="b">Clocks: the ns clock steps 2.5 ms at each TMU2 reload, once a second (SH4-057, see ns-clock-step): use the cycle counter.</text>
 <text x="44" y="1466" class="s">One console. Stand-ins: random receivers, not the town&#39;s vertices; a synthetic 28,699-vertex stream. Also OPEN: the clock-read gaps (Q67).</text>
 </svg>

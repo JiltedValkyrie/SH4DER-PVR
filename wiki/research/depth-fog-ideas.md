@@ -7,7 +7,7 @@ sources: [wiki/hardware/ledger-pvr.md, demo/psm/PVR_FEATURES.md, demo/psm/compar
 # Depth fog and glow ideas
 
 **What you will learn:** which fog and light effects from film and television depend on how far away things are, what the PVR's own table fog already gives you for free, and whether fog could fill the space between the depth bands of Full compare chain [c4] more cheaply than the shadow mask does.
-**For:** the owner, and anyone planning atmosphere for a Dreamcast scene. Research, not a recipe.
+**For:** anyone planning atmosphere for a Dreamcast scene. Research, not a recipe.
 
 **Status: research ideas only.** Nothing here has been built or run. Every mapping onto the PVR (the graphics chip) is **ESTIMATE** or **OPEN**. The costs are built from MEASURED rows in the hardware ledger, but no idea is measured itself. The [status legend](../STRUCTURE.md#status-legend) explains these words.
 
@@ -53,7 +53,7 @@ Cinematography advice worth keeping:
 
 For the PVR, that means a light shaft or a lit haze layer only pays off when the light is in front of the camera.
 
-## Two questions from the owner
+## Two open questions
 
 Both questions are about Full compare chain [c4], our shadow method that uses the PVR's bump unit. It cuts the ground and walls into bands of equal depth measured from the light, and compares each pixel against the light's depth map to make a mask: one bit per pixel, lit or shadowed (PVR-028). The [bump compare chain page](../shadows/bump-compare-chain.md) describes it.
 
@@ -127,7 +127,7 @@ Read for the facts and explained in our own words; nothing is copied. F means fe
 - Monzon et al., "Real-Time Underwater Spectral Rendering", 2024 (S).
 - Naty Hoffman, Arcot J. Preetham, "Real-Time Light-Atmosphere Interactions for Outdoor Scenes", in *Graphics Programming Methods*, Charles River Media, 2003, pp. 337-352 (S).
 
-Two widely cited sources on volumetric fog name a commercial engine or studio. Under the wiki's rule against engine names they are not listed here; the lead has them.
+Two widely cited sources on volumetric fog name a commercial engine or studio. Under the wiki's rule against engine names they are not listed here.
 
 ## Related
 
