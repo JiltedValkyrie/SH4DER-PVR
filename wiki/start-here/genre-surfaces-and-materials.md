@@ -131,7 +131,7 @@ This recipe uses the texture ripple, the smallest effect here: one header, no re
 5. **Each frame, push the vertices.** Call `sh4der_uvwarp_prepare(&prep, &table, su, sv, time)` once. A return of 0 means you skip the loop. Then, for each vertex, call `sh4der_uvwarp_offset_p(&prep, u, v, weight, &du, &dv)` and add `du` and `dv` to the vertex's texture coordinate. Both forms take the raw time. The prepared form works out the scroll and the table size once, before the loop, instead of for every vertex.
 6. **What you should see.** The texture slides along the strip and wobbles, and the ends stay put. If an end slides, its weight is above 0.
 
-The [maturity page](../status/maturity.md) lists how finished each part is.
+The [maturity page](../features.md) lists how finished each part is.
 
 ## Related
 

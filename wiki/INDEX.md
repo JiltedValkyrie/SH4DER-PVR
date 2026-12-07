@@ -15,6 +15,7 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 
 - [README.md](README.md) | SH4DER-PVR wiki | start | 2026-12-06 | what this wiki holds, how to read a page, and where to start.
 - [STRUCTURE.md](STRUCTURE.md) | Wiki structure | meta | 2026-11-26 | how the wiki is laid out and kept: the tree, the page template, the ledger row, the status legend, the rules.
+- [features.md](features.md) | Features | features, index, start | 2026-12-06 | every visual effect by category, with its header, label and version
 - [glossary.md](glossary.md) | Glossary | glossary | 2026-12-06 | what the words on these pages mean.
 - [open-questions.md](open-questions.md) | Open questions | open | 2026-11-29 | everything this project does not know yet, in the order we would settle it, and the test that would settle each. IDs AICA-003 to VID-011 (31 rows).
 
@@ -157,7 +158,7 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 - [research/depth-fog-ideas.md](research/depth-fog-ideas.md) | Depth fog and glow ideas | research, pvr, fog, depth | 2026-11-26 | which film and TV fog and light effects depend on depth, what the PVR's own table fog already gives, and whether fog could fill the space between Full compare chain [c4]'s depth bands more cheaply than the shadow mask. IDs PVR-002 to PVR-100 (6 rows).
 - [research/depth-shading-ideas.md](research/depth-shading-ideas.md) | Depth shading ideas: material inputs on the PVR | research, pvr, shading, depth | 2026-11-26 | how the inputs of a modern material map onto what the PVR already does, where a depth compare on the PVR could fill a gap, and which ideas are worth a spike. IDs PVR-028 to SH4-052 (3 rows).
 - [research/gems-depth-techniques.md](research/gems-depth-techniques.md) | GPU Gems depth techniques on the PVR | research, pvr, depth, gpu-gems | 2026-11-26 | every chapter of the three GPU Gems books that uses depth, or that a depth-aware trick could imitate, sorted by what it does; for each, what it needs, which PVR or SH-4 piece could carry it, what that costs by our measured ledger rows, and the host test that would check it. IDs PVR-009 to PVR-009 (1 rows).
-- [research/heat-haze-reference.md](research/heat-haze-reference.md) | Heat haze reference: floating hexagons, measured from a video | research, heat, haze, reference, car | 2026-11-25 | what the heat haze in the owner's reference video does, pixel by pixel: the size of its hexagons, how they move, how far they shift the picture, and where on the screen the haze sits. These are the numbers to match when reworking `demo/pl4nar/src/heat.h`.
+- [research/heat-haze-reference.md](research/heat-haze-reference.md) | Heat haze reference: floating hexagons, measured from a video | research, heat, haze, reference, car | 2026-11-25 | what the heat haze in a reference video does, pixel by pixel: the size of its hexagons, how they move, how far they shift the picture, and where on the screen the haze sits. These are the numbers to match when reworking `demo/pl4nar/src/heat.h`.
 - [research/outside-sources.md](research/outside-sources.md) | Outside sources (skmp's repositories) | research, license, pvr | 2026-11-26 | what the three outside repositories in `third_party/skmp` are, what we may do with them, and how their results are tagged here.
 - [research/post-pvr-tricks.md](research/post-pvr-tricks.md) | Tricks from after and around the PVR | research, pvr, shading, history | 2026-11-26 | which GPU techniques of about 2003-2010, and which tricks that earlier fixed-function consoles used to get masks and depth out of their hardware, could be done on the PVR and the SH-4 in spirit; what each would cost by our measured ledger rows; which are the most useful and which the craziest. IDs PVR-044 to PVR-049 (2 rows).
 - [research/pvr-bugs-as-features.md](research/pvr-bugs-as-features.md) | PVR bugs as features | research, pvr, holly, errata, bugs, revisions | 2026-11-26 | every bug in Sega's Holly bug list (Dev.Box System Architecture, §9, pp.402-407), in our own words; which Holly revisions each one touches; whether it can touch the stock console; what it breaks; and any way we might use it: a look, a trick, a saving, or a mode we would not otherwise have. Each bug is checked against our measured rows.
@@ -189,10 +190,6 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 - [start-here/too-slow.md](start-here/too-slow.md) | When it is too slow: the cut ladder | start, learning | 2026-12-06 | how to find out what makes a frame slow before you cut anything, which setting to cut at each step and what each cut costs in the picture, and which parts to leave alone.
 - [start-here/what-do-you-want.md](start-here/what-do-you-want.md) | What do you want to make? | start, guide, effect | 2026-12-06 | which effect to look at for the picture you have in mind, and which genre guide explains it in more depth.
 - [start-here/what-it-is.md](start-here/what-it-is.md) | What SH4DER-PVR is | start, overview | 2026-12-06 | what the library does, what it needs, and where each part lives.
-
-## status
-
-- [status/maturity.md](status/maturity.md) | Maturity: how far along each part is | status, maturity, index, start | 2026-11-29 | for every part of SH4DER-PVR (each effect, the KOSMOS Maths kernels, the demos and the suite's test tools), how mature it is, what that rests on, and what would move it up.
 
 ## images
 

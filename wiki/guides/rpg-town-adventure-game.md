@@ -9,7 +9,7 @@ sources: [include/sh4der_aobake.h, include/sh4der_aomesh.h, include/sh4der_pool.
 **What you will learn:** how to build one frame of a town, village or ruin walk: baked corners, a sun's shadow, lamp pools, snow, fog, water and screen looks. You will also learn what to cut first and what goes wrong.
 **For:** a developer making an RPG, town or adventure game on the Dreamcast who has never used SH4DER-PVR.
 
-A town is mostly still, so its corners can be shaded once at load. It has one sun and some lamps. The sun's shadow must reach the few people who walk about, and each lamp throws a pool of light on the road. The HUD and dialogue must never drop out. The [maturity page](../status/maturity.md) lists how much testing each part has had.
+A town is mostly still, so its corners can be shaded once at load. It has one sun and some lamps. The sun's shadow must reach the few people who walk about, and each lamp throws a pool of light on the road. The HUD and dialogue must never drop out. The [maturity page](../features.md) lists how much testing each part has had.
 
 ## What you can make
 

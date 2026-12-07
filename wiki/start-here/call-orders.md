@@ -57,4 +57,4 @@ Some [effect pages](../effects/README.md) link their own call order again. The t
 
 - [Setup](setup.md)
 - [What do you want to make?](what-do-you-want.md)
-- [Maturity page](../status/maturity.md): the state of each part.
+- [Maturity page](../features.md): the state of each part.

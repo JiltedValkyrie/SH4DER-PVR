@@ -47,7 +47,7 @@ If a program's colours or sizes look wrong on a console, rebuild it in a MINGW64
 ## Other shell rules
 
 - Run `make` from an MSYS2 MINGW64 shell, not from Git Bash: MSYS2 make started from Git Bash loses its arguments and environment (`third_party/dc-forerunner/docs/TOOLS.md`).
-- If you must use Git Bash for something, add only `/c/msys64/mingw64/bin` to its PATH (for gcc), never `/c/msys64/usr/bin`. The two MSYS runtimes clash, and commands such as grep, cut and make then drop their arguments without an error (the owner's rule).
+- If you must use Git Bash for something, add only `/c/msys64/mingw64/bin` to its PATH (for gcc), never `/c/msys64/usr/bin`. The two MSYS runtimes clash, and commands such as grep, cut and make then drop their arguments without an error (a project rule).
 - Set `LC_ALL=C` so compiler errors come out in English.
 
 ## Inline routines no Dreamcast demo calls

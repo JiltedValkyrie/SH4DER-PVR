@@ -60,7 +60,7 @@
     No allocation, no globals. SH4ZAM through sh4der_core.h (saturate, lerp, divide, fused multiply-add, vectors). By hand:
     the integer hash and the colour byte packing, which SH4ZAM has no call for.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a furry look on a mesh from stacked, fading, textured copies of it.
     Typical use: an animal, a plush toy, a moss ball, a carpet.
     Use it for: anything soft and hairy that is small on screen; the cost is the PVR's fill, a pass a shell.

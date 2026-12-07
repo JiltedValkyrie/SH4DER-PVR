@@ -7,7 +7,7 @@ sources: [demo/psm/GPU_GEMS_NOTES.md, GPU Gems 1-3 (NVIDIA online editions), wik
 # GPU Gems depth techniques on the PVR
 
 **What you will learn:** every chapter of the three GPU Gems books that uses depth, or that a depth-aware trick could imitate, sorted by what it does. For each chapter: what it needs, which part of the PVR (the graphics chip) or the SH-4 (the main processor) could carry it, what that costs by our measured ledger rows, and the host test (a test run on an ordinary computer, not on the console) that would check it.
-**For:** the owner (who calls the books "the GPU bible"), and anyone choosing the next spike (a small one-off test program). Research, not a recipe.
+**For:** anyone choosing the next spike (a small one-off test program). Research, not a recipe.
 
 **Status: research ideas only.** Nothing here was built or run. Every mapping onto the PVR is **ESTIMATE** or **OPEN**. The costs come from MEASURED ledger rows. The figures quoted from a chapter are the chapter's own, measured on the chapter's hardware, so they are not evidence for ours. The [status legend](../STRUCTURE.md#status-legend) explains these words.
 

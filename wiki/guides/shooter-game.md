@@ -9,7 +9,7 @@ sources: [include/sh4der_spark.h, include/sh4der_pool.h, include/sh4der_aobake.h
 **What you will learn:** how to build one frame of a first-person shooter: a gun's flashes and tracers, hit feedback on the screen, dark rooms and a few outdoor props. You will also learn what to cut first and what goes wrong.
 **For:** a developer making a first-person shooter on the Dreamcast who has never used SH4DER-PVR.
 
-The library gives you picture parts, not game logic. It has no gun, no hit test, no ammo and no enemies. You write those, and call the library to draw the results. The nearest demo is `demo/torchwalk_ab.c`, a first-person walk with the torch. Where each part stands is on the [maturity page](../status/maturity.md).
+The library gives you picture parts, not game logic. It has no gun, no hit test, no ammo and no enemies. You write those, and call the library to draw the results. The nearest demo is `demo/torchwalk_ab.c`, a first-person walk with the torch. Where each part stands is on the [maturity page](../features.md).
 
 ## What you can make
 

@@ -1,7 +1,7 @@
 /* SH4DER-PVR: pvrx, a layer over KallistiOS's PVR driver: the Dreamcast side
 
    sh4der_pvrx.c
-   Version and maturity: wiki/status/maturity.md
+   Version and maturity: wiki/features.md
    The effect: nothing on screen. Shorter frames where a render target pass is
      waited for, a copy of video memory in RAM, a flag when the tile
      accelerator ran out.

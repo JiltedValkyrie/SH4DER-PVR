@@ -94,7 +94,7 @@
     equivalent): the four view rows and the mirror step are a few products each,
     marked "hand" below; the edge search of the split is compares.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a car's paint and glass show the street going by; a wet road, a
       polished floor, a pool or a shop window shows the world upside down in it.
     Developed for: a driving demo, a street reflected on a car body.

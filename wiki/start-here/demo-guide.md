@@ -13,7 +13,7 @@ A demo program is a program that runs on the Dreamcast and shows effects on the 
 
 Each effect named in a row links to its page, with the module name in brackets. An effect with no page is named without a link.
 
-How mature each program is, is on the [maturity page](../status/maturity.md).
+How mature each program is, is on the [maturity page](../features.md).
 
 ## The suite disc
 

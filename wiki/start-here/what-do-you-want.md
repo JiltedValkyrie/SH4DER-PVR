@@ -91,7 +91,7 @@ Two words in the table name parts of the weather and particle effects. An emitte
 - Build and test on your computer first: [Setup](setup.md) and [Host test first](../methods/host-test-first.md).
 - Read the [glossary](../glossary.md) for PVR, TA and the other words a page uses.
 - Use the library under its licence and credit: [Licence and credit](license-and-credit.md).
-- The [maturity page](../status/maturity.md) keeps track of the state of each part.
+- The [maturity page](../features.md) keeps track of the state of each part.
 
 ## Related
 

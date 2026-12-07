@@ -83,7 +83,7 @@
     by hand (no SH4ZAM equivalent): the colour byte scale, the pool search, the
     random step.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a gun flashes, a tracer draws to its hit and is gone, sparks fly
       off a wall and fall.
     Developed for: a third-person shooter's weapon effects.

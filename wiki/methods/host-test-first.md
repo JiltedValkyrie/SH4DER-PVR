@@ -43,7 +43,7 @@ SH4ZAM is the maths library that this project calls for every square root, sine,
 - **The matrix load and the render target.** The matrix load copies a transform matrix (a 4 by 4 table of numbers that moves and turns things) into the SH-4's matrix registers (XMTRX) before it is used. Only a console can test these.
 - **Hardware faults** that an emulator forgives: triangles with zero area, polygon headers that were never compiled, and unaligned access. See [Send checks](../effects/guard.md).
 
-How far each part has been proven is on the [maturity page](../status/maturity.md).
+How far each part has been proven is on the [maturity page](../features.md).
 
 ## Related
 

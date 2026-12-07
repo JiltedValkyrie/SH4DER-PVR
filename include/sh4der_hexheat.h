@@ -29,7 +29,7 @@
  * Do not:     put near things in the band (cut it to the near distance); move a hexagon's home; roll random numbers
  *             a frame; draw the hexagons nearer than the cut; leave out of the band anything the screen shows beyond
  *             the cut, translucent layers too (a far shadow, smoke, a light): a hexagon replaces it with the band
- * Maturity:   PROTOTYPE v0.1 (the lattice is the second design, so the label stays: wiki/status/maturity.md)
+ * Maturity:   PROTOTYPE v0.1 (the lattice is the second design, so the label stays: wiki/features.md)
  *
  * How, on the PVR. The picture behind the hexagons is not read from the screen. A render pass the client already runs
  * (the street demo: its reflection pass) also draws the far end of the world as THIS frame's camera sees it into a band

@@ -73,4 +73,4 @@ Sending costs time in proportion to the number of vertices, so check your own ve
 - [Recommended limits](../limits/recommended-limits.md): each limit and why it is kept.
 - [When it looks wrong](looks-wrong.md): the picture-side problems.
 - [Shadow guide](../shadows/README.md): choosing a shadow.
-- The [maturity page](../status/maturity.md) lists how finished each part is.
+- The [maturity page](../features.md) lists how finished each part is.

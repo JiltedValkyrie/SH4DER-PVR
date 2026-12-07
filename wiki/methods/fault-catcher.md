@@ -9,7 +9,7 @@ sources: [include/sh4der_fault.h, test/fault_test.c, demo/psm/fault/psm_fault_f1
 **What you will learn:** what the fault catcher shows when a console crashes or hangs, how to read its screen, and what it cannot catch.
 **For:** anyone running a test image on a real console, where there is often no serial cable and no debugger.
 
-The fault catcher is a single header, `include/sh4der_fault.h`. It is built to draw a report on the screen when your program crashes or stops responding: what happened, the registers, the chain of calls on the stack, and the notes the program left during its last frame. You photograph the screen and read it later. How far the fault catcher has been shown to work is on the [maturity page](../status/maturity.md).
+The fault catcher is a single header, `include/sh4der_fault.h`. It is built to draw a report on the screen when your program crashes or stops responding: what happened, the registers, the chain of calls on the stack, and the notes the program left during its last frame. You photograph the screen and read it later. How far the fault catcher has been shown to work is on the [maturity page](../features.md).
 
 ## How to use it
 
@@ -62,7 +62,7 @@ Build with `-DSH4DER_FAULT_TEST` to get `sh4der_fault_test()`. It faults or hang
 
 Never leave `SH4DER_FAULT_TEST` in a build for players.
 
-How far each part has been proven is on the [maturity page](../status/maturity.md).
+How far each part has been proven is on the [maturity page](../features.md).
 
 ## Related
 

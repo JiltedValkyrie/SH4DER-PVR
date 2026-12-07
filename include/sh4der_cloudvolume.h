@@ -63,7 +63,7 @@
     Technique references (ideas only, no code): Ikits, Kniss, Lefohn, Hansen, "Volume Rendering
     Techniques", GPU Gems ch. 39 (front-to-back compositing, opacity correction, noise volumes).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a sunlit cumulus deck seen from a camera flying over and through it.
     Typical use: a sky fly-through; a backdrop of moving cloud behind a scene.
 

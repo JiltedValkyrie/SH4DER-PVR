@@ -20,7 +20,7 @@ The library's own `README.md` and `AGENTS.md` stay the reference for the calls a
 - **New here?** Read [What it is](start-here/what-it-is.md), then [Setup](start-here/setup.md).
 - **Adding an effect to a game?** Use the [call orders](start-here/call-orders.md) (the order in which an effect's functions must be called), the [effect pages](effects/README.md), and the [recommended limits](limits/recommended-limits.md).
 - **Need a hardware number?** Look in the [hardware ledger](hardware/README.md).
-- **Want to know how far along a part is?** See the [maturity table](status/maturity.md).
+- **Want to know how far along a part is?** See the [maturity table](features.md).
 - **Does something on the console disagree with a document?** See the [errata](errata/README.md), which lists the known conflicts and our rule for each.
 - **Using the code in your project?** Read [Licence and credit](start-here/license-and-credit.md). Giving credit is required.
 
@@ -49,7 +49,7 @@ The wiki is arranged in these folders:
 - **effects/**: [one page for each effect and helper in the library](effects/README.md)
 - **guides/**: one recipe for each kind of game, with its effects, the order to draw them and a budget: [racing](guides/racing-game.md), [first-person shooter](guides/shooter-game.md), [action and platformer](guides/action-platformer-game.md), [fighting and sports arena](guides/fighting-sports-arena-game.md), [flight and space](guides/flight-space-game.md), [horror and night](guides/horror-night-game.md), [RPG, town and adventure](guides/rpg-town-adventure-game.md), and a tutorial on [god rays](guides/god-rays.md)
 - **limits/**: [budgets](limits/budgets.md), [recommended limits](limits/recommended-limits.md), [scenes](limits/scenes.md)
-- **status/**: [maturity](status/maturity.md)
+- **status/**: [maturity](features.md)
 - **hardware/**: [the ledger](hardware/README.md), which has a page for each part of the console: [PVR](hardware/ledger-pvr.md), [SH-4](hardware/ledger-sh4.md), [buses and DMA](hardware/ledger-bus-dma.md), [AICA](hardware/ledger-aica.md), [video](hardware/ledger-video.md)
 - **errata/**: [conflicts and corrections](errata/README.md)
 - **methods/**: how we work and test: [benchmarking](methods/benchmarking.md), [host test first](methods/host-test-first.md), [the SH4ZAM rule](methods/sh4zam-rule.md), [the fault catcher](methods/fault-catcher.md), [the test disc](methods/test-disc.md), [16-bit angles](methods/u16-angles.md)
@@ -68,4 +68,4 @@ Five more files sit at the top of the wiki:
 
 - After every console run, the agent who owns the run writes each finding into the hardware ledger (see [hardware/README.md](hardware/README.md)).
 - The wiki names no game and no game engine. If you need to say that something is new, write "we know of no earlier use". Never write "first".
-- Do not copy code or tables from `third_party/skmp` into the wiki. We read that folder for reference only, and none of it goes into this tree unless the owner says so. Do not copy the library's source or tuning tables into the wiki either; link to them instead.
+- Do not copy code or tables from `third_party/skmp` into the wiki. We read that folder for reference only, and none of it goes into this tree unless a project decision allows it. Do not copy the library's source or tuning tables into the wiki either; link to them instead.

@@ -62,7 +62,7 @@
     No allocation, no globals (the compiled headers and the texture places are in the emitter's record). SH4ZAM maths;
     no call here loads or reads XMTRX.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: rain, snow, ash, falling sparks or rising embers round the player, drifting with the wind.
     Developed for: the weather emitters (rain, drizzle, snow) and any other world-filling particles.
     Use it for: any field of small falling or rising particles over an area, with sh4der_fxbase.h's volumes.

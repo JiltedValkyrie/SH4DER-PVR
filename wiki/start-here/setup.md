@@ -78,4 +78,4 @@ They are listed in [`AGENTS.md`](../../AGENTS.md), "Files". [Your first hour](fi
 - [What it is](what-it-is.md)
 - [The SH4ZAM rule](../methods/sh4zam-rule.md)
 - [Call orders](call-orders.md)
-- [Maturity page](../status/maturity.md): how far each part has been proven.
+- [Maturity page](../features.md): how far each part has been proven.

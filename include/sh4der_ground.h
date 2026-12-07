@@ -20,7 +20,7 @@
    Do:         make it at load into a RAM buffer, then upload it (pvr_txr_load or a twiddled copy); tile it, do not
                stretch it past the repeat
    Do not:     regenerate it each frame; use it for a surface that needs a real stone map (it has no normal or height)
-   Maturity:   PROTOTYPE v0.1 (host tested: test/ground_test.c; wiki/status/maturity.md has no row yet)
+   Maturity:   PROTOTYPE v0.1 (host tested: test/ground_test.c; wiki/features.md has no row yet)
 
    A 64 x 64 RGB565 texture (non-twiddled) of stone slabs laid in rows: each row its own height, each slab its own
    width and tone, the rows offset so no joint runs on, a dark joint and a light / dark edge a texel wide on each slab,

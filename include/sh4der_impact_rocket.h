@@ -23,7 +23,7 @@
     \brief   The rocket's layers of sh4der_impact.h, which includes it after the layer type. The camera shake is
              sh4der_shake.h (sh4der_impact_shake sums it over the live impacts).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     \author Jilted Valkyrie
 */
 

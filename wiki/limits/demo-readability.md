@@ -9,7 +9,7 @@ sources: [wiki/effects/names.md, wiki/limits/header-recommended.md, wiki/hardwar
 **What you will learn:** the six rules that every demo program and every test disc keeps, so that someone who has never seen the program knows what it shows, what to look at and what the numbers mean.
 **For:** whoever writes or changes a demo, a test program or a test-disc program, and whoever films a console run.
 
-The owner's finding is that most of our demos are very hard to read. Someone watching cannot tell what a stage changes, which key does what, or whether a result is good. The same gaps have cost us measurements: runs that were stopped too early, measured stages that someone interrupted by pressing a key, and a video that was filed under the wrong disc name (PVR-186, PVR-187, PVR-188).
+A review of the demos found that most of them are very hard to read. Someone watching cannot tell what a stage changes, which key does what, or whether a result is good. The same gaps have cost us measurements: runs that were stopped too early, measured stages that someone interrupted by pressing a key, and a video that was filed under the wrong disc name (PVR-186, PVR-187, PVR-188).
 
 ## The six rules
 

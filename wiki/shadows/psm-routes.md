@@ -62,4 +62,4 @@ This is a plan, not code in the library. The chip would draw the casters' depth 
 - [The route A pass](../effects/psm-route-a.md): the steps for route A
 - [Static lights](../methods/static-lights.md)
 - [Glossary](../glossary.md): route, map, casters and receivers
-- [Maturity](../status/maturity.md): the state of each route
+- [Maturity](../features.md): the state of each route

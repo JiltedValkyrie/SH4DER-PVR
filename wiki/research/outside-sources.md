@@ -13,8 +13,8 @@ sources: [third_party/skmp, demo/psm/POLLY2_NOTES.md]
 
 | Repository | Commit read | What it is | Licence |
 |---|---|---|---|
-| `polly2-rtl` | `53a62f5` | A model of the PowerVR2's CORE (its drawing core) written in SystemVerilog, a hardware description language. It is said to match a console bit for bit. Its spec (`docs/spec/isp.md`, `tsp.md`, `numerics.md`) writes each rule in words and names the console test that pins it. | **No licence file, on purpose:** open source and free to use (the owner). Credit skmp anyway, by the owner's choice. |
-| `dreamcast-tests` | `a932980` | Console test programs, and what they found (`README.md`, `TODO.md`, `pvr-tests/`). Their results come from their console(s). | **No licence file, on purpose:** open source and free to use (the owner). Credit skmp anyway, by the owner's choice. |
+| `polly2-rtl` | `53a62f5` | A model of the PowerVR2's CORE (its drawing core) written in SystemVerilog, a hardware description language. It is said to match a console bit for bit. Its spec (`docs/spec/isp.md`, `tsp.md`, `numerics.md`) writes each rule in words and names the console test that pins it. | **No licence file, on purpose:** open source and free to use. Credit skmp anyway, as a project choice. |
+| `dreamcast-tests` | `a932980` | Console test programs, and what they found (`README.md`, `TODO.md`, `pvr-tests/`). Their results come from their console(s). | **No licence file, on purpose:** open source and free to use. Credit skmp anyway, as a project choice. |
 | `nulldc3` | `4e773df` | A Dreamcast emulator made to aid development, with reference software renderers (`libswirl/rend/refsw2`, `refsw-offline`). | **Mixed:** `LICENSE` is Reicast's BSD 3-clause; `LICENSE-GPL` (GPL v2) and `LICENSE-LGPL` (LGPL 2.1) cover parts of it. |
 
 ## The rules

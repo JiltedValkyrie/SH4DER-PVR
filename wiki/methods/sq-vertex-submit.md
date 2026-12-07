@@ -54,7 +54,7 @@ The aliases exist on a Dreamcast build only. On a host there are only the packer
 
 ## Checks
 
-Every sender's store-queue transfers equal its plain C reference's, word for word, when the SH-4 code runs in an interpreter (a program on the PC that carries out SH-4 instructions one at a time, explained in [host test first](host-test-first.md)). The check is `third_party/kosmaths/tests/sh4/sqsend_check.c`. The earlier sender results are in the [bus and DMA ledger](../hardware/ledger-bus-dma.md). The newer byte check is recorded there in the text, but has no table row of its own. How far each part has been proven is on the [maturity page](../status/maturity.md).
+Every sender's store-queue transfers equal its plain C reference's, word for word, when the SH-4 code runs in an interpreter (a program on the PC that carries out SH-4 instructions one at a time, explained in [host test first](host-test-first.md)). The check is `third_party/kosmaths/tests/sh4/sqsend_check.c`. The earlier sender results are in the [bus and DMA ledger](../hardware/ledger-bus-dma.md). The newer byte check is recorded there in the text, but has no table row of its own. How far each part has been proven is on the [maturity page](../features.md).
 
 ## Related
 

@@ -17,14 +17,14 @@ A bench is a small program that runs on a console, times one thing and prints th
 - Every number must come from the run that printed it. Write down which console, which run, and which photo or log it came from.
 - Keep what the console printed apart from what you worked out from it. Never put a printed number and a calculated one in the same table row.
 - A finding goes into the [hardware ledger](../hardware/README.md), or it is not kept (`AGENTS.md`, "Wiki and the hardware ledger"). The labels the ledger uses are in [STRUCTURE.md](../STRUCTURE.md).
-- How far each part of the library has been proven is on the [maturity page](../status/maturity.md).
+- How far each part of the library has been proven is on the [maturity page](../features.md).
 
 ## How to build and run a bench image
 
 1. Open a shell with the KallistiOS environment loaded.
 2. Run `python demo/psm/bench/build.py --src <bench source> --tag <new tag>`. The script first builds the program file (ELF) with `kos-cc`, then the disc image with `mkdcdisc`. It downloads nothing.
 3. The image is written to `demo/psm/out/cdi/` as `psm-bench-<tag>.cdi`. The script refuses to overwrite an image, so give each build a new tag.
-4. Boot the image on the console. Each test runs in its own stage. The [fault catcher](fault-catcher.md) is built to show the current stage on screen if the console hangs, so you can see which test it was in. How far the fault catcher has been shown to work is on the [maturity page](../status/maturity.md).
+4. Boot the image on the console. Each test runs in its own stage. The [fault catcher](fault-catcher.md) is built to show the current stage on screen if the console hangs, so you can see which test it was in. How far the fault catcher has been shown to work is on the [maturity page](../features.md).
 5. Results go to the serial port and to result pages on screen. The pages come in groups, and you press START to go on. That way you can photograph the finished results before the riskier tests run.
 6. Read the numbers from photos of the pages, and note the photo file names.
 

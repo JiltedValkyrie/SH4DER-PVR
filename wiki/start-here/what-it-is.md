@@ -44,6 +44,6 @@ SH4ZAM is required. Tools and tests on your computer run on its software back en
 - [Setup](setup.md): build, test, get SH4ZAM.
 - [Call orders](call-orders.md): how each effect is called.
 - [Budgets](../limits/budgets.md) and [Recommended limits](../limits/recommended-limits.md): what fits in a frame.
-- [Maturity page](../status/maturity.md): how far each part has been proven.
+- [Maturity page](../features.md): how far each part has been proven.
 - [Hardware notes](../hardware/README.md)
 - [Glossary](../glossary.md)

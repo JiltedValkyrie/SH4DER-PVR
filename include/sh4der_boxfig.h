@@ -50,7 +50,7 @@
 
     No allocation, no globals. SH4ZAM for the matrices (XMTRX), the square root, arc cosine and arc tangent.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a cartoon character from chunky boxes that a shadow, a light and a pose all read cleanly.
     Typical use: a skater, a robot, a toy, a hen.
     Use it for: a character with a few dozen boxes that is posed by a function of time.

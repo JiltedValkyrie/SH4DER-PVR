@@ -45,7 +45,7 @@
     never opens or closes a list or a scene and never waits. No allocation, no globals; SH4ZAM maths; no call loads or
     reads XMTRX.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: little crowns of water jumping up where rain lands, thick on the ground round the player.
     Developed for: the weather (rain); sparks can use it for flashes where they land.
     Use it for: rain on a yard, a road or a roof seen from above; anything that should mark the ground where it lands.

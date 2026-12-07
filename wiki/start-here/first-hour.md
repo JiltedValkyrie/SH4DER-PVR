@@ -94,4 +94,4 @@ The result is a `.cdi` file that a Dreamcast, a GDEMU or an emulator can boot. A
 - [What do you want to make?](what-do-you-want.md): find an effect by the picture you have in mind.
 - [Effect names](../effects/names.md): the reader names and the module names.
 - [Glossary](../glossary.md): PVR, TA, SH-4 and the other words used here.
-- [Maturity page](../status/maturity.md): how far each part has been proven.
+- [Maturity page](../features.md): how far each part has been proven.

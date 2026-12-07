@@ -30,7 +30,6 @@
                nothing is clipped); draw this over a receiver that is not the flat ground
    Static light: the K directions go into the sun's shadow target with its map each time the target is drawn; a light that
                moves makes that map, the target's casters and the ground's coordinates again. A light fixed at build time avoids this (wiki/methods/static-lights.md)
-   Maturity:   PROTOTYPE v0.1 (proposed: maturity.md has no row for this method yet)
 
    The sun's casters are drawn once into the shadow target (the sun's grey). This header draws the same casters K more
    times, each time as another sky direction sees them, each time as a faint black. Where the shadows pile up the
@@ -73,7 +72,7 @@
    Maths: SH4ZAM (the matrix row load and the transform of sh4der_aosky_dir).
    Header only, all static inline. The caller owns every array.
 
-   Version and maturity: wiki/status/maturity.md
+   Version and maturity: wiki/features.md
 */
 
 /** \file    sh4der_aosky.h

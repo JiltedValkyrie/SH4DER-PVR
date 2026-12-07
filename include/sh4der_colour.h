@@ -30,7 +30,7 @@
    colour = albedo x (ambient x a + sun x d), a and d bytes 0 .. 255: the palette entry holds round(255 x albedo x ambient)
    and round(255 x albedo x sun) a channel, and the colour is (pa x a + ps x d + 128) / 256, held at 255.
 
-   Version and maturity: wiki/status/maturity.md
+   Version and maturity: wiki/features.md
    The effect: nothing on screen (vertex colours within 2 of 255 a channel of the float form). Fewer cache misses.
    Developed for: the shadow demo's ground colours with baked occlusion (demo/psm/psm_scene.h, PSM_COLOUR_GROUND).
    Use it for: thousands of lit vertices a frame from a small palette.

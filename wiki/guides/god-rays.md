@@ -9,7 +9,7 @@ sources: [include/sh4der_glow.h, include/sh4der_shafts.h, include/sh4der_frame.h
 **What you will learn:** how to put beams of light in a Dreamcast picture: which parts make them, how to switch them on in order, and what to cut first.
 **For:** a developer who wants a sun, a bright window or a lamp to throw rays through a scene, and who has not used SH4DER-PVR before.
 
-God rays are the stripes of light you see when the sun shines past trees, through a window or from behind a cloud. There is no single "god rays" switch in this library, because the look is made of a few small effects layered together. This page tells you which ones, in what order, and when to stop. The [maturity page](../status/maturity.md) keeps track of the state of each part.
+God rays are the stripes of light you see when the sun shines past trees, through a window or from behind a cloud. There is no single "god rays" switch in this library, because the look is made of a few small effects layered together. This page tells you which ones, in what order, and when to stop. The [maturity page](../features.md) keeps track of the state of each part.
 
 Two terms used below. A "frame read" is a grid of sample points taken from the finished picture on screen, which the program reads back. It is not a copy of every pixel. A "screen height" is a distance measured in units of the screen's height, so 0.25 means a quarter of the way up or down the screen.
 

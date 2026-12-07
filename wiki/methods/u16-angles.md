@@ -51,7 +51,7 @@ A stage is one timed test in the program. Each shape has a baseline stage, a con
 
 It is also an entry on the [benchmark disc](bench-disc.md).
 
-How far each part has been proven is on the [maturity page](../status/maturity.md).
+How far each part has been proven is on the [maturity page](../features.md).
 
 ## Related
 

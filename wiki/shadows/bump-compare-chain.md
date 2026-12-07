@@ -62,7 +62,7 @@ Program `demo/psm/compare/c4_spike.c`; image `demo/psm/out/cdi/psm-c4-c4.cdi`; d
 **What the model got wrong (MEASURED):**
 
 - **The bump level is not the cosine table** the Q values were made from: 784 / 443 / 240 of 40,960 pairs disagree at window 16 / 32 / 64 (PVR-096). That is the acne: 2,687 and 2,502 pixels at b0 1.5 in the two scenes, where the model said 0 (PVR-099).
-- **Bias:** on the ground alone at one sun, b0 3 gives 0 acne with bands 1 and 4 wide; 1.5 gives 2,774 and 1,364. b0 acts in whole codes (PVR-098). Bands 2, walls and other suns are untested; the owner used 5.25 and 8.0 in the live view (Q57).
+- **Bias:** on the ground alone at one sun, b0 3 gives 0 acne with bands 1 and 4 wide; 1.5 gives 2,774 and 1,364. b0 acts in whole codes (PVR-098). Bands 2, walls and other suns are untested; 5.25 and 8.0 were used in the live view (Q57).
 - Edge (false shadow from a nearer face): 971 and 1,906 pixels against the model's 634 and 1,716.
 
 The cure, measuring each window's two edges at boot and making Q from them, was run in Measured edges and punch-through route and worked (PVR-102, PVR-103; next section). A larger b0 hides the error at the price of shadow that starts further from its caster.
@@ -110,7 +110,7 @@ Before the console run, the design was checked against skmp's rules (`POLLY2_NOT
 
 ## Measured edges, placing fixed, frame waits and punch-through route [c4b] (MEASURED, one console, one run)
 
-Image `demo/psm/out/cdi/psm-c4-c4b.cdi`, run by the owner on 2026-11-25. Photos `logs/benchmarks/c4b/PXL_20261125_134720968.jpg` to `135001261` (25: pages p1 to p11, three live pictures, and the same run paged through again). Write-up `demo/psm/compare/NOTES.md:413-463`. What changed from Full compare chain: Q made from window edges measured at boot; the projection's arrays placed apart; a frame-wait test; the punch-through mask route behind a switch.
+Image `demo/psm/out/cdi/psm-c4-c4b.cdi`, run on one console on 2026-11-25. Photos `logs/benchmarks/c4b/PXL_20261125_134720968.jpg` to `135001261` (25: pages p1 to p11, three live pictures, and the same run paged through again). Write-up `demo/psm/compare/NOTES.md:413-463`. What changed from Full compare chain: Q made from window edges measured at boot; the projection's arrays placed apart; a frame-wait test; the punch-through mask route behind a switch.
 
 **What it settled:**
 
@@ -138,7 +138,7 @@ Live view (PVR-107): sun 302°/42°, b0 5.25, bands 1 wide, measured edge: 3,008
 
 ## Idea: a cached static map plus small mover maps (T4, ESTIMATE / OPEN)
 
-The owner's idea, not built. Everything here is ESTIMATE or OPEN.
+A design idea, not built. Everything here is ESTIMATE or OPEN.
 
 ![Idea T4, not built: with a fixed sun, draw the static casters' map once and bake static-on-static shadow at load, then each frame draw only a small mover map cut to its tiles and run three compares (static on mover, mover on static, mover on mover) into one mask; how the bits join, and the break-even number of movers, are OPEN, and the PVR's depth buffer cannot be preloaded from a cached map (FACT PVR-083).](../images/static-sun-split.svg)
 

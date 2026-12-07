@@ -17,7 +17,7 @@ The ledger is split into five pages, one for each part of the console. Every row
 
 | Page | Prefix | What it holds |
 |---|---|---|
-| [PVR](ledger-pvr.md) | PVR- (and OBS- for owner-observed runs with no figures) | Fill and render time, render to texture, tricks for comparing values per pixel, punch-through, textures, coverage; the owner's observed runs |
+| [PVR](ledger-pvr.md) | PVR- (and OBS- for observed runs with no figures) | Fill and render time, render to texture, tricks for comparing values per pixel, punch-through, textures, coverage; observed runs |
 | [SH-4](ledger-sh4.md) | SH4- | Clock, cache, maths units, transforms, copies, reading video memory |
 | [Buses and DMA](ledger-bus-dma.md) | BUS- | Sending polygons to the TA, uploads, PVR-DMA, the DMAC (the DMA controller), the G2 bus |
 | [AICA](ledger-aica.md) | AICA- | The sound chip's ARM7DI processor, sound RAM, and G2 DMA to and from it |
@@ -41,7 +41,7 @@ Four rules matter most:
 
 - **Measured and estimated numbers are never mixed in one row.** A figure calculated from a measured number gets its own ESTIMATE row.
 - **An emulator's number is never MEASURED.** It is REPORTED, with the note "emulator, not evidence".
-- **An OBSERVED row has no figures.** The owner saw the run on a console, but no number was recorded. So no limit may rest on the row, and no label may be raised on the strength of it.
+- **An OBSERVED row has no figures.** The run was seen on a console, but no number was recorded. So no limit may rest on the row, and no label may be raised on the strength of it.
 - **A withdrawn reading stays in the ledger,** marked as withdrawn, together with what replaced it. For example, SH4-021 keeps the transform figure from the chip bench [h1] and says why it was wrong: it measured how the buffers were placed in memory, not the routine.
 
 ## How much we have

@@ -110,7 +110,7 @@ Start with the drifting specks [motes]: they need no state for each speck and a 
 5. Inside an open punch-through list, after the world, call `sh4der_motes_draw_masked(draw, n, 1, &view, &screen)`. The `1` sends the flat specks too.
 6. You should see round dots that drift, fall, and fade in and out with no sudden pops.
 
-How mature each part is, is on the [maturity page](../status/maturity.md).
+How mature each part is, is on the [maturity page](../features.md).
 
 ## Related
 

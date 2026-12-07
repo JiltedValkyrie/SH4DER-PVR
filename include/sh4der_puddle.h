@@ -47,7 +47,7 @@
     never opens or closes a list or a scene and never waits. No allocation, no globals; SH4ZAM maths; no call loads or
     reads XMTRX.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: dark wet patches on the ground that spread while it rains and dry after, rippling where drops land.
     Developed for: the weather (rain, drizzle).
     Use it for: a yard, a street or a path in the rain; a floor under a leak (a placed puddle with its own height).

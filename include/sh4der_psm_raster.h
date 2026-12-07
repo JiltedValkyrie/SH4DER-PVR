@@ -76,7 +76,7 @@
     Uniform maps: SH4DER_PSM_RASTER_UNIFORM 1 (SH4ZAM only) compares a receiver batch on a uniform map through one
     matrix straight into texels: no divide and no square root a point (KOSMOS Maths's ksma_shadow_compare_uniform).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: shadows from a small depth map with self-shadowing, on the CPU.
     Developed for: the software shadow demo in demo/psm.
     Use it for: a few low-detail casters over ground whose vertices are dense enough to carry the shadow's edge,

@@ -19,7 +19,7 @@ Read `OFFLOAD_PLAN.md` first; it is not repeated here. In short:
 
 - The ARM7 is slow and can only work in the background. No job that must finish every frame fits on it.
 - Everything has to cross the G2 bus: 5.7 MB/s into sound RAM, and 4.9-5.0 MB/s back out (AICA-020, AICA-021). Bringing a 32 KB map back costs 6.5 ms (AICA-025).
-- The one job that fits is to rebake the static town's ground sun shadow on the ARM7 and bring it back by G2 DMA (a hardware copy over the G2 bus). The plan wrote this job for a sun that moves with the clock. The town's sun is now fixed (`PSM_SUN_FIXED` 1 in `demo/psm/psm_town.h`, the owner, 2026-11-28), so that shadow is baked once, at build time or at load (item OFF-01 of the plan). A rebake on the ARM7 is needed only for a moving light, and the project keeps every light static unless the owner approves a moving one.
+- The one job that fits is to rebake the static town's ground sun shadow on the ARM7 and bring it back by G2 DMA (a hardware copy over the G2 bus). The plan wrote this job for a sun that moves with the clock. The town's sun is now fixed (`PSM_SUN_FIXED` 1 in `demo/psm/psm_town.h`, a project decision of 2026-11-28), so that shadow is baked once, at build time or at load (item OFF-01 of the plan). A rebake on the ARM7 is needed only for a moving light, and the project keeps every light static unless a project decision allows a moving one.
 - The DSP does not fit work that must be done for every vertex.
 
 The plan had listed the vendor manual as "not read, wanted". This page adds what the manual says.

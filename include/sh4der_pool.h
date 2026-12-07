@@ -80,7 +80,7 @@
     multiply-add, divide).
     By hand: the alpha byte, and one scale an arc vertex.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a pool of light on the road under a lamp, a cone of light ahead
       of a car, a soft dark patch under it.
     Developed for: a night street in a driving demo.

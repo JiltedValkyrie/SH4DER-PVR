@@ -48,7 +48,7 @@
 
     No allocation, no globals. SH4ZAM through sh4der_core.h (sine-cosine, reciprocal).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a camera that jolts and settles after an impact, with no state.
     Typical use: a rocket or explosion near the camera, a heavy landing, a big gun's kick.
     Use it for: any shake that is a function of the clock and the distance.

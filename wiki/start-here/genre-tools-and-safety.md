@@ -176,7 +176,7 @@ This recipe adds send checks [guard] to one fan or ring. When it works, a ring s
 4. For each triangle of the ring, turn its three points into view space (x right, y up, z forward and positive in front). Call `sh4der_tri_area_ok(a, b, c, near_z, SH4DER_GUARD_MIN_AREA2)`. Send the triangle when it returns 1, and count the ones you drop. A point behind `near_z` also returns 1, so clip those triangles before this check.
 5. Run it on a console. Turn the camera until you look straight along one of the spokes (the radial lines that split the ring into its pieces, like the spokes of a wheel). No bright line should cross the ring, and the drop count should change as you turn.
 
-The steps follow the same order that the other effects use, which the [call orders](call-orders.md) page sets out. The [maturity page](../status/maturity.md) lists how finished each part is.
+The steps follow the same order that the other effects use, which the [call orders](call-orders.md) page sets out. The [maturity page](../features.md) lists how finished each part is.
 
 ## Related
 

@@ -51,7 +51,7 @@
     load as an address error and stops, so no call here casts a byte pointer to a
     wider one. The reciprocals are SH4ZAM (shz_invf).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: nothing on screen. It keeps stray lines and a stopped console
       out of a client's own triangles and quads.
     Developed for: Dreamcast clients that submit their own triangles and quads.

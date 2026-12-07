@@ -39,7 +39,7 @@ SH4DER-PVR is licensed work, not a free sample. It is **not MIT**. Its terms are
 | SH4ZAM | MIT, Copyright (c) 2025, 2026 Falco Girgis and SH4ZAM Contributors | A separate project that SH4DER-PVR depends on. Use it as a library and keep its notice. Never copy its files into this repository and never edit `third_party/sh4zam` (pull only). Credit it under its own licence. |
 | kosmaths (`third_party/kosmaths`) | MIT, Copyright (c) 2026 Jilted Valkyrie | Its own repository, a git submodule. It is a bridge to SH4ZAM. It is not owned by, maintained by, endorsed by or affiliated with Falco Girgis or the SH4ZAM project in any way. |
 | KallistiOS | its own licence, see `LICENSE.KOS` in the KallistiOS tree | Linked, not copied. Credit it under its own licence. |
-| skmp's `polly2-rtl` and `dreamcast-tests` (`third_party/skmp`, a reading copy Git ignores) | No licence file, on purpose: open source and free to use | Credited by the owner's choice, though none is asked. Cite the file and commit in notes or the wiki; copy no code or tables into this tree. |
+| skmp's `polly2-rtl` and `dreamcast-tests` (`third_party/skmp`, a reading copy Git ignores) | No licence file, on purpose: open source and free to use | Credited as a project choice, though none is asked. Cite the file and commit in notes or the wiki; copy no code or tables into this tree. |
 | Outside research sources | see [Outside sources](../research/outside-sources.md) | Cite only. |
 
 Every client's credits name SH4ZAM, and credit KallistiOS under its own licence as well.

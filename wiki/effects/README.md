@@ -15,7 +15,7 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 
 **Start with a goal.** [What do you want to make?](../start-here/what-do-you-want.md) groups these effects into six genres, each with starting settings: [light and glow](../start-here/genre-light-and-glow.md), [water and weather](../start-here/genre-water-and-weather.md), [shadows](../start-here/genre-shadows.md), [surfaces and materials](../start-here/genre-surfaces-and-materials.md), [camera and screen](../start-here/genre-camera-and-screen.md), [tools and safety](../start-here/genre-tools-and-safety.md).
 
-**Names.** Many code names come from the first place an effect was used, not from the technique. [Names](names.md) gives what each module actually is and the other names people search for. How far along each part is lives in [maturity](../status/maturity.md).
+**Names.** Many code names come from the first place an effect was used, not from the technique. [Names](names.md) gives what each module actually is and the other names people search for. How far along each part is lives in [maturity](../features.md).
 
 | Effect | What it does |
 |---|---|

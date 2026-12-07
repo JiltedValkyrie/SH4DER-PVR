@@ -37,7 +37,7 @@
     - SH4DER_AOLOOK_STRONG:  the share squared.
     - SH4DER_AOLOOK_DEEP:    the share to the fourth.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: darker creases and corners from the same baked bytes.
     Developed for: the playable town (the shadow demo's AO row).
     Use it for: any scene that colours from a baked occlusion byte through a table.
