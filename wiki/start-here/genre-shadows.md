@@ -23,19 +23,19 @@ The [demo guide](demo-guide.md) says what each scene shows.
 
 ## Which one do I want?
 
-| You want | Use | Page |
+| Effect | What it does | Pick it when |
 |---|---|---|
-| A sun shadow on ground, placed well for a low camera | Sun shadow map [psm] | [psm](../effects/psm.md) |
-| A few moving things shadowed on a patch of ground, drawn by the PVR | Moving shadows drawn by the PVR [psm_a] | [psm-route-a](../effects/psm-route-a.md) |
-| A shadow that falls on the model itself | Shadow map on the SH-4 [psm_raster] | [psm routes](../shadows/psm-routes.md) |
-| A shadow layer that stops at a distance | Shadow fade by distance [distfade] | [distfade](../effects/distfade.md) |
-| Dark corners in static scenery | Baked corner shading [aobake] | [aobake](../effects/aobake.md) |
-| Dark creases from face angles, or a screen cavity cue | Corner darkening [ao] | [ao](../effects/ao.md) |
-| Darker ground under props from the sky | Sky shading [aosky] | [aosky](../effects/aosky.md) |
-| Soft shade on a character's limbs and under its feet | Soft character shadows [sh4dow] | [sh4dow](../effects/sh4dow.md) |
-| A blob shadow or a pool of light on the ground | Light pools [pool] | [pool](../effects/pool.md) |
+| [Perspective shadow map: placement](../effects/psm.md) | Places a sun's shadow map so the ground near a low camera gets sharp shadows | A sun or moon lights ground the camera sees from low down |
+| [Perspective shadow map drawn by the PVR](../effects/psm-route-a.md) | The graphics chip draws the shadows of up to four moving objects onto the ground. Objects do not shadow themselves | Characters move on a floor and the CPU has little time to spare |
+| [Perspective shadow map drawn by the SH-4, with self-shadowing](../shadows/psm-routes.md) | The CPU draws the map and compares depths, so objects cast shadows on themselves as well as on the ground | A few low-detail objects must shadow themselves, under a light that stays still |
+| [Shadow fade by distance](../effects/distfade.md) | Fades the ground shadow out before a set distance and skips the ground past it | The shadow drawn by the PVR costs too much far from the camera |
+| [Baked ambient occlusion](../effects/aobake.md) | Darkens corners and contact areas once at load, in the vertex colours | The scenery does not move |
+| [Ambient occlusion](../effects/ao.md) | Darkens creases by the angle between faces at build time, or hollows read from the finished picture | You bake models at build time, or want darkening with no bake |
+| [Sky ambient occlusion](../effects/aosky.md) | Darkens flat ground under props that block the sky | You already draw a sun shadow map with the PVR |
+| [Soft character shadows](../effects/sh4dow.md) | A character's limbs shade its body softly, and a soft patch sits under each foot | A few characters are near the camera |
+| [Light pools](../effects/pool.md) | A fading pool of light under a lamp, or a dark blob under a car | The ground is too coarse to light at each vertex |
 
-If the sun moves or you have a time of day, use route A, where the PVR draws the map. If the sun stays still and you want things to shadow themselves, use route B, where the SH-4 draws the map and compares depths. Settings and the reasons are in [static lights](../methods/static-lights.md).
+If the sun moves or you have a time of day, use the map drawn by the PVR. If the sun stays still and you want things to shadow themselves, use the map drawn by the SH-4. Settings and the reasons are in [static lights](../methods/static-lights.md).
 
 ## The effects
 
