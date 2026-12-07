@@ -6,6 +6,8 @@ sources: [include/sh4dow_dc.h, src/sh4dow_dc.c, src/sh4dow_foot.c, include/sh4do
 ---
 # Soft character shadows [sh4dow]: limb columns, foot cones and a heightfield sun
 
+![A character with the arms clear of the face, then raised and casting a soft shadow across it](../images/sh4dow.png)
+
 **What you will learn:** how to give a posed character soft shade on its own body (limb columns), a small shadow under each foot (foot cones), and a sun shadow over a heightfield.
 **For:** a programmer who wants a skinned character to shade itself on the Dreamcast without a shadow map.
 

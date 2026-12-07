@@ -6,6 +6,8 @@ sources: [include/sh4der_torch.h, src/sh4der_torch.c, include/sh4der_guard.h, RE
 ---
 # Screen spotlight [torch]: how to add a flashlight with no light source
 
+![A dark floor lit by a flashlight spot](../images/torch.png)
+
 **What you will learn:** how the four parts of the flashlight fit together, how the darkness gate and the power ramp switch it on and off, the calls that build its two screen layers, and the trap with anti-aliasing (edge smoothing).
 **For:** a programmer adding a first-person flashlight, a miner's lamp or a vehicle's head lamps to a dark level.
 

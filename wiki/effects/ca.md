@@ -6,6 +6,8 @@ sources: [include/sh4der_ca.h, src/sh4der_ca.c, README.md "The frame texture and
 ---
 # Colour fringe (ca): the frame texture and chromatic aberration
 
+![A brick room with red and blue fringes along the bright edges](../images/ca.png)
+
 **What you will learn:** how to draw the world into a texture, and how to pull its red, green and blue apart toward the edges of the screen.
 **For:** a programmer who wants a lens colour fringe, or any effect that needs the whole frame as a texture.
 

@@ -6,6 +6,8 @@ sources: [include/sh4der_water.h, include/sh4der_sss.h, README.md "The water eff
 ---
 # Water waves [water]: waves, reflection and glow for a sea or lake, and how to add them
 
+![Sunset over the ocean: rolling swell with the sun reflected on the water](../images/water.png)
+
 **What you will learn:** how to give a sea or lake mesh its moving waves, its reflection of the sky, and the glow where a wave top is lit from behind. You will work it out one vertex at a time, and see what each call gives back.
 **For:** a programmer drawing a sea, a lake or a puddle as a mesh of vertices.
 

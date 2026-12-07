@@ -6,6 +6,8 @@ sources: [include/sh4der_cloudvolume.h, demo/cloudvolume.c, test/cloudvolume_tes
 ---
 # Cloud deck (cloudvolume)
 
+![Flying through a cloud deck at sunset](../images/cloudvolume.jpg)
+
 **What you will learn:** how to fly through a layer of lit clouds that the main processor works out and the graphics chip draws as one picture over the sky.
 **For:** a programmer making a flight over and through clouds.
 

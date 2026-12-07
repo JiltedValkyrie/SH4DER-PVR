@@ -6,6 +6,8 @@ sources: [include/sh4der_normalmap.h, README.md "The normal map effect", AGENTS.
 ---
 # Normal map [normalmap]: relief on a flat surface, lit by a moving light with blend passes
 
+![A normal-mapped tile lit by a moving light](../images/normalmap.gif)
+
 **What you will learn:** how to light a normal map with plain blend passes instead of the bump unit of the PVR (the Dreamcast's graphics chip), the order to make and draw the passes in, and the settings.
 **For:** a programmer who wants relief on a large flat surface, such as a floor or a wall, lit by a torch or another moving light.
 
