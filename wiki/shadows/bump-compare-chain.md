@@ -11,7 +11,7 @@ sources: [demo/psm/PVR_FEATURES.md]
 
 ## The problem
 
-Route B's compare runs on the SH-4, per vertex (see [PSM routes](psm-routes.md)). A per-pixel compare would give sharp edges on coarse geometry. The PVR has no depth compare against a texture. So we looked for PVR units that can **subtract** two numbers per pixel and **threshold** the result: the blend unit, the [bump unit](../glossary.md), the [fog table](../glossary.md), the 1555 write-out and [punch-through](../glossary.md). `demo/psm/PVR_FEATURES.md` ranks the candidates.
+Route B's compare runs on the SH-4, per vertex (see [Shadow map routes](psm-routes.md)). A per-pixel compare would give sharp edges on coarse geometry. The PVR has no depth compare against a texture. So we looked for PVR units that can **subtract** two numbers per pixel and **threshold** the result: the blend unit, the [bump unit](../glossary.md), the [fog table](../glossary.md), the 1555 write-out and [punch-through](../glossary.md). `demo/psm/PVR_FEATURES.md` ranks the candidates.
 
 ## Compare by blending [c1] (MEASURED, one console)
 
@@ -207,4 +207,4 @@ The same comparator in texture space, where Q is one value for the whole object 
 
 - [PVR ledger](../hardware/ledger-pvr.md)
 - [Errata](../errata/README.md)
-- [PSM routes](psm-routes.md)
+- [Shadow map routes](psm-routes.md)

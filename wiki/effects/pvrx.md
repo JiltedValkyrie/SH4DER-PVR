@@ -94,7 +94,7 @@ Only `sh4der_pvrx_wait_ready_poll` spins against its timeout. It uses processor 
 ## Related
 
 - [Tile-cut pass [tilecut]](tilecut.md): cuts a render target's pass to its own size, so a small target is not drawn through the whole screen's tile list.
-- [Route A shadow pass [psm-route-a]](psm-route-a.md): a render target pass that waits for the PVR every frame.
+- [Moving shadows drawn by the PVR](psm-route-a.md): a render target pass that waits for the PVR every frame.
 - [Timed run for a live program [waitrun]](waitrun.md): a run that records frame times and shuts the PVR down at its end.
 - [Tools and safety](../start-here/genre-tools-and-safety.md): the guide that puts this layer with the other tools.
 

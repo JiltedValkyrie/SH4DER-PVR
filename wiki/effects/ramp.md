@@ -59,7 +59,7 @@ The ramp has no macros. The two distances are the caller's.
 ## Related
 
 - [Light pools [pool]](pool.md): a fade by distance for light pools, which uses this ramp for its lamp's reach.
-- [Sun shadow map [psm]](psm.md): shadow tiles and the shadow demo.
+- [Shadow maps](psm.md): shadow tiles and the shadow demo.
 - [Fake anisotropic filter [fakeaf]](fakeaf.md): its distance ranges fade between copies with this ramp.
 
 Header: [include/sh4der_ramp.h](../../include/sh4der_ramp.h). Test: [test/ramp_test.c](../../test/ramp_test.c), which runs with `make test`.

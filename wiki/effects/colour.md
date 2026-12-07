@@ -72,6 +72,6 @@ Buffers you allocate: two tables of 256 x 4 B (1 KB each) for the ground form, o
 ## See also
 
 - [viewcull](viewcull.md): skip the ground cells the view cannot see.
-- [psm](psm.md): the sun shadow whose bytes feed `lit`.
+- [shadow maps](psm.md): the sun shadow whose bytes feed `lit`.
 - [aomesh](aomesh.md): the baked occlusion whose bytes feed `ao`.
 - [Small world](../methods/small-world.md)

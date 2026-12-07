@@ -99,4 +99,4 @@ A frame where the light changes on route B is far longer than a normal frame, so
 - [Small world](small-world.md): the cut that the kept map needs
 - [Shadows and depth](../start-here/genre-shadows.md)
 - [What do you want to make?](../start-here/what-do-you-want.md)
-- [PSM routes](../shadows/psm-routes.md)
+- [Shadow map routes](../shadows/psm-routes.md)

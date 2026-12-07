@@ -55,7 +55,7 @@ The wiki is arranged in these folders:
 - **hardware/**: [the ledger](hardware/README.md), which has a page for each part of the console: [PVR](hardware/ledger-pvr.md), [SH-4](hardware/ledger-sh4.md), [buses and DMA](hardware/ledger-bus-dma.md), [AICA](hardware/ledger-aica.md), [video](hardware/ledger-video.md)
 - **errata/**: [conflicts and corrections](errata/README.md)
 - **methods/**: how we work and test: [benchmarking](methods/benchmarking.md), [host test first](methods/host-test-first.md), [the SH4ZAM rule](methods/sh4zam-rule.md), [the fault catcher](methods/fault-catcher.md), [the test disc](methods/test-disc.md), [16-bit angles](methods/u16-angles.md)
-- **shadows/**: [overview](shadows/README.md), [PSM routes](shadows/psm-routes.md), [bump compare chain](shadows/bump-compare-chain.md), [the thesis](shadows/thesis.md)
+- **shadows/**: [overview](shadows/README.md), [Shadow map routes](shadows/psm-routes.md), [bump compare chain](shadows/bump-compare-chain.md), [the thesis](shadows/thesis.md)
 - **research/**: [research notes](research/README.md), [outside sources](research/outside-sources.md)
 
 Five more files sit at the top of the wiki:

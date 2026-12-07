@@ -25,9 +25,9 @@ The [demo guide](demo-guide.md) says what each scene shows.
 
 | Effect | What it does | Pick it when |
 |---|---|---|
-| [Perspective shadow map: placement](../effects/psm.md) | Places a sun's shadow map so the ground near a low camera gets sharp shadows | A sun or moon lights ground the camera sees from low down |
-| [Perspective shadow map drawn by the PVR](../effects/psm-route-a.md) | The graphics chip draws the shadows of up to four moving objects onto the ground. Objects do not shadow themselves | Characters move on a floor and the CPU has little time to spare |
-| [Perspective shadow map drawn by the SH-4, with self-shadowing](../shadows/psm-routes.md) | The CPU draws the map and compares depths, so objects cast shadows on themselves as well as on the ground | A few low-detail objects must shadow themselves, under a light that stays still |
+| [Shadow maps: placement](../effects/psm.md) | Places a sun's shadow map so the ground near a low camera gets sharp shadows | A sun or moon lights ground the camera sees from low down |
+| [Shadow map drawn by the PVR](../effects/psm-route-a.md) | The graphics chip draws the shadows of up to four moving objects onto the ground. Objects do not shadow themselves | Characters move on a floor and the CPU has little time to spare |
+| [Shadow map drawn by the SH-4, with self-shadowing](../shadows/psm-routes.md) | The CPU draws the map and compares depths, so objects cast shadows on themselves as well as on the ground | A few low-detail objects must shadow themselves, under a light that stays still |
 | [Shadow fade by distance](../effects/distfade.md) | Fades the ground shadow out before a set distance and skips the ground past it | The shadow drawn by the PVR costs too much far from the camera |
 | [Baked ambient occlusion](../effects/aobake.md) | Darkens corners and contact areas once at load, in the vertex colours | The scenery does not move |
 | [Ambient occlusion](../effects/ao.md) | Darkens creases by the angle between faces at build time, or hollows read from the finished picture | You bake models at build time, or want darkening with no bake |
@@ -39,7 +39,7 @@ If the sun moves or you have a time of day, use the map drawn by the PVR. If the
 
 ## The effects
 
-### Sun shadow map [psm]
+### Shadow maps
 
 **What it looks like:** a sun's or moon's shadow on ground seen at a low angle, sharper near the camera for the same map size.
 **Use it when:** a directional light, such as a sun or a moon, lights ground that the camera sees from low down.
@@ -49,18 +49,18 @@ If the sun moves or you have a time of day, use the map drawn by the PVR. If the
 - `warp_near` 4 m, the argument to `sh4der_psm_build_warp`, raised above the render's 0.3 m near plane.
 - Give the shadow a range, and keep the casters (the objects that throw a shadow) inside the map's square. An infinite range with all casters in a whole town is too much for the frame.
 
-### Moving shadows drawn by the PVR [psm_a]
+### Moving shadows drawn by the PVR
 
 **What it looks like:** a few characters' shadows on a patch of ground from one sun or other directional light, each able to fade in or out; no shadow of a body on itself.
 **Use it when:** up to four people or animals move on a floor and the main CPU has little to spare.
 **Where it is:** [header](../../include/sh4der_psm_a.h) and [effect page](../effects/psm-route-a.md).
 **Starting settings:** `SH4DER_PSM_A_SIZE` 128, `SH4DER_PSM_A_CASTERS` 4, `SH4DER_PSM_A_TRIS` 2200, `SH4DER_PSM_A_SQUARE_M` 8.0.
 
-### Shadow map on the SH-4 [psm_raster]
+### Shadow map drawn by the SH-4
 
 **What it looks like:** a shadow that falls on the model itself as well as on the ground, with one light value per vertex.
 **Use it when:** a few low-detail casters must shade themselves over ground with dense vertices.
-**Where it is:** [header](../../include/sh4der_psm_raster.h). See the [PSM routes page](../shadows/psm-routes.md) and the [psm effect page](../effects/psm.md).
+**Where it is:** [header](../../include/sh4der_psm_raster.h). See the [shadow map routes page](../shadows/psm-routes.md) and the [shadow maps page](../effects/psm.md).
 **Starting settings:**
 - A 256 x 256 map, 128 KB of RAM, is a good start (the shadow demo's size). A 128 x 128 map, 32 KB, is the smaller choice.
 - `SH4DER_PSM_RASTER_TEXEL_MAX` 5.0 (metres): the largest texel size the bias follows. A texel is one dot of the map.
@@ -68,11 +68,11 @@ If the sun moves or you have a time of day, use the map drawn by the PVR. If the
 - `SH4DER_PSM_RASTER_SPLIT` 0: 1 moves the clip (cutting off the part of a triangle that sticks out of the map) and the texel fill (writing each dot of the map) into two separate functions, which the main code calls, and gives a triangle that lies wholly inside the map a short path with no clip. The map bytes are the same.
 - `SH4DER_PSM_RASTER_UNIFORM` 0: 1, with SH4ZAM, checks a batch of ground points against a uniform (sun) map. Each point is multiplied once by the map's matrix (a grid of 4 by 4 numbers), which lands it straight on its texel, with no divide and no square root for each point. The bytes match the point-by-point compare, except where a point lies on a texel's edge or a depth step.
 
-### Shadow map drawn by the PVR [psm_pvr]
+### Shadow map drawn by the PVR
 
 **What it looks like:** a flat dark shadow laid on the ground as a multiply. The casters do not shadow themselves.
 **Use it when:** the casters are separate from the receivers, such as cars on a road.
-**Where it is:** [header](../../include/sh4der_psm_pvr.h), the [PSM routes page](../shadows/psm-routes.md) and the [psm effect page](../effects/psm.md). The route A pass in [include/sh4der_psm_a.h](../../include/sh4der_psm_a.h) is the render target pass and the layer. The layer is the ground drawn a second time, with the shadow picture as its texture and multiplied over the screen, so the shadow lies flat and dark on the ground.
+**Where it is:** [header](../../include/sh4der_psm_pvr.h), the [shadow map routes page](../shadows/psm-routes.md) and the [shadow maps page](../effects/psm.md). The route A pass in [include/sh4der_psm_a.h](../../include/sh4der_psm_a.h) is the render target pass and the layer. The layer is the ground drawn a second time, with the shadow picture as its texture and multiplied over the screen, so the shadow lies flat and dark on the ground.
 **Starting settings:**
 - `SH4DER_PSM_PVR_MAX_TRIS` 10: the most triangles one world triangle may be cut into.
 - `SH4DER_PSM_PVR_UV_GRID` 5: the number of test points along each side of a triangle in the error probe. The probe is `sh4der_psm_pvr_uv_error`: it measures, in texels, how far the graphics chip's blending of the lookup across each triangle is off. A perspective map wants fine ground cells near the camera.
@@ -157,7 +157,7 @@ The steps are in the header's top comment. The [call orders](call-orders.md) pag
 ## Related
 
 - [What do you want to make?](what-do-you-want.md)
-- [PSM routes](../shadows/psm-routes.md), for the two drawing routes
+- [Shadow map routes](../shadows/psm-routes.md), for the two drawing routes
 - [Static lights](../methods/static-lights.md): keep the sun and lamps still
 - [Small world](../methods/small-world.md): cut a walled place down to the walls
 - [effect index](../effects/README.md)

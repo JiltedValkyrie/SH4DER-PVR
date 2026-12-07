@@ -1,10 +1,10 @@
 ---
-title: "Sun shadows [psm]: routes A, B and AB"
+title: "Shadow maps: routes A, B and AB"
 tags: [shadows, psm]
 updated: 2026-12-06
 sources: [include/sh4der_psm.h, include/sh4der_psm_a.h, include/sh4der_psm_raster.h, include/sh4der_psm_pvr.h, wiki/effects/psm.md, wiki/effects/psm-route-a.md]
 ---
-# Sun shadows [psm]: routes A, B and AB
+# Shadow maps: routes A, B and AB
 
 **What you will learn:** the three ways to draw a sun or other directional light's shadow from a shadow map, what each one does, and how to choose.
 **For:** a programmer on a Dreamcast project who wants a sun or other directional light to cast shadows on the ground and on things.
@@ -58,7 +58,7 @@ This is a plan, not code in the library. The chip would draw the casters' depth 
 ## Related
 
 - [Shadows: how to choose and implement](README.md), the hub with every kind
-- [Sun shadow map effect page](../effects/psm.md): the steps for the placement and route B
+- [Shadow maps page](../effects/psm.md): the steps for the placement and route B
 - [The route A pass](../effects/psm-route-a.md): the steps for route A
 - [Static lights](../methods/static-lights.md)
 - [Glossary](../glossary.md): route, map, casters and receivers
