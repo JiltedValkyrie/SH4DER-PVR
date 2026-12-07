@@ -6,6 +6,8 @@ sources: [include/sh4der_fakeaf.h, test/fakeaf_test.c, demo/psm/fakeaf.h, README
 ---
 # Sharper far floors [fakeaf]: fake anisotropic filtering
 
+![A torch-lit stone corridor whose far floor and walls stay sharp](../images/fakeaf.png)
+
 **What you will learn:** why a long floor goes blurry in the distance, and two ways to keep it sharp: a cheap one and a costlier one.
 **For:** a programmer with a floor, road or corridor that smears when seen at a low angle.
 

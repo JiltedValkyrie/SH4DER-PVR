@@ -12,6 +12,7 @@
 
 #include "sh4der_impact.h"
 #include "sh4der_shake.h"
+#include "sh4der_depthfade.h"
 #include <kosmaths/ksma_exp.h>
 
 typedef struct { sh4der_impact_t im; sh4der_shake_params_t shake; sh4der_shake_kick_params_t kick; } dc_inline_check_t;
@@ -42,4 +43,10 @@ float dc_inline_check_exp(float p) {
 
 float dc_inline_check_exp4(const float *p, float k) {
     return ksma_expf(-p[0] * k) + ksma_expf(-p[1] * k) + ksma_expf(-p[2] * k) + ksma_expf(-p[3] * k);
+}
+
+/* The depth fade's halo values and one map vertex (the library's .c calls neither). */
+int dc_inline_check_depthfade(sh4der_depthfade_halo_t *h, pvr_vertex_t *v, float depth, float sx, float sy, float inv_w) {
+    sh4der_depthfade_map_vertex(v, 1, sx, sy, inv_w);
+    return sh4der_depthfade_halo_prepare(h, depth) + (int)sh4der_depthfade_alpha(depth, 0.1f, 1);
 }

@@ -6,6 +6,8 @@ sources: [include/sh4der_fur.h, include/sh4der_core.h, test/fur_test.c, demo/fur
 ---
 # Shell fur [fur]
 
+![A sphere shaded plain on the left and with shell fur on the right](../images/fur.png)
+
 **What you will learn:** how a mesh gets a furry look from stacked copies of itself, the calls in order, and what each setting does.
 **For:** a programmer adding an animal, a plush toy, a moss ball or a carpet.
 

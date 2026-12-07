@@ -25,6 +25,7 @@ Two words in the table name parts of the weather and particle effects. An emitte
 |---|---|---|
 | A glowing sword, a power cable, a rim of light | Glowing tubes [blade], and the glow round it, Mesh bloom [bloom] | [Light and glow](genre-light-and-glow.md) |
 | A lamp, a sun or a neon sign that glows | Screen bloom [glow], Light pools [pool] | [Light and glow](genre-light-and-glow.md) |
+| A glow close to a wall or the floor that fades out softly instead of being cut along a hard line | [Glow that fades at walls [depthfade]](../effects/depthfade.md) | [Light and glow](genre-light-and-glow.md) |
 | Beams of light from a sun, a window or a lamp (god rays) | Screen bloom [glow], Dark shafts of light [shafts], Frame read [frame] | [God rays tutorial](../guides/god-rays.md) |
 | A moving light on a model (one sun, or up to four lights), with each vertex's normal (the arrow that shows which way its surface faces) stored in 4 bytes instead of 12 | [Vertex light from one sun or up to four moving lights, with packed normals [normal]](../effects/normal-light.md) | [Light and glow](genre-light-and-glow.md) |
 | A torch walk through a dark corridor | Screen spotlight [torch] | [Light and glow](genre-light-and-glow.md) |
