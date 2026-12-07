@@ -87,13 +87,13 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [Store-queue vertex sender [sqsend]](../methods/sq-vertex-submit.md) | Sends a model's or a ground strip's vertices to the graphics chip through the main processor's two 32-byte write buffers (store queues) instead of KallistiOS's `pvr_prim` |
 | [Submission Guards](guard.md) | Safety checks before sending: drops triangles with no area on screen, and refuses a polygon header (the settings block sent before a group of triangles) that was never compiled |
 | [Subsurface Scattering](sss.md) | Light shining through thin parts such as ears, leaves or fruit when the light is behind them, worked out for each vertex |
+| [Tape Wobble](timebase.md) | The bent, wobbly picture of an old video tape: each screen row shifted sideways by its own amount |
 | [Temporal Anti-Aliasing](taa.md) | The maths for smoothing jagged edges by blending each frame with the one before (temporal anti-aliasing): the small camera shake, how much of the old frame to keep, and how to shift it when the camera pans |
 | [Test camera walk [campath]](campath.md) | A test camera's moves, worked out from the frame number alone, so every run is the same (a helper) |
 | [Test disc menu [suite]](suite.md) | One disc with a menu and many test programs, and a way back to the menu after each one |
 | [Tile-Cut Render Pass](tilecut.md) | Makes the graphics chip render only the part of the screen a small render target needs, instead of the whole screen's tiles (the tile table is its list of 32 x 32 pixel squares) |
 | [Timed run [waitrun]](waitrun.md) | A live demo that ends on a results page after a timed run |
 | [UV Distortion](uvwarp.md) | Makes a texture ripple by moving each vertex's texture position by an amount read from a small scrolling table |
-| [VHS Tape Wobble](timebase.md) | The bent, wobbly picture of an old video tape: each screen row shifted sideways by its own amount |
 | [Vignette, Film Grain and Flash](lens.md) | Layers drawn over the picture: dark corners (a vignette), film grain, wedges that show where a hit came from, and a full-screen flash |
 | [Volumetric Fog Bank](mist.md) | A fog bank with a shape, as upright translucent sheets |
 | [Water](water.md) | Moving waves, small ripples on the surface, more reflection at low angles (the Fresnel effect), the reflected direction, and light shining through the tops of the waves |
