@@ -113,7 +113,7 @@ Memory: one `sh4der_viewcull_t` in RAM for the frame, and one byte in `seen` for
 
 ## Related
 
-- [Sun shadow map [psm]](psm.md): the shadow demo can use this test to place its ground window's blocks (`PSM_PLACE_GROUND`, which is not on by default), and to place its blocks as spheres (`PSM_PLACE_SPHERE`, also off by default; `demo/psm/psm_scene.h`).
+- [Shadow maps](psm.md): the shadow demo can use this test to place its ground window's blocks (`PSM_PLACE_GROUND`, which is not on by default), and to place its blocks as spheres (`PSM_PLACE_SPHERE`, also off by default; `demo/psm/psm_scene.h`).
 - [Effect world [fxbase]](fxbase.md): the same box test skips the columns of falling particles that the view cannot see.
 - [Send checks [guard]](guard.md): the checks that drop slivers (very thin triangles) and triangles with no area, after a grid is placed.
 - [Genre guide: tools and safety](../start-here/genre-tools-and-safety.md), [What do you want to make?](../start-here/what-do-you-want.md).

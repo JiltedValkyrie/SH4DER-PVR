@@ -14,7 +14,7 @@ Each row below has a number (Q1, Q2 and so on), the question, the test that woul
 **Words and labels used on this page**
 
 - **Chips and system software.** The SH-4 is the Dreamcast's main processor. The PVR is its graphics chip, and the TA (tile accelerator) is the part of the PVR that takes the triangles from the SH-4 and sorts them into lists for each screen tile. KallistiOS (KOS) is the open-source Dreamcast system library this project builds on. The [glossary](glossary.md) explains the rest.
-- **Two ways to make a sun shadow.** Route A has the PVR draw the shadow map into a render target (a texture the chip draws into), and the SH-4 only works out where each point looks the shadow up. Route B has the SH-4 draw a depth map in RAM and compare it for each vertex of the surface that receives the shadow. See [PSM routes](shadows/psm-routes.md).
+- **Two ways to make a sun shadow.** Route A has the PVR draw the shadow map into a render target (a texture the chip draws into), and the SH-4 only works out where each point looks the shadow up. Route B has the SH-4 draw a depth map in RAM and compare it for each vertex of the surface that receives the shadow. See [Shadow map routes](shadows/psm-routes.md).
 - **Times.** ms is a millisecond, us is a microsecond (a thousandth of a millisecond), and fps is frames per second.
 - **A bench** is a small program that times one thing on the console, and a bench line is one more timing test added to it.
 - **IDs.** An ID such as PVR-117, SH4-062, BUS-053, AICA-026 or VID-011 is a row of the hardware ledger, and its prefix says which ledger page holds it. Entries such as errata O5 are in the [errata](errata/README.md).
@@ -45,8 +45,8 @@ These are the questions most worth settling on the next console runs. Each row's
 | Q2 | Town route A: why 18 fps when the SH-4 reads 13.6 ms and the PVR 15.9 ms? In the live chain of Shadow chain with measured edges [c4b] the frame was the render-done waits (PVR-104); the same may hold here | Log `pvr_get_stats` render time, both waits, and frame time each frame in that view | [scenes](limits/scenes.md) |
 | Q3 | Town route A: what are the other ~5.7 ms of PVR time beyond the shadow layer? | Route A with the map pass off, then the layer off, PVR time by `pvr_get_stats` | [scenes](limits/scenes.md) |
 | Q4 | How far must casters and draw distance be cut for 30 fps in the town? | Sweep CASTERS and DRAW DISTANCE; log SH-4, PVR, fps | [recommended limits](limits/recommended-limits.md) |
-| Q5 | How long does the PVR take to render a caster pass (a pass that draws only the objects that cast shadows) into a render target? | `pvr_get_stats` around a caster-only target pass, at 128 and 256 | [PSM routes](shadows/psm-routes.md) |
-| Q6 | Route B: how does its time split between drawing the depth map (raster) and comparing against it? | Read the cycle counter around each, in the town view | [PSM routes](shadows/psm-routes.md) |
+| Q5 | How long does the PVR take to render a caster pass (a pass that draws only the objects that cast shadows) into a render target? | `pvr_get_stats` around a caster-only target pass, at 128 and 256 | [Shadow map routes](shadows/psm-routes.md) |
+| Q6 | Route B: how does its time split between drawing the depth map (raster) and comparing against it? | Read the cycle counter around each, in the town view | [Shadow map routes](shadows/psm-routes.md) |
 | Q8 | The picture-only photos of Full compare chain on a console [c4] (ten in `c4e`, `070703610` to `071118010`; five in `c4_c4`, `082228971` to `082329488`): which settings each shows. | Rerun with the settings on screen | [bump compare chain](shadows/bump-compare-chain.md) |
 | Q9 | Warp mesh: why it loses by store-queue runs (973 against 914 ns per vertex) when the pixelate pass gains (241 against 366). The source now defaults the mesh to `pvr_prim` | Vary the block size and alignment in bench h2's test 7 | BUS-004, [Screen warp [warp]](effects/warp.md) |
 | Q53 | **CLOSED 2026-11-25 by PVR-117.** The long frame is KallistiOS's sleeping render-done wait: it returns 2.9 to 9.9 ms after the render's interrupt, on the 100 Hz tick; polled, 7 to 8 us, and the frame falls from 39.9 to 23.3 ms (Shadow chain with polled waits [c4g] test 8b, one run) | done | PVR-094, PVR-104, PVR-117, errata K8 |
@@ -211,7 +211,7 @@ These questions come from the "Open" section of each effect page. A question tha
 | Q43 | Planar reflection: every console time, and the render-target path on a console | Fill `demo/pl4nar/AGENT_WORKFLOW.md:60-71` | [Planar reflection [pl4nar]](effects/pl4nar.md) |
 | Q44 | Planar reflection: the cause of the wrong-camera bug that appears when the view is built from a chain of matrix calls | Isolate on a console (README:860) | [Planar reflection](effects/pl4nar.md) |
 | Q45 | Light pools: how much PVR fill one fan of triangles uses | `pvr_get_stats` with pools on and off | [Light pools [pool]](effects/pool.md) |
-| Q46 | Sun shadow map: route A's render-target pass and its layer, as library code | Write them | [Sun shadow map [psm]](effects/psm.md) |
+| Q46 | Sun shadow map: route A's render-target pass and its layer, as library code | Write them | [Shadow maps](effects/psm.md) |
 | Q47 | Colour fringe: the cost of the second scene on a console | Time it | [Colour fringe [ca]](effects/ca.md) |
 | Q48 | Soft character shadows: packed lists, foot cones and shade cost on our console | Part of Q1's bench | [Soft character shadows [sh4dow]](effects/sh4dow.md) |
 | Q49 | Guard: photos of the three hardware faults for the ledger | Photograph each on a console | [Send checks [guard]](effects/guard.md), PVR-080, PVR-081, VID-009 |

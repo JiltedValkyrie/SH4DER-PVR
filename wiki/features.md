@@ -42,9 +42,9 @@ Each effect carries a version, and the version sets its label.
 |---|---|---|
 | [ao](effects/ao.md)<br>`sh4der_ao.h` | Ambient occlusion: darker creases from the angle between faces, baked once, and darker hollows read from the screen | v1.00 |
 | [baked AO](effects/aobake.md)<br>`sh4der_aobake.h` | Baked ambient occlusion: one byte per vertex, baked at load against spheres, boxes and a ground plane | v1.00 |
-| [psm_a](effects/psm-route-a.md)<br>`sh4der_psm_a.h` | Perspective shadow map, drawn by the PVR, for up to four moving objects and one light | v1.00 |
-| [psm_pvr](effects/psm.md)<br>`sh4der_psm_pvr.h` | Perspective shadow map, drawn by the PVR (route A) | v1.00 |
-| [psm_raster](effects/psm.md)<br>`sh4der_psm_raster.h` | Perspective shadow map, drawn in RAM by the SH-4 (route B) | v1.00 |
+| [shadow maps: moving shadows pass](effects/psm-route-a.md)<br>`sh4der_psm_a.h` | Shadow map, drawn by the PVR, for up to four moving objects and one light | v1.00 |
+| [shadow maps: drawn by the PVR](effects/psm.md)<br>`sh4der_psm_pvr.h` | Shadow map, drawn by the PVR (route A) | v1.00 |
+| [shadow maps: drawn by the SH-4](effects/psm.md)<br>`sh4der_psm_raster.h` | Shadow map, drawn in RAM by the SH-4, with self-shadowing (route B) | v1.00 |
 | [sh4dow](effects/sh4dow.md)<br>`sh4dow_dc.h` | Soft shadows on characters per vertex: limb columns, foot cones, a heightfield sun (experimental) | v1.00 |
 | [shafts](effects/shafts.md)<br>`sh4der_shafts.h` | Dark shapes cast away from a light | v1.00 |
 | [sky AO (method 2)](effects/aosky.md)<br>`sh4der_aosky.h` | Sky ambient occlusion: places that see little sky drawn darker, into the sun's shadow map | v1.00 |
@@ -124,7 +124,7 @@ Shared code the effects are built on.
 | [fxbase](effects/fxbase.md)<br>`sh4der_fxbase.h` | The shared base of the effect emitters: wet and dry boxes with soft edges, a particle field fixed to the world, the game's wind and gusts as inputs, a clock that wraps without a jump, and a walk over the ground contacts of the field (`sh4der_fxbase.h`). Draws nothing | v0.10 |
 | [fxcam](effects/fxcam.md)<br>`sh4der_fxcam.h` | The effect world's camera shared with a scene's own ground and walls: a walk's yaw turned into the world's, the world's camera at a walk's pose, the chase kit's camera from it, and a world quad cut at a near depth as one strip of 3 to 5 records (`sh4der_fxcam.h`). A helper: draws nothing | v0.10 |
 | [guard](effects/guard.md)<br>`sh4der_guard.h` | Drops zero-area triangles and never-compiled headers | v0.50 |
-| [psm](effects/psm.md)<br>`sh4der_psm.h` | Perspective shadow map placement: where a uniform or perspective shadow map covers what the camera sees | v1.00 |
+| [shadow maps: placement](effects/psm.md)<br>`sh4der_psm.h` | Shadow map placement: where a uniform or perspective shadow map covers what the camera sees | v1.00 |
 | [PVR-DMA download](effects/pvrx.md)<br>`sh4der_pvrx.h` | Video memory back to RAM by Holly's own DMA | v0.50 |
 | [pvrx](effects/pvrx.md)<br>`sh4der_pvrx.h` | A layer over KallistiOS's PVR driver: polled waits, PVR-DMA download, TA error counts, Holly revision, user clip with its dummy | v0.50 |
 | [raytri](effects/raytri.md)<br>`sh4der_raytri.h` | A ray against a triangle: one kernel for the mesh bake and the ray bench | v0.50 |

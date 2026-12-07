@@ -35,7 +35,7 @@ So Full compare chain is **not** a camera depth test for each pixel. Every idea 
    - Full compare chain's map pass takes 3.2-3.3 ms when it runs through the whole tile list, and 375 us when it is cut down to its 20 tiles (PVR-090, PVR-091, PVR-092).
    - A 320 × 240 pass cut to its 80 tiles takes 3.76 ms (PVR-092).
    - On top of that, the vertices have to be sent again, at about 142 ns each when they go through the SH-4's store queues, its fast path to the PVR (BUS-003).
-2. **Screen-space texture coordinates.** The PVR interpolates texture coordinates with perspective, using each vertex's 1/w. A lookup by screen position is therefore exact only when all of a polygon's vertices share one depth. That is true for a quad that faces the camera and false for a long slanted face, so slanted faces must be cut small, as route A cuts its ground (route A is the shadow method in which the PVR draws the map; see [PSM routes](../shadows/psm-routes.md)). This is OPEN on a console.
+2. **Screen-space texture coordinates.** The PVR interpolates texture coordinates with perspective, using each vertex's 1/w. A lookup by screen position is therefore exact only when all of a polygon's vertices share one depth. That is true for a quad that faces the camera and false for a long slanted face, so slanted faces must be cut small, as route A cuts its ground (route A is the shadow method in which the PVR draws the map; see [Shadow map routes](../shadows/psm-routes.md)). This is OPEN on a console.
 
 **Precision.** The bump unit works on 8-bit codes, and the codes wrap around: there are 256 codes in one full turn. A depth window must therefore fit inside one turn.
 

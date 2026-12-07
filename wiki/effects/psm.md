@@ -1,10 +1,10 @@
 ---
-title: "Sun shadow map [psm]: what a shadow map is and how to add one"
+title: "Shadow maps: what a shadow map is and how to add one"
 tags: [effect, psm, shadows]
 updated: 2026-12-06
 sources: [include/sh4der_psm.h, include/sh4der_psm_raster.h, include/sh4der_psm_pvr.h, include/sh4der_psm_a.h, README.md "The psm effect", README.md "Psm tuning", demo/psm/psm_demo.c, demo/psm/psm_scene.h]
 ---
-# Sun shadow map [psm]: what a shadow map is and how to add one
+# Shadow maps: what a shadow map is and how to add one
 
 ![A car casting a shadow on the road, from the SH-4 depth map (route B)](../images/psm-route-b.png)
 
@@ -54,11 +54,11 @@ Both builds take `light`, the unit direction **from the ground toward the sun**,
 
 ![Routes A, B and AB side by side: who draws the map, who compares, what the ground gets, and whether a model can shade itself. Route AB is a design, not in the library.](../images/psm-routes-howto.svg)
 
-The PVR cannot store depth in a texture or compare depth per pixel, which is why route A is a silhouette and route B does the compare on the SH-4. More on the three: [PSM routes](../shadows/psm-routes.md).
+The PVR cannot store depth in a texture or compare depth per pixel, which is why route A is a silhouette and route B does the compare on the SH-4. More on the three: [Shadow map routes](../shadows/psm-routes.md).
 
 ### Which one to pick
 
-- **The light moves** (a time of day, a sun that swings): **route A**. Every step of a moving light redraws the whole map, and route A keeps that cheap. Route A has no self-shadowing: a character's arm does not shadow its own body. Page: [Moving shadows drawn by the PVR [psm_a]](psm-route-a.md).
+- **The light moves** (a time of day, a sun that swings): **route A**. Every step of a moving light redraws the whole map, and route A keeps that cheap. Route A has no self-shadowing: a character's arm does not shadow its own body. Page: [Moving shadows drawn by the PVR](psm-route-a.md).
 - **The light stands still and things must shadow themselves** (a building on its own wall, a character's arm on its body): **route B**. Fix the light's direction when you build the game, so the map of everything that does not move can be made once and kept ([static lights](../methods/static-lights.md)).
 - **Only a few characters on a floor, no self-shadow needed:** route A, even with a still light.
 
@@ -163,8 +163,8 @@ Memory: route B's depth map is `size` x `size` x 2 bytes of RAM (128 KB at 256) 
 
 ## Related
 
-- [Moving shadows drawn by the PVR [psm_a]](psm-route-a.md): route A step by step.
-- [Shadows on the Dreamcast](../shadows/README.md) and [PSM routes](../shadows/psm-routes.md): the bigger picture.
+- [Moving shadows drawn by the PVR](psm-route-a.md): route A step by step.
+- [Shadows on the Dreamcast](../shadows/README.md) and [Shadow map routes](../shadows/psm-routes.md): the bigger picture.
 - [Static lights](../methods/static-lights.md): why a fixed sun keeps shadows cheap.
 - [Soft character shadows [sh4dow]](sh4dow.md), [Light pools [pool]](pool.md) (blob shadows).
 - [What do you want to make?](../start-here/what-do-you-want.md)

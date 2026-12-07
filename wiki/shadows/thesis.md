@@ -69,5 +69,5 @@ The bench that tests P1, P2 and P9:
 ## Related
 
 - [Shadows](README.md)
-- [PSM routes](psm-routes.md)
+- [Shadow map routes](psm-routes.md)
 - [Open questions](../open-questions.md)

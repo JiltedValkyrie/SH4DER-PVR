@@ -100,9 +100,9 @@ The next picture shows the bump unit used as a comparator in an object's own tex
 
 - **Shadow map**: a picture of depth, drawn from the light's point of view. A point is in shadow when the map shows something nearer to the light than that point.
 - **PSM (perspective shadow map)**: a shadow map fitted to the camera's view, so that objects near the camera get more of the map's texels than far ones.
-- **Route A**: one of the library's two ways to make a shadow map (with route B; route AB is a third, only planned). The PVR draws the map (a silhouette in a render target), and the SH-4 only makes the coordinates used to look it up. An object cannot shadow itself this way (no self-shadowing). See [PSM routes](shadows/psm-routes.md).
-- **Route B**: the SH-4 draws a 16-bit depth map in RAM, and compares it against each vertex of the surfaces that receive shadow. See [PSM routes](shadows/psm-routes.md).
-- **Route AB**: a planned third way, not in the library: the PVR would draw the map, DMA copies it back to RAM, and the SH-4 does the compare. See [PSM routes](shadows/psm-routes.md).
+- **Route A**: one of the library's two ways to make a shadow map (with route B; route AB is a third, only planned). The PVR draws the map (a silhouette in a render target), and the SH-4 only makes the coordinates used to look it up. An object cannot shadow itself this way (no self-shadowing). See [Shadow map routes](shadows/psm-routes.md).
+- **Route B**: the SH-4 draws a 16-bit depth map in RAM, and compares it against each vertex of the surfaces that receive shadow. See [Shadow map routes](shadows/psm-routes.md).
+- **Route AB**: a planned third way, not in the library: the PVR would draw the map, DMA copies it back to RAM, and the SH-4 does the compare. See [Shadow map routes](shadows/psm-routes.md).
 - **Caster / receiver**: the caster is the object that throws a shadow, and the receiver is the surface the shadow falls on.
 - **Acne**: false self-shadowing on a lit surface, which shows as speckles. It comes from too little depth precision. A **bias** nudges the compare away from the surface to avoid it.
 - **Band**: in the bump compare, a strip of a receiver polygon that shares one depth code. Bands exist because Q is a single value for each polygon.

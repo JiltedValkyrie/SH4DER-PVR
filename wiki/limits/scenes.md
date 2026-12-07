@@ -113,4 +113,4 @@ The street is `demo/pl4nar`: a car on a street, drawn with a mirror pass (the wo
 - [Budgets](budgets.md)
 - [Frame budget: practices](frame-budget.md)
 - [Recommended limits](recommended-limits.md)
-- [PSM routes](../shadows/psm-routes.md)
+- [Shadow map routes](../shadows/psm-routes.md)

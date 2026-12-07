@@ -34,7 +34,7 @@ Each frame does three things:
 ## When to use it
 
 - Trees, pillars, a figure or window bars against a low sun, a bright window or a bright doorway.
-- Not for a shadow that lies on a surface in the world. This is a screen effect on the picture. For shadows on the ground and on models, see [Sun shadow map [psm]](psm.md).
+- Not for a shadow that lies on a surface in the world. This is a screen effect on the picture. For shadows on the ground and on models, see [Shadow maps](psm.md).
 - Draw it under the look effect's layers (the exposure and colour grade, see [Exposure and grade [look]](look.md)) and the glow, not over the HUD (the on-screen display). The demo draws it at depth 425 among its layers (`demo/main.c`, function `effects`).
 
 ## How to add it
@@ -135,4 +135,4 @@ From README "Shafts tuning" and the header's defaults. Define a macro before inc
 - [Frame read [frame]](frame.md): how the grid is read and stamped, and in what order.
 - [God rays: a tutorial](../guides/god-rays.md): the bright and dark parts together.
 - [Light and glow](../start-here/genre-light-and-glow.md), [What do you want to make?](../start-here/what-do-you-want.md).
-- [Sun shadow map [psm]](psm.md): real shadows that lie on surfaces.
+- [Shadow maps](psm.md): real shadows that lie on surfaces.

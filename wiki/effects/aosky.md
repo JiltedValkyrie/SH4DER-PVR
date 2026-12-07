@@ -59,7 +59,7 @@ A closed mesh covers each texel of its shadow an even number of times, once by a
 | aosky (this page) | sky directions drawn as shadows into the sun's target | the ground only |
 | [Baked corner shading [aobake]](aobake.md) (`sh4der_aobake.h`) | rays at exact spheres, boxes and a plane, one byte a vertex, once at load | any static geometry |
 | [Corner darkening [ao]](ao.md) (`sh4der_ao.h`) | crease darkening from face angles, and a screen cavity cue | no rays, no target |
-| [Sun shadow map [psm]](psm.md) (`sh4der_psm_pvr.h`) | the sun's shadow target this draws into | the target itself |
+| [Shadow maps](psm.md) (`sh4der_psm_pvr.h`) | the sun's shadow target this draws into | the target itself |
 
 ## Pitfalls
 

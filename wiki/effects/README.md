@@ -59,7 +59,7 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [Mesh bloom [bloom]](bloom.md) | A soft glow drawn as extra triangles round a blade, and round glows made of rings for suns and lamps |
 | [Mist bank [mist]](mist.md) | A fog bank with a shape, as upright translucent sheets |
 | [Motion blur [trail]](trail.md) | Lays the previous frame over this one, for motion blur and for the edge smoothing of [taa](taa.md) |
-| [Moving shadows drawn by the PVR [psm_a]](psm-route-a.md) | Shadows of up to four moving objects from one light: the graphics chip draws them into a 128 x 128 shadow map that is kept between frames, rendering only the map's own 32 x 32 pixel tiles of the PVR's tile table (the list of screen squares it draws, see [tilecut](tilecut.md)), cut at the map's first row |
+| [Moving shadows drawn by the PVR](psm-route-a.md) | Shadows of up to four moving objects from one light: the graphics chip draws them into a 128 x 128 shadow map that is kept between frames, rendering only the map's own 32 x 32 pixel tiles of the PVR's tile table (the list of screen squares it draws, see [tilecut](tilecut.md)), cut at the map's first row |
 | [Normal map [normalmap]](normalmap.md) | Bumpy-looking surfaces under a moving light: a normal map (a texture that stores which way each spot of the surface faces) lit by several blended passes |
 | [Off-screen skip [viewcull]](viewcull.md) | Leaves out a box or a block of ground that is wholly off the screen, before any work is spent on it (a helper) |
 | [Old film wear [film]](film.md) | Old projector wear: flicker, scratches, dust, gate weave |
@@ -89,7 +89,7 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [Sparks and tracers [spark]](spark.md) | Sparks and tracers: up to 24 short-lived glowing quads that always face the camera and add their light to the picture |
 | [Split screen [split]](split.md) | A screen split into a left and a right half by a divider you move with the triggers, in steps of 32 pixels |
 | [Store-queue vertex sender [sqsend]](../methods/sq-vertex-submit.md) | Sends a model's or a ground strip's vertices to the graphics chip through the main processor's two 32-byte write buffers (store queues) instead of KallistiOS's `pvr_prim` |
-| [Sun shadow map [psm]](psm.md) | Where to place a sun's shadow map so it covers what the camera sees, and two ways to draw it: by the main processor or by the graphics chip |
+| [Shadow maps](psm.md) | Where to place a sun's shadow map so it covers what the camera sees, and two ways to draw it: by the main processor or by the graphics chip |
 | [Tape wobble [timebase]](timebase.md) | The bent, wobbly picture of an old video tape: each screen row shifted sideways by its own amount |
 | [Test camera walk [campath]](campath.md) | A test camera's moves, worked out from the frame number alone, so every run is the same (a helper) |
 | [Test disc menu [suite]](suite.md) | One disc with a menu and many test programs, and a way back to the menu after each one |

@@ -15,7 +15,7 @@ sources: [demo/psm/psm_scene.h (PSM_WORLD_BOUND, psm_bound_rows_, psm_bound_cell
 
 - **The cut:** the switch `PSM_WORLD_BOUND` that stops the ground, the shadow map and the drawn mesh at the walls.
 - **The bound:** the walls' outer faces, which mark the edge of what anyone can see.
-- **Route A and route B:** the two ways the shadow demo makes its sun shadow map. In route A the graphics chip (PVR) draws the map. In route B the main processor (SH-4) draws it and compares depths. See [PSM routes](../shadows/psm-routes.md).
+- **Route A and route B:** the two ways the shadow demo makes its sun shadow map. In route A the graphics chip (PVR) draws the map. In route B the main processor (SH-4) draws it and compares depths. See [Shadow map routes](../shadows/psm-routes.md).
 - **Uniform map and warp map:** the uniform map gives every texel the same size of ground. The warp (perspective) map stretches texels to give more detail near the camera.
 - **Casters and movers:** casters are the objects that cast shadows. Movers are the casters that move, such as the people and the hens (small chicken figures in the square).
 - **The kept caster map:** a copy of the shadow map that holds only the casters that never move, so it is not drawn again each frame.
@@ -167,4 +167,4 @@ The one-sum check (the row above) works only where route B checks each ground po
 
 ## Related
 
-- [Off-screen skip [viewcull]](../effects/viewcull.md), [Sun shadow map [psm]](../effects/psm.md), [Static lights](static-lights.md), [Tools and safety guide](../start-here/genre-tools-and-safety.md), [What do you want to make?](../start-here/what-do-you-want.md)
+- [Off-screen skip [viewcull]](../effects/viewcull.md), [Shadow maps](../effects/psm.md), [Static lights](static-lights.md), [Tools and safety guide](../start-here/genre-tools-and-safety.md), [What do you want to make?](../start-here/what-do-you-want.md)

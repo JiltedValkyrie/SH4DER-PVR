@@ -44,8 +44,8 @@ Two words in the table name parts of the weather and particle effects. An emitte
 | Lanterns that lift off and become stars | Rising lights [rise] | [Water and weather](genre-water-and-weather.md) |
 | Clouds you fly through | Cloud deck [cloudvolume] | [Water and weather](genre-water-and-weather.md) |
 | Footprints or tyre tracks in snow or mud | Dented ground [deform] | [Water and weather](genre-water-and-weather.md) |
-| A shadow of the sun or another directional light on the ground | Sun shadow map [psm] | [Shadows and depth](genre-shadows.md) |
-| A few characters' shadows on the ground, fading in and out | Moving shadows drawn by the PVR [psm_a] | [Shadows and depth](genre-shadows.md) |
+| A shadow of the sun or another directional light on the ground | Shadow maps | [Shadows and depth](genre-shadows.md) |
+| A few characters' shadows on the ground, fading in and out | Moving shadows drawn by the PVR | [Shadows and depth](genre-shadows.md) |
 | A sun or other directional light that moves (time of day) without the frame getting slow | Shadow route A (the graphics chip draws the shadow) for a moving light; route B (the SH-4 draws it) when the light stays still | [Static lights](../methods/static-lights.md) |
 | Send thousands of vertices to the graphics chip each frame through the store queues (each sender's vertex bytes are checked, byte for byte, against a plain C version) | Fast vertex sending [sqsend] | [Direct store-queue submit](../methods/sq-vertex-submit.md) |
 | Turn models or the camera with a whole-number angle (a technique, not an effect) | Fixed 16-bit angles (a technique with no library module yet) | [16-bit angles](../methods/u16-angles.md) |
@@ -85,7 +85,7 @@ Two words in the table name parts of the weather and particle effects. An emitte
 | Find what one effect costs the graphics chip at each setting, over the same camera walk | Cost sweep [costsweep], Test camera walk [campath] | [Tools and safety](genre-tools-and-safety.md) |
 | Colour thousands of lit ground vertices each frame with fewer cache misses | Ground colours [colour] | [Tools and safety](genre-tools-and-safety.md) |
 | A walled place (a courtyard, an arena, a room) that draws nothing past its walls | Small world (the shadow demo's `PSM_WORLD_BOUND` switch) [small world](../methods/small-world.md) | [Tools and safety](genre-tools-and-safety.md) |
-| A racing game: the car, its shadow, its reflection and its lights, as one recipe | Planar reflection [pl4nar], Light pools [pool], Sun shadow map [psm] | [Racing game recipe](../guides/racing-game.md) |
+| A racing game: the car, its shadow, its reflection and its lights, as one recipe | Planar reflection [pl4nar], Light pools [pool], Shadow maps | [Racing game recipe](../guides/racing-game.md) |
 
 ## Before you start
 

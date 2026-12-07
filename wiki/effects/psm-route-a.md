@@ -1,10 +1,10 @@
 ---
-title: "Moving shadows drawn by the PVR [psm_a]: route A step by step"
+title: "Moving shadows drawn by the PVR: route A step by step"
 tags: [effect, shadow, psm, psm_a, pvr, render-target, tilecut, pvrx]
 updated: 2026-12-06
 sources: [include/sh4der_psm_a.h, src/sh4der_psm_a.c, include/sh4der_psm_pvr.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, README.md "The psm route A pass", README.md "Psm route A tuning", demo/psm/routea/routea_spike.c]
 ---
-# Moving shadows drawn by the PVR [psm_a]: route A step by step
+# Moving shadows drawn by the PVR: route A step by step
 
 ![A running soldier casting a shadow on the ground](../images/psm-route-a.png)
 
@@ -20,12 +20,12 @@ sources: [include/sh4der_psm_a.h, src/sh4der_psm_a.c, include/sh4der_psm_pvr.h, 
 - Leave the tile cut on its default, `SH4DER_PSM_A_CUT_PASS`, which `sh4der_psm_a_cfg_default` sets. The tile cut makes the graphics chip work only on the small corner of the screen that the shadow map needs. It is explained under "What happens each frame".
 - Call `sh4der_pvrx_wait_hook(1)` after `pvr_init`. While the program waits for the graphics chip to finish a picture, it sleeps. This call makes it wake at once when the picture is done, instead of at the next tick of KallistiOS's scheduler (the clock that decides when sleeping code runs again).
 
-Header: [include/sh4der_psm_a.h](../../include/sh4der_psm_a.h); source: [src/sh4der_psm_a.c](../../src/sh4der_psm_a.c). Guide: [Shadows and depth](../start-here/genre-shadows.md#moving-shadows-drawn-by-the-pvr-psm_a). The other shadow routes: [Sun shadow map [psm]](psm.md).
+Header: [include/sh4der_psm_a.h](../../include/sh4der_psm_a.h); source: [src/sh4der_psm_a.c](../../src/sh4der_psm_a.c). Guide: [Shadows and depth](../start-here/genre-shadows.md#moving-shadows-drawn-by-the-pvr-psm_a). The other shadow routes: [Shadow maps](psm.md).
 
 ## When to use it
 
 - **Use it** for a few characters, animals or cars on a floor, with one sun or other directional light, and especially when the light moves (a time of day). A moving light costs route A little, because the map is redrawn every frame anyway.
-- **Do not use it** when a body must shadow itself (an arm on its own chest), or when buildings must shadow the whole level. Use route B on the [psm page](psm.md) for those.
+- **Do not use it** when a body must shadow itself (an arm on its own chest), or when buildings must shadow the whole level. Use route B on the [shadow maps page](psm.md) for those.
 - **One light.** A second light needs a second map and a second pass.
 
 ## What happens each frame
@@ -166,7 +166,7 @@ Video memory: `size` x (`row` x 32 + `size`) x 2 bytes, 32 KB for a 128 map at r
 
 ## Pitfalls
 
-- **No self-shadow.** There is no depth compare, so a body never shadows itself. Use route B ([psm](psm.md)) for that.
+- **No self-shadow.** There is no depth compare, so a body never shadows itself. Use route B ([shadow maps](psm.md)) for that.
 - **The wait hook and scene ends.** While `sh4der_pvrx_wait_hook(1)` is on, end EVERY scene, the pass's and the screen's, through `sh4der_pvrx_scene_finish()`. A scene ended with plain `pvr_scene_finish()` is not counted, and the wait returns while the render still runs. Call `sh4der_pvrx_wait_hook(0)` before `pvr_shutdown` and `(1)` again after every `pvr_init`.
 - **Settle before the screen.** Call `sh4der_psm_a_settle` before the screen's scene opens. If it returns other than 0, shut the PVR down and start it again.
 - **Releasing the held table.** In `SH4DER_PSM_A_CUT_HOLD`, the pass's own tile table stays cut from frame to frame. Call `sh4der_psm_a_release` to put it back before any frame with no pass, before another scene on the pass's table, at exit and before `pvr_shutdown` (see the rules above).
@@ -179,8 +179,8 @@ Video memory: `size` x (`row` x 32 + `size`) x 2 bytes, 32 KB for a 128 map at r
 
 ## Related
 
-- [Sun shadow map [psm]](psm.md): what a shadow map is, and route B.
-- [PSM routes](../shadows/psm-routes.md), [Shadows on the Dreamcast](../shadows/README.md).
+- [Shadow maps](psm.md): what a shadow map is, and route B.
+- [Shadow map routes](../shadows/psm-routes.md), [Shadows on the Dreamcast](../shadows/README.md).
 - [Tile-cut pass [tilecut]](tilecut.md), [pvrx](pvrx.md) (the render wait and scene end).
 - [Soft character shadows [sh4dow]](sh4dow.md): soft shadows on the characters themselves.
 - [Static lights](../methods/static-lights.md).
