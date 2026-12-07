@@ -66,7 +66,7 @@ There are no `SH4DER_*` macros here. The settings are the arguments you pass, an
 
 ## Related
 
-- [Normal map [normalmap]](normalmap.md): relief on a flat surface, lit by a moving light, using blend passes.
+- [Normal Mapping](normalmap.md): relief on a flat surface, lit by a moving light, using blend passes.
 - [Static lights](../methods/static-lights.md): what to do with a light that does not move.
 - [Light and glow (genre guide)](../start-here/genre-light-and-glow.md) and [what do you want](../start-here/what-do-you-want.md).
 - Header: [ksma_normal.h](../../third_party/kosmaths/include/kosmaths/ksma_normal.h). Host test: `third_party/kosmaths/tests/host/normal_test.c`.

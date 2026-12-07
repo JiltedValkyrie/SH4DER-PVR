@@ -110,6 +110,6 @@ Memory: the table takes 2 KB for 64 x 16. It uses no video memory.
 
 ## Related
 
-- [Screen warp [warp]](warp.md): the route that warps the picture pixel by pixel, through a frame texture.
-- [Water waves [water]](water.md) and [Light through thin parts [sss]](sss.md): other surfaces that move or glow along a mesh.
+- [Screen Distortion](warp.md): the route that warps the picture pixel by pixel, through a frame texture.
+- [Water](water.md) and [Subsurface Scattering](sss.md): other surfaces that move or glow along a mesh.
 - [Surfaces and materials guide](../start-here/genre-surfaces-and-materials.md).

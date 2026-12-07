@@ -94,6 +94,6 @@ The whole table is in the README section "Fx base tuning". These are the ones yo
 
 ## See also
 
-- [Emitter [emit]](emit.md): draws the particles of this effect world.
+- [Particle Emitter](emit.md): draws the particles of this effect world.
 - [Splashes](splash.md), [Puddles](puddle.md), [fxcam](fxcam.md): built on the same effect world.
-- [Drifting specks [motes]](motes.md): a field of particles round a source instead of round the player.
+- [Dust and Embers](motes.md): a field of particles round a source instead of round the player.

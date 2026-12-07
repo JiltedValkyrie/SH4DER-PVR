@@ -30,19 +30,19 @@ A look is one description (`sh4der_visor_desc_t`) with five parts:
 - **Vignette**: a dark area at the edge of the screen, with a soft, feathered edge.
 - **Scanlines**: a tile of dark rows, like the lines on an old television, that multiplies the picture.
 
-Thermal works differently. A grade works on each colour channel separately, so it cannot turn brightness into a colour ramp (a set of colours that brightness moves through). THERMAL therefore draws a map instead. The frame read of [Exposure and grade [look]](look.md) (the 80 x 60 grid that the screen is read into) goes through a 64-entry brightness table into a 128 x 64 texture. That texture is drawn over the whole screen, with the fade as its alpha (how see-through it is). The map is last frame's picture, on a coarse grid.
+Thermal works differently. A grade works on each colour channel separately, so it cannot turn brightness into a colour ramp (a set of colours that brightness moves through). THERMAL therefore draws a map instead. The frame read of [Eye Adaptation and Colour Grading](look.md) (the 80 x 60 grid that the screen is read into) goes through a 64-entry brightness table into a 128 x 64 texture. That texture is drawn over the whole screen, with the fade as its alpha (how see-through it is). The map is last frame's picture, on a coarse grid.
 
 NIGHT, AMBER and THERMAL are rows of one table in the header. `sh4der_visor_preset` copies one row out. `sh4der_visor_fade` returns a smooth value from 0 to 1, which eases toward on or off over the fade times.
 
 ## When to use it
 
 - **Night vision, amber or thermal** for goggles, a scope, a security monitor, or a robot's view.
-- **Not for a plain colour grade.** For a grade with no device in the story, use [Exposure and grade [look]](look.md) directly.
+- **Not for a plain colour grade.** For a grade with no device in the story, use [Eye Adaptation and Colour Grading](look.md) directly.
 - **Thermal uses brightness only.** The map takes the picture's brightness from the look's frame read. The grade is not used for thermal.
 
 ## How to add it
 
-What you need first: the look effect's frame read, which gives the 80 x 60 grid (see [Exposure and grade [look]](look.md)), and a 640 x 480 screen. The overlays are sized for 640 x 480.
+What you need first: the look effect's frame read, which gives the 80 x 60 grid (see [Eye Adaptation and Colour Grading](look.md)), and a 640 x 480 screen. The overlays are sized for 640 x 480.
 
 ### At load
 
@@ -140,7 +140,7 @@ The thermal colour ramp has three colour stops, which are in the header: cold (0
 - **Tiles hold their strength.** The grain and scanline amounts are in the tile values, not in the draw calls. After you change `vd.grain` or `vd.scanline`, build the tile again and load it.
 - **Bloom is a number here.** Your bloom pass reads `vd.bloom`.
 - **The thermal map is last frame's picture, on a coarse grid.** Expect a soft, blocky thermal look.
-- **The overlays are sized for 640 x 480.** The quads and the vignette take their size from the screen size that [Fake focus blur [focus]](focus.md), the effect that lays a blurred copy of the picture over the sharp one, is built for: 640 x 480 pixels (`SH4DER_FOCUS_SCREEN_W` and `SH4DER_FOCUS_SCREEN_H`). A 320 x 240 screen needs its own sizes.
+- **The overlays are sized for 640 x 480.** The quads and the vignette take their size from the screen size that [Depth of Field](focus.md), the effect that lays a blurred copy of the picture over the sharp one, is built for: 640 x 480 pixels (`SH4DER_FOCUS_SCREEN_W` and `SH4DER_FOCUS_SCREEN_H`). A 320 x 240 screen needs its own sizes.
 - **Draw in the translucent list, after the world.** That list holds the see-through polygons, which the PVR blends with what is already drawn behind them. The overlay headers are translucent, so they belong there.
 - **Set-up order.** Call `sh4der_visor_preset` before the grain and scanline tiles, because the tiles are built from `vd`. The tiles and the brightness table (the LUT) start blank, so your program must fill and load them.
 - **Video memory.** The visor needs about 16 KB for the thermal map, 2 KB for the grain tile and 128 bytes for the scanline tile. The thermal texels you pass in take 16 KB of RAM.
@@ -149,8 +149,8 @@ The thermal colour ramp has three colour stops, which are in the header: cold (0
 
 ## Related
 
-- [Exposure and grade [look]](look.md): the grade and the frame read that the visor uses.
-- [Fake focus blur [focus]](focus.md): the thermal texture and the vignette mesh come from the focus effect.
-- [Screen overlays [lens]](lens.md): a vignette, grain and flash without a device look.
-- [Old film wear [film]](film.md): flicker, scratches and dust for an old-film look, a different wear on the same picture.
+- [Eye Adaptation and Colour Grading](look.md): the grade and the frame read that the visor uses.
+- [Depth of Field](focus.md): the thermal texture and the vignette mesh come from the focus effect.
+- [Vignette, Film Grain and Flash](lens.md): a vignette, grain and flash without a device look.
+- [Film Grain and Wear](film.md): flicker, scratches and dust for an old-film look, a different wear on the same picture.
 - [Genre guide: camera and screen](../start-here/genre-camera-and-screen.md), [What do you want to make?](../start-here/what-do-you-want.md).

@@ -129,7 +129,7 @@ From README "Softfade tuning". The first two rows are this header's macros. The 
 
 ## Related
 
-- [Light pools [pool]](pool.md): the beams and discs the mesh forms fade.
-- [Sparks and tracers [spark]](spark.md): the camera-facing quads a halo can use.
-- [Distance ramp [ramp]](ramp.md): the linear ramp used for fades by distance.
+- [Light Pools and Blob Shadows](pool.md): the beams and discs the mesh forms fade.
+- [Sparks and Tracers](spark.md): the camera-facing quads a halo can use.
+- [Distance Ramp](ramp.md): the linear ramp used for fades by distance.
 - [Light and glow](../start-here/genre-light-and-glow.md), [What do you want to make?](../start-here/what-do-you-want.md).

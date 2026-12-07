@@ -78,6 +78,6 @@ These are the values in `include/sh4der_ao.h` and in the README's "Ao tuning" ta
 
 ## See also
 
-- [Baked corner shading [aobake]](aobake.md): real occlusion found by casting rays against boxes, spheres and a floor, at load.
-- [Baked occlusion over a triangle mesh [aomesh]](aomesh.md): occlusion found by casting rays against your triangle mesh, at load.
+- [Baked Ambient Occlusion: Boxes, Spheres and Ground](aobake.md): real occlusion found by casting rays against boxes, spheres and a floor, at load.
+- [Baked Ambient Occlusion: Triangle Mesh](aomesh.md): occlusion found by casting rays against your triangle mesh, at load.
 - [Frame read](frame.md), [Exposure and grade](look.md).

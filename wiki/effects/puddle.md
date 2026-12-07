@@ -74,8 +74,8 @@ The setters have their own defaults:
 
 ## Related
 
-- [Rain splashes [splash]](splash.md): the atlas the puddles are drawn from, and the splash rings.
-- [Emitter [emit]](emit.md): the rain whose drops ring the puddles.
-- [Effect world [fxbase]](fxbase.md): the wet and dry boxes, and the walk that finds where drops land.
-- [Effect world camera for the scene [fxcam]](fxcam.md): the near cut the puddles are drawn through.
+- [Rain Splashes](splash.md): the atlas the puddles are drawn from, and the splash rings.
+- [Particle Emitter](emit.md): the rain whose drops ring the puddles.
+- [Effect World](fxbase.md): the wet and dry boxes, and the walk that finds where drops land.
+- [Effect World Camera](fxcam.md): the near cut the puddles are drawn through.
 - [The weather street run](../../demo/weather/README.md): a night street in rain, with splashes and puddles.

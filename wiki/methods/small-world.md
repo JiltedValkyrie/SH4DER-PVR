@@ -167,4 +167,4 @@ The one-sum check (the row above) works only where route B checks each ground po
 
 ## Related
 
-- [Off-screen skip [viewcull]](../effects/viewcull.md), [Shadow maps](../effects/psm.md), [Static lights](static-lights.md), [Tools and safety guide](../start-here/genre-tools-and-safety.md), [What do you want to make?](../start-here/what-do-you-want.md)
+- [Frustum Culling](../effects/viewcull.md), [Shadow Maps](../effects/psm.md), [Static lights](static-lights.md), [Tools and safety guide](../start-here/genre-tools-and-safety.md), [What do you want to make?](../start-here/what-do-you-want.md)

@@ -107,7 +107,7 @@ sh4der_pvrx_scene_finish();
 
 ## See also
 
-- [Soft edges for light [softfade]](softfade.md): fades a glow, a pool or a beam at walls you name, with no depth map.
-- [Mesh bloom [bloom]](bloom.md): the glow round a blade or a lamp, drawn from vertices.
-- [Planar reflection [pl4nar]](pl4nar.md): another effect that draws the scene into a render target each frame.
+- [Soft Light Edges](softfade.md): fades a glow, a pool or a beam at walls you name, with no depth map.
+- [Mesh Bloom](bloom.md): the glow round a blade or a lamp, drawn from vertices.
+- [Planar Reflection](pl4nar.md): another effect that draws the scene into a render target each frame.
 - [Glossary](../glossary.md): the PVR and render targets.

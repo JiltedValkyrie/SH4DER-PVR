@@ -58,7 +58,7 @@ The PVR cannot store depth in a texture or compare depth per pixel, which is why
 
 ### Which one to pick
 
-- **The light moves** (a time of day, a sun that swings): **route A**. Every step of a moving light redraws the whole map, and route A keeps that cheap. Route A has no self-shadowing: a character's arm does not shadow its own body. Page: [Moving shadows drawn by the PVR](psm-route-a.md).
+- **The light moves** (a time of day, a sun that swings): **route A**. Every step of a moving light redraws the whole map, and route A keeps that cheap. Route A has no self-shadowing: a character's arm does not shadow its own body. Page: [Shadow Maps: Drawn by the PVR](psm-route-a.md).
 - **The light stands still and things must shadow themselves** (a building on its own wall, a character's arm on its body): **route B**. Fix the light's direction when you build the game, so the map of everything that does not move can be made once and kept ([static lights](../methods/static-lights.md)).
 - **Only a few characters on a floor, no self-shadow needed:** route A, even with a still light.
 
@@ -163,8 +163,8 @@ Memory: route B's depth map is `size` x `size` x 2 bytes of RAM (128 KB at 256) 
 
 ## Related
 
-- [Moving shadows drawn by the PVR](psm-route-a.md): route A step by step.
+- [Shadow Maps: Drawn by the PVR](psm-route-a.md): route A step by step.
 - [Shadows on the Dreamcast](../shadows/README.md) and [Shadow map routes](../shadows/psm-routes.md): the bigger picture.
 - [Static lights](../methods/static-lights.md): why a fixed sun keeps shadows cheap.
-- [Soft character shadows [sh4dow]](sh4dow.md), [Light pools [pool]](pool.md) (blob shadows).
+- [Soft Character Shadows](sh4dow.md), [Light Pools and Blob Shadows](pool.md) (blob shadows).
 - [What do you want to make?](../start-here/what-do-you-want.md)

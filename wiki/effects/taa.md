@@ -41,7 +41,7 @@ Your program draws the blend layers. Route 1 uses `sh4der_trail_draw_taa` (Dream
 ## When to use it
 
 - **Yes:** cutscenes, menus with a 3D backdrop, photo modes, strategy and puzzle views. Anywhere the camera rests most of the time.
-- **Not for** a camera that is always turning. The old picture never lines up with the new one, so moving things leave ghosts. The weight already falls as the camera turns, but a camera that never rests gains little from this. For showing speed, use [Motion blur [trail]](trail.md), or leave the effect out.
+- **Not for** a camera that is always turning. The old picture never lines up with the new one, so moving things leave ghosts. The weight already falls as the camera turns, but a camera that never rests gains little from this. For showing speed, use [Motion Blur](trail.md), or leave the effect out.
 - **Not in the same frame as** another route that uses the front buffer or a frame texture. They share one stride register (the setting that gives the distance from one line of picture memory to the next) in the PVR, the Dreamcast's graphics chip (see the [glossary](../glossary.md)). See Pitfalls.
 
 ## How to add it
@@ -79,7 +79,7 @@ Each frame, after steps 1 to 3:
 1. Call `sh4der_ca_begin(&gpu, cur)`. It starts the scene that draws into texture `cur`, and you use it in place of `pvr_scene_begin`. Multiply the world's screen positions by `gpu.size.scale`.
 2. Draw the world in the opaque list, with the jittered projection (step 3 above).
 3. In the translucent list, after the world, and only if `f.weight` is above 0 and `f.cut` is not set, call `sh4der_ca_quad(&gpu, cur ^ 1u, f.weight, (float)f.copy_px[0], (float)f.copy_px[1], z, gpu.size.scale)`. This draws last frame's texture (the other one, `cur ^ 1u`) over the new picture at alpha `f.weight`, moved by the copy offset. Texture `cur` now holds this frame's blend, which becomes next frame's history.
-4. End the texture's scene. Call `pvr_list_finish()`, then `sh4der_pvrx_scene_finish()` with the wait hook turned on (the hook makes the program's waits for the PVR end the moment a picture is finished; see [PVR extras [pvrx]](pvrx.md)). Then call `sh4der_pvrx_wait_idle()`. The screen must not read the texture until its render is done.
+4. End the texture's scene. Call `pvr_list_finish()`, then `sh4der_pvrx_scene_finish()` with the wait hook turned on (the hook makes the program's waits for the PVR end the moment a picture is finished; see [PVR Extensions](pvrx.md)). Then call `sh4der_pvrx_wait_idle()`. The screen must not read the texture until its render is done.
 5. Begin the screen's scene. Draw texture `cur` in the opaque list with `sh4der_ca_quad(&gpu, cur, 1.0f, 0.0f, 0.0f, z, 1.0f)`. Draw the HUD. End the scene.
 6. Switch the index with `cur ^= 1u`, so the next frame uses the other texture.
 
@@ -160,7 +160,7 @@ Memory: route 1 takes the 128-byte mask. Route 2 takes two frame textures: 320 K
 
 ## Related
 
-- [Motion blur [trail]](trail.md): the layers that route 1 draws, and the speed blur that uses them.
-- [Colour fringe (ca)](ca.md): the frame textures that route 2 uses.
+- [Motion Blur](trail.md): the layers that route 1 draws, and the speed blur that uses them.
+- [Chromatic Aberration](ca.md): the frame textures that route 2 uses.
 - [Camera and screen guide](../start-here/genre-camera-and-screen.md).
 - [Horror and night guide](../guides/horror-night-game.md#ghosting-with-temporal-smoothing): where a faint ghost of the last frame is wanted on purpose.

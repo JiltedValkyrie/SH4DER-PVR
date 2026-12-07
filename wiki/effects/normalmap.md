@@ -84,7 +84,7 @@ Header: [sh4der_normalmap.h](../../include/sh4der_normalmap.h). The worked examp
 
 ## Related
 
-- [Packed normals and tiered vertex light [normal]](normal-light.md): the normals a model is lit from when the light moves and the model is not a flat surface.
+- [Packed Normals and Vertex Lighting](normal-light.md): the normals a model is lit from when the light moves and the model is not a flat surface.
 - [Screen spotlight](torch.md): the torch that moves the light.
 - [Normal map compare chain [bump]](../shadows/bump-compare-chain.md): a different use of the PVR's bump unit, to compare a shadow map per pixel.
 - [Static lights](../methods/static-lights.md).

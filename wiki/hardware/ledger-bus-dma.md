@@ -20,7 +20,7 @@ The [TA](../glossary.md) takes 32-byte vertices from the SH-4.
 | BUS-001 | `pvr_prim` one vertex at a time: 260 ns a vertex, 122.8 MB/s (h2); 264 ns (h1). | MEASURED | h1, h2 | — | bench h1, h2 | every draw |
 | BUS-002 | KOS direct render one vertex at a time: 258 ns a vertex. | MEASURED | h1 | — | bench h1 | every draw |
 | BUS-003 | One store-queue run (`pvr_sq_load` or `shz_sq_memcpy32`): 142 ns a vertex, 223.9 MB/s (h2); 144 ns (h1). The two routines match to a microsecond. | MEASURED | h1, h2 | — | bench h1, h2 | warp, prepared vertex buffers |
-| BUS-004 | The warp's pixelate pass (1,200 vertices) gained from runs: 241 ns a vertex against 366 (290 against 440 us). Its mesh (2,460 vertices, 82 a call) lost: 973 ns against 914 (2,394 against 2,250 us), 6 % slower; why is OPEN. `src/sh4der_warp.c:50-71` now defaults the mesh to `pvr_prim` and the pixelate pass to runs. | MEASURED | h2 test 7 | — | bench h2 | [Screen warp [warp]](../effects/warp.md) |
+| BUS-004 | The warp's pixelate pass (1,200 vertices) gained from runs: 241 ns a vertex against 366 (290 against 440 us). Its mesh (2,460 vertices, 82 a call) lost: 973 ns against 914 (2,394 against 2,250 us), 6 % slower; why is OPEN. `src/sh4der_warp.c:50-71` now defaults the mesh to `pvr_prim` and the pixelate pass to runs. | MEASURED | h2 test 7 | — | bench h2 | [Screen Distortion](../effects/warp.md) |
 | BUS-005 | 28,699 vertices would take 4.1 ms in one store-queue run against 7.5 ms one at a time. | ESTIMATE (arithmetic on BUS-001 and BUS-003) | — | — | bench B0 (town view, both ways) | budgets |
 | BUS-006 | The TA's own DMA vertex mode. | OPEN | never measured | — | — | — |
 

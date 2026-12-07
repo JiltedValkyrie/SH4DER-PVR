@@ -69,4 +69,4 @@ The code is all in one header, [include/sh4der_fault.h](../../include/sh4der_fau
 
 ## See also
 
-- [The fault catcher method](../methods/fault-catcher.md), [Send checks [guard]](guard.md), [Host test first](../methods/host-test-first.md)
+- [The fault catcher method](../methods/fault-catcher.md), [Submission Guards](guard.md), [Host test first](../methods/host-test-first.md)

@@ -80,5 +80,5 @@ With `range` 0 and `reach` 1, the blur is full at half the focus distance and at
 ## See also
 
 - [fakeaf](fakeaf.md): the same mip bias setting, used to sharpen a floor.
-- [Fake focus blur [focus]](focus.md): a blur of a screen region that softens edges too.
+- [Depth of Field](focus.md): a blur of a screen region that softens edges too.
 - [Camera and screen guide](../start-here/genre-camera-and-screen.md)

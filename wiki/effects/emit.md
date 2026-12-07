@@ -96,8 +96,8 @@ No streak leans more than `SH4DER_FX_SLANT_MAX` 60 degrees. `sh4der_emit_setup` 
 
 ## See also
 
-- [Effect world [fxbase]](fxbase.md): where the particles are and how the wind moves them.
+- [Effect World](fxbase.md): where the particles are and how the wind moves them.
 - [Splashes [splash]](splash.md) and [puddles [puddle]](puddle.md): what the drops leave on the ground.
-- [Sparks and tracers [spark]](spark.md): single bursts at one point, not a field.
-- [Drifting specks [motes]](motes.md): a field round a source.
+- [Sparks and Tracers](spark.md): single bursts at one point, not a field.
+- [Dust and Embers](motes.md): a field round a source.
 - [The weather cost run](../../demo/weather/README.md): a night street in rain.

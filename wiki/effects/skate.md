@@ -118,6 +118,6 @@ These are the fields of `sh4der_skate_params_t` (set by `sh4der_skate_init`). Th
 ## Related
 
 - [Block characters [boxfig]](boxfig.md): the boxes and the two-bone solve the rider is posed with.
-- [Shell fur [fur]](fur.md): a fur mohawk on the same rider in the demo.
-- [Camera shake [shake]](shake.md): another pure function of the clock, for a camera.
+- [Shell Fur](fur.md): a fur mohawk on the same rider in the demo.
+- [Camera Shake](shake.md): another pure function of the clock, for a camera.
 - [Surfaces and materials](../start-here/genre-surfaces-and-materials.md), [What do you want to make?](../start-here/what-do-you-want.md).

@@ -18,7 +18,7 @@ sources: [include/sh4der_viewcull.h, include/sh4der_fxbase.h, demo/psm/psm_scene
 3. For a grid of points, call `sh4der_viewcull_grid(&vc, pts, rows, cols, SH4DER_VIEWCULL_BLOCK, seen)`. Then place only the points of blocks marked 1.
 4. For one object, `sh4der_viewcull_fit` makes its box from its points, and `sh4der_viewcull_box` returns 0 to skip it.
 
-Header: [include/sh4der_viewcull.h](../../include/sh4der_viewcull.h). The effect world ([Effect world [fxbase]](fxbase.md)) uses the same box test to skip its columns of falling particles that the view cannot see. A column is one square of ground with its own particles. For the guide, see [Genre guide: tools and safety](../start-here/genre-tools-and-safety.md), which lists this helper with the others, and [What do you want to make?](../start-here/what-do-you-want.md), which shows the rest.
+Header: [include/sh4der_viewcull.h](../../include/sh4der_viewcull.h). The effect world ([Effect World](fxbase.md)) uses the same box test to skip its columns of falling particles that the view cannot see. A column is one square of ground with its own particles. For the guide, see [Genre guide: tools and safety](../start-here/genre-tools-and-safety.md), which lists this helper with the others, and [What do you want to make?](../start-here/what-do-you-want.md), which shows the rest.
 
 ## What it does
 
@@ -113,7 +113,7 @@ Memory: one `sh4der_viewcull_t` in RAM for the frame, and one byte in `seen` for
 
 ## Related
 
-- [Shadow maps](psm.md): the shadow demo can use this test to place its ground window's blocks (`PSM_PLACE_GROUND`, which is not on by default), and to place its blocks as spheres (`PSM_PLACE_SPHERE`, also off by default; `demo/psm/psm_scene.h`).
-- [Effect world [fxbase]](fxbase.md): the same box test skips the columns of falling particles that the view cannot see.
-- [Send checks [guard]](guard.md): the checks that drop slivers (very thin triangles) and triangles with no area, after a grid is placed.
+- [Shadow Maps](psm.md): the shadow demo can use this test to place its ground window's blocks (`PSM_PLACE_GROUND`, which is not on by default), and to place its blocks as spheres (`PSM_PLACE_SPHERE`, also off by default; `demo/psm/psm_scene.h`).
+- [Effect World](fxbase.md): the same box test skips the columns of falling particles that the view cannot see.
+- [Submission Guards](guard.md): the checks that drop slivers (very thin triangles) and triangles with no area, after a grid is placed.
 - [Genre guide: tools and safety](../start-here/genre-tools-and-safety.md), [What do you want to make?](../start-here/what-do-you-want.md).

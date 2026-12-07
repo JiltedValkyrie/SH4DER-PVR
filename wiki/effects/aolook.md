@@ -52,5 +52,5 @@ There are no tuning numbers: the three looks are choices, not amounts. The heade
 
 ## See also
 
-- [Baked corner shading [aobake]](aobake.md) and [Baked occlusion over a triangle mesh [aomesh]](aomesh.md): the bakes that make the bytes.
-- [Shadow fade by distance [distfade]](distfade.md).
+- [Baked Ambient Occlusion: Boxes, Spheres and Ground](aobake.md) and [Baked Ambient Occlusion: Triangle Mesh](aomesh.md): the bakes that make the bytes.
+- [Distance Fade](distfade.md).

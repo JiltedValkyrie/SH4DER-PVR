@@ -68,7 +68,7 @@ Each frame:
 3. Call `sh4der_trail_step(&trail, yaw, pitch, fx, fy, &f);`. Yaw and pitch are the camera's turn in radians (right and up are positive). `fx` and `fy` are the focal lengths, in pixels.
 4. Open the opaque list (the solid polygons) and draw the world. Close it.
 5. Open the translucent list (the see-through polygons). If `mask` is not NULL and `f.copies > 0`, call `sh4der_trail_src_get(&src);` once, then `sh4der_trail_draw(&src, mask, &f, z);`. The draw sends nothing when the weight is 0, when there are no copies, or when the mask is NULL.
-6. Draw the HUD above the trail's last layer. Close the list, and end the scene with `sh4der_pvrx_scene_finish()`. Use that call and not `pvr_scene_finish()` while the wait hook is on. The wait hook is a switch, turned on at load, that makes the program's wait for the PVR (the Dreamcast's graphics chip, see the [glossary](../glossary.md)) wake as soon as the drawing is done. Only the scenes ended through this call are counted for that wait ([PVR extras [pvrx]](pvrx.md)).
+6. Draw the HUD above the trail's last layer. Close the list, and end the scene with `sh4der_pvrx_scene_finish()`. Use that call and not `pvr_scene_finish()` while the wait hook is on. The wait hook is a switch, turned on at load, that makes the program's wait for the PVR (the Dreamcast's graphics chip, see the [glossary](../glossary.md)) wake as soon as the drawing is done. Only the scenes ended through this call are counted for that wait ([PVR Extensions](pvrx.md)).
 
 ### Code sketch
 
@@ -123,7 +123,7 @@ void trail_frame(float yaw, float pitch, float focal, float z) {
 ## Pitfalls
 
 - **Screen mode.** `sh4der_trail_setup` turns dithering off and sets the vertical scale to 1.0. It does not set the screen mode. The copies read the front buffer as a 640-wide picture, so keep 640 x 480 with no 2X anti-aliasing.
-- **One stride user per frame.** The PVR's stride register (the setting for the width of one row of the picture in memory) is shared with the frame textures of [Colour fringe (ca)](ca.md). A frame texture is the picture drawn into a texture instead of onto the screen, and then drawn onto the screen. Never use a trail and a frame texture in the same frame.
+- **One stride user per frame.** The PVR's stride register (the setting for the width of one row of the picture in memory) is shared with the frame textures of [Chromatic Aberration](ca.md). A frame texture is the picture drawn into a texture instead of onto the screen, and then drawn onto the screen. Never use a trail and a frame texture in the same frame.
 - **No mask, no copies.** The copy passes need the mask. Without it, the swap shows on every column. `sh4der_trail_draw` and `sh4der_trail_draw_taa` draw nothing when the mask is NULL, so a failed setup shows no trail.
 - **Copy offsets are even in x.** `sh4der_trail_step` gives even x offsets (sideways). If you build a copy yourself with `sh4der_trail_copy`, keep x even.
 - **Layer order.** Keep must come first, because it clears destination alpha. `sh4der_trail_draw` keeps that order.
@@ -132,7 +132,7 @@ void trail_frame(float yaw, float pitch, float focal, float z) {
 
 ## Related
 
-- [Smooth edges over time [taa]](taa.md): the blend with earlier pictures, which uses these layers through `sh4der_trail_draw_taa`.
-- [Colour fringe (ca)](ca.md): the frame textures, and the stride rule.
+- [Temporal Anti-Aliasing](taa.md): the blend with earlier pictures, which uses these layers through `sh4der_trail_draw_taa`.
+- [Chromatic Aberration](ca.md): the frame textures, and the stride rule.
 - [Camera and screen guide](../start-here/genre-camera-and-screen.md).
 - [Horror and night guide](../guides/horror-night-game.md): where a stronger smear of the last frame is wanted.

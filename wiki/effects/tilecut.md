@@ -48,13 +48,13 @@ The library is header-only: all of its code is in the header file, with no separ
 | All tables, for one pass | `sh4der_tilecut_begin`, `sh4der_tilecut_begin_at`, `sh4der_tilecut_begin_cols`, `sh4der_tilecut_end` | The default. The program draws one small pass each frame. This is the moving-shadow pass's `SH4DER_PSM_A_CUT_PASS` mode. | Wait for render done after the pass and before `end`. Also wait before `begin`, if an earlier render might still be reading the tables. |
 | One table, held | `sh4der_tilecut_begin_one_at` (or `sh4der_tilecut_begin_one`, `sh4der_tilecut_begin_one_cols`), `sh4der_tilecut_end_one`, `sh4der_tilecut_active()`, `sh4der_tilecut_index(&cut, t)`, `sh4der_tilecut_other(&cut, t)` | Only when every frame has exactly two renders: the pass, then the screen, and nothing else. KallistiOS swaps tile tables at every render, so the pass always lands on the same table, and that table stays cut from frame to frame. This is the moving-shadow pass's `SH4DER_PSM_A_CUT_HOLD` mode. | Release the held table (put it back) before any frame with no pass, before another scene uses the pass's table, at exit, and before `pvr_shutdown`. Do not use it with a third render in the frame. |
 
-The rules for the held mode, and what goes wrong when the release is forgotten, are on [Moving shadows drawn by the PVR](psm-route-a.md#the-tile-cut-modes). That page states the same rules.
+The rules for the held mode, and what goes wrong when the release is forgotten, are on [Shadow Maps: Drawn by the PVR](psm-route-a.md#the-tile-cut-modes). That page states the same rules.
 
 ## How to add it
 
 ### At load, after `pvr_init`
 
-1. Call `sh4der_pvrx_wait_hook(1);` after every `pvr_init`. This turns on the wait hook, a switch in the pvrx layer, which is the library's extra code over the PVR driver ([PVR extras [pvrx]](pvrx.md)). With the hook on, a program's wait for the PVR to finish drawing wakes as soon as the drawing is done. Every scene must then end through `sh4der_pvrx_scene_finish()`, which counts the scene for that wait.
+1. Call `sh4der_pvrx_wait_hook(1);` after every `pvr_init`. This turns on the wait hook, a switch in the pvrx layer, which is the library's extra code over the PVR driver ([PVR Extensions](pvrx.md)). With the hook on, a program's wait for the PVR to finish drawing wakes as soon as the drawing is done. Every scene must then end through `sh4der_pvrx_scene_finish()`, which counts the scene for that wait.
 2. Call `sh4der_tilecut_init(&cut, 20, 15);` for the screen's tiles. If the program keeps only some rows of its tile table, call `sh4der_tilecut_init_rows(&cut, 20, rows, row0)` instead, where `rows` is how many rows are kept and `row0` is the first of them. If the program has only one table, set `cut.need = 1`.
 
 ### Each frame
@@ -125,7 +125,7 @@ void tilecut_pass(unsigned cw, unsigned ch) {
 
 ## Related
 
-- [Moving shadows drawn by the PVR](psm-route-a.md): the moving-shadow pass (route A), its tile cut modes, and the rules for the held cut.
-- [Shadow maps](psm.md): the shadow map overview. Route B, the other method there, has the SH-4 (the main processor) draw its shadow map into RAM (main memory). It does not use a render target, so it makes no cut.
-- [PVR extras [pvrx]](pvrx.md): the render waits and the scene ends this page uses.
+- [Shadow Maps: Drawn by the PVR](psm-route-a.md): the moving-shadow pass (route A), its tile cut modes, and the rules for the held cut.
+- [Shadow Maps](psm.md): the shadow map overview. Route B, the other method there, has the SH-4 (the main processor) draw its shadow map into RAM (main memory). It does not use a render target, so it makes no cut.
+- [PVR Extensions](pvrx.md): the render waits and the scene ends this page uses.
 - [Tools and safety guide](../start-here/genre-tools-and-safety.md).

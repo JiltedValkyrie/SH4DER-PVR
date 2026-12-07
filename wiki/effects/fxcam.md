@@ -55,4 +55,4 @@ There are no tuning macros. The near depth is an argument you pass. The puddles 
 
 ## See also
 
-- [Effect world [fxbase]](fxbase.md), [Puddles [puddle]](puddle.md), [Test camera walk [campath]](campath.md), [Chase helper [chase]](chase.md), [Cost sweep [costsweep]](costsweep.md)
+- [Effect World](fxbase.md), [Puddles](puddle.md), [Test camera walk [campath]](campath.md), [Chase helper [chase]](chase.md), [Cost sweep [costsweep]](costsweep.md)

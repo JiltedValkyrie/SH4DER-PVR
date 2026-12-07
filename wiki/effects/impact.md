@@ -124,7 +124,7 @@ The default values are in `include/sh4der_impact.h` (lines 102 to 113). The laye
 
 ## Related
 
-- [Camera shake [shake]](shake.md): the shake's maths, used here for the rocket's kick.
+- [Camera Shake](shake.md): the shake's maths, used here for the rocket's kick.
 - [Sparks [spark]](spark.md): the quad and the view that the impact draws with.
-- [Light pools [pool]](pool.md)
+- [Light Pools and Blob Shadows](pool.md)
 - [Surfaces and materials](../start-here/genre-surfaces-and-materials.md), [What do you want?](../start-here/what-do-you-want.md)

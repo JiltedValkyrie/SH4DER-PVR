@@ -104,8 +104,8 @@ With the embers look, an emitter has 30 x 7.0 = 210 slots.
 
 ## Related
 
-- [Sparks and tracers [spark]](spark.md): a pool of short bright sprites, for sparks rather than a steady drift.
+- [Sparks and Tracers](spark.md): a pool of short bright sprites, for sparks rather than a steady drift.
 - [Emitter on the effect base [emit]](emit.md): a general emitter that can use this look.
-- [Rising lights [rise]](rise.md): lanterns and fireflies that rise instead of drifting.
-- [Mist bank [mist]](mist.md): the fog that the specks float in.
+- [Rising Lights](rise.md): lanterns and fireflies that rise instead of drifting.
+- [Volumetric Fog Bank](mist.md): the fog that the specks float in.
 - [Names](names.md): every effect's name and which genre it sits in.

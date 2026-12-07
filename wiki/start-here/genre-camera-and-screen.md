@@ -17,7 +17,7 @@ A player's eyes can adjust when they walk from a dark room into sun. A boost can
 
 ## The effects
 
-Three of these work on the picture itself. [Exposure and grade [look]](../effects/look.md) reads the picture on the screen back on a grid (the [frame read](../effects/frame.md)). [Motion blur [trail]](../effects/trail.md) copies the front buffer, which holds the picture that is already on screen. [Colour fringe [ca]](../effects/ca.md) draws the world into a render target, which is a picture that the graphics chip can read back as a texture.
+Three of these work on the picture itself. [Eye Adaptation and Colour Grading](../effects/look.md) reads the picture on the screen back on a grid (the [frame read](../effects/frame.md)). [Motion Blur](../effects/trail.md) copies the front buffer, which holds the picture that is already on screen. [Colour fringe [ca]](../effects/ca.md) draws the world into a render target, which is a picture that the graphics chip can read back as a texture.
 
 ### Exposure and grade [look]
 

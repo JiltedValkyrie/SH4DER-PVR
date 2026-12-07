@@ -142,9 +142,9 @@ The values below come from the README's "Splash tuning" section. The first group
 
 ## Related
 
-- [Emitter [emit]](emit.md): the rain itself, and the rules for sending it that the splash follows.
-- [Effect world [fxbase]](fxbase.md): where it rains, and the walk over contacts that finds where drops land.
-- [Sparks and tracers [spark]](spark.md): the quad each crown is drawn with.
-- [Puddles [puddle]](puddle.md): the rings that drizzle and rain leave in puddles, taken from the same atlas.
+- [Particle Emitter](emit.md): the rain itself, and the rules for sending it that the splash follows.
+- [Effect World](fxbase.md): where it rains, and the walk over contacts that finds where drops land.
+- [Sparks and Tracers](spark.md): the quad each crown is drawn with.
+- [Puddles](puddle.md): the rings that drizzle and rain leave in puddles, taken from the same atlas.
 - [Water and weather](../start-here/genre-water-and-weather.md): the genre guide.
 - [The weather demo](../../demo/weather/README.md): a night street in rain with splashes and puddles, in one program.

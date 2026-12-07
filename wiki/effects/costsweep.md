@@ -65,4 +65,4 @@ Header: [include/sh4der_costsweep.h](../../include/sh4der_costsweep.h). It is pl
 
 ## See also
 
-- [Test camera walk [campath]](campath.md), [Shadow fade by distance [distfade]](distfade.md), [Result page [page]](page.md), [Benchmarking](../methods/benchmarking.md)
+- [Test camera walk [campath]](campath.md), [Distance Fade](distfade.md), [Result page [page]](page.md), [Benchmarking](../methods/benchmarking.md)
