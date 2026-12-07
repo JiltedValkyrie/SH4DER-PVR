@@ -62,7 +62,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "sh4der_core.h"
-#include <kosmaths/ksma_planes.h>   /* KOSMOS Maths: six planes against a batch of spheres, FTRV + 2 FIPR (sh4der_viewcull_sph_*) */
+#include <ksma_planes.h>   /* KOSMOS Maths: six planes against a batch of spheres, FTRV + 2 FIPR (sh4der_viewcull_sph_*) */
 
 #ifdef __cplusplus
 extern "C" {

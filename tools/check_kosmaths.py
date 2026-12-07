@@ -15,8 +15,8 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIRED = [
-    "include/kosmaths/ksma_cdefs.h",
-    "include/kosmaths/ksma_sqsend.h",
+    "include/ksma_cdefs.h",
+    "include/ksma_sqsend.h",
     "LICENSE",
 ]
 

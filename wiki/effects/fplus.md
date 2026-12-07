@@ -2,7 +2,7 @@
 title: "Tiled Point Lights"
 tags: [effect, fplus, light, routine, design]
 updated: 2026-12-06
-sources: [third_party/kosmaths/include/kosmaths/ksma_light.h, include/sh4der_viewcull.h, include/sh4der_torch.h]
+sources: [third_party/kosmaths/include/ksma_light.h, include/sh4der_viewcull.h, include/sh4der_torch.h]
 ---
 # Tiled Point Lights
 

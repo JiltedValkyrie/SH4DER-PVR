@@ -212,7 +212,7 @@ $(BUILD)/ground_test: test/ground_test.c include/sh4der_ground.h
 $(BUILD)/pvrx_test: test/pvrx_test.c include/sh4der_pvrx.h
 $(BUILD)/waitrun_test: test/waitrun_test.c include/sh4der_waitrun.h
 $(BUILD)/music_test: test/music_test.c include/sh4der_music.h
-$(BUILD)/sqsend_test: test/sqsend_test.c include/sh4der_sqsend.h $(KOSMATHS)/include/kosmaths/ksma_sqsend.h
+$(BUILD)/sqsend_test: test/sqsend_test.c include/sh4der_sqsend.h $(KOSMATHS)/include/ksma_sqsend.h
 	@$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) $< $(SH4ZAM)/source/sw/shz_xmtrx_sw.c -lm -o $@
@@ -462,7 +462,7 @@ $(BUILD)/foot_test: test/foot_test.c
 $(BUILD)/example: example/example.c
 $(BUILD)/quickstart: example/quickstart.c
 $(BUILD)/feet: example/feet.c
-$(BUILD)/sqsend: example/sqsend.c include/sh4der_sqsend.h $(KOSMATHS)/include/kosmaths/ksma_sqsend.h
+$(BUILD)/sqsend: example/sqsend.c include/sh4der_sqsend.h $(KOSMATHS)/include/ksma_sqsend.h
 	@$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) $< $(SH4ZAM)/source/sw/shz_xmtrx_sw.c -lm -o $@
@@ -484,7 +484,7 @@ dc: $(BUILD)/libsh4der_core.a dc-check
 DC_CHECK_FLAGS = -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -mfsrra -mfsca -fno-math-errno
 .PHONY: dc-check
 dc-check: $(BUILD)/dc_inline_check.stamp
-$(BUILD)/dc_inline_check.stamp: test/dc_inline_check.c $(HDR) include/sh4der_impact.h include/sh4der_shake.h third_party/kosmaths/include/kosmaths/ksma_exp.h
+$(BUILD)/dc_inline_check.stamp: test/dc_inline_check.c $(HDR) include/sh4der_impact.h include/sh4der_shake.h third_party/kosmaths/include/ksma_exp.h
 	@mkdir -p $(BUILD)
 	@for o in -O1 -O2 -O3 -Os; do for f in -fno-fast-math -ffast-math; do 	  echo "dc-check $$o $$f"; $(DC_CC) $$o $$f $(DC_CHECK_FLAGS) -c test/dc_inline_check.c -o $(BUILD)/dc_inline_check.o || exit 1; 	done; done
 	@touch $@

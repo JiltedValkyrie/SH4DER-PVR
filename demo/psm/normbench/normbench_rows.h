@@ -19,7 +19,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <sh4zam/shz_sh4zam.h>
-#include <kosmaths/ksma_normal.h>
+#include <ksma_normal.h>
 
 #define NB_NMAX   8192u
 #define NB_AMB    0.30f

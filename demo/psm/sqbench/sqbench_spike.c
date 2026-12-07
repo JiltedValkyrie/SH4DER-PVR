@@ -35,7 +35,7 @@
 #include "sh4der_fault.h"
 #include "sh4der_suite.h"
 #include "sh4der_pvrx.h"
-#include <kosmaths/ksma_sqsend.h>
+#include <ksma_sqsend.h>
 #include "sh4der_sqsend.h"
 
 KOS_INIT_FLAGS(INIT_DEFAULT);

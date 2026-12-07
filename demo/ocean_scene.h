@@ -8,7 +8,7 @@
 #include "sh4der_warp.h"
 #include "sh4dow_heightfield.h"
 /* KOSMOS Maths: fused transform + projection, FSRRA normalize. Include path: KOSMATHS. */
-#include <kosmaths/ksma.h>
+#include <ksma.h>
 #define OCEAN_X 120
 #define OCEAN_Z 96
 #define OCEAN_ENV 512

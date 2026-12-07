@@ -29,9 +29,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <sh4zam/shz_sh4zam.h>
-#include <kosmaths/ksma_planes.h>
-#include <kosmaths/ksma_pvr.h>
-#include <kosmaths/ksma_shadow.h>
+#include <ksma_planes.h>
+#include <ksma_pvr.h>
+#include <ksma_shadow.h>
 
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"

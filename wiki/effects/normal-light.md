@@ -2,7 +2,7 @@
 title: "Packed Normals and Vertex Lighting"
 tags: [effect, light, routine, kosmaths]
 updated: 2026-12-06
-sources: [third_party/kosmaths/include/kosmaths/ksma_normal.h, third_party/kosmaths/tests/host/normal_test.c, third_party/kosmaths/include/kosmaths/ksma_vertex.h]
+sources: [third_party/kosmaths/include/ksma_normal.h, third_party/kosmaths/tests/host/normal_test.c, third_party/kosmaths/include/ksma_vertex.h]
 ---
 # Packed Normals and Vertex Lighting
 
@@ -25,7 +25,7 @@ Nothing is drawn by this header. It gives each vertex a brightness byte from 0 (
 4. **Octahedral meshes (optional).** An octahedral normal stores a direction as two numbers, with no word needed. If the mesh already goes through `ksma_vertex20_unpack` (in `ksma_vertex.h`), its two floats `nu` and `nv` are an octahedral normal. `ksma_normal_oct_decode(nu, nv, n)` gives the unit vector.
 5. **Read a word as a float normal (optional).** `ksma_normal_unpack(word, out)` gives the unit normal as three floats.
 
-Header: [ksma_normal.h](../../third_party/kosmaths/include/kosmaths/ksma_normal.h). Genre guide: [Light and glow](../start-here/genre-light-and-glow.md). Picker: [what do you want](../start-here/what-do-you-want.md).
+Header: [ksma_normal.h](../../third_party/kosmaths/include/ksma_normal.h). Genre guide: [Light and glow](../start-here/genre-light-and-glow.md). Picker: [what do you want](../start-here/what-do-you-want.md).
 
 ## Tiers
 
@@ -69,4 +69,4 @@ There are no `SH4DER_*` macros here. The settings are the arguments you pass, an
 - [Normal Mapping](normalmap.md): relief on a flat surface, lit by a moving light, using blend passes.
 - [Static lights](../methods/static-lights.md): what to do with a light that does not move.
 - [Light and glow (genre guide)](../start-here/genre-light-and-glow.md) and [what do you want](../start-here/what-do-you-want.md).
-- Header: [ksma_normal.h](../../third_party/kosmaths/include/kosmaths/ksma_normal.h). Host test: `third_party/kosmaths/tests/host/normal_test.c`.
+- Header: [ksma_normal.h](../../third_party/kosmaths/include/ksma_normal.h). Host test: `third_party/kosmaths/tests/host/normal_test.c`.

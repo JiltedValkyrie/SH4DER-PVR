@@ -2,7 +2,7 @@
 title: "Store-queue vertex submit [sqsend]"
 tags: [method, performance, store-queues]
 updated: 2026-12-06
-sources: [third_party/kosmaths/include/kosmaths/ksma_sqsend.h, include/sh4der_sqsend.h, example/sqsend.c, third_party/kosmaths/tests/sh4/sqsend_check.c, wiki/hardware/ledger-bus-dma.md, AGENTS.md]
+sources: [third_party/kosmaths/include/ksma_sqsend.h, include/sh4der_sqsend.h, example/sqsend.c, third_party/kosmaths/tests/sh4/sqsend_check.c, wiki/hardware/ledger-bus-dma.md, AGENTS.md]
 ---
 # Store-queue vertex submit [sqsend]
 
@@ -15,7 +15,7 @@ Your program hands the graphics chip a list of corners (vertices) every frame. T
 
 A triangle vertex for the chip is a 32-byte record. The SH-4 has two 32-byte store queues, built to burst 32 bytes to the TA while the CPU fills the other. Copying vertices to a RAM buffer first writes each vertex twice and pushes scene data out of the 16 KB operand cache. The sender skips the buffer: it packs fields into 32-byte (textured) or 16-byte (untextured) records and prefetches ahead. In the console runs recorded in the [bus and DMA ledger](../hardware/ledger-bus-dma.md), the sender gives no clear gain over `pvr_prim` on records you packed in advance. That ledger is the project's record of facts measured on a real console. The gain is over KallistiOS's per-vertex call and a staging buffer (the waiting buffer described above).
 
-The routines live in `third_party/kosmaths/include/kosmaths/ksma_sqsend.h` (`ksma_sqsend_*`), with `include/sh4der_sqsend.h` as a header that only passes the calls on to the real file (`sh4der_sqsend_*`). Use the library's sender; do not copy it into your program.
+The routines live in `third_party/kosmaths/include/ksma_sqsend.h` (`ksma_sqsend_*`), with `include/sh4der_sqsend.h` as a header that only passes the calls on to the real file (`sh4der_sqsend_*`). Use the library's sender; do not copy it into your program.
 
 ## How to use it
 

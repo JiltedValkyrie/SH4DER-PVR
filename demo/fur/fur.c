@@ -39,7 +39,7 @@
 #include <string.h>
 
 #include <sh4zam/shz_sh4zam.h>
-#include <kosmaths/ksma_pvr.h>
+#include <ksma_pvr.h>
 #include "sh4der_fur.h"
 #include "sh4der_sqsend.h"
 #include "sh4der_pvrx.h"
