@@ -6,6 +6,8 @@ sources: [include/sh4der_timebase.h, include/sh4der_ca.h, src/sh4der_ca.c, READM
 ---
 # Tape wobble [timebase]: how to bend a picture like a worn tape
 
+![tape wobble over a snowy street](../images/timebase.png)
+
 **What you will learn:** what the module works out for each field of the picture, how to turn those shifts into bands on the finished picture, and the credit that NTSCRT needs.
 **For:** a programmer who wants a video tape look for a cutscene, a security monitor, a flashback or a broken broadcast.
 

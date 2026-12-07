@@ -6,6 +6,8 @@ sources: [include/sh4der_deform.h, test/deform_test.c, README.md "The deform eff
 ---
 # Dented ground [deform]: ground that keeps a dent
 
+![footprints left in the snow](../images/deform.png)
+
 **What you will learn:** how to let feet and wheels press lasting dents into a ground mesh you already draw, and how to add sharp footprint pictures on top.
 **For:** a programmer adding footprints or tyre tracks in snow, mud, sand or ash.
 

@@ -6,6 +6,8 @@ sources: [include/sh4der_motes.h, src/sh4der_motes.c, README.md "The motes effec
 ---
 # Drifting specks [motes]: a steady field of dust, embers and pollen
 
+![drifting snow specks](../images/motes.png)
+
 **What you will learn:** how to fill the air round a source with small hard-edged dots that drift, fade and come back. The program keeps no memory for each dot. You will also learn the calls that draw the dots.
 **For:** a programmer adding embers, dust, pollen, ash or snow round a fire, a light or the player.
 
