@@ -55,7 +55,7 @@
 
     No allocation, no globals. SH4ZAM for all maths (sh4der_core helpers).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: thin edges glow in the light's colour; as the path through the material grows,
       the channels with the larger absorption die out first (with a large red absorption the
       light turns blue-green, as in deep water).

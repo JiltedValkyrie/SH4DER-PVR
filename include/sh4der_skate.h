@@ -45,7 +45,7 @@
 
     No allocation, no globals. SH4ZAM through sh4der_core.h (sine-cosine, arc tangent).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a rider that pushes, rolls, hops and flips the board, with no state.
     Typical use: a skater demo, a wheeled toy.
     Use it for: a character animation that wants to be a function of the clock.

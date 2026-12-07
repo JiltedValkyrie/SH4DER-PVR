@@ -40,7 +40,7 @@ Dark creases and corners that are worked out once when the program loads, and th
 
 ## Before you ship
 
-The [maturity page](../status/maturity.md) keeps track of the state of each part. Read it before you ship a shadow. Recommended limits are in [recommended limits](../limits/recommended-limits.md).
+The [maturity page](../features.md) keeps track of the state of each part. Read it before you ship a shadow. Recommended limits are in [recommended limits](../limits/recommended-limits.md).
 
 ## Research notes
 

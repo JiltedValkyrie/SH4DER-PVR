@@ -143,7 +143,7 @@ Start with exposure and grade [look]. The full order is in AGENTS.md under "Call
 4. Call `sh4der_look_eye_step` with that read and the frame time. Put the gain in a grade's exposure, call `sh4der_look_solve`, and draw each layer full screen under the HUD, with depth test always and no depth write.
 5. Check it on a console. Walk from a dark room into sun: the picture should brighten and settle within the time `SH4DER_LOOK_LIGHT_S` sets (2.0, to 95 %). If it pulses, the frame read still carries last frame's gain.
 
-The [maturity page](../status/maturity.md) lists how finished each part is.
+The [maturity page](../features.md) lists how finished each part is.
 
 ## Related
 

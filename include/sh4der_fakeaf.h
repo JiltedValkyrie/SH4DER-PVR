@@ -20,7 +20,7 @@
                To prove the mode: the bias stages with the mip level read back, and a ranges stage
    Do:         treat a sharper bias as a cost; give it only to floor polygons at a grazing slope
    Do not:     let one range span much more than a doubling of distance (a stretched copy has no mip levels)
-   Maturity:   ALPHA v0.4 (the bias code; wiki/status/maturity.md; the ranges are not built past their helpers)
+   Maturity:   ALPHA v0.4 (the bias code; wiki/features.md; the ranges are not built past their helpers)
 
    Host tested (test/fakeaf_test.c, run by make test and make test-shz). Only faf_bias_code has run on a console (the
    corridor, its cost); the ranges have not. The PVR's own level choice, the next paragraph, is MEASURED; the rest is

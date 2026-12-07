@@ -58,7 +58,7 @@
     the integer hash and the float-to-tick conversion (commented where they
     stand).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: makes a clean rendered picture look like worn film in a
       projector.
     Typical use: a silent-film cutscene, a flashback, a title card, an old

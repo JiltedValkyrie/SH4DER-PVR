@@ -52,7 +52,7 @@
         for a watchdog).
      4. Keep the bytes; multiply the ambient light by sh4der_aobake_open(byte, exaggerate) / 255-scaled value.
 
-   Version and maturity: wiki/status/maturity.md
+   Version and maturity: wiki/features.md
 */
 
 /** \file    sh4der_aobake.h

@@ -46,7 +46,7 @@
     Bearings are radians from +z, clockwise seen from above: forward is (sin b, 0, cos b). Metres, y up.
 
     No allocation, no globals. SH4ZAM through sh4der_core.h (sincos, atan2, vectors).
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a readable chase, and the views to watch it from.
     Typical use: a pet and a toy in a room; any one chasing another between fixed resting places.
     Use it for: scripted chases that must be the same on every run and cost nothing to evaluate.

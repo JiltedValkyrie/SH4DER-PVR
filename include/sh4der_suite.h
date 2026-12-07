@@ -27,7 +27,7 @@
    Start with: suite_init() first in main, after <kos.h> (and after sh4der_fault.h when the test has it); suite_tick in
                the result-page loop; one suite list for the disc (demo/psm/suite/build.py --list)
    Status:     suite_page, the hold of A and the place in the spare word are v0.5: host tested (test/suite_test.c),
-               NOT RUN on a console. The rest: ALPHA v0.4 (wiki/status/maturity.md, "suite menu"). A start from the menu
+               NOT RUN on a console. The rest: ALPHA v0.4 (wiki/features.md, "suite menu"). A start from the menu
                and a chained start have run on a console. OPEN: the four-button return, the countdown, a chained test going
                back by itself, and the fault page's return.
    Do:         keep one suite_mail_t in the program (the mark is 16 bytes, the words 16 more); call suite_tick once per

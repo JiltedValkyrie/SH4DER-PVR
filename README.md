@@ -29,7 +29,7 @@ Repository: [github.com/JiltedValkyrie/SH4DER-PVR](https://github.com/JiltedValk
 
 ## Effects
 
-Every effect is listed by type, with what it does and how far it is proven, on the [status page](wiki/status/maturity.md). Each effect's own page, in [wiki/effects/](wiki/effects/README.md), says how to use it.
+[Features](wiki/features.md) lists every effect by category, with its header, label and version. Each effect has its own page in [wiki/effects/](wiki/effects/README.md).
 
 ## Add it to a project
 
@@ -2339,7 +2339,7 @@ Rules: no render that reads the table may run while it is cut (wait for render d
 
 `include/sh4der_suite.h`, header only; `test/suite_test.c` tests the plain part on the host. One disc holds a menu program and every test program as a file. The menu loads a test's binary and starts it in its own place (KallistiOS's `arch_exec`); a test that is done loads the menu's binary and starts that the same way, so the console is never switched off between tests. The two programs pass a 32-byte mail by writing it into the other's image before the start: a 16-byte mark (`PSM-SUITE-MAIL-1`, the text the menu and every test match on byte for byte), then `chain`, `index` and `status`. Nothing else is kept, so nothing depends on RAM that the start leaves alone.
 
-RECOMMENDED (nothing here is measured by this file's own start, return or chain; the `arch_exec` facts are read from KallistiOS's source, NOT MEASURED; the console facts are the suite's notes and the ledger rows named below). Maturity: ALPHA v0.4 ("suite menu" in `wiki/status/maturity.md`).
+RECOMMENDED (nothing here is measured by this file's own start, return or chain; the `arch_exec` facts are read from KallistiOS's source, NOT MEASURED; the console facts are the suite's notes and the ledger rows named below). Maturity: ALPHA v0.4 ("suite menu" in `wiki/features.md`).
 
 Call order:
 
@@ -2424,7 +2424,7 @@ Not for: drawing (the caller's), or a list of more than 511 rows.
 
 ## The split screen divider
 
-`include/sh4der_split.h`, header only, plain C; `test/split_test.c` tests it on the host. A frame: `sh4der_split_step` with the held triggers, `sh4der_split_halves` for the two halves, then for each half that is not hidden set its user clip and send its look; `sh4der_split_x` gives the line's pixel column and `sh4der_split_label_x` a place for each half's label. A hidden half is not sent at all (a clip rectangle cannot be empty). The middle position works on a console (PVR-144, PVR-161); a divider that moves has no console run (wiki/status/maturity.md "split divider": OPEN). wiki/effects/split.md.
+`include/sh4der_split.h`, header only, plain C; `test/split_test.c` tests it on the host. A frame: `sh4der_split_step` with the held triggers, `sh4der_split_halves` for the two halves, then for each half that is not hidden set its user clip and send its look; `sh4der_split_x` gives the line's pixel column and `sh4der_split_label_x` a place for each half's label. A hidden half is not sent at all (a clip rectangle cannot be empty). The middle position works on a console (PVR-144, PVR-161); a divider that moves has no console run (wiki/features.md "split divider": OPEN). wiki/effects/split.md.
 
 ### Split tuning
 

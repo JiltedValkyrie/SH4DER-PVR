@@ -15,6 +15,7 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 
 - [README.md](README.md) | SH4DER-PVR wiki | start | 2026-12-06 | what this wiki holds, how to read a page, and where to start.
 - [STRUCTURE.md](STRUCTURE.md) | Wiki structure | meta | 2026-11-26 | how the wiki is laid out and kept: the tree, the page template, the ledger row, the status legend, the rules.
+- [features.md](features.md) | Features | features, index, start | 2026-12-06 | every visual effect by category, with its header, label and version
 - [glossary.md](glossary.md) | Glossary | glossary | 2026-12-06 | what the words on these pages mean.
 - [open-questions.md](open-questions.md) | Open questions | open | 2026-11-29 | everything this project does not know yet, in the order we would settle it, and the test that would settle each. IDs AICA-003 to VID-011 (31 rows).
 
@@ -189,10 +190,6 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 - [start-here/too-slow.md](start-here/too-slow.md) | When it is too slow: the cut ladder | start, learning | 2026-12-06 | how to find out what makes a frame slow before you cut anything, which setting to cut at each step and what each cut costs in the picture, and which parts to leave alone.
 - [start-here/what-do-you-want.md](start-here/what-do-you-want.md) | What do you want to make? | start, guide, effect | 2026-12-06 | which effect to look at for the picture you have in mind, and which genre guide explains it in more depth.
 - [start-here/what-it-is.md](start-here/what-it-is.md) | What SH4DER-PVR is | start, overview | 2026-12-06 | what the library does, what it needs, and where each part lives.
-
-## status
-
-- [status/maturity.md](status/maturity.md) | Maturity: how far along each part is | status, maturity, index, start | 2026-11-29 | for every part of SH4DER-PVR (each effect, the KOSMOS Maths kernels, the demos and the suite's test tools), how mature it is, what that rests on, and what would move it up.
 
 ## images
 

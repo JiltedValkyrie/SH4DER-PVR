@@ -9,7 +9,7 @@ sources: [include/sh4der_sss.h, include/sh4der_spark.h, include/sh4der_lens.h, i
 **What you will learn:** how to build one frame of a fight or a stadium match: skin under arena light, hit sparks and a flash, a shadow under each fighter, and a soft background. You will also learn what to cut first and what goes wrong.
 **For:** a developer making a fighting or sports game on the Dreamcast who has never used SH4DER-PVR.
 
-The effects here are general ones. None of them is made only for fighting. Two fighters are two skinned bodies in a fixed arena. That means the arena can be shaded once at load, and the screen can react to every hit. The [maturity page](../status/maturity.md) lists how much testing each part has had.
+The effects here are general ones. None of them is made only for fighting. Two fighters are two skinned bodies in a fixed arena. That means the arena can be shaded once at load, and the screen can react to every hit. The [maturity page](../features.md) lists how much testing each part has had.
 
 ## What you can make
 

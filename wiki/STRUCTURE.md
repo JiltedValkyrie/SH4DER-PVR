@@ -28,6 +28,7 @@ Both must be able to find a page fast, trust every number on it, and see what is
 wiki/
   README.md                  landing page: what this is, how to read a page, nav tree, status legend
   INDEX.md                   machine index: one line a page (path, title, tags, updated)
+  features.md                every visual effect by category: header, label, version
   llms.txt                   llms.txt-style summary for agents: what the library is, where to start, key links
   STRUCTURE.md               this file
   start-here/
@@ -54,8 +55,6 @@ wiki/
     demo-readability-audit.md  each demo and test program scored against those rules (2026-11-25), and the fixes ranked cheapest first
     recommended-limits.md    the "do this, not that" table: limit, why, number, status, scene it came from
     scenes.md                the scenes the numbers came from (town, ocean, street, torch walk), with their counts
-  status/
-    maturity.md              one row a part (effects, KOSMOS Maths kernels, demos, suite tools): PROTOTYPE, ALPHA, BETA, STABLE, the evidence, what would promote it
   hardware/
     README.md                how the ledger works, ID scheme, how to add an entry
     ledger-pvr.md            PVR CORE and TA: depth, blend, bump, fog, punch-through, pack, render to texture, fill

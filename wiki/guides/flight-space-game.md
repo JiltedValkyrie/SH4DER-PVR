@@ -9,7 +9,7 @@ sources: [include/sh4der_glow.h, include/sh4der_bloom.h, include/sh4der_spark.h,
 **What you will learn:** which effects suit a flight or space game, the order to add them, what to cut when the frame is slow, and what goes wrong.
 **For:** a developer making a flight or space game on the Dreamcast who has never used SH4DER-PVR.
 
-A flying ship needs a bright sun, engine glow, sparks from guns and hits, a sense of speed, shimmering hot air, a sea or cloud deck below, and eyes that adjust from sunlight into dark space. Most of these are full-screen layers or lots of small bright quads, so the frame budget is the hard part. Count your full-screen layers and keep everything else small. The [maturity page](../status/maturity.md) lists how much testing each part has had.
+A flying ship needs a bright sun, engine glow, sparks from guns and hits, a sense of speed, shimmering hot air, a sea or cloud deck below, and eyes that adjust from sunlight into dark space. Most of these are full-screen layers or lots of small bright quads, so the frame budget is the hard part. Count your full-screen layers and keep everything else small. The [maturity page](../features.md) lists how much testing each part has had.
 
 ## What you can make
 

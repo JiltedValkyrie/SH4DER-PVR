@@ -118,7 +118,7 @@ If any answer is wrong, rewrite that sentence. Then hand it in.
 - **Write so a stranger can follow it**: see "Writing standard" above. The model page is `wiki/methods/test-disc.md`.
 - **Every new effect or routine ships with its human guide entry in the same change as its page:** its plain name, what it looks like, a "Try this first" block with settings from the README tuning table, and a link into the genre and game-type guides (`wiki/start-here/what-do-you-want.md`).
 - **Settings are never invented.** Quote the macro and its real value.
-- **A feature page says how to implement it and what it does, nothing else (owner, 2026-12-06).** What it is, its variants, the calls in order, the settings, the pitfalls. No lab notes on a feature or guide page: no timings, no console-run or maturity status words, no ledger IDs, build tags or spike history. Status lives in `wiki/status/maturity.md`; figures live in the hardware ledger.
+- **A feature page says how to implement it and what it does, nothing else (owner, 2026-12-06).** What it is, its variants, the calls in order, the settings, the pitfalls. No lab notes on a feature or guide page: no timings, no console-run or maturity status words, no ledger IDs, build tags or spike history. Status lives in `wiki/features.md`; figures live in the hardware ledger.
 
 ## Maths and speed: standing rule for every agent
 
@@ -143,7 +143,7 @@ If any answer is wrong, rewrite that sentence. Then hand it in.
 
 - `wiki/` is the project's knowledge base for people and agents (`wiki/STRUCTURE.md` is the plan; `wiki/hardware/` is the ledger of hardware facts). A console result that is not in the ledger is not kept.
 - After every console run, the agent who owns the spike writes each finding in ledger form in its notes file: a claim, a status (MEASURED with the date and the number of consoles, FACT with the document section, REPORTED, OBSERVED (seen on a console by the owner, no figures; no number and no label rests on it), ESTIMATE, DISPUTED or OPEN), the photo or log it came from, and the test that proves it. Measured and estimated numbers are never mixed.
-- **Maturity is Parity's.** Ask Parity (the `sh4-pvr-parity` session) before every commit that changes an effect's maturity, version or console-run wording (`wiki/status/maturity.md`, the README effect table, `wiki/effects/README.md`). A part with a demo the owner has run, or results showing she ran it, has run on a console: never write NOT RUN for it. A header does not list a version: it links to `wiki/status/maturity.md`.
+- **Maturity is Parity's.** Ask Parity (the `sh4-pvr-parity` session) before every commit that changes an effect's maturity, version or console-run wording (`wiki/features.md`, the README effect table, `wiki/effects/README.md`). A part with a demo the owner has run, or results showing she ran it, has run on a console: never write NOT RUN for it. A header does not list a version: it links to `wiki/features.md`.
 - Recommended limits for users go in `wiki/limits/`. A limit is called proven only when a measured number backs it; otherwise it is advised, with the test that would prove it.
 - No game or engine names in the wiki. Safe wording only: say "we know of no earlier use", never "first".
 

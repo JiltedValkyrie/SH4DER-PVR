@@ -9,7 +9,7 @@ sources: [include/sh4der_pool.h, include/sh4der_guard.h, include/sh4der_frame.h,
 **What you will learn:** how to build one frame of a third-person action or platformer game: a hero with a shadow, glowing items, and rooms with corner shading. You will also learn what to cut first and what goes wrong.
 **For:** a developer making a game like this on the Dreamcast who has never used SH4DER-PVR.
 
-Your hero is a skinned body: a mesh that bends over a set of bones. He is opaque and needs a shadow. Glowing items, animals, plants and water sit beside him. The camera follows him, so the picture changes every frame. Rooms and ruins stay still, so their corner shading can be worked out once, when the level loads. Where each part stands is on the [maturity page](../status/maturity.md).
+Your hero is a skinned body: a mesh that bends over a set of bones. He is opaque and needs a shadow. Glowing items, animals, plants and water sit beside him. The camera follows him, so the picture changes every frame. Rooms and ruins stay still, so their corner shading can be worked out once, when the level loads. Where each part stands is on the [maturity page](../features.md).
 
 ## What you can make
 

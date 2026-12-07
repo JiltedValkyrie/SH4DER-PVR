@@ -46,7 +46,7 @@ Badly placed buffers are a common cause of slow code. The SH-4's operand cache i
 
 ## Proof is a console number
 
-An assembly kernel is kept only with a gain shown on a real console. An emulator number is not evidence. The console results are in the [SH-4 ledger](../hardware/ledger-sh4.md). A kernel that gives the right bytes but is no faster than the routine it replaces is not kept. How far each part has been proven is on the [maturity page](../status/maturity.md).
+An assembly kernel is kept only with a gain shown on a real console. An emulator number is not evidence. The console results are in the [SH-4 ledger](../hardware/ledger-sh4.md). A kernel that gives the right bytes but is no faster than the routine it replaces is not kept. How far each part has been proven is on the [maturity page](../features.md).
 
 ## Pitfalls
 

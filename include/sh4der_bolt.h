@@ -44,7 +44,7 @@
     state (no libm); the maths is SH4ZAM through sh4der_core.h (normalise, cross, fused multiply-add, divide).
     Floats in arrays the caller owns (4-byte aligned); nothing casts a byte pointer.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: thin jagged strands run down a surface, branching, and the pattern shifts a few times a second.
     Developed for: lightning around a large ship.
     Use it for: lightning, an arc, a spark gap, a discharge, cracks of light, a lit root system.

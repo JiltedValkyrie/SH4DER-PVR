@@ -208,5 +208,5 @@ These practices come from the street demo's runs (builds c5 up to Car on hills) 
 - [Recommended limits](recommended-limits.md)
 - [Header RECOMMENDED block](header-recommended.md): the short form of these practices at the top of each header
 - [Scenes](scenes.md)
-- [Maturity](../status/maturity.md)
+- [Maturity](../features.md)
 - [Benchmarking](../methods/benchmarking.md)

@@ -57,7 +57,7 @@
 
     No allocation, no globals. SH4ZAM through sh4der_core.h and sh4der_fur.h (vectors, floor, saturate, the matrix columns are
     read as plain floats). By hand: the integer hash and the cell loop.
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a furry block animal (a cat, a mouse) from boxes.
     Typical use: pets, toys, small creatures that are small on screen; a client with its own animals calls it with its own boxes.
     Use it for: any blocky furry thing; the cost is the PVR's fill, a pass a shell.

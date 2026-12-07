@@ -1,7 +1,7 @@
 /* SH4DER-PVR: bullet and rocket impacts, the KallistiOS draw
 
    sh4der_impact.c
-   Version and maturity: wiki/status/maturity.md
+   Version and maturity: wiki/features.md
    The effect: a shot kicks up dust and sparks and leaves a hole; a rocket
      flashes, burns, smokes, throws debris, rings the ground and scorches it.
    Use it for: any hit on flat ground that wants a few dozen particles and a

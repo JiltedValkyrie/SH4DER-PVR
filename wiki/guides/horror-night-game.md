@@ -9,7 +9,7 @@ sources: [include/sh4der_torch.h, include/sh4der_look.h, include/sh4der_lens.h, 
 **What you will learn:** how to build a dark night scene: a torch as the main light, fog and dust for dread, and one camera feel. You will also learn what to cut first and what goes wrong.
 **For:** a developer making a horror or night game on the Dreamcast who has never used SH4DER-PVR.
 
-A night game needs one main light (a torch, a lamp or a window) and darkness that stays dark. It also needs small things that build dread, such as fog to walk into, dust floating in the beam and a lightning flash. Finally, pick one camera feel for the scene: old film, worn tape, a night-vision screen or a shock. Each full-screen layer costs real drawing time, so count them. How far each part has been tested is on the [maturity page](../status/maturity.md). Words this page uses that you may not know are in the [glossary](../glossary.md).
+A night game needs one main light (a torch, a lamp or a window) and darkness that stays dark. It also needs small things that build dread, such as fog to walk into, dust floating in the beam and a lightning flash. Finally, pick one camera feel for the scene: old film, worn tape, a night-vision screen or a shock. Each full-screen layer costs real drawing time, so count them. How far each part has been tested is on the [maturity page](../features.md). Words this page uses that you may not know are in the [glossary](../glossary.md).
 
 ## What you can make
 

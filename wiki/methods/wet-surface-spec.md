@@ -158,4 +158,4 @@ Every call uses SH4ZAM for its maths (`shz_inv_sqrtf`, dots, `shz_atan2f` and `s
 
 - [Puddles [puddle]](../effects/puddle.md): wet ground from the rain's emitter, a world effect, not a surface layer.
 - [Normal map [normalmap]](../effects/normalmap.md), [Planar reflection [pl4nar]](../effects/pl4nar.md), [Packed normals and vertex light [normal]](../effects/normal-light.md), [Static lights](static-lights.md).
-- How far each part has been proven is on the [maturity page](../status/maturity.md).
+- How far each part has been proven is on the [maturity page](../features.md).

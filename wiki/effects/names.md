@@ -188,4 +188,4 @@ The demo folders and make targets keep their names.
 
 - [Effects index](README.md)
 - [Header RECOMMENDED block](../limits/header-recommended.md)
-- [Maturity](../status/maturity.md)
+- [Maturity](../features.md)

@@ -65,7 +65,7 @@ The bump unit turns two texel angles and one light angle into a brightness per p
 
 The trade: the bump unit makes one textured pass; our method makes several grey passes per lit spot, and in return the light moves smoothly across each cell.
 
-How far each part has been proven is on the [maturity page](../status/maturity.md).
+How far each part has been proven is on the [maturity page](../features.md).
 
 ## Related
 

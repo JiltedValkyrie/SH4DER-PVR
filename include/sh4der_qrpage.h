@@ -19,7 +19,7 @@
                (the reader was OpenCV's detector on the photo).
    Do:         send every code as its own payload string (q1 <id> <crc>|<data>): a decoded string checks itself.
    Do not:     use it for a number that is not already on a text page; the codes repeat the text, they do not replace it.
-   Maturity:   ALPHA v0.5 (the page kit's row in wiki/status/maturity.md)
+   Maturity:   ALPHA v0.5 (the page kit's row in wiki/features.md)
    Needs:      Project Nayuki's qrcodegen.c and qrcodegen.h (MIT), included before this header. Where they come from: see
                "THE ENCODER IS NOT OURS" below. Include sh4der_page.h first (the page kit's text and rectangles).
 

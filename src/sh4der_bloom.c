@@ -1,7 +1,7 @@
 /* SH4DER-PVR: the bloom effect
 
    sh4der_bloom.c
-   Version and maturity: wiki/status/maturity.md
+   Version and maturity: wiki/features.md
    The effect: puts a soft halo of light round a bright blade, so it seems to
      light the air about it. It does not read the frame: a few feathered
      polygons are added over the picture, 24 triangles.

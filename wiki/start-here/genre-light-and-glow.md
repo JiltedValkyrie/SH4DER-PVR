@@ -108,7 +108,7 @@ Light pools [pool] make the simplest start, because they use no texture.
 4. Transform the vertices with your own matrix. Send disc triangle k as 0, k + 1 and (k + 1) % n + 1. Test each triangle with `sh4der_tri_area_ok` before you send it.
 5. A soft patch of colour should lie on the road under the lamp, brightest at the centre and gone at the rim. If it flickers against the ground, lift it a little more. If the edge looks hard, check that the rim alpha is 0.
 
-How mature each part is, is on the [maturity page](../status/maturity.md).
+How mature each part is, is on the [maturity page](../features.md).
 
 ## Related
 

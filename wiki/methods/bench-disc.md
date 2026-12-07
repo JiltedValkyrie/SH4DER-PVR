@@ -58,4 +58,4 @@ The disc is the file `out/cdi/psm-suite-bench-latest.cdi`. It is built from the 
 
 ## After the run
 
-File each finding in the hardware ledger. Each entry has a claim, a status, the photo or log it came from, and the test that proves it (see [benchmarking](benchmarking.md)). How far each part has been proven is on the [maturity page](../status/maturity.md).
+File each finding in the hardware ledger. Each entry has a claim, a status, the photo or log it came from, and the test that proves it (see [benchmarking](benchmarking.md)). How far each part has been proven is on the [maturity page](../features.md).

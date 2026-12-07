@@ -1,7 +1,7 @@
 /* SH4DER-PVR: splash, the draw of the crowns where rain meets the ground
 
    sh4der_splash.c
-   Version and maturity: wiki/status/maturity.md
+   Version and maturity: wiki/features.md
    The effect: little crowns of water jumping up where rain lands, thick on the ground round the player.
    Developed for: the weather (rain); sparks can use it for flashes where they land.
    Use it for: rain on a yard, a road or a roof seen from above.

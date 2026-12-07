@@ -19,7 +19,7 @@
                program's table (test/fxlabel_test.c, demo/psm/test/fx_tables_test.c).
    Do:         say what is true, by the rules below: who and when are read from the code.
    Do not:     shorten a name to fit. A table that does not fit says so (fits = 0) and the program changes the table.
-   Maturity:   ALPHA v0.4 / v0.5, as in wiki/status/maturity.md
+   Maturity:   ALPHA v0.4 / v0.5, as in wiki/features.md
 
    The names are the label kit's own (fx_*, FX_*).
 

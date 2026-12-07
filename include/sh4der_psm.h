@@ -81,7 +81,7 @@
     0 (draw no map) for a bad input: a light inside the fit, a cone of 90 degrees or
     more, a point behind the camera.
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: sharper shadows near the camera for the same map size.
     Developed for: the software shadow demo in demo/psm.
     Use it for: shadows of a directional light (sun, moon) on ground seen at a low angle.

@@ -2,7 +2,7 @@
 title: "Header RECOMMENDED block: the template"
 tags: [limits, practice, headers, agents]
 updated: 2026-12-06
-sources: [wiki/limits/frame-budget.md, wiki/hardware/ledger-pvr.md, wiki/status/maturity.md, README.md, AGENTS.md]
+sources: [wiki/limits/frame-budget.md, wiki/hardware/ledger-pvr.md, wiki/features.md, README.md, AGENTS.md]
 ---
 # Header RECOMMENDED block: the template
 
@@ -43,7 +43,7 @@ A header carries no cost line, no status line and no maturity line, and no bench
 
 - **Costs.** The SH-4 and PVR time for the stated case, or the bytes where the bytes are the cost. Give only a number the ledger holds, with its row. A number from a related feature (for example a full-screen layer standing in for a glow) is an ESTIMATE, and the page says what it comes from. If there is no number, write "not measured". A MEASURED number and an ESTIMATE never share a figure.
 - **Status.** PROVEN or ADVISED, as [frame budget](frame-budget.md) uses them. The page may split the label when the start setting and a cost differ (for example: the mode ADVISED, its cost PROVEN). Write PROVEN only where a MEASURED row backs the start settings. A difference worked out from two MEASURED stage means is DERIVED, and so is a per-vertex cost worked out from a count read in the code: say so. Otherwise write ADVISED, and name the test that would measure it. An emulator result is never MEASURED. Demos and test-disc programs count as clients of the library (decided, [open questions](../open-questions.md) D2), so they do not get a second version number.
-- **Maturity.** The part's label and version are on the [maturity](../status/maturity.md) page, and are updated at each re-rank. A header does not list a version.
+- **Maturity.** The part's label and version are on the [maturity](../features.md) page, and are updated at each re-rank. A header does not list a version.
 
 ## Keeping it true
 
@@ -69,12 +69,12 @@ This is the pilot block for the tile cut header, as it stood then, cut down to t
 [Frame budget](frame-budget.md) section 6 asked for blocks in the car demo's headers. Both blocks are in place, as comment-only edits. Under the rule above, the cost figures and the maturity labels that they carry belong on the wiki, not in the headers.
 
 - **`demo/pl4nar/src/heat.h`** (the street demo's heat haze). Its block was first written in commit 4cb117d. It gave the PVR layer about 0.3 to 0.5 ms (8 % of the screen, scaled from full-screen translucent bilinear layers, PVR-006; ESTIMATE) and named the test: car-tech stage 11 (stage 1 with the heat on STRONG) against stage 1, and the page's "last copy" line. That block labelled the part PROTOTYPE v0.1.
-  Version 2 of the heat haze replaces it. Version 2 is in the working tree and is not committed. Its block gives the PVR layer about 0.1 to 0.2 ms (a 256 × 32 pixel window, under 3 % of the screen, scaled the same way from PVR-006; ESTIMATE), 8.5 KB of TA (the tile accelerator, the part of the PVR that takes the triangles), the start values of the smooth wobble (0.7 px up and down, 70 m ahead), and the maturity label "PROTOTYPE v0.2". The [maturity](../status/maturity.md) scale has no such version, because PROTOTYPE is v0.1. The block's proof line still names car-tech stage 11, which has not existed since commit 2a2b3e7. The fly-by stage (heat on, not committed) is the candidate to name instead.
+  Version 2 of the heat haze replaces it. Version 2 is in the working tree and is not committed. Its block gives the PVR layer about 0.1 to 0.2 ms (a 256 × 32 pixel window, under 3 % of the screen, scaled the same way from PVR-006; ESTIMATE), 8.5 KB of TA (the tile accelerator, the part of the PVR that takes the triangles), the start values of the smooth wobble (0.7 px up and down, 70 m ahead), and the maturity label "PROTOTYPE v0.2". The [maturity](../features.md) scale has no such version, because PROTOTYPE is v0.1. The block's proof line still names car-tech stage 11, which has not existed since commit 2a2b3e7. The fly-by stage (heat on, not committed) is the candidate to name instead.
 - **`include/sh4der_pl4nar.h`** carries a maturity line ("ALPHA v0.5") that the rule above takes out of headers; the label itself is kept on the maturity page. The rule for clients is decided ([open questions](../open-questions.md) D2).
 
 ## Related
 
 - [Frame budget](frame-budget.md): the practices the Do lines come from
 - [Recommended limits](recommended-limits.md)
-- [Maturity](../status/maturity.md)
+- [Maturity](../features.md)
 - [Hardware ledger](../hardware/README.md)

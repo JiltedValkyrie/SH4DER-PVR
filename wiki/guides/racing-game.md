@@ -9,7 +9,7 @@ sources: [demo/pl4nar/src/demo.c, demo/pl4nar/README.md, include/sh4der_pool.h, 
 **What you will learn:** how to build one racing frame with this library: a car on a road, its reflection in the paint and the wet tarmac, a shadow under the car, and street lamps and headlights. You will also learn what to turn off first when the frame is too slow, and what goes wrong.
 **For:** a developer making a racing game on the Dreamcast who has never used SH4DER-PVR.
 
-The guide follows one working example, the street driving demo in `demo/pl4nar`. The [maturity page](../status/maturity.md) lists how much testing each part has had.
+The guide follows one working example, the street driving demo in `demo/pl4nar`. The [maturity page](../features.md) lists how much testing each part has had.
 
 ## What you can make
 

@@ -48,7 +48,7 @@
 
     No allocation, no globals, no clock: the client gives the times. Plain C, host tested (test/costsweep_test.c).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: none; a test's frame.
     Developed for: the shadow fade test (demo/psm, build.py --fade): route A's shadow layer faded by distance, the
       distance that keeps the shadow's own PVR time in 5 to 10 ms.

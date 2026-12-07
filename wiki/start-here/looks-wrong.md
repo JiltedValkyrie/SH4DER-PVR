@@ -130,4 +130,4 @@ The steps are in AGENTS.md under "pl4nar in an engine that has no normals", and 
 - [When it is too slow](too-slow.md): the cut ladder for a frame that misses its target.
 - [Recommended limits](../limits/recommended-limits.md): each limit and why it is kept.
 - [What do you want to make?](what-do-you-want.md)
-- The [maturity page](../status/maturity.md) lists how finished each part is.
+- The [maturity page](../features.md) lists how finished each part is.

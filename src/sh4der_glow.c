@@ -1,7 +1,7 @@
 /* SH4DER-PVR: the glow effect, Dreamcast draw code
 
    sh4der_glow.c
-   Version and maturity: wiki/status/maturity.md
+   Version and maturity: wiki/features.md
    The effect: makes bright things spill light. Lamps and the sun bleed a soft
      glow over what is round them, and the sun throws streaks of light across
      the screen (god rays).

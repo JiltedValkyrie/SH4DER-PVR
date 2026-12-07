@@ -40,7 +40,7 @@
     The poses use XMTRX (SH4ZAM's matrix stack); they leave it changed. Units: metres, radians.
 
     No allocation, no globals. SH4ZAM through sh4der_core.h and its matrix stack.
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: a cat and a mouse made of boxes, ready for shell fur.
     Typical use: a pet and a toy for a room scene.
     Use it for: a client that wants animals now; one with its own animals uses sh4der_boxfur.h with its own boxes.

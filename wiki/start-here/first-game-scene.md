@@ -109,4 +109,4 @@ The full list is in [When it looks wrong](looks-wrong.md).
 - [Licence and credit](license-and-credit.md): a game that uses any of this library must credit it.
 - [Call orders](call-orders.md)
 - [Racing game recipe](../guides/racing-game.md)
-- [Maturity page](../status/maturity.md): the state of each part.
+- [Maturity page](../features.md): the state of each part.

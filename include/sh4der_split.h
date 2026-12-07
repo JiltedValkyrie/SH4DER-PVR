@@ -17,7 +17,7 @@
                SH4DER_SPLIT_REPEAT 6 (the whole way in 2 s); the divider at sh4der_split_middle(SH4DER_SPLIT_COLS)
    Cost:       not measured. The maths is integer compares a frame; the cost is the two halves' own sends
    Status:     ADVISED. The middle position works on a console (the split's user clip); a
-               divider that moves has no console run (wiki/status/maturity.md "split divider": OPEN)
+               divider that moves has no console run (wiki/features.md "split divider": OPEN)
    Do:         set each half's clip every frame, with the dummy polygon before each change of clip
    Do not:     send a hidden half at all, or give it a clip rectangle (a rectangle cannot be empty)
    Maturity:   ALPHA v0.2

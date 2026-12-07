@@ -1,7 +1,7 @@
 /* SH4DER-PVR: visor modes, KOS draw code
 
    sh4der_visor.c
-   Version and maturity: wiki/status/maturity.md
+   Version and maturity: wiki/features.md
    The effect: shows the world as through a device: green night vision, amber,
      or a heat picture, with grain and scanlines, fading in and out.
    Developed for: a first-person shooter.

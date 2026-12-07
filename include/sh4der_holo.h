@@ -37,7 +37,7 @@
 
     The falloff is the column feather of the soft shadows (sh4der_core.h).
 
-    Version and maturity: wiki/status/maturity.md
+    Version and maturity: wiki/features.md
     The effect: makes a translucent body look lit from inside. A soft light in
       the chest brightens as the body breathes in and dims as it breathes out,
       read from the body's own animation.
