@@ -3,7 +3,7 @@
    demo/psm/compare/r3_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   A test program for a real console, written to ../recipes/R3_PAGE_SPEC.md. It settles one open point: how
+   A test program for a real console. It settles one open point: how
    the PVR rounds "texture alpha x vertex alpha" before the punch-through test against the reference. An earlier console test
    showed the tested alpha is that product; four rounding rules are left (../recipes/recipes.h: VTX256, BOTH256, ROUND,
    FLOOR), and three renders tell them apart.

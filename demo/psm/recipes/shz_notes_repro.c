@@ -1,4 +1,4 @@
-/* SH4DER-PVR: repro for SH4ZAM_NOTES.md (shz_ldexpf / shz_pow2f with whole exponents; shz_log2f's offset)
+/* SH4DER-PVR: repro for findings in SH4ZAM's fast exp / log family (shz_ldexpf / shz_pow2f with whole exponents; shz_log2f's offset)
 
    demo/psm/recipes/shz_notes_repro.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.

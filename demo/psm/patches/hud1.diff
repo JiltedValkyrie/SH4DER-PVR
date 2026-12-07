@@ -4,7 +4,7 @@
  static unsigned shed_now;                 /* SHED this frame (psm_send_plan): 0 everything sent */
  static uint32_t est_now;                  /* this frame's parameter bytes, estimated (psm_send.h) */
  
-+/* ---- hud1: the vertex buffer diagnostic (TOWN_NOTES "HUD lost at the start view") ------------------------------------
++/* ---- hud1: the vertex buffer diagnostic ------------------------------------
 +   A box of four 8 x 16 lines in its own 512 x 64 texture, sent first in the opaque list (the one deliberate difference
 +   from a3e's frame), at x 64 y 96 inside title-safe, from frame 0. Lines: KallistiOS's buffer reading and the estimate;
 +   the TA's error events counted by our own ASIC handlers (KallistiOS hooks none in a normal build) and the switches; then

@@ -14,7 +14,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <rect width="1200" height="960" fill="#fbfaf7"/>
 <text x="30" y="36" class="t">The bump comparator in texture space: one Q, exact per pixel, no bands</text>
 <rect x="30" y="48" width="1140" height="30" rx="4" fill="#fbf1e2" stroke="#a86a00"/>
-<text x="42" y="68" class="b"><tspan class="k e">NOT BUILT. ESTIMATE.</tspan> Recipes R7 and R8 of demo/psm/RECIPES_NOTES.md. The mechanism is measured; the recipes have not run.</text>
+<text x="42" y="68" class="b"><tspan class="k e">NOT BUILT. ESTIMATE.</tspan> Recipes R7 and R8. The mechanism is measured; the recipes have not run.</text>
 <text x="30" y="100" class="s">Status: <tspan class="k m">MEASURED</tspan> our console · <tspan class="k f">FACT</tspan> a manual or our code · <tspan class="k e">ESTIMATE</tspan> our arithmetic or model · <tspan class="k o">OPEN</tspan> not known</text>
 <rect x="30" y="116" width="555" height="230" rx="6" class="box"/>
 <text x="44" y="140" class="h">c4: M is the light&#39;s depth map</text>

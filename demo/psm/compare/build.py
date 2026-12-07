@@ -18,7 +18,7 @@ the images are kept; git ignores it). Steps, each refusing to go on when it fail
 layer. It is written on the library's maths helpers (include/sh4der_core.h) and on KOSMOS Maths: its host test is built
 on SH4ZAM's software back end, and its program with SH4ZAM (--sh4zam, default third_party/sh4zam;
 the checkout is only read) and the flags of the library's Dreamcast build.
---spike r3 (default tag a) is the R3 page, the punch-through product (../recipes/R3_PAGE_SPEC.md): its host test is
+--spike r3 (default tag a) is the R3 page, the punch-through product: its host test is
 built on SH4ZAM's software back end with the library's include paths, its program as the chain's; the tag is printed on its first page.
 
 --host-only stops after step 1 (no KallistiOS needed). --elf-only stops after step 2 (no mkdcdisc needed).

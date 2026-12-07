@@ -1,8 +1,8 @@
 # Route AB spike
 
-A test program for a real Dreamcast, not an effect. It asks the hardware about the route AB idea of `../ROUTE_AB_NOTES.md`: the PVR draws depth into a render target as a colour code, the picture is copied back to RAM, the SH-4 compares.
+A test program for a real Dreamcast, not an effect. It asks the hardware about the route AB idea: the PVR draws depth into a render target as a colour code, the picture is copied back to RAM, the SH-4 compares.
 
-Only a real console's run is evidence. Every number the program prints is produced by the run that prints it. What a console has answered so far is in `../ROUTE_AB_NOTES.md`, "Hardware result s2" and "Hardware result s3". The steps of s2 and s3 that are settled (ramp codes, precision bands, dither per pass) are no longer in the program; they are in the history of this folder.
+Only a real console's run is evidence. Every number the program prints is produced by the run that prints it. The steps that earlier console runs settled (ramp codes, precision bands, dither per pass) are no longer in the program; they are in the history of this folder.
 
 ## Build
 

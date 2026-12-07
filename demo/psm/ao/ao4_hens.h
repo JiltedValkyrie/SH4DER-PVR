@@ -19,7 +19,7 @@
    front. The furniture does not stop a hen (no collision here): one can walk through an ottoman's corner.
    The walk advances in steps of 1 / 60 s whatever the frame takes, so a run repeats.
 
-   A TILE A MOVER (AO2_DESIGN.md's movers' half; method AO4_LMAP_M). Each hen has a square of AO4_HEN_TILE pixels in
+   A TILE A MOVER (method AO4_LMAP_M). Each hen has a square of AO4_HEN_TILE pixels in
    a small atlas target, AO4_HEN_TILE_M metres a side, centred on the hen and not turning with it. Every frame the
    hen's caster is drawn into it from the K sky directions (ao4_hens_tiles: the triangles in atlas pixels), and the
    floor takes the tile as one quad, a multiply layer (ao4_hen_quad: its corners and texture coordinates). The tile

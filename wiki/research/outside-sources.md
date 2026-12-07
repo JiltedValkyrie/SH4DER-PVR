@@ -2,7 +2,7 @@
 title: Outside sources (skmp's repositories)
 tags: [research, license, pvr]
 updated: 2026-12-06
-sources: [third_party/skmp, demo/psm/POLLY2_NOTES.md]
+sources: [third_party/skmp]
 ---
 # Outside sources: skmp's repositories
 
@@ -28,7 +28,7 @@ sources: [third_party/skmp, demo/psm/POLLY2_NOTES.md]
 
 ## What they gave us
 
-What they settled for our work, with each rule cited, is in [`demo/psm/POLLY2_NOTES.md`](../../demo/psm/POLLY2_NOTES.md). They cover:
+What they settled for our work covers:
 
 - the exact form of the bump unit (the PVR's per-pixel unit that gives a level from a texel and a light);
 - the punch-through test (the per-pixel alpha cut-off);

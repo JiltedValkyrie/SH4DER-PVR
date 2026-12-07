@@ -7,7 +7,7 @@
    the host test (test/ab_model_test.c). It holds the test geometry, the ramp textures, the value each pixel of the
    128 x 128 target should come back with, and the count of what did not.
 
-   The idea under test (demo/psm/ROUTE_AB_NOTES.md): a quad is drawn with a ramp texture whose texels hold their own
+   The idea under test: a quad is drawn with a ramp texture whose texels hold their own
    index as the raw 16-bit colour, point sampled, texture environment REPLACE. The vertex depth is k (the PVR's 1 / w)
    and the texture coordinate is u = n / k, so the pixel should hold the code floor(S x n / k) with S the number of
    codes:

@@ -25,7 +25,7 @@
 
    KallistiOS renders a target through the screen's whole tile table, 20 x 15 tiles whatever the target's size, and
    the PVR's ISP visits every one. This makes the table end after the target's own tiles for the length of one pass and
-   puts it back (demo/psm/TILE_CUT_SCOPE.md).
+   puts it back (wiki/effects/tilecut.md).
 
    STATUS: the table logic below is host tested (test/tilecut_test.c, run by make test). The per-pass use
    (rewrite before every target pass, restore after it) has run on a console. This form keeps a copy of each table

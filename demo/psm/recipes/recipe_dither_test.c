@@ -11,9 +11,8 @@
 
    The console counts used (MEASURED, one console, one run each, 2026-11-25):
    - the earlier test 6: a 4444 texture whose alpha nibble is x / 16 over 256 x 128 pixels, reference 128: vertex alpha 255
-     drew 16,384, vertex alpha 128 drew 2,048 (compare/NOTES.md, the second run).
-   - c3b 5a: the same ramp over 256 x 256 pixels, references 64 / 128 / 192: 49,152 / 32,768 / 16,384
-     (compare/NOTES.md c3b). The vertex alpha there is taken as 255 (KallistiOS's white vertex; INF, not printed).
+     drew 16,384, vertex alpha 128 drew 2,048 (the second run).
+   - c3b 5a: the same ramp over 256 x 256 pixels, references 64 / 128 / 192: 49,152 / 32,768 / 16,384. The vertex alpha there is taken as 255 (KallistiOS's white vertex; INF, not printed).
 */
 
 #include <stdio.h>

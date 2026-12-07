@@ -83,7 +83,7 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="30" y="600" class="h">c4b: where the wait sits</text>
 <text x="30" y="620" class="s">Image psm-c4-c4b, one console, 2026-11-25, 60 frames: sun 150° / 26.5°, bands 2 wide, layer on. Photos 134817460, 134819541.</text>
 <text x="30" y="636" class="s">Each bar: the three render-done waits in pass order (map, mask, screen), then the rest. Inside each wait, solid = the PVR&#39;s render time,</text>
-<text x="30" y="652" class="s">hatched = the wait past the render. The order is drawn, not timed. Source: compare/NOTES.md &quot;c4b: hardware result&quot;.</text>
+<text x="30" y="652" class="s">hatched = the wait past the render. The order is drawn, not timed. Source: the c4b hardware result.</text>
 <path d="M280.0 676 L280.0 816" stroke="#9aa3b2" stroke-dasharray="4 4"/>
 <text x="280.0" y="672" class="k" text-anchor="middle">0 ms</text>
 <path d="M445.0 676 L445.0 816" stroke="#9aa3b2" stroke-dasharray="4 4"/>

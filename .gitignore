@@ -17,3 +17,16 @@ demo/psm/ao/preview/
 hero_model_test.bin
 out/
 .claude/
+
+# Demo results, run and spike notes, result-page transcriptions: kept on the
+# owner's machine, never committed.
+demo/**/*NOTES*.md
+demo/**/*RESULTS*.md
+demo/**/*_pages/
+demo/**/SCREENS_*.txt
+demo/psm/AO2_DESIGN.md
+demo/psm/TILE_CUT_SCOPE.md
+demo/psm/VERSION_REVIEW*.md
+demo/psm/ao/README_AO_SPLIT.md
+demo/psm/recipes/R3_PAGE_SPEC.md
+demo/psm/recipes/CONSOLE_PAGES.md

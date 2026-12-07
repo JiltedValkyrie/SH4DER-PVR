@@ -2,7 +2,7 @@
 title: "Genre guide: tools and safety"
 tags: [start, guide, safety, tools, pvr, hardware]
 updated: 2026-12-06
-sources: [demo/psm/psm_dc.c, include/sh4der_guard.h, include/sh4der_waitrun.h, include/sh4der_fault.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, include/sh4der_ramp.h, include/sh4der_viewcull.h, include/sh4der_colour.h, include/sh4der_campath.h, include/sh4der_fxcam.h, include/sh4der_costsweep.h, include/sh4der_split.h, include/sh4der_frame.h, include/sh4der_core.h, tools/ao_bake_core.h, README.md, AGENTS.md, wiki/effects/guard.md, wiki/effects/fault.md, wiki/effects/tilecut.md, wiki/effects/pvrx.md, wiki/effects/waitrun.md, wiki/effects/ramp.md, wiki/effects/viewcull.md, wiki/effects/colour.md, wiki/effects/campath.md, wiki/effects/fxcam.md, wiki/effects/costsweep.md, wiki/effects/split.md, wiki/effects/frame.md, wiki/effects/core.md, wiki/effects/ao-bake.md, wiki/methods/small-world.md, wiki/methods/fault-catcher.md]
+sources: [demo/psm/psm_dc.c, include/sh4der_guard.h, include/sh4der_waitrun.h, include/sh4der_fault.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, include/sh4der_ramp.h, include/sh4der_viewcull.h, include/sh4der_colour.h, include/sh4der_campath.h, include/sh4der_fxcam.h, include/sh4der_costsweep.h, include/sh4der_split.h, include/sh4der_frame.h, include/sh4der_core.h, tools/ao_bake_core.h, README.md, AGENTS.md, wiki/effects/guard.md, wiki/effects/fault.md, wiki/effects/tilecut.md, wiki/effects/pvrx.md, wiki/effects/waitrun.md, wiki/effects/ramp.md, wiki/effects/viewcull.md, wiki/effects/colour.md, wiki/effects/campath.md, wiki/effects/fxcam.md, wiki/effects/costsweep.md, wiki/effects/split.md, wiki/effects/frame.md, wiki/effects/core.md, wiki/effects/aobake.md, wiki/methods/small-world.md, wiki/methods/fault-catcher.md]
 ---
 # Genre guide: tools and safety
 
@@ -149,7 +149,7 @@ This guide is about safety and speed more than about pictures. Most of the parts
 | `AOB_INSIDE` | 0.25 | The share of back-facing hits on a closed triangle that marks a point as inside. |
 
 For a road, use a 10 m reach at a scale of `AOB_R` / 10. Fill a point that sits inside a solid from its neighbours (`aob_fill`), or bake it inside its own triangles (`aob_at_in`). Never ship the tool in a console build.
-**Read more:** [header](../../tools/ao_bake_core.h) (under tools/, not include/), [effect page](../effects/ao-bake.md). The console's own load-time bake is a different routine: [Baked corner shading [aobake]](../effects/aobake.md).
+**Read more:** [header](../../tools/ao_bake_core.h) (under tools/, not include/), [effect page](../effects/aobake.md#the-pc-bake-tool-toolsao_bake_coreh). The console's own load-time bake is a different routine on the same page: [Baked corner shading [aobake]](../effects/aobake.md).
 
 ## Which to pick
 

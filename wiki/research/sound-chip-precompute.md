@@ -2,7 +2,7 @@
 title: The sound chip as a precompute unit
 tags: [research, aica, arm7, dsp, offload]
 updated: 2026-12-06
-sources: [demo/psm/OFFLOAD_PLAN.md, demo/psm/ARM7_TOOLCHAIN_NOTES.md, wiki/hardware/ledger-aica.md, AICA manual (Yamaha/Sega), ARM7TDMI TRM, Corlett's AICA notes (cited only)]
+sources: [demo/psm/OFFLOAD_PLAN.md, wiki/hardware/ledger-aica.md, AICA manual (Yamaha/Sega), ARM7TDMI TRM, Corlett's AICA notes (cited only)]
 ---
 # The sound chip as a precompute unit
 
@@ -83,7 +83,7 @@ Unless a row says otherwise, the table uses a G2 rate of 5.0 MB/s for a round tr
 | S3 | **ADPCM storage for bulk smooth tables** (height fields, sun tables), decoded on the SH-4 after the G2 read | the voices' format, SH-4 decoder | **Yes, as lossy storage** | 4 bits per value instead of 16 cuts the bytes crossing G2 by a factor of 4. It is not suitable for shadow bits or masks, because the compression error is in every value | 128 KB of 16-bit table takes 26 ms of G2; as 4-bit data it takes 6.5 ms. The SH-4's decode time is unmeasured | Encode the real height map on the host; measure the shading error; time both DMAs and the decode |
 | S4 | **The voices as a hardware decompressor** into sound RAM: a voice decodes ADPCM, its output goes through MIXS into the DSP, and the DSP writes it to sound RAM; then a G2 DMA carries it to texture memory (AICA-023) | voices + DSP | **Crazy; low use** | It decodes with no CPU work, but only at the sample rate: one value per voice per sample, with at most 16 voices because there are 16 MIXS inputs. The result is 16-bit, so the G2 trip takes 4 times as long as the compressed data's would | 16 × 44,100 = 0.7 M values a second at most. A 32 KB result takes 6.5 ms of G2 to texture memory | Key one ADPCM voice into one MIXS; write it out with MWT (the DSP's instruction for writing a result to sound RAM, as `demo/psm/OFFLOAD_PLAN.md` describes it); compare it bit for bit with a decoder on the host; then try 16 voices |
 | S5 | **DSP table lookup with interpolation** for a static curve (Fresnel, a highlight falloff) | DSP | **No**, not every frame | Data that changes for every vertex in every frame is limited by G2 | 32 lookups per sample, which is 1.4 M a second. But 6,600 vertices × 4 bytes is 26 KB, which costs 5.3 ms of G2 every frame | None needed unless a static set appears |
-| S6 | **Sun visibility for each vertex, stored as tables of day intervals,** for static geometry (the occlusion-interval idea of `GPU_GEMS_NOTES.md`, chapter 13) | ARM | **Background; not better than the plan's ground map** | Storage is small; the ray marches are the cost. It is useful only for a moving sun, and the town's sun is fixed | 8,700 vertices × 4 time samples × 2 bytes = 70 KB, moved once in 14 ms. Ray marching: 8,700 × 64 steps × 8 instructions = 4.5 M instructions for each time sample, which is 0.3-0.9 s at 5-15 MIPS | Run the plan's bench B1 first, then run this next to the plan's height-field bake |
+| S6 | **Sun visibility for each vertex, stored as tables of day intervals,** for static geometry (the occlusion-interval idea of GPU Gems, chapter 13) | ARM | **Background; not better than the plan's ground map** | Storage is small; the ray marches are the cost. It is useful only for a moving sun, and the town's sun is fixed | 8,700 vertices × 4 time samples × 2 bytes = 70 KB, moved once in 14 ms. Ray marching: 8,700 × 64 steps × 8 instructions = 4.5 M instructions for each time sample, which is 0.3-0.9 s at 5-15 MIPS | Run the plan's bench B1 first, then run this next to the plan's height-field bake |
 | S7 | Sun-path table, fog ramp, palette animation, noise for dither or grain | ARM or voices | **No** | These are small tables that the SH-4 can make faster than a G2 trip takes. The voices' noise is not documented as repeatable, and `sh4der_film.h` needs a pattern that depends only on the time and a seed | 1-9 KB: 0.2-1.7 ms each way | None |
 | S8 | The voices' envelope or LFO (low-frequency oscillator) as an arithmetic unit | voices | **No** | The envelope can be read only one voice at a time, by register reads over G2, and the LFO wave has no read port | — | None |
 | S9 | The DSP as a vertex transform (the plan's rejected idea, checked again against the manual) | DSP | **No** | The manual's step and memory counts agree with the plan's 9 vertices per sample; the G2 trip decides | 158 KB per frame: 28-32 ms of G2 | None |
@@ -111,7 +111,7 @@ These are the new questions. Each has a number in the [open questions](../open-q
 
 ## Related
 
-- `demo/psm/OFFLOAD_PLAN.md` (the plan this extends), `demo/psm/ARM7_TOOLCHAIN_NOTES.md`
+- `demo/psm/OFFLOAD_PLAN.md` (the plan this extends)
 - [AICA ledger](../hardware/ledger-aica.md)
 - [Bus and DMA ledger](../hardware/ledger-bus-dma.md)
 - [Research notes](README.md)

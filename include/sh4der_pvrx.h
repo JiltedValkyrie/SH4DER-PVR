@@ -335,7 +335,7 @@ int sh4der_pvrx_clip_set(const pvr_poly_hdr_t *dummy, unsigned tx0, unsigned ty0
       with the fallback pvr_scene_begin_rtt when the tables are not where the layer expects.
       The spike: include/sh4der_tilecut.h (sh4der_tilecut_find, sh4der_tilecut_begin, sh4der_tilecut_end; the
       table logic host tested by test/tilecut_test.c), scope and risks in
-      demo/psm/TILE_CUT_SCOPE.md. Its per-pass use is NOT console proven. It refuses a table
+      wiki/effects/tilecut.md. Its per-pass use is NOT console proven. It refuses a table
       that does not read as KallistiOS 568c3404 lays it out, and its end returns the words
       it could not put back (not 0: shut the PVR down and start it again).
       The caller's condition: no rewrite while a render that reads the table is running. A

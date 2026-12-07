@@ -3,8 +3,7 @@
    demo/psm/compare/r3_model.h
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   Shared by the console program (r3_spike.c) and the host test (test/r3_model_test.c). The page is specified in
-   ../recipes/R3_PAGE_SPEC.md; the candidate rules are ../recipes/recipes.h's (rcp_pt_pass). Nothing here is measured:
+   Shared by the console program (r3_spike.c) and the host test (test/r3_model_test.c). The candidate rules are ../recipes/recipes.h's (rcp_pt_pass). Nothing here is measured:
    it is the arithmetic the page does on what it reads back.
 
    A line of the page is one quad of 256 x 128 pixels through a 4444 texture whose alpha nibble is column / 16, drawn

@@ -2,7 +2,7 @@
 title: "Benchmarking on a real console [bench]"
 tags: [method, bench]
 updated: 2026-12-06
-sources: [demo/psm/bench/bench_h1.c, demo/psm/bench/build.py, demo/psm/bench/NOTES.md, include/sh4der_page.h, include/sh4der_qrpage.h, include/sh4der_fault.h, AGENTS.md, third_party/dc-forerunner/DREAMCAST_MAGIC.md, third_party/dc-forerunner/docs/PERFORMANCE.md]
+sources: [demo/psm/bench/bench_h1.c, demo/psm/bench/build.py, include/sh4der_page.h, include/sh4der_qrpage.h, include/sh4der_fault.h, AGENTS.md, third_party/dc-forerunner/DREAMCAST_MAGIC.md, third_party/dc-forerunner/docs/PERFORMANCE.md]
 ---
 # Benchmarking on a real console [bench]
 
@@ -47,7 +47,7 @@ Keep text inside the title-safe area: 64 pixels in from each side and 48 pixels 
 3. **Polling a status register in a tight loop.** The polling shares the bus with the work you are timing and slows it down. End the wait with an interrupt where you can.
 4. **A timer around a whole PVR pass measures the PVR's queue, not the pass.** A sleeping wait (the program is put to sleep until the graphics chip signals that its drawing has finished, and the system wakes it up again) can return some time after the drawing has finished. Report the render time from `pvr_get_stats` and your two waits separately, as the cost table on the [pl4nar](../effects/pl4nar.md) page does (pl4nar is the street demo's reflection effect).
 5. **Work inside the timed region that is not the thing you are timing.** A sine, a cosine or a divide per vertex is not part of the cost of sending vertices. Build the data before the timing starts.
-6. **Two clocks around the same work that disagree.** KallistiOS's nanosecond clock jumps ahead by a fixed step each time its timer reloads, so any interval that spans a reload reads too long. Time with the cycle counter. When the two clocks disagree, trust the cycle counter. A nanosecond interval is safe only after the reload step has been taken out (`demo/psm/bench/NOTES.md` shows how).
+6. **Two clocks around the same work that disagree.** KallistiOS's nanosecond clock jumps ahead by a fixed step each time its timer reloads, so any interval that spans a reload reads too long. Time with the cycle counter. When the two clocks disagree, trust the cycle counter. A nanosecond interval is safe only after the reload step has been taken out.
 
 ## Rules from the porting starter
 

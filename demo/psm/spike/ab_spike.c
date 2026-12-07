@@ -3,11 +3,10 @@
    demo/psm/spike/ab_spike.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   A test program for a real console, not an effect. It asks the hardware about route AB (demo/psm/ROUTE_AB_NOTES.md:
-   the PVR draws the casters' depth into a render target as a colour code, the picture is copied back to RAM, the
+   A test program for a real console, not an effect. It asks the hardware about route AB (the PVR draws the casters' depth into a render target as a colour code, the picture is copied back to RAM, the
    SH-4 compares per vertex) and prints what it measured on result pages (and on the serial line, "ab:" lines).
 
-   s2 and s3 on a console (ROUTE_AB_NOTES.md, "Hardware result s2" and "s3") settled the ramp codes, the dither
+   s2 and s3 on a console settled the ramp codes, the dither
    switch, the download and the 16 pixels a render holds back on its last row. s3's cost lines were at fault in two
    places (the "send" time held the test's own trigonometry; the "PVR render" time was KallistiOS's scheduler tick).
    s4 measures those two properly and asks how the download compares with the SH-4's own ways of copying:

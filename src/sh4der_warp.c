@@ -50,10 +50,10 @@ static void warp_cxt_(pvr_poly_cxt_t *c, pvr_list_t list, pvr_ptr_t tex, int env
 /* How the mesh and the pixelate pass reach the tile accelerator. Either way a strip's vertices are built in a small
    block in RAM (one row of the grid, 2.6 KB, on a multiple of 32). 0: the block goes in one store-queue run. 1: each
    vertex of the block by its own pvr_prim. One switch a pass; the defaults are what one console measured (one run,
-   2026-11-25, demo/psm/bench/NOTES.md "Hardware result h2", test 7):
+   2026-11-25, test 7):
      the mesh, 2,460 vertices:        914 ns a vertex by pvr_prim, 973 ns by runs  -> pvr_prim
      the pixelate pass, 1,200 vertices: 366 ns a vertex by pvr_prim, 241 ns by runs  -> runs
-   Why the mesh loses by runs is not known (an open row in those notes). SH4DER_WARP_SEND_PRIM, when defined, sets
+   Why the mesh loses by runs is not known. SH4DER_WARP_SEND_PRIM, when defined, sets
    both passes (the bench builds this file once each way with it). */
 #ifdef SH4DER_WARP_SEND_PRIM
 #ifndef SH4DER_WARP_MESH_SEND_PRIM

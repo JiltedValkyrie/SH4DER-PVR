@@ -119,7 +119,7 @@ unsigned long sh4der_pvrx_wait_timeouts(void) { return wait_timeouts; }
    Measured: both areas, 0 bytes wrong in 512 KB; ended by interrupt: 32 KB 869 us, 128 KB
    3,461 us, 512 KB 13,742 us; every copy right: 128 KB 3.4 to 4.0 ms,
    512 KB 13.5 to 14.5 ms. The end is ISTNRM bit 11, event 0x000b; KallistiOS's ASIC_EVT_PVR_DMA is another
-   DMA's. demo/psm/ROUTE_AB_NOTES.md is the reading behind it.
+   DMA's.
    Replaces: nothing. KallistiOS has no download.
    Fallback: none; a refused or timed-out copy returns -1 and the caller reads video memory itself (slow) or skips. */
 

@@ -3,7 +3,7 @@
    demo/psm/depthtricks/dt_model_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   Two models for demo/psm/depthtricks/NOTES.md, both ESTIMATE: what each route would put in its pixels, counted
+   Two models, both ESTIMATE: what each route would put in its pixels, counted
    against an exact answer. Nothing here is timed; a cycle figure printed here is the model's count of work times an
    assumed cost a unit, marked ESTIMATE.
 

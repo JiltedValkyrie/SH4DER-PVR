@@ -1,6 +1,6 @@
 /* SH4DER-PVR: host test of include/sh4der_tilecut.h (moved from demo/psm/ao/tile_cut.h) (the table logic of the tile list cut)
 
-   test/tilecut_test.c (was demo/psm/ao/test/tile_cut_test.c)
+   test/tilecut_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
    Two tables built as KallistiOS's pvr_init_tile_matrix builds them (20 x 15 tiles, column by column, the last entry

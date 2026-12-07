@@ -81,15 +81,15 @@ So: the vertex count is measured; the buffer percentage is an estimate. The firs
 
 | Limit | Value | Mark, source |
 |---|---|---|
-| CPU clock | 200,006 cycles in 1 ms of the KOS timer | MEASURED, `ROUTE_AB_NOTES.md` s2 |
+| CPU clock | 200,006 cycles in 1 ms of the KOS timer | MEASURED, s2 |
 | SH-4 caches | I$ 8 KB, D$ 16 KB, both direct mapped, "index/RAM functions" | DOC, SysArc §2.2.1 Table 2-4 |
 | D$ as RAM (OCRAM) | 8 KB of the 16 KB D$ | REP (Hitachi SH7750 manual, not read) |
 | Store queues | 2 x 32 bytes | DOC, SysArc Table 2-4 |
-| DMAC | 4 channels; channel 0 on-demand (DDT) for the PVR-DMA; channel 2 for TA / ch2-DMA | DOC, SysArc Table 2-4; `ROUTE_AB_NOTES.md` §1 |
+| DMAC | 4 channels; channel 0 on-demand (DDT) for the PVR-DMA; channel 2 for TA / ch2-DMA | DOC, SysArc Table 2-4 |
 | Render-to-texture formats | 16-bit only (0555, 565, 4444, 1555) | DOC, SysArc §3.4.10 |
 | Depth out of the PVR | None. Z is per tile on the chip; no register stores it | DOC (no register); INF (no output) |
 | Depth into a texture through the colour path | 10-bit ramp codes exact; 16-bit within one code | MEASURED, s2 / s3 |
-| Translucent fill | about 3.1 ms a full-screen layer at 640 x 480 (about 99 Mpx/s) | MEASURED, `compare/NOTES.md` c1 |
+| Translucent fill | about 3.1 ms a full-screen layer at 640 x 480 (about 99 Mpx/s) | MEASURED, c1 |
 | KOS scheduler | `pvr_wait_render_done` returns on the next 100 Hz tick: up to 10 ms lost | REP (KOS `pvr_irq.c`); the pattern MEASURED in s3 |
 
 Note: the lead's brief gave the caches as "8 KB O-cache, 16 KB I-cache". Sega's table gives them the other way round; we use Sega's figures.
@@ -107,14 +107,14 @@ Safe wording only. We claim no first.
 | Star Wars Rogue Leader (GameCube) | Projected shadows; per-object self-shadowing with an 8-bit Z texture. | DOC (Sauer, Factor 5, 2002) |
 | SWAT (PS2) | Static shadows precalculated; characters get a black circle. | DOC (Godbolt) |
 | Shadow of the Colossus (PS2) | Stencil volumes on low proxies (about 1/40 of an 18,000-polygon colossus). | DOC (Game Watch, 2005) |
-| Donnelly and Demers, *Occlusion Interval Maps* (GPU Gems 1, ch. 13, §13.2–13.4) | For a static scene and a light on a fixed path, store per point the times it becomes lit and unlit. A soft shadow is then "just min, max, and subtraction" against the light's width. | Online edition, read by Scholar (`demo/psm/GPU_GEMS_NOTES.md`) |
+| Donnelly and Demers, *Occlusion Interval Maps* (GPU Gems 1, ch. 13, §13.2–13.4) | For a static scene and a light on a fixed path, store per point the times it becomes lit and unlit. A soft shadow is then "just min, max, and subtraction" against the light's width. | Online edition, read by Scholar |
 | Pharr and Green, *Ambient Occlusion* (GPU Gems 1, ch. 17, §17.2) | Accessibility = unoccluded rays / rays, per vertex, precomputed | same |
 | O'Rorke, *Managing Visibility for Per-Pixel Lighting* (GPU Gems 1, ch. 15, §15.3–15.4) | Visible, light and shadow sets: which casters can shadow what is seen | same |
 | Uralsky, *Efficient Soft-Edged Shadows* (GPU Gems 2, ch. 17, §17.2.2) | Take a few samples first; refine only where they disagree | same |
 | The heightfield sun (this library's `sh4dow_heightfield.h`) | Directional sun visibility over a heightfield by one dominant-axis sweep, O(w x h), no per-point ray march; no overhangs. | Repo: `include/sh4dow_heightfield.h` |
-| This project's routes A, B, AB | A: the PVR draws a silhouette into a target, laid on the ground only. B: the SH-4 rasterises a 16-bit depth map and compares per vertex. AB: the PVR draws the depth code, PVR-DMA copies it back, the SH-4 compares. | `README.md` "The psm effect"; `ROUTE_AB_NOTES.md` |
+| This project's routes A, B, AB | A: the PVR draws a silhouette into a target, laid on the ground only. B: the SH-4 rasterises a 16-bit depth map and compares per vertex. AB: the PVR draws the depth code, PVR-DMA copies it back, the SH-4 compares. | `README.md` "The psm effect" |
 
-Per-vertex baked lighting is the common late sixth-generation answer for static scenes (Rogue Leader, SWAT, GTA San Andreas, Sonic Adventure 2; `LATEGEN_NOTES.md`, mixed DOC and REP). The proposal here is a baked term that is re-baked while the game runs, in slices, as the sun moves.
+Per-vertex baked lighting is the common late sixth-generation answer for static scenes (Rogue Leader, SWAT, GTA San Andreas, Sonic Adventure 2; mixed DOC and REP). The proposal here is a baked term that is re-baked while the game runs, in slices, as the sun moves.
 
 ## 3. Measured platform facts
 
@@ -122,16 +122,16 @@ Every row is a fact this design leans on. "Source" is the file that records it.
 
 | # | Fact | Value | Source | Mark |
 |---|---|---|---|---|
-| F1 | PVR-DMA download (VRAM to RAM, `SB_PDDIR` = 1, our own register writes) | 32 KB in 910–931 us (mean 925); 128 KB 3,702 us; 512 KB 14,803 us; about 35 MB/s | `ROUTE_AB_NOTES.md` s2, s3 | MEASURED |
+| F1 | PVR-DMA download (VRAM to RAM, `SB_PDDIR` = 1, our own register writes) | 32 KB in 910–931 us (mean 925); 128 KB 3,702 us; 512 KB 14,803 us; about 35 MB/s | s2, s3 | MEASURED |
 | F2 | That download holds the bus (CHCR0 = 0x000853C3, burst bit set) | count it as SH-4 time | same | MEASURED (register); INF (the stall) |
 | F3 | 20,000 scattered 2-byte reads | from VRAM 12,903 us; from a RAM copy 2,765–2,776 us (32 KB map), 4,026 us (512 KB) | same | MEASURED |
 | F4 | Texel to 16-bit target, REPLACE, point sampling, dither off | 10-bit codes exact; 16-bit within one code (one-under from code 32,768 up; pattern not explained) | same, s2 / s3 | MEASURED |
 | F5 | The last 32 bytes of a render are written at the next render | fixed by rendering 2 rows taller than the map | same, s3 | MEASURED |
 | F6 | Dither can be switched off for one pass and back on | target exact, screen keeps its dither | same, s3 | MEASURED |
-| F7 | C1 blend compare | one clean edge per row, constant +1 level; 8-bit map exact to that bias; PVR-drawn 565 map gives about 6 bits (err −2..+4) | `compare/NOTES.md` c1 | MEASURED |
+| F7 | C1 blend compare | one clean edge per row, constant +1 level; 8-bit map exact to that bias; PVR-drawn 565 map gives about 6 bits (err −2..+4) | c1 | MEASURED |
 | F8 | Translucent layer cost | 3,113 us a full-screen layer at 640 x 480; 771 us at 320 x 240; linear in layers | same | MEASURED |
 | F9 | Opaque-only pass floor in that setup | about 3.15 ms at both sizes | same | MEASURED |
-| F10 | Punch-through test (C3): texture alpha x vertex alpha, ref 64 | every pixel drawn (c1; c3b 5b and 5c the same). **Cause found in c4 test 6:** those headers used blend ONE / ZERO, which writes the pixels that fail the test as well (F22, PVR-061) | same; `compare/NOTES.md` "Hardware result c4: the result pages (second run)" | MEASURED (c1, c3b, c4; one run each) |
+| F10 | Punch-through test (C3): texture alpha x vertex alpha, ref 64 | every pixel drawn (c1; c3b 5b and 5c the same). **Cause found in c4 test 6:** those headers used blend ONE / ZERO, which writes the pixels that fail the test as well (F22, PVR-061) | same; c4, second run | MEASURED (c1, c3b, c4; one run each) |
 | F11 | Palette | one value a scene | same | MEASURED |
 | F12 | One modifier volume | exact (11,008 px, 0 differ); no render-time cost seen (3,151 us with and without) | same | MEASURED |
 | F13 | Shadow compare kernel, per point | 489 cycles (2 x 2 PCF, texel bias) / 184 (plain) at -O3 | `KERNEL_GUIDE.md`, `ksma_shadow_compare_batch` | MODEL |
@@ -139,17 +139,17 @@ Every row is a fact this design leans on. "Source" is the file that records it.
 | F15 | FPU latencies used by the model | FIPR 4; FTRV 5–7, FPU busy 4; FSRRA 5; FSCA 6–7 | `KERNEL_GUIDE.md` §4 | MODEL (some "assumed" there) |
 | F16 | Store-queue write to VRAM | 38 bus clocks per 32 B (about 84 MB/s) | Sega *SH4 access* table | DOC |
 | F17 | ch2-DMA to TA / texture memory | 702.6 MB/s (64-bit) | same | DOC |
-| F18 | Route B's raster and compare on a console | **never timed** | `ROUTE_AB_NOTES.md` "Still open" | — |
+| F18 | Route B's raster and compare on a console | **never timed** | — | — |
 | F19 | The PVR's render time for a caster pass | not measured (s3's figure is a scheduler-tick upper bound) | same | — |
-| F20 | Bump unit as a subtract; 1555 write threshold; fog-table depth code (spike c3, run as image c3b, `compare/sub_spike.c`) | **The bump unit is a subtract:** level about 128 + 127 sin(M − Q), Q one value a polygon (not interpolated), the result in alpha; exact to ±1 code, so a bias of at least one code is needed (PVR-045, PVR-046). The curve is not exactly a sine (c4 test 1: 443 of 40,960 pairs off the cosine table at window 32; PVR-096). **A non-twiddled bump texture, and a render target used as one, did not hang** and gave the same numbers as a twiddled one (CORE 26 not reproduced; one run is not proof). **The 1555 frame-buffer write thresholds accumulated alpha** exactly at 1, 2 and 128. **The fog table gives a depth code per pixel**, about one 6-bit step low (PVR-049). | `compare/NOTES.md` "Hardware result c3b" and "c4 ... (second run)" | MEASURED (c3b 2026-11-25; c4 test 1; one run each) |
+| F20 | Bump unit as a subtract; 1555 write threshold; fog-table depth code (spike c3, run as image c3b, `compare/sub_spike.c`) | **The bump unit is a subtract:** level about 128 + 127 sin(M − Q), Q one value a polygon (not interpolated), the result in alpha; exact to ±1 code, so a bias of at least one code is needed (PVR-045, PVR-046). The curve is not exactly a sine (c4 test 1: 443 of 40,960 pairs off the cosine table at window 32; PVR-096). **A non-twiddled bump texture, and a render target used as one, did not hang** and gave the same numbers as a twiddled one (CORE 26 not reproduced; one run is not proof). **The 1555 frame-buffer write thresholds accumulated alpha** exactly at 1, 2 and 128. **The fog table gives a depth code per pixel**, about one 6-bit step low (PVR-049). | c3b and c4, second run | MEASURED (c3b 2026-11-25; c4 test 1; one run each) |
 | F21 | Modifier volumes at town scale | spike c2 (`compare/vol_spike.c`): built | repo; `wiki/shadows/thesis.md` | — |
-| F22 | Punch-through, reference 128, a 4444 alpha ramp (c4 test 6) | KallistiOS's header draws the half with alpha ≥ reference (16,384 of 32,768; c3b 5a the same rule at 64 / 128 / 192; PVR-060). Blend ONE / ZERO draws all 32,768 (PVR-061). **Vertex alpha 128 draws 2,048: the tested alpha is texture alpha x vertex alpha** (PVR-064); how the product rounds is OPEN. The bump level can be the tested alpha (10,200 of 20,480 drawn; PVR-065). Depth write off or depth "always" changed nothing on an empty screen (PVR-062: cannot tell "ignored" from "harmless") | `compare/NOTES.md` "c4 ... (second run)" | MEASURED (one run); rounding OPEN |
-| F23 | SH-4 operand cache (bench h1) | hit 3.17, read miss 18.41, write miss 41.91 cycles a 32-byte line; allocate + write 16.24 (SH4-003, SH4-004). OC-RAM holds 8 KB, is no faster than a hit (1,401 against 1,446 us for 20,000 reads) and makes the same 8 KB of RAM data 59 % slower by halving the cache (SH4-010 to SH4-012) | `bench/NOTES.md` "Hardware result h1" | MEASURED |
-| F24 | Transform and placing (bench h2) | `mat_transform` 13.16 cycles a vertex in the cache on a clean placing, 38.67 with source and output a multiple of 16 KB apart (SH4-020, SH4-021); FTRV row 16.58, FIPR 38.10, plain C 72.43 cycles a point (SH4-017). c4's projection ran 132 cycles a vertex for this reason (its arrays 256 KB apart) | `bench/NOTES.md` "Hardware result h2"; `compare/NOTES.md` c4 | MEASURED |
-| F25 | Bus (h1, h2) | TA 260 ns a vertex by `pvr_prim`, 142 ns in one store-queue run (BUS-001, BUS-003); upload 512 KB: store queue 216–224 MB/s, ch2-DMA 498 MB/s (BUS-011); PVR-DMA download ended by its interrupt 37.6–38.1 MB/s (BUS-021); a PVR render of 8 layers does not slow the SH-4 (BUS-033) | `bench/NOTES.md` h1, h2 | MEASURED |
-| F26 | Frame period of the c4 live view | 39.9 ms at 676 and 1,288 vertices, 49.9 ms at 2,192, for 19.3, 21.7 and 27.1 ms of measured work: the frame is set by waiting, in steps 10.0 ms apart | `compare/NOTES.md` c4 (PVR-094) | MEASURED (the times); the cause OPEN (a wait on a 10 ms clock fits; INF) |
+| F22 | Punch-through, reference 128, a 4444 alpha ramp (c4 test 6) | KallistiOS's header draws the half with alpha ≥ reference (16,384 of 32,768; c3b 5a the same rule at 64 / 128 / 192; PVR-060). Blend ONE / ZERO draws all 32,768 (PVR-061). **Vertex alpha 128 draws 2,048: the tested alpha is texture alpha x vertex alpha** (PVR-064); how the product rounds is OPEN. The bump level can be the tested alpha (10,200 of 20,480 drawn; PVR-065). Depth write off or depth "always" changed nothing on an empty screen (PVR-062: cannot tell "ignored" from "harmless") | c4, second run | MEASURED (one run); rounding OPEN |
+| F23 | SH-4 operand cache (bench h1) | hit 3.17, read miss 18.41, write miss 41.91 cycles a 32-byte line; allocate + write 16.24 (SH4-003, SH4-004). OC-RAM holds 8 KB, is no faster than a hit (1,401 against 1,446 us for 20,000 reads) and makes the same 8 KB of RAM data 59 % slower by halving the cache (SH4-010 to SH4-012) | h1 | MEASURED |
+| F24 | Transform and placing (bench h2) | `mat_transform` 13.16 cycles a vertex in the cache on a clean placing, 38.67 with source and output a multiple of 16 KB apart (SH4-020, SH4-021); FTRV row 16.58, FIPR 38.10, plain C 72.43 cycles a point (SH4-017). c4's projection ran 132 cycles a vertex for this reason (its arrays 256 KB apart) | h2; c4 | MEASURED |
+| F25 | Bus (h1, h2) | TA 260 ns a vertex by `pvr_prim`, 142 ns in one store-queue run (BUS-001, BUS-003); upload 512 KB: store queue 216–224 MB/s, ch2-DMA 498 MB/s (BUS-011); PVR-DMA download ended by its interrupt 37.6–38.1 MB/s (BUS-021); a PVR render of 8 layers does not slow the SH-4 (BUS-033) | h1, h2 | MEASURED |
+| F26 | Frame period of the c4 live view | 39.9 ms at 676 and 1,288 vertices, 49.9 ms at 2,192, for 19.3, 21.7 and 27.1 ms of measured work: the frame is set by waiting, in steps 10.0 ms apart | c4 (PVR-094) | MEASURED (the times); the cause OPEN (a wait on a 10 ms clock fits; INF) |
 
-Naming: **candidate C1 / C2 / C3** are the compare routes in `compare/NOTES.md`: blend compare, destination alpha, punch-through. **Spike c1 / c2 / c3 / c4** are console test images (c3 ran as image c3b). Candidate C3 drew every pixel in spikes c1 and c3b (F10); c4 traced that to the ONE / ZERO blend and showed the test working (F22). Spike c3 is the subtract spike (F20); spike c4 is the whole bump-compare chain. **h1, h2** are chip benches (F23 to F25).
+Naming: **candidate C1 / C2 / C3** are the compare routes: blend compare, destination alpha, punch-through. **Spike c1 / c2 / c3 / c4** are console test images (c3 ran as image c3b). Candidate C3 drew every pixel in spikes c1 and c3b (F10); c4 traced that to the ONE / ZERO blend and showed the test working (F22). Spike c3 is the subtract spike (F20); spike c4 is the whole bump-compare chain. **h1, h2** are chip benches (F23 to F25).
 
 ## 4. Known bugs and contradictions that matter
 
@@ -282,8 +282,8 @@ A shadowed vertex stops at its first hit, so the table's n is a lit vertex's cos
 - **A height column is solid from the ground up.** The grid cannot represent the arch's passage, the eaves' overhang or the stall canopies. A low sun through the arch would be wrongly blocked.
 - **A wall vertex lies inside its own building's column**, so its first cell is a self-hit. Starting the walk one cell out along the normal fixes the self-hit, but skips the eave 0.5 to 1 m above a window. That eave's shadow on the wall is exactly what route B's eave bands exist for (`TOWN_MOCKUP.md`, finding 5).
   - **How large the self-hit is on the town** (host ESTIMATE, 2026-11-25, `demo/psm/bench/ray_town_n.c` on the bench's grid and walk). Of the sun-facing static model vertices (4,914 at 14:00, 4,708 at 16:00), the grid walk calls 98 to 99 % shadowed when started 0.05 m off the surface, nearly all within one or two steps (mean n 1.6 to 1.7).
-  - Started 0.3 m along the normal and 0.5 m toward the sun (TOWN-065's offset), it calls 84 % / 94 % shadowed. Started one cell (1.5 m) out, 73 % / 88 %.
-  - A triangle test calls 43 % / 74 % shadowed (TOWN-061).
+  - Started 0.3 m along the normal and 0.5 m toward the sun, it calls 84 % / 94 % shadowed. Started one cell (1.5 m) out, 73 % / 88 %.
+  - A triangle test calls 43 % / 74 % shadowed.
   - So without the fix below, the grid walk is not a usable term for the model vertices, and their n must not be used for a budget. The ground's rays are not affected.
 
 The fix for all three is the same: cells flagged "overhang" carry a short list of exact proxy triangles. The walk tests those triangles instead of the column height. This includes the vertex's own cell, with a bias along the normal (route B's a + b x texel, here in metres).
@@ -310,7 +310,7 @@ This adapts Donnelly and Demers (GPU Gems 1, ch. 13) to per-vertex data.
 
       V(t) = max(0, min(F, t + dt/2) − max(R, t − dt/2)) / dt
 
-  Several intervals add. The formula is *transcribed* from the chapter's text by Scholar (`GPU_GEMS_NOTES.md`, equation 1); check it against the page before quoting.
+  Several intervals add. The formula is *transcribed* from the chapter's text by Scholar (equation 1); check it against the page before quoting.
 
 What follows is ours.
 
@@ -496,7 +496,7 @@ P = 28,699 / (k x 30).
 
 Everything in the 14:00 and 16:00 rows is DERIVED from MEASURED constants on the n shown.
 
-**The 16:00 count** (host ESTIMATE, 2026-11-25; `demo/psm/bench/ray_town_n.c`, results in `demo/psm/bench/RAY1_RESULTS_cortana.md`, "Host follow-up"):
+**The 16:00 count** (host ESTIMATE, 2026-11-25; `demo/psm/bench/ray_town_n.c`):
 
 - **Method.** The bench's own walk (`ray_walk_ref`, the bytes the console kernel matched) on the town grid. One ray a texel of a 192 x 192 ground map at 0.5 m over the grid's 96 m square.
 - **Result.** Mean n 21.54 at 16:00 (lit 28.25, shadowed 8.77, max 98; 34.5 % shadowed), against 21.35 at 14:00. P2's stand-ins gave 22.08 / 21.47, so they were a fair proxy for the ground.
@@ -504,7 +504,7 @@ Everything in the 14:00 and 16:00 rows is DERIVED from MEASURED constants on the
   - 5.3's 48 assumes a lit ray climbs to H = 13 m before it is clear.
   - On the town grid H is the tower's 28 m (`TOWN_RAY_H`). At 12.9° a ray needs 122 m to climb that, and the grid is 96 m across.
   - So a lit ray ends at the grid's edge, not at H, and a shadowed ray ends at its first hit.
-  - A larger grid, or a world past its edge, would lengthen the lit rays toward 5.3's figure. The tower's shadow already runs off the map at 16:00 (TOWN-062).
+  - A larger grid, or a world past its edge, would lengthen the lit rays toward 5.3's figure. The tower's shadow already runs off the map at 16:00.
   - So 21.5 is a figure for this grid, and the 48 row is the bound for a grid that holds the whole shadow.
 - **The model vertices are not in this n.** On the grid, nearly all of them hit their own building's column (5.3, third limit). The ground is the bulk of the rays.
 
@@ -571,11 +571,11 @@ Nothing in this order waits on the PVR (§4.3).
 | C1: blend compare in a mask target | yes | about 11 layers: 11.7 ms at 320 x 240 (ESTIMATE from F8's slope), plus laying the mask over the screen | 8 bits exact with a +1 bias; 6 bits from a PVR-drawn map (F7) | spike c1 |
 | Bump unit as a subtract (spike c3b) | yes | not timed in c3b; no twiddle needed on this console (F20) | 8-bit map, ±1 code, Q one value a polygon (F20) | ran once (F20) |
 | ARGB1555 write threshold (spike c3b) | — | a 1-bit compare at write-out, no extra layer | exact at 1, 2, 128 (F20) | ran once (F20) |
-| Bump-compare chain (spike c4: PVR map, bump compare, 1555 mask, layer) | yes | at 320 x 240, bands 2 codes wide, 1,288 vertices: PVR map pass 3.3 ms, mask pass 6.1 ms, screen pass 9.6 ms with the layer against 3.2 ms without; SH-4 band cut 1.3 ms, send 0.44 ms (MEASURED, one run, `compare/NOTES.md` c4) | map equal to the model in 98–99 % of pixels, the rest 1 code; acne 7 % of lit pixels at b0 1.5, 0 on the ground at b0 3 (MEASURED) | ran twice; frame period OPEN (F26) |
+| Bump-compare chain (spike c4: PVR map, bump compare, 1555 mask, layer) | yes | at 320 x 240, bands 2 codes wide, 1,288 vertices: PVR map pass 3.3 ms, mask pass 6.1 ms, screen pass 9.6 ms with the layer against 3.2 ms without; SH-4 band cut 1.3 ms, send 0.44 ms (MEASURED, one run, c4) | map equal to the model in 98–99 % of pixels, the rest 1 code; acne 7 % of lit pixels at b0 1.5, 0 on the ground at b0 3 (MEASURED) | ran twice; frame period OPEN (F26) |
 | Modifier volumes | yes, on what the volume encloses | one volume: no cost seen (F12); at town scale not known (F21) | exact per pixel | **excluded by the owner**; context only |
 | **This proposal: cached per-vertex term** | yes | refresh slice B (chosen, for example 2 ms) + proxies + a 3–5 cycle write a vertex; overlay fill on edge triangles only | edge at vertex spacing (per pixel on the overlay's line); sun lag P (5.5), none on the clock with intervals (5.4) | design only |
 
-**Spike c4's cost by band width** (sun 150 / 26, 320 x 240 mask; MEASURED 2026-11-25, one console, one run; `compare/NOTES.md` c4, test 5; PVR-100, SH4-045). A band is a strip of receiver of one depth code, because Q is one value a polygon (F20).
+**Spike c4's cost by band width** (sun 150 / 26, 320 x 240 mask; MEASURED 2026-11-25, one console, one run; c4, test 5; PVR-100, SH4-045). A band is a strip of receiver of one depth code, because Q is one value a polygon (F20).
 
 | Band width (codes) | Bands | Vertices | Light fit, us | Band cut (SH-4), us | Mask send, us | PVR map pass, us | PVR mask pass, us |
 |---|---|---|---|---|---|---|---|
@@ -589,7 +589,7 @@ The screen pass took 3,161 us alone and 9,646 us with the shadow layer. The map 
 
 The benches:
 
-- **h1 and h2** are Senior's chip benches (`demo/psm/bench/`, `bench/NOTES.md`). Both ran on 2026-11-25, one console, one run each. They measured the cache, the transform, the TA, uploads and DMA (F23 to F25). They did not time a ray step, a slice or a proxy. That was left to the **ray bench** (ray1), which ran on 2026-11-25, one console, one run (SH4-051 to SH4-055). It timed rays and slices on the town grid with stand-in receivers, and the proxy pass at the walkers' load places. Its verdicts are in the table: P1 overturned, P2 holds in form, P9 stands.
+- **h1 and h2** are Senior's chip benches (`demo/psm/bench/`). Both ran on 2026-11-25, one console, one run each. They measured the cache, the transform, the TA, uploads and DMA (F23 to F25). They did not time a ray step, a slice or a proxy. That was left to the **ray bench** (ray1), which ran on 2026-11-25, one console, one run (SH4-051 to SH4-055). It timed rays and slices on the town grid with stand-in receivers, and the proxy pass at the walkers' load places. Its verdicts are in the table: P1 overturned, P2 holds in form, P9 stands.
 - **Spike c3** is the subtract spike (`compare/sub_spike.c`). It ran once as image c3b (F20). **Spike c4** is the bump-compare chain; it ran twice, and its test 6 is the punch-through test (F22).
 - **"Console"** means a later test image, not yet named.
 
@@ -600,7 +600,7 @@ The benches:
 | P3 | At 14:00 and S = 60, a 2 ms slice keeps the shadow within 0.75 m of truth; at 16:00 it does not (5.9 gives 1.9 m) | a capture at x60 shows the lag outside those bounds | the measured slice rate put into 5.5's rule, then captures at x60 at 14:00 and 16:00 | console | none |
 | P4 | On the clock, the interval variant matches a fresh ray cast within a quarter hour of sun travel (5.4) | edges differ by more than one quarter hour's shift (5.5 with θ = w x 900 s) | host first (deterministic), then the console's bytes | host; console | none |
 | P5 | A per-vertex term with cut receivers agrees with route B's `lit_plane` on the same vertices and sun | the share that differs exceeds a threshold fixed before the run | the two compared on the host over the town's receivers | host | none |
-| P6 | The step-texture overlay draws a two-valued edge on the line Lit = ½, within 5.8's error bound, on a coplanar copy | gaps or double darkening on shared edges (CORE 25), or the copy fails the depth test | a 32 x 32 triangle grid with a known Lit field, read back, pixels counted | console (new) | none. c4's second pass at equal depth left 0 holes (`compare/NOTES.md` c4), a sign for the coplanar copy, not a test of it |
+| P6 | The step-texture overlay draws a two-valued edge on the line Lit = ½, within 5.8's error bound, on a coplanar copy | gaps or double darkening on shared edges (CORE 25), or the copy fails the depth test | a 32 x 32 triangle grid with a known Lit field, read back, pixels counted | console (new) | none. c4's second pass at equal depth left 0 holes (c4), a sign for the coplanar copy, not a test of it |
 | P7 | The punch-through overlay does not threshold vertex alpha | a run where the test acts on vertex alpha at a set reference | texel alpha alone, then vertex alpha alone | spike c4 test 6 | **OVERTURNED** (MEASURED 2026-11-25, one console, one run; **PVR-064**): with vertex alpha 128 the 4444 ramp drew 2,048 of 32,768 pixels at reference 128, so the tested alpha is texture x vertex. F10, on which P7 rested, used blend ONE / ZERO, which writes the failing pixels too (PVR-061). The rounding of the product is OPEN |
 | P8 | Group culling pays above φ_g = 0.7 %, and saves about φ_g x 22.6 ms of the a3 frame's vertex work (5.7) | the a3 view's visible share is near 1, or the saving is not proportional | vertices sent with and without, counted on the host and on the console's HUD | host; console | none |
 | P9 | Proxies for 8 people and 4 hens cost less than one slice (5.6) | their cost a frame exceeds k x C_ray | the proxy pass timed at 16:00 (the longest runs) with every walker in view | ray bench | **Stands** (MEASURED 2026-11-25, one console, one run, load places only; **SH4-055**): 312 µs a pass, 15.6 % of a 2 ms slice. The pair cost, 137.87 cycles, is above 5.6's estimates |
@@ -657,12 +657,10 @@ None of this is a measured result. Section 6 says what would show it wrong.
 
 Repo files (this repository unless named):
 
-- `demo/psm/ROUTE_AB_NOTES.md`: route AB, PVR-DMA, s2 / s3 results
-- `demo/psm/compare/NOTES.md`: results of spikes c1, c3b and c4 (both runs); `compare/vol_spike.c` (spike c2): built
-- `demo/psm/bench/NOTES.md`: results of chip benches h1 and h2
+- `demo/psm/compare/vol_spike.c` (spike c2): built
 - `wiki/hardware/ledger-pvr.md`, `ledger-sh4.md`, `ledger-bus-dma.md`: the ledger IDs cited (PVR-, SH4-, BUS-)
 - `demo/psm/PVR_FEATURES.md`: per-pixel operations, Sega's bug list, contradictions, KOS issues
-- `demo/psm/PRIOR_ART.md`, `demo/psm/LATEGEN_NOTES.md`, `demo/psm/GPU_GEMS_NOTES.md`: related work
+- `demo/psm/PRIOR_ART.md`: related work
 - `demo/psm/TOWN_STORY.md`, `TOWN_MOCKUP.md`, `TOWN_LOOK.md`: the scene, its budget, its palette
 - `demo/psm/psm_scene.h`, `psm_send.h`, `psm_town.h`, `psm_dc.c`: buffer sizes, the ground grid, the clock, how the HUD's times are taken
 - `README.md`, "The psm effect"

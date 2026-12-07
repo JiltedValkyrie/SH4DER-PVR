@@ -44,7 +44,7 @@
                instead of the 1555 write threshold, at two suns; pixels that differ from the 1555 route, and the
                PVR's time for each.
 
-   After the two earlier runs (compare/NOTES.md):
+   After the two earlier runs:
      - the band vertices (bsrc, bscr, bref) sit in one pool at offsets that are not a multiple of the 16 KB operand
        cache apart; the first run had them exactly 256 KB apart. The run prints their addresses.
      - the measured window: test 1's picture at window 32 gives, for every difference (M - Q) & 255, how many pixels read shadow;
@@ -60,7 +60,7 @@
 
    Only PVR and system-bus DMA registers and video memory are written. The fault catcher (include/sh4der_fault.h) is in;
    every wait is bounded. Every number comes from the run that prints it; only a real console's run is evidence.
-   After the second run (see the hardware result in compare/NOTES.md):
+   After the second run:
      - test 8 has a third variant, 8b: the render-done wait polled too. This program's handler sits in front of
        KallistiOS's for the render-done event (it calls KallistiOS's, then notes the time), so every done-wait also
        prints how long after the interrupt it came back and the vertical blanks that passed in it.

@@ -3,9 +3,9 @@
    demo/psm/compare/test/r3_model_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   Checks, before a console runs r3_spike.c, that the page's own arithmetic (r3_model.h) gives the numbers of
-   ../../recipes/R3_PAGE_SPEC.md for each of the four candidate rules: a picture is made the way a rule would draw it,
-   and the page's derive, validity and rule naming are run on it. Also prints page 2's table for the notes.
+   Checks, before a console runs r3_spike.c, that the page's own arithmetic (r3_model.h) gives the expected numbers
+   for each of the four candidate rules: a picture is made the way a rule would draw it,
+   and the page's derive, validity and rule naming are run on it. Also prints page 2's table.
 
    Build: demo/psm/compare/build.py --spike r3 --host-only (it compiles this with the library's include paths).
 */

@@ -82,10 +82,10 @@ text{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;fill:#1d2330}
 <text x="624" y="604" class="s">every line <tspan class="k e">ESTIMATE</tspan>; see static-bake-split</text>
 <text x="624" y="626" class="h2">PVR</text>
 <text x="624" y="645" class="s">scene 7.1 + movers&#39; map 0.4 (tile cut, PVR-092 c4&#39;s map) + mask</text>
-<text x="624" y="664" class="s">1.1 .. 4.1 (TOWN-054) = 8.6 .. 11.6 ms, + the patch layer <tspan class="k o">[OPEN]</tspan></text>
+<text x="624" y="664" class="s">1.1 .. 4.1 = 8.6 .. 11.6 ms, + the patch layer <tspan class="k o">[OPEN]</tspan></text>
 <text x="624" y="687" class="h2">SH-4</text>
 <text x="624" y="706" class="s">transform 1.8 .. 2.9 + send 3.8 + static sun 0 + movers receiving</text>
-<text x="624" y="725" class="s">0.15 (TOWN-066) + ground re-read about 1 ms on re-centre frames</text>
+<text x="624" y="725" class="s">0.15 + ground re-read about 1 ms on re-centre frames</text>
 <text x="624" y="744" class="s">+ the bands&#39; cut and the game&#39;s own work <tspan class="k o">[OPEN]</tspan></text>
 <text x="624" y="767" class="h2">G2 and the ARM</text>
 <text x="624" y="786" class="s">0 a frame; the ground rebake when the sun moves runs behind (S2 clock).</text>

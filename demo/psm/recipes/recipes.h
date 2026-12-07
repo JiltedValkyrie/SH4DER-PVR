@@ -5,7 +5,7 @@
    See ../../../LICENSE.
    Needs: SH4ZAM
 
-   The SH-4 side of four recipes of demo/psm/RECIPES_NOTES.md, as plain functions a host test can check before any
+   The SH-4 side of four pass recipes, as plain functions a host test can check before any
    console run. Not part of the library (nothing in include/ or src/ uses it); for review.
 
    R1 cel ramp: the texture coordinate of a vertex (its N.L), and the ramp that point sampling reads with it.

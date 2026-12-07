@@ -2,7 +2,7 @@
 title: Glossary
 tags: [glossary]
 updated: 2026-12-06
-sources: [demo/psm/PVR_FEATURES.md, demo/psm/POLLY2_NOTES.md, AGENTS.md, include/sh4der_frame.h, include/sh4der_trail.h, include/sh4der_blade.h, include/sh4der_pvrx.h, include/sh4der_tilecut.h, include/sh4der_dofmip.h, include/sh4der_film.h, include/sh4der_ca.h, include/sh4der_taa.h, include/sh4der_torch.h]
+sources: [demo/psm/PVR_FEATURES.md, AGENTS.md, include/sh4der_frame.h, include/sh4der_trail.h, include/sh4der_blade.h, include/sh4der_pvrx.h, include/sh4der_tilecut.h, include/sh4der_dofmip.h, include/sh4der_film.h, include/sh4der_ca.h, include/sh4der_taa.h, include/sh4der_torch.h]
 ---
 # Glossary
 
