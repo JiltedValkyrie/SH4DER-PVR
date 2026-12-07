@@ -6,6 +6,8 @@ sources: [include/sh4der_spark.h, src/sh4der_spark.c, test/spark_test.c, demo/ma
 ---
 # Sparks and tracers [spark]: a pool of short bright quads, and how to add one
 
+![the glow round a lit match](../images/spark.png)
+
 **What you will learn:** what the spark pool holds, the three things you can spawn (a billboard, a streak and a burst), how to keep a flash or a tracer from being pushed out, and the calls, in order, to draw them.
 **For:** a programmer who wants muzzle flashes, tracers, impact sparks, a welding light, fireflies, or any few dozen short bright things at once.
 

@@ -6,6 +6,8 @@ sources: [include/sh4der_mist.h, README.md "The mist effect (a bank of slices)",
 ---
 # Mist bank [mist]: a fog bank with a shape
 
+![a bank of mist over the snow](../images/mist.png)
+
 **What you will learn:** how to draw a fog bank that things can walk into. The bank is a stack of upright see-through sheets. You will see the calls in the order you make them.
 **For:** a programmer adding ground fog in a street, mist on water, steam from a vent, or low cloud round a peak.
 
