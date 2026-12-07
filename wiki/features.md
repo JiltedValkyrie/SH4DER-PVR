@@ -42,7 +42,7 @@ An effect is never labelled above its weakest claim, so one open question caps i
 
 | Feature | Description | Label | Version |
 |---|---|---|---|
-| [ao](effects/ao.md)<br>`sh4der_ao.h` | Ambient occlusion: darker creases from the angle between faces, baked once, and darker hollows read from the screen | PROTOTYPE | v0.10 |
+| [ao](effects/ao.md)<br>`sh4der_ao.h` | Ambient occlusion: darker creases from the angle between faces, baked once, and darker hollows read from the screen | PROTOTYPE | v0.50 |
 | [baked AO](effects/aobake.md)<br>`sh4der_aobake.h` | Baked ambient occlusion: one byte per vertex, baked at load against spheres, boxes and a ground plane | ALPHA | v0.50 |
 | [psm_a](effects/psm-route-a.md)<br>`sh4der_psm_a.h` | Perspective shadow map, drawn by the PVR, for up to four moving objects and one light | PROTOTYPE | v0.50 |
 | [psm_pvr](effects/psm.md)<br>`sh4der_psm_pvr.h` | Perspective shadow map, drawn by the PVR (route A) | ALPHA | v0.50 |
@@ -110,7 +110,7 @@ An effect is never labelled above its weakest claim, so one open question caps i
 | [look](effects/look.md)<br>`sh4der_look.h` | Eye adaptation, a grade as full-screen layers, fog glare | PROTOTYPE | v0.50 |
 | [shake](effects/shake.md)<br>`sh4der_shake.h` | Camera shake: an offset and a small roll from an impact's strength, age and distance, and a launch kick (one heavy low jolt, `sh4der_shake_kick_at`) (`sh4der_shake.h`) | PROTOTYPE | v0.10 |
 | [taa](effects/taa.md)<br>`sh4der_taa.h` | Temporal anti-aliasing: camera jitter, how much of the last frame to keep, and the shift for a panning camera | PROTOTYPE | v1.00 |
-| [timebase](effects/timebase.md)<br>`sh4der_timebase.h` | A video tape's bent picture: a sideways shift a row, drawn as bands of the frame texture (`sh4der_ca_channel_rows`) | PROTOTYPE | v0.10 |
+| [timebase](effects/timebase.md)<br>`sh4der_timebase.h` | A video tape's bent picture: a sideways shift a row, drawn as bands of the frame texture (`sh4der_ca_channel_rows`) | PROTOTYPE | v0.50 |
 | [trail](effects/trail.md)<br>`sh4der_trail.h` | The previous frame laid over this one: motion blur and the temporal anti-aliasing blend | PROTOTYPE | v0.10 |
 | [visor](effects/visor.md)<br>`sh4der_visor.h` | Night, amber and thermal visor looks | PROTOTYPE | v0.10 |
 | [warp](effects/warp.md)<br>`sh4der_warp.h` | The frame through a mesh: shockwave, haze, wobble, blur, pixelate, dither | ALPHA | v0.50 |
