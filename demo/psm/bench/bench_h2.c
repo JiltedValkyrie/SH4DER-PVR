@@ -358,7 +358,7 @@ static void t_transform(void) {
     c0 = cyc(); for (i = 0; i < 512u; i++) pvr_project_asm(pout, pin, 128u); a = x100(cyc() - c0, 65536u);
     pvr_project_c(pout2, pin, 128u);
     c0 = cyc(); for (i = 0; i < 512u; i++) pvr_project_c(pout2, pin, 128u); b = x100(cyc() - c0, 65536u);
-    say("2 128 PVR vertices in the cache: ksma_pvr_project %u.%02u cycles a vertex, its C form %u.%02u, bytes %s", F2(a), F2(b),
+    say("2 128 PVR vertices in the cache: ksma_pvr_project %u.%02u cycles a vertex, plain code %u.%02u, bytes %s", F2(a), F2(b),
         memcmp(pout, pout2, 128u * 32u) ? "DIFFER" : "the same");
     dcache_purge_range((uintptr_t)BUF_A, MB / 2u); dcache_purge_range((uintptr_t)BUF_B, MB / 2u);
     c0 = cyc(); pvr_project_asm(BUF_B, pin, 16384u); a = x100(cyc() - c0, 16384u);

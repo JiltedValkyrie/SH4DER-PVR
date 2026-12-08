@@ -2,7 +2,7 @@
 title: The SH4ZAM rule
 tags: [method, sh4]
 updated: 2026-12-06
-sources: [AGENTS.md, third_party/kosmaths/README.md, third_party/kosmaths/KERNEL_GUIDE.md, third_party/kosmaths/include/kosmaths/ksma_pvr.h, tools/check_sh4zam.py]
+sources: [AGENTS.md, third_party/kosmaths/README.md, third_party/kosmaths/KERNEL_GUIDE.md, third_party/kosmaths/include/ksma_pvr.h, tools/check_sh4zam.py]
 ---
 # The SH4ZAM rule
 

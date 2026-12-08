@@ -42,7 +42,7 @@
                ksma_sqsend_begin. Do not mix with vertex records batched in a RAM array:
                send that array with pvr_prim first.
    Maturity:   PROTOTYPE v0.3 (backed by ksma_sqsend.h v0.13; the C senders ran on a console)
-   Needs:      KOSMOS Maths (<kosmaths/ksma_sqsend.h>) and SH4ZAM (<sh4zam/shz_sh4zam.h>: uses
+   Needs:      KOSMOS Maths (<ksma_sqsend.h>) and SH4ZAM (<sh4zam/shz_sh4zam.h>: uses
                SHZ_PREFETCH and shz_dcache_alloc_line directly). On Dreamcast: <dc/pvr.h> and
                <dc/sq.h>. On a host, SH4ZAM's software back end: the types, the packers and the
                plain C references (sh4der_sqsend_*_ref) build there; the senders do not.
@@ -51,7 +51,7 @@
 #ifndef SH4DER_SQSEND_H
 #define SH4DER_SQSEND_H
 
-#include <kosmaths/ksma_sqsend.h>
+#include <ksma_sqsend.h>
 
 #define SH4DER_SQSEND_CMD_VTX KSMA_SQSEND_CMD_VTX
 #define SH4DER_SQSEND_CMD_EOL KSMA_SQSEND_CMD_EOL
@@ -71,6 +71,7 @@ typedef ksma_sqsend_ref_t  sh4der_sqsend_ref_t;
 #define sh4der_sqsend_model_ref         ksma_sqsend_model_ref
 #define sh4der_sqsend_ground_aos_ref    ksma_sqsend_ground_aos_c
 #define sh4der_sqsend_model_aos_ref     ksma_sqsend_model_aos_c
+#define sh4der_sqsend_ref_emit_hdr      ksma_sqsend_ref_emit_hdr
 
 #ifdef _arch_dreamcast
 #define sh4der_sqsend_begin             ksma_sqsend_begin
@@ -79,6 +80,8 @@ typedef ksma_sqsend_ref_t  sh4der_sqsend_ref_t;
 #define sh4der_sqsend_vtx_col           ksma_sqsend_vtx_col
 #define sh4der_sqsend_ground            ksma_sqsend_ground
 #define sh4der_sqsend_model             ksma_sqsend_model
+#define sh4der_sqsend_hdr               ksma_sqsend_hdr
+#define sh4der_sqsend_hdr32             ksma_sqsend_hdr32
 #define sh4der_sqsend_ground_aos        ksma_sqsend_ground_aos
 #define sh4der_sqsend_model_aos         ksma_sqsend_model_aos
 #define sh4der_sqsend_model_batch       ksma_sqsend_model_batch

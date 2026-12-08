@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sh4zam/shz_sh4zam.h>
-#include <kosmaths/ksma_colour.h>
+#include <ksma_colour.h>
 
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"

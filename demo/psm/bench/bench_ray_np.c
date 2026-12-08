@@ -6,7 +6,7 @@
 
 #define KSMA_XMTRX_PREFETCH 0
 #include "sh4zam/shz_sh4zam.h"
-#include "kosmaths/ksma_xmtrx.h"
+#include "ksma_xmtrx.h"
 
 void h3_project_np(void *out, const void *in, unsigned n);
 

@@ -2,7 +2,7 @@
 title: "Store-queue vertex submit [sqsend]"
 tags: [method, performance, store-queues]
 updated: 2026-12-06
-sources: [third_party/kosmaths/include/kosmaths/ksma_sqsend.h, include/sh4der_sqsend.h, example/sqsend.c, third_party/kosmaths/tests/sh4/sqsend_check.c, wiki/hardware/ledger-bus-dma.md, AGENTS.md]
+sources: [third_party/kosmaths/include/ksma_sqsend.h, include/sh4der_sqsend.h, example/sqsend.c, third_party/kosmaths/tests/sh4/sqsend_check.c, wiki/hardware/ledger-bus-dma.md, AGENTS.md]
 ---
 # Store-queue vertex submit [sqsend]
 
@@ -15,7 +15,7 @@ Your program hands the graphics chip a list of corners (vertices) every frame. T
 
 A triangle vertex for the chip is a 32-byte record. The SH-4 has two 32-byte store queues, built to burst 32 bytes to the TA while the CPU fills the other. Copying vertices to a RAM buffer first writes each vertex twice and pushes scene data out of the 16 KB operand cache. The sender skips the buffer: it packs fields into 32-byte (textured) or 16-byte (untextured) records and prefetches ahead. In the console runs recorded in the [bus and DMA ledger](../hardware/ledger-bus-dma.md), the sender gives no clear gain over `pvr_prim` on records you packed in advance. That ledger is the project's record of facts measured on a real console. The gain is over KallistiOS's per-vertex call and a staging buffer (the waiting buffer described above).
 
-The routines live in `third_party/kosmaths/include/kosmaths/ksma_sqsend.h` (`ksma_sqsend_*`), with `include/sh4der_sqsend.h` as a header that only passes the calls on to the real file (`sh4der_sqsend_*`). Use the library's sender; do not copy it into your program.
+The routines live in `third_party/kosmaths/include/ksma_sqsend.h` (`ksma_sqsend_*`), with `include/sh4der_sqsend.h` as a header that only passes the calls on to the real file (`sh4der_sqsend_*`). Use the library's sender; do not copy it into your program.
 
 ## How to use it
 
@@ -38,6 +38,7 @@ These are the steps, in order:
 - **Skip it for tiny draws.** A pass that sends only a few quads (4 to 24 vertices) gains almost nothing; keep `pvr_prim` there.
 
 The aliases exist on a Dreamcast build only. On a host there are only the packers and the plain-C references (`sh4der_sqsend_*_ref`) the senders are checked against; `example/sqsend.c` runs on a host.
+- **Headers between strips:** `ksma_sqsend_hdr` (a `pvr_poly_hdr_t`) and `ksma_sqsend_hdr32` (any 32-byte header on a multiple of 4 bytes), aliases `sh4der_sqsend_hdr` and `sh4der_sqsend_hdr32`. A debug build stops on a header whose first word is 0, because the chip would read it as the end of the list.
 
 ## Settings to start from
 
@@ -54,7 +55,7 @@ The aliases exist on a Dreamcast build only. On a host there are only the packer
 
 ## Checks
 
-Every sender's store-queue transfers equal its plain C reference's, word for word, when the SH-4 code runs in an interpreter (a program on the PC that carries out SH-4 instructions one at a time, explained in [host test first](host-test-first.md)). The check is `third_party/kosmaths/tests/sh4/sqsend_check.c`. The earlier sender results are in the [bus and DMA ledger](../hardware/ledger-bus-dma.md). The newer byte check is recorded there in the text, but has no table row of its own. How far each part has been proven is on the [maturity page](../features.md).
+Every sender's store-queue transfers equal those of its plain-code version, word for word, when the SH-4 code runs in an interpreter (a program on the PC that carries out SH-4 instructions one at a time, explained in [host test first](host-test-first.md)). The check is `third_party/kosmaths/tests/sh4/sqsend_check.c`. The earlier sender results are in the [bus and DMA ledger](../hardware/ledger-bus-dma.md). The newer byte check is recorded there in the text, but has no table row of its own. How far each part has been proven is on the [maturity page](../features.md).
 
 ## Related
 

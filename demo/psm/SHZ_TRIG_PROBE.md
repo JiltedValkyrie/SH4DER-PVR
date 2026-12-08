@@ -66,7 +66,7 @@ A console run of the same loop, printing the same table, settles both.
 #include <stdio.h>
 #include <math.h>
 #include "sh4zam/shz_sh4zam.h"
-#include "kosmaths/ksma_atan2.h"
+#include "ksma_atan2.h"
 
 int main(void) {
     double wa = 0, wt = 0, ws = 0, wc = 0, wd = 0, wi = 0;

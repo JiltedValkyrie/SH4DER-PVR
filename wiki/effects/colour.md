@@ -2,7 +2,7 @@
 title: "Vertex Colour Tables"
 tags: [effect, colour, routine, cache]
 updated: 2026-12-06
-sources: [include/sh4der_colour.h, third_party/kosmaths/include/kosmaths/ksma_colour.h, test/colour_test.c, demo/psm/test/psm_colour_test.c, README.md "The colour helper"]
+sources: [include/sh4der_colour.h, third_party/kosmaths/include/ksma_colour.h, test/colour_test.c, demo/psm/test/psm_colour_test.c, README.md "The colour helper"]
 ---
 # Vertex Colour Tables
 

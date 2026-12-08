@@ -75,7 +75,7 @@
 #include <kos.h>
 #include <stdarg.h>
 
-#include <kosmaths/ksma_pvr.h>
+#include <ksma_pvr.h>
 
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"

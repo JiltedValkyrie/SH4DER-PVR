@@ -34,7 +34,7 @@
 #include <string.h>
 
 #include <sh4zam/shz_sh4zam.h>
-#include <kosmaths/ksma_pvr.h>
+#include <ksma_pvr.h>
 #include "ao4_scene.h"
 #include "ao4_room.h"
 #include "sh4der_aolook.h"

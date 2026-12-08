@@ -92,7 +92,7 @@
 
 #include <stdint.h>
 #include "sh4der_psm.h"
-#include <kosmaths/ksma_shadow.h>   /* KOSMOS Maths: the planar batch compare of sh4der_psm_raster_lit_n */
+#include <ksma_shadow.h>   /* KOSMOS Maths: the planar batch compare of sh4der_psm_raster_lit_n */
 
 #ifdef __cplusplus
 extern "C" {
@@ -111,12 +111,12 @@ extern "C" {
     @{ */
 #ifndef SH4DER_PSM_RASTER_STEP
 /* The row fill. 0: the running-add row below (the default; the loop the library has always had, on every target). 1: the row
-   through kosmaths's ksma_tri_row_step: the C form on the host (bit-identical to 0), the SH-4 loop with FIPR on the SH-4.
+   through kosmaths's ksma_tri_row_step: the plain-code version on the host (bit-identical to 0), the SH-4 loop with FIPR on the SH-4.
    1 needs SH4ZAM. */
 #define SH4DER_PSM_RASTER_STEP 0
 #endif
 #if SH4DER_PSM_RASTER_STEP == 1
-#include <kosmaths/ksma_tri_row.h>
+#include <ksma_tri_row.h>
 #endif
 /** \brief The smallest 1 / w that counts as a depth. Below it the texel stores depth 1. Set at or above 1.1e-19: the reciprocal is
     FSRRA of its square, and a square below 2^-126 is flushed to zero on the SH-4 (FPSCR.DN), which would make the depth infinite. */

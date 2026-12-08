@@ -13,7 +13,7 @@
 #include "sh4der_impact.h"
 #include "sh4der_shake.h"
 #include "sh4der_depthfade.h"
-#include <kosmaths/ksma_exp.h>
+#include <ksma_exp.h>
 
 typedef struct { sh4der_impact_t im; sh4der_shake_params_t shake; sh4der_shake_kick_params_t kick; } dc_inline_check_t;
 
