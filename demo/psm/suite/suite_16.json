@@ -31,7 +31,7 @@
    ],
    "card": {
     "what": "The same room four times side by side, each with a different way of darkening the corners.",
-    "controls": "Automatic run, about 110 seconds. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic run, about 110 seconds. Hold A for two seconds to go back to the menu.",
     "cost": "Measured on one console: the bake at load takes 254 ms for scene A and 393 ms for scene B."
    }
   },
@@ -82,7 +82,7 @@
    ],
    "card": {
     "what": "A figure running down a long street with his shadow, hangars and hens beside the road.",
-    "controls": "Automatic run, about 35 seconds. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic run, about 35 seconds. Hold A for two seconds to go back to the menu.",
     "cost": "Measured on one console in an earlier build: about 19 ms a frame when idle."
    }
   },
@@ -105,7 +105,7 @@
    ],
    "card": {
     "what": "A glow that fades where it meets a wall, instead of stopping on a hard line.",
-    "controls": "Automatic run, about 70 seconds. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic run, about 70 seconds. Hold A for two seconds to go back to the menu.",
     "cost": "Measured on one console in an earlier build of this test: the fade's depth map cost about 3.7 ms a frame."
    }
   },
@@ -150,7 +150,7 @@
    ],
    "card": {
     "what": "A fast copy of picture memory into RAM by the graphics chip, checked against the original.",
-    "controls": "Automatic, about 2 seconds, then the result pages. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic, about 2 seconds, then the result pages. Hold A for two seconds to go back to the menu.",
     "cost": "Measured on one console in an earlier copy test: about 25 MB/s for a polled copy."
    }
   },
@@ -186,7 +186,7 @@
    ],
    "card": {
     "what": "An automatic run down a city street by day, with the car's reflection, its shadow and corner shading.",
-    "controls": "Automatic run, about 56 seconds. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic run, about 56 seconds. Hold A for two seconds to go back to the menu.",
     "cost": "Earlier build of the street demo, measured on one console: 18 to 26 ms a frame."
    }
   },
@@ -214,7 +214,7 @@
    ],
    "card": {
     "what": "An automatic run with the car on a sloped road, showing its shadow on the slope and its reflection.",
-    "controls": "Automatic run, about 63 seconds. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic run, about 63 seconds. Hold A for two seconds to go back to the menu.",
     "cost": "Earlier build of the hills map, measured on one console: 53 to 57 frames a second."
    }
   },
@@ -246,7 +246,7 @@
    ],
    "card": {
     "what": "An automatic run on a wet road at night: rain, the car in the wet road, lamp pools and grit.",
-    "controls": "Automatic run, about 35 seconds. A+B+X+Y goes back to the menu."
+    "controls": "Automatic run, about 35 seconds. Hold A for two seconds to go back to the menu."
    }
   },
   {
@@ -255,7 +255,7 @@
    "elf": "demo/pl4nar/build/pl4m_drive-map-16/sh4der-pl4m-drive-map-16.elf",
    "order": 0,
    "what": "DRIVE the car: map. Live, you play",
-   "read": "B+Y hides the HUD, START brings it back; ABXY = menu",
+   "read": "B+Y hides the HUD, START brings it back; hold A 2 s = menu",
    "group": "demos",
    "credits": "pl4nar",
    "title": "Drive a car in a city",
@@ -273,7 +273,7 @@
    ],
    "card": {
     "what": "You drive the car down the city street, with its reflection and shadow on.",
-    "controls": "You drive. B+Y hides the panel; START brings it back. A+B+X+Y goes back to the menu.",
+    "controls": "You drive. B+Y hides the panel; START brings it back. Hold A for two seconds to go back to the menu.",
     "cost": "Earlier build of the street demo, measured on one console: 18 to 26 ms a frame."
    }
   },
@@ -283,7 +283,7 @@
    "elf": "demo/pl4nar/build/pl4m_drive-hills-17/sh4der-pl4m-drive-hills-17.elf",
    "order": 0,
    "what": "DRIVE the car: hills. Live",
-   "read": "lights stay on slopes; B+Y hides HUD; ABXY = menu",
+   "read": "lights stay on slopes; B+Y hides HUD; hold A 2 s = menu",
    "group": "demos",
    "credits": "pl4nar",
    "title": "Drive a car on hills",
@@ -297,7 +297,7 @@
    ],
    "card": {
     "what": "You drive the car on the hills. Light pools lie on the road as it slopes.",
-    "controls": "You drive. B+Y hides the panel. A+B+X+Y goes back to the menu.",
+    "controls": "You drive. B+Y hides the panel. Hold A for two seconds to go back to the menu.",
     "cost": "Earlier build of the hills map, measured on one console: 53 to 57 frames a second."
    }
   },
@@ -307,7 +307,7 @@
    "elf": "demo/pl4nar/build/pl4m_live-wet-18/sh4der-pl4m-live-wet-18.elf",
    "order": 0,
    "what": "DRIVE the wet night road. Live",
-   "read": "Y rain; B+Y hides HUD; ABXY = menu",
+   "read": "Y rain; B+Y hides HUD; hold A 2 s = menu",
    "group": "demos",
    "credits": "pl4nar",
    "title": "Drive a wet night road",
@@ -325,7 +325,7 @@
    ],
    "card": {
     "what": "You drive on a wet night road, with rain, light pools and the wet road itself.",
-    "controls": "You drive. Y makes rain. B+Y hides the panel. A+B+X+Y goes back to the menu."
+    "controls": "You drive. Y makes rain. B+Y hides the panel. Hold A for two seconds to go back to the menu."
    }
   },
   {
@@ -397,7 +397,7 @@
    ],
    "card": {
     "what": "A spinning ball covered in fur, drawn from the same ball again and again, each copy a little bigger, fainter and pulled down by gravity. The screen is split: the left half shows the bare ball (FUR OFF), the right half the fur (FUR ON).",
-    "controls": "Automatic. The dividing line sweeps by itself, slowly from the middle to the left, then right, then back to the middle, and pauses there for a couple of seconds so both halves read. LT and RT move it by hand; while one is held the sweep waits. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic. The dividing line sweeps by itself, slowly from the middle to the left, then right, then back to the middle, and pauses there for a couple of seconds so both halves read. LT and RT move it by hand; while one is held the sweep waits. Hold A for two seconds to go back to the menu.",
     "cost": "Not measured yet: first console run of this test"
    }
   },
@@ -424,7 +424,7 @@
    ],
    "card": {
     "what": "A cartoon skater built from boxes rolls round a clay floor on a four-wheel board: he pushes, rolls, crouches, hops and every second time kickflips. His mohawk is shell fur. His limbs and his board shadow each other and the floor.",
-    "controls": "Automatic, no controller needed. A+B+X+Y goes back to the menu; A held for two seconds does too.",
+    "controls": "Automatic, no controller needed. A held for two seconds goes back to the menu.",
     "cost": "Not measured yet: first console run of this test"
    }
   },
@@ -451,7 +451,7 @@
    ],
    "card": {
     "what": "A cat built of boxes stalks, crouches, pounces at and misses a mouse built of boxes, again and again, round a clay living room. Both animals are in fur; the eyes and noses are bare. The room's corners are shaded from a bake.",
-    "controls": "Automatic. The camera shows the whole room for 15 seconds, then the cat close for 8, then the mouse close for 8, and repeats while the chase carries on underneath. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic. The camera shows the whole room for 15 seconds, then the cat close for 8, then the mouse close for 8, and repeats while the chase carries on underneath. Hold A for two seconds to go back to the menu.",
     "cost": "Not measured yet: first console run of this test"
    }
   }

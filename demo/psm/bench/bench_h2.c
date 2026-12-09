@@ -46,7 +46,7 @@
 #include <stdarg.h>
 
 #include "sh4zam/shz_sh4zam.h"
-#include "kosmaths/ksma.h"
+#include "ksma.h"
 #include "sh4der_warp.h"
 
 #define SH4DER_FAULT_IMPL
@@ -364,7 +364,7 @@ static void t_transform(void) {
     c0 = cyc(); pvr_project_asm(BUF_B, pin, 16384u); a = x100(cyc() - c0, 16384u);
     dcache_purge_range((uintptr_t)BUF_A, MB / 2u); dcache_purge_range((uintptr_t)BUF_B, MB / 2u);
     c0 = cyc(); pvr_project_c(BUF_B, pin, 16384u); b = x100(cyc() - c0, 16384u);
-    say("2 16384 PVR vertices not in the cache: %u.%02u, C form %u.%02u", F2(a), F2(b));
+    say("2 16384 PVR vertices not in the cache: %u.%02u, plain code %u.%02u", F2(a), F2(b));
 }
 
 /* ---- 3. copies ------------------------------------------------------------------------------------ */

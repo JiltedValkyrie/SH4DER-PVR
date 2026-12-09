@@ -15,8 +15,8 @@
  * are drawn into a small depth map on the SH-4 every frame, the map moving with him, and every vertex of the skater, the floor
  * under him and the mohawk's skin is compared against it, so his limbs and his board shadow each other and the floor. The
  * mohawk is shell fur (include/sh4der_fur.h) on an ellipsoid on his head. The scene is skater_scene.h (plain C, host tested);
- * this file projects and sends it. It runs by itself, no pad needed: A+B+X+Y goes back to the suite's menu, and A held for
- * two seconds does too (include/sh4der_suite.h).
+ * this file projects and sends it. It runs by itself, no pad needed: A held for two seconds goes back to
+ * the suite's menu (include/sh4der_suite.h).
  *
  * One frame:
  *   1. The pose from the clock, the camera, the shadow map and every compare (skater_pose, skater_camera, skater_light).
@@ -126,6 +126,9 @@ static void draw_frame(float t) {
     sh4der_pvrx_scene_finish();
 }
 
+/* the menu's start shuts the PVR down: the render-done hook goes off first */
+static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
+
 int main(int argc, char **argv) {
     uint64_t t0;
 
@@ -135,6 +138,7 @@ int main(int argc, char **argv) {
     suite_init();                       /* on the suite disc: the menu's binary into RAM, before anything else */
     pvr_init_defaults();                /* direct lists, no vertex DMA: the store-queue sender needs that */
     sh4der_pvrx_wait_hook(1);
+    suite_leave_hook(leave_pvrx_);
 
     if (!skater_init() || !build_fur_texture()) {
         printf("skater: the tables do not fit or there is no video memory for the hair\n");
@@ -155,7 +159,6 @@ int main(int argc, char **argv) {
         maple_device_t *pad = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
         cont_state_t   *st  = pad ? maple_dev_status(pad) : NULL;
 
-        if (st && (st->buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL && suite_present()) break;
         if (st) suite_hold_quit(st->buttons);                                   /* A held 2 s: the menu */
         if (st && (st->buttons & CONT_START) && !suite_present()) break;     /* no menu to go back to: START ends it */
 

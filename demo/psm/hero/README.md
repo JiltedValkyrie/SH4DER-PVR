@@ -89,7 +89,7 @@ Little-endian. Every block is padded with zeros to a multiple of 4 bytes.
 | stick | orbit the camera (kept in the street) |
 | START | the result pages |
 
-On the pages, START goes back to the live view. A+B+X+Y goes back to the suite menu.
+On the pages, START goes back to the live view. Hold A for two seconds on the last page to go back to the suite menu.
 
 ## The autorun
 

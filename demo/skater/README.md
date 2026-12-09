@@ -1,6 +1,6 @@
 # Skater demo
 
-A cartoon skater built from boxes (`include/sh4der_boxfig.h`) rolls round a ring on a four-wheel board (`include/sh4der_skate.h`) over a clay floor. His mohawk is shell fur (`include/sh4der_fur.h`). Route B's self-shadow (`include/sh4der_psm_raster.h`, a fixed sun) lets his limbs, board and the floor shadow each other. It runs by itself; A+B+X+Y, or A held 2 s, goes back to the suite menu.
+A cartoon skater built from boxes (`include/sh4der_boxfig.h`) rolls round a ring on a four-wheel board (`include/sh4der_skate.h`) over a clay floor. His mohawk is shell fur (`include/sh4der_fur.h`). Route B's self-shadow (`include/sh4der_psm_raster.h`, a fixed sun) lets his limbs, board and the floor shadow each other. It runs by itself; A held 2 s goes back to the suite menu.
 
 - `skater_scene.h`: the scene (plain C, host tested).
 - `skater.c`: the Dreamcast program.

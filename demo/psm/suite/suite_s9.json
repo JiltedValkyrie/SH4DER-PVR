@@ -80,7 +80,7 @@
       "elf": "D:/tmp/junior_build_hud1c-2_hb/psm_dc/sh4der-psm-town-hud1c-2-hb.elf",
       "order": 0,
       "what": "TEST, no label: hud1b, no DIAG box in opaque",
-      "read": "photo the bottom two lines; ABXY or START 3 s leaves",
+      "read": "photo the bottom two lines; START 3 s leaves",
       "group": "tools"
     },
     {

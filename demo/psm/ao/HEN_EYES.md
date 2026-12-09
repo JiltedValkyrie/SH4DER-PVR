@@ -176,7 +176,7 @@ build/hen_eyes/hen_eyes_test --report
 
 - Plain C: 28,157 checks, 0 failed. SH4ZAM's host path (drop the define, add `-Ithird_party/sh4zam/include`): the same. With `-DHEN_TEST_ROOM -I<dir of room_mesh.h>` (the placeholder room): 28,139 checks, 0 failed.
 - What it checks:
-  - the kernel against its C reference and against a double-precision test (20,000 rays);
+  - the kernel against its plain-code version and against a double-precision test (20,000 rays);
   - the fan's ray and the sight line against a test of every triangle (4,000 each);
   - the sofa hides a viewer, an open line does not, and a viewer behind the hen is not looked for;
   - the three sweeps give the same hit;

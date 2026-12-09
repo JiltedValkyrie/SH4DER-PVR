@@ -91,7 +91,7 @@
       "elf": "demo/pl4nar/build/pl4m_drive-map-7/sh4der-pl4m-drive-map-7.elf",
       "order": 0,
       "what": "DRIVE the car: map. Live, you play",
-      "read": "RT go, LT brake; START overlay; ABXY = menu",
+      "read": "RT go, LT brake; START overlay; hold A 2 s = menu",
       "group": "demos",
       "credits": "pl4nar"
     },
@@ -101,7 +101,7 @@
       "elf": "demo/pl4nar/build/pl4m_drive-hills-8/sh4der-pl4m-drive-hills-8.elf",
       "order": 0,
       "what": "DRIVE the car: hills. Live",
-      "read": "lights stay on the car on slopes; ABXY = menu",
+      "read": "lights stay on the car on slopes; hold A 2 s = menu",
       "group": "demos",
       "credits": "pl4nar"
     },
@@ -111,7 +111,7 @@
       "elf": "demo/pl4nar/build/pl4m_live-wet-7/sh4der-pl4m-live-wet-7.elf",
       "order": 0,
       "what": "DRIVE the wet night road. Live",
-      "read": "Y rain; lights and pools; ABXY = menu",
+      "read": "Y rain; lights and pools; hold A 2 s = menu",
       "group": "demos",
       "credits": "pl4nar"
     },
@@ -121,7 +121,7 @@
       "elf": "build/sq_a4/sh4der-square-a4.elf",
       "order": 4,
       "what": "walled square: kit pieces, cast, hens, sun. live",
-      "read": "walk it; photo stalls, fountain, gate banners; ABXY menu",
+      "read": "walk it; photo stalls, fountain, gate banners; hold A 2 s = menu",
       "group": "demos",
       "credits": "square"
     }

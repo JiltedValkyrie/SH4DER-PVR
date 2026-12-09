@@ -1,9 +1,9 @@
 /* SH4DER-PVR: the ray bench. Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
    THESIS_SH4_SHADOWS.md, predictions P1, P2 and P9 (section 6), timed on a console: the height-grid walk toward the sun
-   (5.3), a slice of such rays (5.9), and the movers' proxies (5.6). The kernels and their C references are in
-   ray_kernels.h, which the host test ray_test.c checked first (the same bytes from the kernel and the reference, the
-   walk's cell count against 5.3's n, a hit where the geometry says, the shadows where the runs say).
+   (5.3), a slice of such rays (5.9), and the movers' proxies (5.6). The kernels and their plain-code versions are in
+   ray_kernels.h, which the host test ray_test.c checked first (the same bytes from the kernel and its plain-code
+   version, the walk's cell count against 5.3's n, a hit where the geometry says, the shadows where the runs say).
 
      group 1 (at boot)
        clock     the two clocks: the KallistiOS ns timer and performance counter 1 counting CPU cycles (s2's pair)
@@ -32,7 +32,7 @@
    Build: python demo/psm/bench/build.py --src bench_ray.c --tag <new tag>. Image ray1 ran on a console on 2026-11-25. ray2, changes: CLOCK reads both clocks together (ray1's CLOCK.2 held a print) and
    looks for the ns clock's step once a second; every P1 row prints the ns less the cycles, the read gaps, whether the ns
    clock's second changed, and the interrupts of a second run; P1.2 and P1.4 run three times; page RT times a shadow ray
-   against a triangle (the kernels and their references are in ray_kernels.h, host tested).
+   against a triangle (the kernels and their plain-code versions are in ray_kernels.h, host tested).
 */
 
 #include <kos.h>
@@ -40,7 +40,7 @@
 #include <stdarg.h>
 
 #include "sh4zam/shz_sh4zam.h"
-#include "kosmaths/ksma.h"
+#include "ksma.h"
 #include "ray_kernels.h"
 
 #define SH4DER_FAULT_IMPL
@@ -239,7 +239,7 @@ static void t_p1(const char *id, unsigned town, unsigned sun) {
             (unsigned)(a0 / 1000000000u != b1 / 1000000000u), irq);
         if (cnt >= 64u) { const double n = want[b], y = cy / 100.0; sn += n; sc += y; snn += n * n; snc += n * y; fits++; }
     }
-    say("RESULT %s kernel against reference: %s", id, bad ? "BYTES DIFFER" : "the same bytes");
+    say("RESULT %s kernel against plain version: %s", id, bad ? "BYTES DIFFER" : "the same bytes");
     if (fits >= 2u) {
         const double den = fits * snn - sn * sn, slope = (fits * snc - sn * sc) / den, icpt = (sc - slope * sn) / fits;
         const int s100 = (int)(slope * 100.0 + (slope < 0 ? -0.5 : 0.5)), i100 = (int)(icpt * 100.0 + (icpt < 0 ? -0.5 : 0.5));
@@ -335,7 +335,7 @@ static void t_p2(const char *id, unsigned sun, unsigned ocram) {
     say("RESULT %s.4 interleaved: %u us", id, (unsigned)(inter / 200u));
     extra = (int64_t)inter - (int64_t)alone - (int64_t)warm;
     say("RESULT %s.5 DERIVED .4 - .3 - .2: %d us, %d cycles a ray", id, (int)(extra / 200), (int)(extra / (int64_t)PK));
-    say("RESULT %s.6 kernel against reference: %s", id, bad ? "BYTES DIFFER" : "the same bytes");
+    say("RESULT %s.6 kernel against plain version: %s", id, bad ? "BYTES DIFFER" : "the same bytes");
     say("  (least of 5 runs, 3 for .3 and .4; us = cycles / 200 at F = 200.006 MHz, MEASURED s2)");
     say("  (.1 cold: grid, points, bytes and vertices purged first; P2 predicts .1 - .2 <= 18 us)");
     if (!ocram) { slice_warm16[sun] = x100(warm, PK); slice_warm16_total[sun] = warm; }
@@ -368,8 +368,8 @@ static void t_p9(void) {
     for (r = 0; r < n; r++) dark += LIT[r] == 0u;
     say("RESULT P9.1 receivers: %u (people %u, hens %u); %u shadowed", n, first[8], n - first[8], dark);
     say("RESULT P9.2 pass with early outs: %u.%02u cycles a pair, %u us a pass", F2(x100(acc, 64u * n)), (unsigned)(acc / 64u / 200u));
-    say("RESULT P9.3 reference (no early outs): %u.%02u cycles a pair", F2(x100(accref, 64u * n)));
-    say("RESULT P9.4 kernel against reference: %s", bad ? "BYTES DIFFER" : "the same bytes");
+    say("RESULT P9.3 plain version (no early outs): %u.%02u cycles a pair", F2(x100(accref, 64u * n)));
+    say("RESULT P9.4 kernel against plain version: %s", bad ? "BYTES DIFFER" : "the same bytes");
     say("  thesis 5.6 ESTIMATE: sphere 15-20 early out, 40-50 full; capsule about twice");
     if (slice_warm16_total[1]) {
         const uint64_t pass = acc / 64u, kb = 2u * 200006u * 100u / (slice_warm16[1] ? slice_warm16[1] : 1u);
@@ -411,7 +411,7 @@ static uint32_t ulps(float a, float b) {
 }
 
 static void t_h3(void) {
-    static const char *const name[4] = { "mat_transform", "batch, prefetch", "batch, no prefetch", "SH4ZAM C loop" };
+    static const char *const name[4] = { "mat_transform", "batch, prefetch", "batch, no prefetch", "SH4ZAM plain loop" };
     static void (*const fn[4])(void *, const void *, unsigned) = { h3_kos, h3_project, h3_project_np, h3_c };
     vector_t *in = (vector_t *)(void *)VIN, *out = (vector_t *)(void *)(VIN + OC / 2u), *cmp = (vector_t *)(void *)(VIN + 3u * OC / 4u);
     unsigned hot[4], cold[4], k, i, r, top = 0, same12, same13;
@@ -437,8 +437,8 @@ static void t_h3(void) {
 
         for (k = 0; k < 3u; k++) if (u[k] > top) top = u[k];
     }
-    say("RESULT h3.5 batch against C loop: %s; no-prefetch build: %s", same12 ? "the same bytes" : "BYTES DIFFER", same13 ? "the same bytes" : "BYTES DIFFER");
-    say("RESULT h3.6 mat_transform against C loop (x, y, 1/w): max %u ulp", top);
+    say("RESULT h3.5 batch against plain loop: %s; no-prefetch build: %s", same12 ? "the same bytes" : "BYTES DIFFER", same13 ? "the same bytes" : "BYTES DIFFER");
+    say("RESULT h3.6 mat_transform against plain loop (x, y, 1/w): max %u ulp", top);
     say("  (cycles a vertex; out of cache: input and output purged first)");
 }
 
@@ -450,7 +450,7 @@ static void t_h3(void) {
 #define RT_SUN ((ray_tri_sun_t *)(void *)(VIN + OC + 9u * KB))    /* 9 .. 15 KB; the bytes out at 1.5 .. 2.5 KB */
 
 static void t_rt(void) {
-    static const char *const name[4] = { "any direction, early outs", "any direction, reference", "prepared for the sun, early outs", "prepared for the sun, reference" };
+    static const char *const name[4] = { "any direction, early outs", "any direction, plain version", "prepared for the sun, early outs", "prepared for the sun, plain version" };
     uint8_t *const o[4] = { LITREF, LITREF + 512u, LITREF, LITREF + 512u };
     unsigned k, r, i, tests[4] = { 0, 0, 0, 0 }, cy[4], dark = 0, same_any = 0;
     uint64_t c0 = 0;
@@ -476,8 +476,8 @@ static void t_rt(void) {
     }
     for (r = 0; r < RT_P; r++) dark += o[2][r] == 0u;
     for (k = 0; k < 4u; k++) say("RESULT RT.%u %s: %u.%02u cycles a test (%u tests a pass)", k + 1u, name[k], F2(cy[k]), tests[k]);
-    say("RESULT RT.5 any direction, kernel against reference: %s", same_any ? "the same bytes" : "BYTES DIFFER");
-    say("RESULT RT.6 prepared, kernel against reference: %s; %u of %u rays shadowed", memcmp(o[2], o[3], RT_P) ? "BYTES DIFFER" : "the same bytes", dark, RT_P);
+    say("RESULT RT.5 any direction, kernel against plain version: %s", same_any ? "the same bytes" : "BYTES DIFFER");
+    say("RESULT RT.6 prepared, kernel against plain version: %s; %u of %u rays shadowed", memcmp(o[2], o[3], RT_P) ? "BYTES DIFFER" : "the same bytes", dark, RT_P);
     say("  (a test includes the loop over triangles; the town's static-sun bake estimate assumes 50 cycles a test: ESTIMATE)");
     say("  (host test: 472,197 tests for 4,096 points x 128 triangles; this page's scene is smaller)");
 }

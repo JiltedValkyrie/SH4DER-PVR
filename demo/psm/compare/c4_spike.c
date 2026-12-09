@@ -31,8 +31,8 @@
                least b0 with 0 is the bias this console needs.
      4 SCENE   the whole chain at two suns: the map against the model's map; the mask against the model run on the
                console's own map; the mask against a ray to the sun (acne, edge, rim, lit in bias, other).
-     5 COST    SH-4: band cut, projection (the asm loop against its C form: cycles a vertex, and whether the bytes are
-               the same), sends. PVR: render time of each pass.
+     5 COST    SH-4: band cut, projection (the asm loop against its plain-code version: cycles a vertex, and whether
+               the bytes are the same), sends. PVR: render time of each pass.
      6 PUNCH   punch-through with KallistiOS's own header: which one setting made the earlier spike's test draw everything, and
                whether the bump level works as the tested alpha.
      7 DMA     PVR-DMA from video memory to RAM, 128 KB and 512 KB, the end polled once a millisecond, four times a
@@ -143,7 +143,7 @@ static uint8_t m_face[C4_MASK_W * C4_MASK_H], m_info[C4_MASK_W * C4_MASK_H];
 static uint8_t vpool[2u * BV_BYTES + OC + OC / 4u + BV_BYTES] __attribute__((aligned(32)));
 #define bsrc ((pvr_vertex_t *)(void *)vpool)                       /* the band vertices, positions in the world */
 #define bscr ((pvr_vertex_t *)(void *)(vpool + BSCR_OFF))          /* the same on the mask's screen */
-#define bref ((pvr_vertex_t *)(void *)(vpool + BREF_OFF))          /* the C form's, for the compare; the route test's copy */
+#define bref ((pvr_vertex_t *)(void *)(vpool + BREF_OFF))          /* the plain-code version's, for the compare; the route test's copy */
 _Static_assert(BSCR_OFF % OC != 0u && BREF_OFF % OC != 0u && (BREF_OFF - BSCR_OFF) % OC != 0u, "two band arrays a multiple of the cache apart");
 static pvr_vertex_t rectv[RECT_MAX] __attribute__((aligned(32))); /* screen-space quads of the tests */
 static pvr_vertex_t mapv[(C4_FACES + 2u) * 4u] __attribute__((aligned(32)));
@@ -1042,7 +1042,7 @@ static void t_cost(void) {
         if (!mask_pass(bscr, nbv, st.thr)) { say("5 mask: NO RENDER END"); return; }
         mask_us = us_of(last_render_ns);
         say("5 bands %u wide: %u bands %u vertices; fit %u us, cut %u us", 1u << gs, nbands, nbv, us_of(fit / REPEAT), us_of(cut / REPEAT));
-        say("5  project: asm %u.%u cycles a vertex, C form %u.%u, bytes %s", (unsigned)(proj * 10u / (REPEAT * nbv)) / 10u, (unsigned)(proj * 10u / (REPEAT * nbv)) % 10u,
+        say("5  project: asm %u.%u cycles a vertex, plain code %u.%u, bytes %s", (unsigned)(proj * 10u / (REPEAT * nbv)) / 10u, (unsigned)(proj * 10u / (REPEAT * nbv)) % 10u,
             (unsigned)(projc * 10u / (REPEAT * nbv)) / 10u, (unsigned)(projc * 10u / (REPEAT * nbv)) % 10u, same ? "the same" : "DIFFER");
         say("5  send map %u us (%u vertices), mask %u us (2 x %u); PVR map %u us, mask %u us", us_of(map_send_ns), nmapv, us_of(mask_send_ns), nbv, map_us, mask_us);
     }
@@ -1563,7 +1563,7 @@ int main(void) {
         pages = pg_pages();
         if (hit & CONT_START) { live(); back = 1; }
         else if ((hit & CONT_Y) && !tiled) { tiled = 1; tiles(); back = 1; }
-        else if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s, or A+B+X+Y anywhere: the menu */
+        else if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s: the menu */
         if (back) {
             vid_set_mode(DM_640x480, PM_RGB565);
             pages = pg_pages();

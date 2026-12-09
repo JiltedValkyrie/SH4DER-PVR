@@ -29,7 +29,7 @@
 #include "pl4nar_fx.h"
 #endif
 #else
-#include "../../psm/psm_suite.h"                     /* the live program on the suite disc: A + B + X + Y back to the menu */
+#include "../../psm/psm_suite.h"                     /* the live program on the suite disc: A held 2 s back to the menu */
 static inline void suite_pages_unused_(void) { (void)suite_tick; }   /* no result pages here */
 #endif
 
@@ -52,7 +52,6 @@ static void read_pad(demo_input_t *in, uint32_t *held) {
     memset(in, 0, sizeof *in);
     if (!st) { *held = 0u; return; }
 #ifndef PL4NAR_AUTORUN
-    if ((st->buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL) suite_exit(SUITE_KEYS);   /* comes back only with no menu */
     suite_hold_quit(st->buttons);                                                   /* A held 2 s: the menu */
 #endif
     in->steer = (float)st->joyx * (1.0f / 127.0f);

@@ -226,7 +226,7 @@ static void ocean_input(ocean_settings_t *s,float dt) {
     static uint32_t last=0;
     maple_device_t *dev=maple_enum_type(0,MAPLE_FUNC_CONTROLLER);
     cont_state_t *st=dev?(cont_state_t*)maple_dev_status(dev):NULL;
-    if (st && suite_present() && (st->buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL) { sh4der_pvrx_wait_hook(0); suite_exit(SUITE_KEYS); }   /* the test suite disc: A+B+X+Y back to the menu */
+    if (st) suite_hold_quit(st->buttons);   /* the test suite disc: A held 2 s goes back to the menu */
     uint32_t down;
     if(!st)return;
     down=st->buttons&~last;last=st->buttons;
@@ -243,6 +243,9 @@ static void ocean_input(ocean_settings_t *s,float dt) {
     if(shz_fabsf(st->joyx)>12)s->yaw=shz_clampf(shz_fmaf((float)st->joyx,dt*(1.0f/160.0f),s->yaw),-0.65f,0.65f); /* hand: dt x constant */
     if(shz_fabsf(st->joyy)>12)s->pitch=shz_clampf(shz_fmaf((float)st->joyy,dt*(-1.0f/320.0f),s->pitch),-0.20f,0.08f); /* hand: dt x constant */
 }
+/* the menu's start shuts the PVR down: the render-done hook goes off first */
+static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
+
 int main(void) {
     suite_init();   /* on the test suite disc: the menu's binary into RAM, before anything else */
     if (suite_present()) sh4der_waitrun_init(&wr_run, SH4DER_WAITRUN_SECONDS);   /* from the suite's menu: a timed run that ends on a results page */
@@ -263,6 +266,7 @@ int main(void) {
 
 #ifndef WAIT_SLEEP
     sh4der_pvrx_wait_hook(1);   /* polled render-done wait: every scene below ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
+    suite_leave_hook(leave_pvrx_);
 #endif
     pvr_set_bg_color(0.1f,0.1f,0.2f);
     ocean_stage(2,224,96,0,"pvr_init");

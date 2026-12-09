@@ -11,7 +11,8 @@
      F4F four lights, floats, one pass (four dots a vertex)
      P4  four lights, packed words: ksma_normal_lit4 (one FTRV a vertex)
    A row passes when every byte is within 1 of the exact answer (the rows that round and the rows that truncate each against their
-   own exact byte), and for P1 and P4 within 1 of the plain-C reference (lit1_c, lit4_c). A row that fails has its time voided. */
+   own exact byte), and for P1 and P4 within 1 of the plain-code version of its routine (lit1_c, lit4_c). A row that
+   fails has its time voided. */
 
 #ifndef NORMBENCH_ROWS_H
 #define NORMBENCH_ROWS_H
@@ -37,7 +38,7 @@ static uint8_t nb_o_o1[NB_NMAX] __attribute__((aligned(32)));
 static uint8_t nb_o_f4[4][NB_NMAX] __attribute__((aligned(32)));
 static uint8_t nb_o_f4f[4][NB_NMAX] __attribute__((aligned(32)));
 static uint8_t nb_o_p4[NB_NMAX][4] __attribute__((aligned(32)));
-static uint8_t nb_c_p1[NB_NMAX], nb_c_p4[NB_NMAX][4];                      /* the plain-C references */
+static uint8_t nb_c_p1[NB_NMAX], nb_c_p4[NB_NMAX][4];                      /* bytes from the plain-code versions */
 static uint8_t nb_x_one_t[NB_NMAX], nb_x_one_r[NB_NMAX];                   /* exact bytes, one light: truncated, rounded */
 static uint8_t nb_x_four_t[4][NB_NMAX], nb_x_four_r[4][NB_NMAX];           /* exact bytes, four lights */
 
@@ -156,7 +157,7 @@ typedef struct nb_row {
     int layout;                         /* 0: out[k][i], 1: out[i][k] */
     int round;                          /* 1: the row rounds its bytes, 0: it truncates */
     const uint8_t *out;
-    const uint8_t *refc;                /* plain-C reference (one light: [i]; four lights: [i][4]) or NULL */
+    const uint8_t *refc;                /* the plain-code version's bytes (one light: [i]; four lights: [i][4]) or NULL */
 } nb_row_t;
 
 #define NB_ROWS 6u
@@ -171,7 +172,7 @@ static const nb_row_t nb_rows[NB_ROWS] = {
 
 static inline int nb_absdiff(int a, int b) { return a > b ? a - b : b - a; }
 
-/* The worst byte difference of row r over n vertices (against the exact bytes; for rows with a plain-C reference, against it too).
+/* The worst byte difference of row r over n vertices (against the exact bytes; for rows with a plain-code version, against its bytes too).
    0 or 1 passes. */
 static int nb_check(unsigned r, unsigned n) {
     const nb_row_t *w = &nb_rows[r];

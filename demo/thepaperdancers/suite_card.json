@@ -1,0 +1,29 @@
+{
+  "note": "The suite card for The Paper Dancers, in the fields of demo/psm/suite/suite_14.json. Add 'test' to the list's tests and 'effect_headings_add' to its effect_headings; set order to the list's.",
+  "test": {
+    "name": "paper",
+    "file": "PAPERDAN.BIN",
+    "elf": "J:/dev/kosmos-scratch/thepaperdancers/elf/the-paper-dancers-pd20.elf",
+    "order": 10,
+    "what": "The Paper Dancers: a four-player rail shooter over five planets",
+    "read": "a game: opens on its title picture; Start on any pad starts a game, and left alone it plays itself",
+    "group": "demos",
+    "title": "The Paper Dancers",
+    "shows": "four paper aeroplanes in a V flying over ice floes, a lava plain, a storm sea, a canyon of fog shafts and a neon grid, shooting what comes at them",
+    "menu_group": "Games",
+    "effects": [
+      { "heading": "MODELS", "text": "Every model turned by the PVR's texture filter (baked views), lit by its bump unit" },
+      { "heading": "SHADOWS", "text": "Shadows of the planes and enemies on the ground, from a depth map the SH-4 draws" },
+      { "heading": "GROUND", "text": "Ice floes from the depth test, lava from metaballs, waves with light rings" },
+      { "heading": "WEATHER", "text": "Snow, rising embers, very fast rain from the emitter, a mist bank" },
+      { "heading": "BLENDING", "text": "Three negative rings when a guardian goes down" }
+    ],
+    "card": {
+      "what": "Four paper aeroplanes fly forward in a V over five scrolling planets: ice caps, lava, the ocean in a storm, a canyon of fog shafts and a neon grid. Shoot the darts, spinners and turrets; each planet ends with a guardian of six parts. Left alone it plays itself.",
+      "controls": "Start on the title card starts a game with that pad; during play Start on another pad takes the next free plane, and holding Start for two seconds gives it back. Stick or D-pad moves your plane anywhere on the screen, A fires, B rolls out of the way. Start pauses: the pause menu offers RESUME, EXIT TO TITLE and EXIT TO MENU. MAIN MENU, under the cards on the plane choice, goes back to the menu. A Rumble Pack buzzes when a plane is hit or goes down, for pickups and for the guardians."
+    }
+  },
+  "effect_headings_add": [
+    { "heading": "GAMES", "demos": ["paper"] }
+  ]
+}

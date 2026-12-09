@@ -6,12 +6,12 @@
    What it decides: whether lighting a mesh from packed normals (one light and four lights, KOSMOS Maths's ksma_normal_*) is faster
    than the float loops the demos run now, in milliseconds a frame, warm and cold.
 
-   One autorun, no PVR, then result pages (A / B turn the pages; A held 2 s on the last page, or A+B+X+Y, goes to the menu; Start on
+   One autorun, no PVR, then result pages (A / B turn the pages; A held 2 s on the last page goes to the menu; Start on
    the last page runs it again). Two meshes: 1,465 vertices (the hero) and 8,192 (the corner-shading scene's size). Each of six rows is
    timed over the whole mesh, REPS runs a mode: WARM (the run before it just ran: its data is where the cache left it) and COLD (a 64 KB
    read first, so the operand cache holds nothing of the row). The figure is the fastest run's time (the mean is kept beside it: a timer
    tick lands in some runs). After a row's runs its last output is checked against the exact answer worked in double (and, for the packed
-   rows, against the plain-C reference); a row that is off by more than 1 of 255 has its time VOID and not reported.
+   rows, against the plain-code version of the same routine); a row that is off by more than 1 of 255 has its time VOID and not reported.
 
    No assembly, no music. Nothing here is kept until its rows are in wiki/hardware/ (one console, one run). */
 

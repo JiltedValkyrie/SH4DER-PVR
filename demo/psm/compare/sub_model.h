@@ -5,8 +5,8 @@
 
    Spike c1 showed the PVR can compare a map texture M with an interpolated receiver depth R by blending, exact at
    8 bits, in about 11 layers, and that a map the PVR draws itself reaches that compare with 6 bits. This file holds
-   the plain C MODELS of three ways to do better. Models, not measurements: the console's numbers are compared with
-   them.
+   plain-code predictions of three ways to do better. Predictions, not measurements: the console's numbers are
+   compared with them.
 
      BUMP    a bump texel is two bytes, S (elevation) and R (azimuth); the PVR's bump unit gives the pixel
                  K1 + K2 sin(S) + K3 cos(S) cos(R - Q)

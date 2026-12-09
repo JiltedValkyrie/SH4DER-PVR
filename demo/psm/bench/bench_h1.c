@@ -207,7 +207,7 @@ static void t_matrix(void) {
     c0 = cyc();
     for (i = 0; i < 256u; i++) plain_transform(&m, in, out, 256u);
     c = cyc() - c0;
-    say("plain C 4x4 + divide, same: %u.%02u cyc/vertex", x100(c, 65536u) / 100u, x100(c, 65536u) % 100u);
+    say("plain code 4x4 + divide, same: %u.%02u cyc/vertex", x100(c, 65536u) / 100u, x100(c, 65536u) % 100u);
     dcache_purge_range((uintptr_t)bufa, MB);
     dcache_purge_range((uintptr_t)bufb, MB);
     c0 = cyc(); mat_transform(in, out, 32768, sizeof(vector_t)); c = cyc() - c0;

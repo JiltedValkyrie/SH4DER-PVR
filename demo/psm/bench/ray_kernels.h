@@ -1,9 +1,10 @@
 /* SH4DER-PVR: the ray kernels, shared by the console program (bench_ray.c) and its host test (ray_test.c).
    Copyright (c) 2026 Jilted Valkyrie. See ../../../LICENSE.
 
-   THESIS_SH4_SHADOWS.md 5.3 (the walk) and 5.6 (the proxies), written twice each: a reference in plain C, and the kernel the
-   bench times. The two must give the same bytes; both the host test and the console compare them. The maths is SH4ZAM's
-   (shz_sincosf_deg, shz_sqrtf); with SH4ZAM's software back end the host runs the same steps.
+   THESIS_SH4_SHADOWS.md 5.3 (the walk) and 5.6 (the proxies), written twice each: a simple version in plain code (the _ref
+   functions), and the kernel the bench times. The two must give the same bytes; both the host test and the console
+   compare them. The maths is SH4ZAM's (shz_sincosf_deg, shz_sqrtf); with SH4ZAM's software back end the host runs the
+   same steps.
 
    The grid is the town grid (../town_ray_data.h, GENERATED): 64 x 64 cells of 1.5 m, 1 byte a cell, the tallest
    static caster over the cell in steps of TOWN_RAY_H / 255. The walk works in those byte units: a ray's height at t is
@@ -69,7 +70,7 @@ static inline float ray_first_wall(int cell, int step, float pos, float origin, 
     return inv != 0.0f ? (wall - pos) * inv : RAY_FAR;
 }
 
-/* ---- the walk, reference: plain C, every quantity named, every bound checked as a signed index ---- */
+/* ---- the walk, plain-code version: every quantity named, every bound checked as a signed index ---- */
 
 /* Lit byte for the point (x, y, z): 0 shadowed by the grid, 255 lit. *steps = the cells tested. A point off the grid is
    lit with 0 steps. */
@@ -167,7 +168,7 @@ static inline void ray_points(float (*pts)[4], unsigned k, uint32_t seed) {
 }
 
 /* Points for P1's rays of known n on a grid of zeros: anywhere over the grid, at a height uniform over 0 .. H. Every
-   ray is lit; its n is set by its height (the climb to H) or by the grid's edge, and the reference counts it. */
+   ray is lit; its n is set by its height (the climb to H) or by the grid's edge, and the plain-code version counts it. */
 static inline void ray_points_any(float (*pts)[4], unsigned k, uint32_t seed) {
     unsigned r;
 

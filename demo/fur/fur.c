@@ -17,8 +17,8 @@
  *
  * The screen is split in two halves by a divider (include/sh4der_split.h): the left half is the skin alone (fur OFF), the right
  * half the skin with the fur (fur ON). The divider sweeps by itself, slowly, left to right and back, and pauses at the middle
- * so both halves read; a trigger moves it by hand and holds the sweep while it is down. The ball keeps turning. A+B+X+Y goes
- * back to the suite's menu (include/sh4der_suite.h).
+ * so both halves read; a trigger moves it by hand and holds the sweep while it is down. The ball keeps turning. A held for
+ * two seconds goes back to the suite's menu (include/sh4der_suite.h).
  *
  * One frame:
  *   1. Spin the light and gravity into the ball's own space (two vectors through one rotation).
@@ -299,6 +299,9 @@ static void draw_frame(float spin, unsigned d) {
     sh4der_pvrx_scene_finish();
 }
 
+/* the menu's start shuts the PVR down: the render-done hook goes off first */
+static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
+
 int main(int argc, char **argv) {
     sh4der_split_sweep_t sweep;
     sh4der_split_step_t  step = { 0, 0u };
@@ -312,6 +315,7 @@ int main(int argc, char **argv) {
     pg_init();
     pvr_init_defaults();                /* direct lists, no vertex DMA: the store-queue sender needs that */
     sh4der_pvrx_wait_hook(1);
+    suite_leave_hook(leave_pvrx_);
 
     sh4der_fur_init(&fur);
     fur.shells = SHELLS;
@@ -339,7 +343,6 @@ int main(int argc, char **argv) {
         cont_state_t   *st  = pad ? maple_dev_status(pad) : NULL;
         const int       lt  = st && st->ltrig > 128, rt = st && st->rtrig > 128;
 
-        if (st && (st->buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL && suite_present()) break;
         if (st) suite_hold_quit(st->buttons);                                   /* A held 2 s: the menu */
         if (st && (st->buttons & CONT_START) && !suite_present()) break;     /* no menu to go back to: START ends it */
 

@@ -1514,10 +1514,10 @@ static void sky_draw(void) {
     hy = shz_clampf(SCR_H * 0.5f + FOCAL * sh4der_div_(sp, shz_fmaxf(cp, 0.05f)), 1.0f, SCR_H - 1.0f);
     {
         const uint32_t top = pack_argb(SKY_ZENITH[0], SKY_ZENITH[1], SKY_ZENITH[2]), hor = pack_argb(SKY_HORIZON[0], SKY_HORIZON[1], SKY_HORIZON[2]);
-        const sh4der_normalmap_vert_t sky[4] = { { 0.0f, 0.0f, 0.0001f, 0, 0, top }, { SCR_W, 0.0f, 0.0001f, 0, 0, top },
-                                            { 0.0f, hy, 0.0001f, 0, 0, hor }, { SCR_W, hy, 0.0001f, 0, 0, hor } };
-        const sh4der_normalmap_vert_t ground[4] = { { 0.0f, hy, 0.0001f, 0, 0, hor }, { SCR_W, hy, 0.0001f, 0, 0, hor },
-                                               { 0.0f, SCR_H, 0.0001f, 0, 0, hor }, { SCR_W, SCR_H, 0.0001f, 0, 0, hor } };
+        const sh4der_normalmap_vert_t sky[4] = { { 0.0f, 0.0f, 0.0002f, 0, 0, top }, { SCR_W, 0.0f, 0.0002f, 0, 0, top },
+                                            { 0.0f, hy, 0.0002f, 0, 0, hor }, { SCR_W, hy, 0.0002f, 0, 0, hor } };
+        const sh4der_normalmap_vert_t ground[4] = { { 0.0f, hy, 0.0002f, 0, 0, hor }, { SCR_W, hy, 0.0002f, 0, 0, hor },
+                                               { 0.0f, SCR_H, 0.0002f, 0, 0, hor }, { SCR_W, SCR_H, 0.0002f, 0, 0, hor } };
         /* four corners as a fan: 0, 1, 3, 2 round the edge */
         const sh4der_normalmap_vert_t q1[4] = { sky[0], sky[1], sky[3], sky[2] }, q2[4] = { ground[0], ground[1], ground[3], ground[2] };
         ta_bytes += 64u + 32u * (sh4der_normalmap_submit_fan(&hdr_sky, q1, 4) + sh4der_normalmap_submit_fan(&hdr_sky, q2, 4));
@@ -1883,7 +1883,6 @@ static void input(float dt) {
     static uint32_t last;
     maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
     cont_state_t *st = dev ? (cont_state_t *)maple_dev_status(dev) : NULL;
-    if (st && suite_present() && (st->buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL) { sh4der_pvrx_wait_hook(0); suite_exit(SUITE_KEYS); }   /* the test suite disc: A+B+X+Y back to the menu */
     uint32_t down, held;
     float mv_f = 0.0f, mv_r = 0.0f, look_x = 0.0f, look_y = 0.0f;
     if (!st)
@@ -1891,6 +1890,7 @@ static void input(float dt) {
     held = st->buttons;
     down = held & ~last;
     last = held;
+    suite_hold_quit(opt[ROW_SCHEME] == 0 && !hud_show ? 0u : held);   /* A held 2 s: the menu; in the single stick walk A walks back, so only with the menu open */
     gun_held = st->rtrig > 160;   /* the right trigger fires while it is held (the wireframe is the WIREFRAME row's only) */
     if (opt[ROW_SCHEME] == 0) {   /* single stick */
         if (hud_show) {           /* the menu is open */
@@ -1937,6 +1937,9 @@ static void input(float dt) {
     }
 }
 
+/* the menu's start shuts the PVR down: the render-done hook goes off first */
+static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
+
 int main(void) {
     suite_init();   /* on the test suite disc: the menu's binary into RAM, before anything else */
     if (suite_present()) sh4der_waitrun_init(&wr_run, SH4DER_WAITRUN_SECONDS);   /* from the suite's menu: a timed run that ends on a results page */
@@ -1956,6 +1959,7 @@ int main(void) {
     }
 #ifndef WAIT_SLEEP
     sh4der_pvrx_wait_hook(1);   /* polled render-done wait: every scene ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
+    suite_leave_hook(leave_pvrx_);
 #endif
     pvr_set_bg_color(0.0f, 0.0f, 0.0f);
     hud_mem = pvr_mem_malloc(sizeof(hud_pixels));

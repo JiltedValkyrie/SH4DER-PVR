@@ -1,0 +1,28 @@
+{
+  "note": "The suite card for Convoy Dash, in the fields of demo/psm/suite/suite_14.json. Add 'test' to the list's tests and 'effect_headings_add' to its effect_headings; set order to the list's.",
+  "test": {
+    "name": "convoy",
+    "file": "CONVOYD.BIN",
+    "elf": "J:/dev/kosmos-scratch/convoydash/elf/convoy-dash-cd9.elf",
+    "order": 11,
+    "what": "Convoy Dash: a road race across five planets against the clock",
+    "read": "a game: opens on its title picture; Start on any pad starts a run, and left alone it drives itself",
+    "group": "demos",
+    "title": "Convoy Dash",
+    "shows": "a hover craft on a winding road, overtaking a convoy, while the ground changes from one planet to the next",
+    "menu_group": "Games",
+    "effects": [
+      { "heading": "GROUND", "text": "Each planet's own mipmapped ground, faded into the horizon by the fog table" },
+      { "heading": "TITLE", "text": "The title picture played as a worn video tape shows it" },
+      { "heading": "LIGHT", "text": "Headlight beams from one quad each, their shape read from a small table" },
+      { "heading": "SOUND", "text": "One streamed song for the run, an engine in eight gears, eight effects" }
+    ],
+    "card": {
+      "what": "Fly a hover craft down a winding road across five planets. Overtake the convoy, stay off the posts, and reach each planet's gate for more time. The sun is the clock: when it sets, the run is over. The five best scores are kept on the memory card.",
+      "controls": "Start on the title screen, then START RACE starts a run with that pad, or MAIN MENU goes back to the menu. Stick or D-pad steers, A or the right trigger is the throttle, B or the left trigger the brake. Start pauses: resume, exit to the title or exit to the menu. Rumble Pack supported."
+    }
+  },
+  "effect_headings_add": [
+    { "heading": "GAMES", "demos": ["convoy"] }
+  ]
+}

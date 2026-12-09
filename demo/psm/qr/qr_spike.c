@@ -92,7 +92,7 @@ int main(void) {
         crumbs.frame++;
         held = now;
         if (hit & CONT_Y) { lv = (lv + 1u) % 3u; redraw = 1; }
-        else if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s, or A+B+X+Y anywhere: the menu */
+        else if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s: the menu */
         if (redraw) {
             sh4der_fault_stage(&crumbs, "qr draw");
             if (page < pg_pages()) pg_draw(page, "QR q1", suite_keys_text("(then the codes)"));

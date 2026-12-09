@@ -6,7 +6,7 @@
    Can the PVR itself decide "is this pixel in shadow", so the SH-4 does not? A shadow compare is the sign of M - R:
    M the map's depth at the pixel (a texture), R the receiver's depth (interpolated). The PVR has no subtract and
    combines a texture with vertex values by multiplying. The spike asks the console about four ways round that, and
-   this file is the plain C MODEL of each: what a pixel would hold if the PVR's arithmetic is 8 bits a channel with
+   this file predicts each one in plain code: what a pixel would hold if the PVR's arithmetic is 8 bits a channel with
    the rounding named by `rule`. A model, not a measurement: the console's numbers are compared with it, and its
    whole purpose is that the rounding rule the console shows can be named.
 

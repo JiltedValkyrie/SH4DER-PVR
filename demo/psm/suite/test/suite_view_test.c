@@ -65,11 +65,11 @@ static const char *const fx_car[] = { "Planar reflection (main)", "Sun shadow ma
 static const char *const fx_hill[] = { "Sun shadow map (main)", "Planar reflection" };
 static const char *const fx_heat[] = { "Heat haze (main)" };
 static const suite_card_t suite_card[SUITE_N] = {
-    { 1u, 2u, fx_room, "The same room four times side by side, each with a different way of darkening the corners.", "Automatic run, about 110 seconds. A+B+X+Y goes back to the menu.", "Measured on one console: the bake at load takes 254 ms for scene A and 393 ms for scene B." },
+    { 1u, 2u, fx_room, "The same room four times side by side, each with a different way of darkening the corners.", "Automatic run, about 110 seconds. Hold A for 2 s to go back to the menu.", "Measured on one console: the bake at load takes 254 ms for scene A and 393 ms for scene B." },
     { 1u, 2u, fx_lamp, "A lamp whose shade lets light through its thin parts, with a glow round the lamp.", "Automatic run, about 35 seconds.", 0 },
     { 2u, 1u, fx_hero, "A figure running down a long street with his shadow.", "Automatic run, about 35 seconds.", 0 },
     { 4u, 1u, fx_dma, "A fast copy of picture memory into RAM by the graphics chip, checked against the original.", "Automatic, about 2 seconds, then the result pages.", 0 },
-    { 0u, 4u, fx_car, "An automatic run down a city street by day, with the car's reflection, its shadow and corner shading.", "Automatic run, about 56 seconds. A+B+X+Y goes back to the menu.", "Earlier build of the street demo, measured on one console: 18 to 26 ms a frame." },
+    { 0u, 4u, fx_car, "An automatic run down a city street by day, with the car's reflection, its shadow and corner shading.", "Automatic run, about 56 seconds. Hold A for 2 s to go back to the menu.", "Earlier build of the street demo, measured on one console: 18 to 26 ms a frame." },
     { 0u, 2u, fx_hill, "An automatic run with the car on a sloped road.", "Automatic run, about 63 seconds.", 0 },
     { 0u, 2u, fx_hill, "You drive the car down the city street.", "You drive. B+Y hides the panel.", 0 },
     { 3u, 1u, fx_room, "A walled square with stalls, a fountain and hens.", "Walk it. Y+A hides the panel.", 0 },
@@ -367,7 +367,7 @@ static void t_bar(void) {
 
     memset(fb, 0, sizeof fb);
     ui_clip(0, 479);
-    ui_text(fb, &font, 1u, 64, 48, VIEW_C_WHITE, "Car in a city by day p4/4 A/B ABXY menu", 64u);
+    ui_text(fb, &font, 1u, 64, 48, VIEW_C_WHITE, "Car in a city by day p4/4 A/B hold A: menu", 64u);
     ui_text(fb, &font, 1u, 64, 80, VIEW_C_GREY, "[the test's own result lines and graphs: 22 rows, down to y = 431]", 64u);
     ui_text(fb, &font, 1u, 64, 80 + 16 * 21, VIEW_C_GREY, "[the page's last row]", 64u);
     suite_bar_paint(fb, 0, 0u);

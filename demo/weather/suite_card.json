@@ -19,7 +19,7 @@
     ],
     "card": {
       "what": "A night street with one lamp, in rain. First the same three camera moves (a walk, a turn on the spot, a circle) with the weather off, then at weight 0.25, 0.5 and 1, drawn as triangles and as textured quads, each move once for the frame time and once waiting for every render. Then a walk from a dry room out through its doorway and across the street into the rain's soft edge, and back.",
-      "controls": "Automatic, no controller needed. On the result pages A and B turn the pages; Start on the last page runs it all again. A held for two seconds on the last page, or A+B+X+Y anywhere, goes back to the menu.",
+      "controls": "Automatic, no controller needed. On the result pages A and B turn the pages; Start on the last page runs it all again. A held for two seconds on the last page, or during the run, goes back to the menu.",
       "cost": "Not measured yet: first console run of this test"
     }
   },

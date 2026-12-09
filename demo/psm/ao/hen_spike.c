@@ -629,7 +629,7 @@ int main(void) {
             held = ~0u; suite_page_forget();
             redraw = 1;
         }
-        else if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s, or A+B+X+Y anywhere: the menu */
+        else if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s: the menu */
         if (redraw) { pg_draw(page % pages, "HENS EYES", suite_keys_text("START live view")); fx_page(hen_fx_page, HEN_FX_PAGE_N); redraw = 0; }
         thd_sleep(20);
     }

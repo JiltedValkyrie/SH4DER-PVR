@@ -3,8 +3,8 @@
    Needs: SH4ZAM, KOSMOS Maths.
 
    What it decides, in plain words: every row of the console test writes bytes that match the exact answer (worked in double) to within
-   1 of 255, and the packed rows match their plain-C references, on both mesh sizes, so a console time is never taken from a row
-   that computes the wrong light. The same check code runs on the console after the timed runs. */
+   1 of 255, and the packed rows match the plain-code versions of their routines, on both mesh sizes, so a console time
+   is never taken from a row that computes the wrong light. The same check code runs on the console after the timed runs. */
 
 #include <stdio.h>
 #include "../normbench_rows.h"

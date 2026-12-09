@@ -35,7 +35,7 @@ static const suite_entry_t s7[] = {
     { "HENEYES.BIN", "hens-eyes", "hens: rays vs collision sweep, cycles. ~50 s", "photo every page + graph; START = live: X mode, Y hens", 2u, 1u, 500000u, NAV_TOOLS, 0, 0 },
     { "PVRDMA.BIN", "pvr-dma", "PVR-DMA download proof: VRAM to RAM. ~2 s", "PVR-DMA download proof: photo the page and the graph", 3u, 1u, 400000u, NAV_TOOLS, 0, 0 },
     { "AO1CLIVE.BIN", "ao1c-live", "TEST, no label: town walk, X AO OFF/1/2, Y CLAY", "photo pairs at one spot: CLAY, AO OFF/1/2; then TEXTURED", 0u, 1u, 900000u, NAV_TOOLS, 0, 0 },
-    { "HUD1C2.BIN", "hud1c-2", "TEST, no label: hud1b, no DIAG box in opaque", "photo the bottom two lines; ABXY or START 3 s leaves", 0u, 0u, 900000u, NAV_TOOLS, 0, 0 },
+    { "HUD1C2.BIN", "hud1c-2", "TEST, no label: hud1b, no DIAG box in opaque", "photo the bottom two lines; START 3 s leaves", 0u, 0u, 900000u, NAV_TOOLS, 0, 0 },
 };
 #define N7 ((unsigned)(sizeof s7 / sizeof s7[0]))
 
@@ -88,7 +88,7 @@ static void show(const char *what, const nav_t *v, const suite_entry_t *list, un
     CHECK(used < 17u);                                         /* the entries never reach the help lines */
     CHECK(!strcmp(g.text[NAV_FOOT_ROW], "SH4DER-PVR Copyright (c) 2026 Jilted Valkyrie"));
     CHECK(g.text[NAV_FOOT_ROW + 1u][0]);
-    CHECK(!strncmp(g.text[17], "In a test: hold A+B+X+Y", 23u));
+    CHECK(!strncmp(g.text[17], "In a test: hold A 2 s", 21u));
     if (!verbose) return;
     printf("\n--- %s\n", what);
     printf("+----------------------------------------------------------------+\n");

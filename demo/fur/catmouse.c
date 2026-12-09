@@ -17,7 +17,7 @@
  * STRONG look of include/sh4der_aolook.h (the share squared). Nothing is baked at load: the occlusion is data.
  *
  * The program loops three shots by itself: the whole room for 15 s, the cat close for 8 s, the mouse close for 8 s. The chase
- * runs on one clock underneath, so both animals keep moving through every shot. A+B+X+Y goes back to the suite's menu.
+ * runs on one clock underneath, so both animals keep moving through every shot. A held for two seconds goes back to the suite's menu.
  *
  * One frame:
  *   1. The chase at this time, both rigs posed, the camera for the shot.
@@ -420,6 +420,9 @@ static int build_textures(void) {
     return 1;
 }
 
+/* the menu's start shuts the PVR down: the render-done hook goes off first */
+static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
+
 int main(int argc, char **argv) {
     pvr_init_params_t init = pvr_default_params;
     static const float waypoints[3][2] = { { 2.1f, -1.6f }, { 1.4f, 0.1f }, { -1.0f, -0.6f } };   /* clear of the furniture: test/chase_test.c */
@@ -434,6 +437,7 @@ int main(int argc, char **argv) {
     init.opb_overflow_count = 4;
     pvr_init(&init);                    /* direct lists, no vertex DMA: the store-queue sender needs that */
     sh4der_pvrx_wait_hook(1);
+    suite_leave_hook(leave_pvrx_);
     pvr_set_bg_color(AO4_BACKDROP_R, AO4_BACKDROP_G, AO4_BACKDROP_B);
 
     sh4der_boxfur_init(&cat.fur);
@@ -467,7 +471,7 @@ int main(int argc, char **argv) {
         maple_device_t *pad = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
         cont_state_t   *st  = pad ? maple_dev_status(pad) : NULL;
 
-        if (st && (st->buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL && suite_present()) break;
+        if (st) suite_hold_quit(st->buttons);                                   /* A held 2 s: the menu */
         if (st && (st->buttons & CONT_START) && !suite_present()) break;     /* no menu to go back to: START ends it */
         draw_frame((float)(timer_ms_gettime64() - t0) * 0.001f);
     }

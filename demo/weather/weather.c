@@ -12,8 +12,8 @@
  *      pass T reads the frame time, pass P waits for every render and reads the PVR's time.
  *   2. The walk at weight 1, TRI: from the dry room out through the doorway, across the street and into the rain's
  *      feather, and back; out reads the frame time, back the PVR's.
- *   3. Two result pages. A and B turn them; Start on the last runs it all again; A held 2 s on the last, or A+B+X+Y
- *      anywhere, goes back to the suite's menu.
+ *   3. Two result pages. A and B turn them; Start on the last runs it all again; A held 2 s on the last, or during
+ *      the run, goes back to the suite's menu.
  *
  * One frame: the pose, the wind from the table and the world's step; the opaque list (the street, cut at the near plane
  * and sent with pvr_prim, the same in every setting); the translucent list (the puddles, the rain, the splashes); the
@@ -49,20 +49,20 @@ static uint32_t render_wait(void) {
     return (uint32_t)(st.rnd_last_time / 1000u);
 }
 
-static void quit_keys(void) {
+/* the menu's start shuts the PVR down: the hooks go off first */
+static void leave_pvrx_(void) {
     sh4der_pvrx_wait_idle();
     sh4der_pvrx_ta_errors_hook(0);
     sh4der_pvrx_wait_hook(0);
-    suite_exit(SUITE_KEYS);             /* the menu (shuts the PVR down itself); comes back only on a disc with no menu */
 }
 
-/* 1 when the run is to stop: A+B+X+Y goes to the menu, Start (with no menu) ends the run */
+/* 1 when the run is to stop: A held 2 s goes to the menu, Start (with no menu) ends the run */
 static int pad_stop(void) {
     maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
     cont_state_t *st = dev ? (cont_state_t *)maple_dev_status(dev) : NULL;
 
     if (!st) return 0;
-    if ((st->buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL && suite_present()) quit_keys();
+    suite_hold_quit(st->buttons);
     return (st->buttons & CONT_START) && !suite_present() && frame_no > 60u;
 }
 
@@ -71,6 +71,7 @@ static int setup(void) {
 
     pvr_init_defaults();
     sh4der_pvrx_wait_hook(1);
+    suite_leave_hook(leave_pvrx_);
     sh4der_pvrx_ta_errors_hook(1);
     pvr_set_bg_color(0.02f, 0.03f, 0.06f);
     pvr_poly_cxt_col(&cxt, PVR_LIST_OP_POLY);

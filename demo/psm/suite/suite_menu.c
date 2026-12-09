@@ -13,8 +13,8 @@
      the list   two tabs, BY DEMO and BY EFFECT (D-Pad left / right); up / down pick a demo; the stick scrolls the
                 picked demo's card; A or START starts it; B on BY EFFECT goes back to BY DEMO; Y the credits
      CREDITS    the notices of ../psm_credits.h as pages with a CRC line      A / B pages, Y or START back
-   A program goes back to this menu when A + B + X + Y are held on its result pages, or when A is held for 2 s on its
-   last result page (a program built with suite_page; one built before it has the four buttons only). The menu then
+   A program goes back to this menu when A is held for 2 s on its last result page or in its live view, or from a
+   game's MAIN MENU entry. The menu then
    opens where it was left: the same tab, row and scroll (the mail's spare word), or on the program's row of BY DEMO
    when the program did not hand the place back. One whose binary has no mail cannot come back: the console is
    switched off after it.
@@ -201,8 +201,8 @@ static void launch(unsigned i) {
     plain_begin();
     ui_text(frame, &font, 2u, VIEW_TITLE_X, VIEW_TITLE_Y, VIEW_C_TEXT, SUITE_TITLE, 20u);
     line(2, VIEW_C_TEXT, "loading %s (%u KB) ...", e->title ? e->title : e->name, (e->bytes + 1023u) / 1024u);
-    line(4, VIEW_C_GREY, "To come back: hold A + B + X + Y on its result pages,");
-    line(5, VIEW_C_GREY, "or hold A for 2 s on its last result page.");
+    line(4, VIEW_C_GREY, "To come back: hold A for 2 s on its last result page,");
+    line(5, VIEW_C_GREY, "or pick MAIN MENU on a game's title screen.");
     if (!e->returns) line(7, VIEW_C_YELLOW, "NO RETURN: switch the console off after this program.");
     plain_show();
     snprintf(path, sizeof path, "/cd/%s", e->file);
@@ -233,7 +233,7 @@ static void launch(unsigned i) {
 }
 
 int main(void) {
-    static const char *const ended[3] = { "ended", "left by A+B+X+Y", "FAULT PAGE" };
+    static const char *const ended[3] = { "ended", "left by the player", "FAULT PAGE" };
     const unsigned from = suite_mail.index, status = suite_mail.status;
     const uint32_t place = suite_mail.spare;
     unsigned held = ~0u;

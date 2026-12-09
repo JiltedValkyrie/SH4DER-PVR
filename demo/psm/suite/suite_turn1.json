@@ -20,7 +20,7 @@
    ],
    "card": {
     "what": "Times the walled square's frame on both shadow routes, at the sky, the start view and looking down, still, still with the placement redone every frame, and turning, and draws the results as graphs.",
-    "controls": "Automatic run, about 8 to 10 minutes; the frame line says the stage (n of 36) and its frame. Start stops the run early. A and B turn the pages, Start on the last page runs it again. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic run, about 8 to 10 minutes; the frame line says the stage (n of 36) and its frame. Start stops the run early. A and B turn the pages, Start on the last page runs it again. A held for two seconds on the last page goes back to the menu.",
     "cost": "Not measured yet on this build: t1 ran on the owner's console (no ledger row yet)."
    }
   },
@@ -43,7 +43,7 @@
    ],
    "card": {
     "what": "The same 36 stages as the camera turn cost test, with 8 KB between the two big arrays the placement fills, so they stop pushing each other out of the cache.",
-    "controls": "Automatic run, about 8 to 10 minutes; the frame line says the stage (n of 36) and its frame. Start stops the run early. A and B turn the pages, Start on the last page runs it again. A+B+X+Y goes back to the menu.",
+    "controls": "Automatic run, about 8 to 10 minutes; the frame line says the stage (n of 36) and its frame. Start stops the run early. A and B turn the pages, Start on the last page runs it again. A held for two seconds on the last page goes back to the menu.",
     "cost": "Not measured yet on this build: t1 ran on the owner's console (no ledger row yet)."
    }
   }

@@ -17,7 +17,7 @@
     ],
     "card": {
       "what": "A cartoon skater built from boxes rolls round a clay floor on a four-wheel board: he pushes, rolls, crouches, hops and every second time kickflips. His mohawk is shell fur. His limbs and his board shadow each other and the floor.",
-      "controls": "Automatic, no controller needed. A+B+X+Y goes back to the menu; A held for two seconds does too.",
+      "controls": "Automatic, no controller needed. A held for two seconds goes back to the menu.",
       "cost": "Not measured yet: first console run of this test"
     }
   },

@@ -1,0 +1,29 @@
+{
+  "note": "The suite card for Bio Invaders, in the fields of demo/psm/suite/suite_14.json. Add 'test' to the list's tests and 'effect_headings_add' to its effect_headings; set order to the list's.",
+  "test": {
+    "name": "bioinv",
+    "file": "BIOINVAD.BIN",
+    "elf": "J:/dev/kosmos-scratch/bioinvaders/elf/bio-invaders-bi8.elf",
+    "order": 11,
+    "what": "Bio Invaders: defend living tissue against an infection, seen down a microscope",
+    "read": "a game: opens on its title; Start, pick a difficulty, then play until the infection is beaten or the fever wins",
+    "group": "demos",
+    "title": "Bio Invaders",
+    "shows": "white cells and big eaters hunting germs among tissue cells under a blood vessel, through a round eyepiece",
+    "menu_group": "Games",
+    "effects": [
+      { "heading": "TISSUE", "text": "Every tissue cell is one cone; the PVR's depth test keeps the nearest and its fog table draws the seams" },
+      { "heading": "CELLS", "text": "Germs, white cells and big eaters are soft blobs the PVR adds up and cuts at three levels: rim, body, nucleus" },
+      { "heading": "ALARM", "text": "Light rings run out from the alarm: one bump texture, one number per frame moves the waves" },
+      { "heading": "WALL", "text": "A white cell under the vessel's wall glows through it, from the order of the depth tests alone" },
+      { "heading": "FOCUS", "text": "Deep focus washes out the cells on top: haze sheets read the PVR's fog table, made again each frame" }
+    ],
+    "card": {
+      "what": "You look down a microscope at tissue under a blood vessel. Germs get in through cracks and multiply. Mark gates so white cells can climb out of the blood, call them with an alarm, post big eaters and plug the cracks. Beat the infection before the fever fills the thermometer. Each game has a different kind of germ.",
+      "controls": "Stick or D-pad moves the microscope. A sounds an alarm at the crosshair; hold A to call every white cell. X marks a gate on the vessel's wall. Y posts a big eater. Hold B on a crack to plug it. Hold R to focus deep. Start opens the pause menu, which can also go back to this menu. Rumble Pack supported."
+    }
+  },
+  "effect_headings_add": [
+    { "heading": "GAMES", "demos": ["bioinv"] }
+  ]
+}

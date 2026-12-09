@@ -19,7 +19,7 @@
     ],
     "card": {
       "what": "A spinning ball covered in fur, drawn from the same ball again and again, each copy a little bigger, fainter and pulled down by gravity. The screen is split: the left half shows the bare ball (FUR OFF), the right half the fur (FUR ON).",
-      "controls": "Automatic. The dividing line sweeps by itself, slowly from the middle to the left, then right, then back to the middle, and pauses there for a couple of seconds so both halves read. LT and RT move it by hand; while one is held the sweep waits. A+B+X+Y goes back to the menu.",
+      "controls": "Automatic. The dividing line sweeps by itself, slowly from the middle to the left, then right, then back to the middle, and pauses there for a couple of seconds so both halves read. LT and RT move it by hand; while one is held the sweep waits. Hold A for two seconds to go back to the menu.",
       "cost": "Not measured yet: first console run of this test"
     }
   },

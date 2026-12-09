@@ -265,7 +265,7 @@ int main(void) {
 
         sh4der_fault_beat(&crumbs);
         pages = pg_pages();
-        if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s, or A+B+X+Y anywhere: the menu */
+        if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s: the menu */
         if (redraw) { pg_draw(page % pages, "PVR-DMA PROOF", suite_keys_text("A B pages")); fx_page(pd_fx_page, PD_FX_PAGE_N); redraw = 0; }
         thd_sleep(20);
     }

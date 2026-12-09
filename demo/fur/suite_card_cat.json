@@ -23,7 +23,7 @@
     ],
     "card": {
       "what": "A cat built of boxes stalks, crouches, pounces at and misses a mouse built of boxes, again and again, round a clay living room. Both animals are in fur; the eyes and noses are bare. The room's corners are shaded from a bake.",
-      "controls": "Automatic. The camera shows the whole room for 15 seconds, then the cat close for 8, then the mouse close for 8, and repeats while the chase carries on underneath. A+B+X+Y goes back to the menu.",
+      "controls": "Automatic. The camera shows the whole room for 15 seconds, then the cat close for 8, then the mouse close for 8, and repeats while the chase carries on underneath. Hold A for two seconds to go back to the menu.",
       "cost": "Not measured yet: first console run of this test"
     }
   },

@@ -253,7 +253,7 @@ int main(void) {
 
         sh4der_fault_beat(&crumbs);
         pages = pg_pages() + 1u;                                   /* the text pages, the graph, and the picture */
-        if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s, or A+B+X+Y anywhere: the menu */
+        if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s: the menu */
         if (redraw) { page_draw(page, pages); redraw = 0; }
         thd_sleep(20);
     }

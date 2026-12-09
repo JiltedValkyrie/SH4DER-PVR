@@ -316,7 +316,7 @@ static inline void nav_grid(nav_grid_t *g, const nav_t *v, const suite_entry_t *
         }
         if (v->first + NAV_WINDOW < count) { snprintf(s, sizeof s, "     ... %u more below", count - v->first - NAV_WINDOW); nav_put_(g, row++, NAV_GREY, NAV_K_MORE, s); }
     }
-    nav_put_(g, 17u, NAV_GREY, NAV_K_HELP, "In a test: hold A+B+X+Y on its result pages for this menu.");
+    nav_put_(g, 17u, NAV_GREY, NAV_K_HELP, "In a test: hold A 2 s on its last result page for this menu.");
     nav_put_(g, 18u, NAV_GREY, NAV_K_HELP, "A fault page tries the menu after 60 s; if it stays, power off.");
     nav_put_(g, 19u, NAV_GREY, NAV_K_HELP, "No reset button is needed. Every test starts from a full restart.");
     if (note && note[0]) nav_put_(g, NAV_NOTE_ROW, NAV_YELLOW, NAV_K_NOTE, note);

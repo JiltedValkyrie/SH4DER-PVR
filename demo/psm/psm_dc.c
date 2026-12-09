@@ -64,7 +64,7 @@
 #define PG_PREFIX "vc"
 #include "../../include/sh4der_page.h"
 #include "psm_viewcost.h"
-#include "../../include/sh4der_suite.h"              /* on the suite disc: back to the menu from the pages (A + B + X + Y), or after them in a chained run */
+#include "../../include/sh4der_suite.h"              /* on the suite disc: back to the menu from the last page (A held 2 s), or after it in a chained run */
 static vc_run_t vc_run;
 static vc_frame_t vc_f;
 static uint64_t vc_w0[4];
@@ -91,7 +91,7 @@ static uint32_t fade_evt0[VC_EVT_N];
 #define VC_T(k) ((void)0)
 #define VC_RDY1(us) ((void)0)
 #define VC_SPLIT(k) ((void)0)
-#include "../../include/sh4der_suite.h"              /* on the suite disc: back to the menu with A + B + X + Y held */
+#include "../../include/sh4der_suite.h"              /* on the suite disc: back to the menu with A held 2 s */
 static inline void suite_pages_unused_(void) { (void)suite_tick; }   /* the live build has no result pages */
 #endif
 #ifndef PSM_VIEWCOST
@@ -625,9 +625,10 @@ static int pad(float dt) {
     if (st) {
         const uint32_t b = st->buttons;
 
-        if (suite_present() && (b & SUITE_KEYS_ALL) == SUITE_KEYS_ALL) suite_exit(SUITE_KEYS);   /* the suite disc: back to the menu */
-#ifndef PSM_PLAYABLE                       /* the playable town walks with A */
+#ifndef PSM_PLAYABLE
         suite_hold_quit(b);                  /* A held 2 s: the menu */
+#else
+        suite_hold_quit((b & CONT_START) ? CONT_A : 0u);   /* the playable town walks and sets values with A: Start held 2 s is the menu */
 #endif
         if (b & CONT_A) held |= PSM_BTN_A;
         if (b & CONT_X) held |= PSM_BTN_X;
@@ -888,7 +889,7 @@ PSM_COLD_ static int vc_pages(void) {
         pages = pg_pages();
         if ((now & CONT_START) && !(prev_buttons & CONT_START) && page % pages == pages - 1u) return 1;   /* Start on the last page: the run again */
         prev_buttons = now;
-        if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s, or A+B+X+Y anywhere: the menu */
+        if (suite_page(now, &page, pages)) redraw = 1;   /* A next, B before; on the last page hold A 2 s: the menu */
         else if (!suite_present() && !st && timer_ms_gettime64() - turned >= 20000u) { page = (page + 1u) % pages; redraw = 1; }
         if (redraw) { pg_draw(page, PSM_VC_PAGE_TITLE, suite_keys_text("A B turn, Start on last: rerun")); turned = timer_ms_gettime64(); }
         thd_sleep(20);
@@ -912,6 +913,9 @@ static void vc_again(void) {
 #endif /* PSM_VIEWCOST */
 
 /* ---- main ---------------------------------------------------------------------- */
+
+/* the menu's start shuts the PVR down: the render-done hook goes off first */
+static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
 
 int main(void) {
     pvr_init_params_t init = pvr_default_params;
@@ -940,6 +944,7 @@ vc_rerun:                                    /* Start on the last result page co
     if (pvr_init(&init) < 0) { printf("psm: pvr_init FAIL\n"); return 1; }
 #ifndef WAIT_SLEEP
     sh4der_pvrx_wait_hook(1);                /* polled render-done wait: every scene ends through sh4der_pvrx_scene_finish; -DWAIT_SLEEP keeps KallistiOS's sleeping wait for an A/B */
+    suite_leave_hook(leave_pvrx_);
 #endif
     {
         static int fault_on;                 /* once: a second init would add a second vblank watchdog and exit hook (a rerun) */

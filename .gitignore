@@ -30,3 +30,7 @@ demo/psm/VERSION_REVIEW*.md
 demo/psm/ao/README_AO_SPLIT.md
 demo/psm/recipes/R3_PAGE_SPEC.md
 demo/psm/recipes/CONSOLE_PAGES.md
+
+# Music masters stay local; the builds use the .ADP files made from them.
+demo/**/music/*.wav
+demo/**/music/*.WAV

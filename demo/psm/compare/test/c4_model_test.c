@@ -3,7 +3,7 @@
    demo/psm/compare/test/c4_model_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   Checks ../c4_model.h and prints what the MODEL of the chain gives for the spike's scene. A model in plain C, not a
+   Checks ../c4_model.h and prints what the MODEL of the chain gives for the spike's scene. A prediction worked out in plain code, not a
    measurement: the map and the mask here are made by rays, the way the PVR is expected to fill them. Built on SH4ZAM's software back end.
 
      - the tables: every level is the cosine in real arithmetic rounded to a byte, every threshold its whole part

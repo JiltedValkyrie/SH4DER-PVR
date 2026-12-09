@@ -31,7 +31,7 @@
       "elf": "D:/tmp/junior_build_hud1c-1_hb/psm_dc/sh4der-psm-town-hud1c-1-hb.elf",
       "order": 0,
       "what": "hud1b with the ASIC error events off",
-      "read": "photo the bottom two lines; ABXY or START 3 s leaves"
+      "read": "photo the bottom two lines; START 3 s leaves"
     },
     {
       "name": "hud1c-2",
@@ -39,7 +39,7 @@
       "elf": "D:/tmp/junior_build_hud1c-2_hb/psm_dc/sh4der-psm-town-hud1c-2-hb.elf",
       "order": 0,
       "what": "hud1b with no DIAG box in the opaque list",
-      "read": "photo the bottom two lines; ABXY or START 3 s leaves"
+      "read": "photo the bottom two lines; START 3 s leaves"
     },
     {
       "name": "hud1c-3",
@@ -47,7 +47,7 @@
       "elf": "D:/tmp/junior_build_hud1c-3_hb/psm_dc/sh4der-psm-town-hud1c-3-hb.elf",
       "order": 0,
       "what": "hud1b with no 64 KB DIAG texture",
-      "read": "photo the bottom two lines; ABXY or START 3 s leaves"
+      "read": "photo the bottom two lines; START 3 s leaves"
     }
   ]
 }

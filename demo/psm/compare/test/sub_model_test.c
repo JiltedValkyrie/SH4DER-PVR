@@ -3,7 +3,7 @@
    demo/psm/compare/test/sub_model_test.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../../../LICENSE.
 
-   Checks ../sub_model.h. Everything printed here is a MODEL in plain C, not a measurement:
+   Checks ../sub_model.h. Everything printed here is a prediction worked out in plain code, not a measurement:
      - the two-digit (high, low) compare against r > m over every pair, for 5-bit and 6-bit digits and a sample of
        8-bit digits, for each rounding rule, with the smallest counted difference 1 and 2
      - the bump unit's level as a subtract: the test picture's boundary, with the threshold at 128 and at 127
