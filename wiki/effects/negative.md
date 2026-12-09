@@ -6,6 +6,8 @@ sources: [include/sh4der_negative.h, test/negative_test.c, demo/pvrhacks/ph_neg.
 ---
 # Film Negatives: the Picture Inverted by One Polygon's Blend
 
+![A harbour seen through a round window that has been turned into a film negative, with an orange sky and a cyan boat](../images/negative.png)
+
 **What you will learn:** how to turn the finished picture, or part of it, into a photographic negative with one translucent polygon, with no read of the frame and no work per pixel on the SH-4; the looks and shapes you can give it; the calls in order; and what goes wrong when a step is off.
 **For:** a programmer who wants a flashback, a camera flash's after-image, a hit, a psychic vision or a scanner's view.
 

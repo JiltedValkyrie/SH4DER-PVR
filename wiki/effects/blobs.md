@@ -6,6 +6,8 @@ sources: [include/sh4der_blobs.h, test/blobs_test.c, demo/pvrhacks/ph_lava.h, de
 ---
 # Metaballs: Blobs Joined by an Alpha Threshold
 
+![A lava pool with dark crust joined into one blob shape, its edge a bright orange rim](../images/blobs.png)
+
 **What you will learn:** how to make the PVR join soft blobs into one liquid shape each frame (metaballs), with no work per pixel on the SH-4; the calls in order; and what goes wrong when a step is off.
 **For:** a programmer who wants lava, slime, ink, mercury or puddles whose edges run together where they meet and pull apart again.
 

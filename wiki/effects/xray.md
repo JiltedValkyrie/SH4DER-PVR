@@ -6,6 +6,8 @@ sources: [include/sh4der_xray.h, test/xray_test.c, demo/pvrhacks/ph_scene.h, REA
 ---
 # X-Ray Silhouettes Behind Cover
 
+![A hen behind a picket fence: where a plank covers her, her skeleton shows through it](../images/xray.png)
+
 **What you will learn:** how to make a hidden part of a model (its skeleton, a dark ghost of its body) show only where something covers it, using nothing but the order of polygons in the opaque list; what each wrong order looks like; and how to check the picture against the expected result.
 **For:** a programmer who wants a character behind a wall, a fence or a crate to show through it as an outline, a skeleton or a ghost, while it looks normal in the open.
 

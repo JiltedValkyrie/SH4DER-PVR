@@ -6,6 +6,8 @@ sources: [include/sh4der_ripple.h, test/ripple_test.c, demo/pvrhacks/ph_rain.h, 
 ---
 # Light Rings: Waves Moved by One Number per Polygon
 
+![Rings of light spreading across a frozen pond, with pine trees on the far shore](../images/ripple.png)
+
 **What you will learn:** how to make rings of light run across a surface (ripples, scan rings, a turning spiral) from one texture you make once, with no texture written each frame and no work per pixel on the SH-4; the calls in order; and what goes wrong when a step is off.
 **For:** a programmer who wants rain rings on a pond, a sonar ping, a shockwave on the ground or a hypnotic floor.
 

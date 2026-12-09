@@ -6,6 +6,8 @@ sources: [include/sh4der_bumplit.h, test/bumplit_test.c, demo/pvrhacks/ph_blocks
 ---
 # PVR lighting: a model's faces lit without the SH-4
 
+![Coloured toy blocks on a grey belt, with light and shade on every face](../images/bumplit.png)
+
 **What you will learn:** how to light a model's faces with the PVR, so the SH-4 works out no face's light (the code is in [`sh4der_bumplit.h`](../../include/sh4der_bumplit.h)); the calls in order; and what goes wrong when a step is off.
 **For:** a programmer with flat-faced models (crates, blocks, rocks or other low-polygon props), lit by a fixed sun, with them turning or moving under it, who wants that light off the SH-4.
 

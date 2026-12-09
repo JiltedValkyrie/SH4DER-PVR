@@ -6,6 +6,8 @@ sources: [include/sh4der_mipmask.h, test/mipmask_test.c, demo/pvrhacks/ph_mip.h,
 ---
 # Mip-Level Masks and 2-D Curves: Ground That Changes with Distance, Beams Shaped by a Table
 
+![A hover car on sand, its headlight beams striped across the ground, with grass at the near edge and a low sun](../images/mipmask.png)
+
 **What you will learn:** how to make ground that turns from one material to another as it recedes (grass near the camera, sand further out, haze at the horizon) with no work per vertex on the SH-4, and how to give a headlight's beam any shape (slats, rays, rings) with one quad and a small table; the calls in order; the settings; and what goes wrong when a step is off.
 **For:** a programmer with open ground, a racing or flying scene, or lamps that throw light on a floor.
 

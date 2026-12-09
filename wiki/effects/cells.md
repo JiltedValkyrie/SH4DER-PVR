@@ -6,6 +6,8 @@ sources: [include/sh4der_cells.h, test/cells_test.c, demo/pvrhacks/ph_cells.h, d
 ---
 # Voronoi Cells from the Depth Test
 
+![Pale ice floes with blue rings across them, seen from low down](../images/cells.png)
+
 **What you will learn:** how to make the PVR draw a moving cell pattern each frame (a Voronoi pattern, where every pixel belongs to the nearest of many points) with no work per pixel on the SH-4; the calls in order; and what goes wrong when a step is off.
 **For:** a programmer who wants ice floes, cracked mud, scales, stained glass or cellular noise that moves, as a texture for a floor, a wall or a shield.
 

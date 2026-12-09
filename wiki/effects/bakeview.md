@@ -6,6 +6,8 @@ sources: [include/sh4der_bakeview.h, test/bakeview_test.c, demo/pvrhacks/ph_craf
 ---
 # Turning objects from pre-drawn views (baked views)
 
+![Paper darts flying in a V over a checkered orange floor, each one turned from a set of pre-drawn views](../images/bakeview.png)
+
 **What you will learn:** how to spin lots of small rigid objects (ships, crates, pickups) with almost no SH-4 work, by drawing each one from a set of pre-drawn angles (the code is in [`sh4der_bakeview.h`](../../include/sh4der_bakeview.h)); the calls in order; and what goes wrong when a step is off.
 **For:** a programmer with ships, crates, pickups, debris or any crowd of small rigid models, whose corner transforms cost more SH-4 time than the frame has.
 

@@ -6,6 +6,8 @@ sources: [include/sh4der_fogcurve.h, test/fogcurve_test.c, demo/pvrhacks/ph_fog.
 ---
 # Fog Table Curves: Haze by Any Curve, Light Shafts That Fade, and a Vertex-Fog Flash
 
+![Paper darts flying through sunlit shafts in an orange canyon, the shafts fading with distance](../images/fogcurve.png)
+
 **What you will learn:** how to fill the PVR's fog table with your own curve of distance; how fog mode 2 turns that curve into the alpha of a see-through polygon, for haze sheets and light shafts that fade by their own distance; how per-vertex fog gives a model a flash toward a second colour; the calls in order; and what goes wrong when a step is off.
 **For:** a programmer who wants haze, mist in layers, sunbeams through a window or a canyon rim, a warp tunnel of rings, or a model that flashes white when hit, all for no work per pixel on the SH-4.
 

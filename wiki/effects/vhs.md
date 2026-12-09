@@ -6,8 +6,6 @@ sources: [include/sh4der_vhs.h, include/sh4der_timebase.h, include/sh4der_film.h
 ---
 # VHS Playback
 
-![a title picture played from a worn tape](../images/vhs.png)
-
 **What you will learn:** how to play a still picture, such as a title card or a menu's background, as an old video tape shows it, and keep the menu's words sharp over it.
 **For:** a programmer making a title screen, a menu or a pause screen with a home-video look.
 
