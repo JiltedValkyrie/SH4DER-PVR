@@ -110,7 +110,7 @@ If any answer is wrong, rewrite that sentence. Then hand it in.
 
 ## Wiki for people: standing rule for every agent
 
-- **Every feature page shows a screenshot of the effect** on a Dreamcast, at the top of the page, saved as `wiki/images/<feature>.png`. A screenshot is documentation, not a result: no figures, overlays or run notes. No feature page is committed or pushed until its screenshot exists.
+- **A graphical feature's page shows a screenshot of the effect** on a Dreamcast, at the top of the page, saved as `wiki/images/<feature>.png`. A screenshot is documentation, not a result: no figures, overlays or run notes. When a graphical feature's screenshot is missing, remind the owner and carry on; the page is committed and pushed without it, so no link is ever broken. A feature that draws nothing (the rumble helper, the senders, the high-score helper) needs no screenshot.
 - **The wiki teaches people, not only agents.** Plain words a 15 year old follows, plain names first (a code name goes in brackets once, never alone).
 - **Every new effect or routine ships with its human guide entry in the same change as its page:** its plain name, what it looks like, a "Try this first" block with settings from the README tuning table, and a link into the guides.
 - **Settings are never invented.** Quote the macro and its real value.
