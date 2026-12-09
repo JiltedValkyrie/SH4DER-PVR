@@ -45,7 +45,7 @@ Header: [include/sh4der_colour.h](../../include/sh4der_colour.h). It only passes
 3. Each frame: `sh4der_colour_ground(out, ao, lit, lut_a, lut_s, n)`.
 4. Send the colours to the graphics chip with the vertices.
 
-`sh4der_colour_ground_c` is a plain C version with the same arguments, useful for checking. `sh4der_colour_rgb_add(a, b)` adds two colours one channel at a time, with each channel held at 255.
+`sh4der_colour_ground_c` is the plain-code version, with the same arguments, to check the fast one against. `sh4der_colour_rgb_add(a, b)` adds two colours one channel at a time, with each channel held at 255.
 
 ### Model palette
 

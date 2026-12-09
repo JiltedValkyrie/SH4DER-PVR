@@ -102,7 +102,7 @@ The ocean is a sunset sea, and it is its own program (`make ocean`). Its menu ro
 - **QUALITY preset:** every row on, 23,040 water triangles (11,737 vertices).
 - **PERFORMANT preset:** the soft character shadows off, 2,016 triangles (1,073 vertices). Bloom is the first row to turn off if a frame still takes more than 33.3 ms.
 - **TA data for each frame:** an ESTIMATE only (`OCEAN.md:180-188`), from 15 KB plus 77 KB of sky at 390 triangles, up to 885 KB plus 77 KB at 23,040 triangles.
-- **Cost of updating the scene:** known only as ratios between plain-C versions timed on the host, not as console times.
+- **Cost of updating the scene:** known only as ratios between plain-code versions timed on the host, not as console times.
 
 ## The street (planar reflection demo)
 

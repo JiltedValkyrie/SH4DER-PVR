@@ -11,9 +11,19 @@ sources: [third_party/kosmaths/include/ksma_sqsend.h, include/sh4der_sqsend.h, e
 
 Your program hands the graphics chip a list of corners (vertices) every frame. The plain way copies each corner into a waiting buffer in main memory and then copies the buffer to the chip. The sender writes each corner straight into one of the SH-4's two small outboxes (the store queues), and one instruction posts it to the chip while the other outbox is being filled. You keep your vertices packed in one fixed shape, call the sender once for each strip of triangles, and tell KallistiOS when you are done.
 
+This sender is the library's standard way to send vertices. If your program still sends meshes, strips or particle quads with `pvr_prim` or `pvr_dr_commit`, move them to it. A header, or one quad drawn on its own, can stay as it is.
+
+## The three send rules
+
+`tools/check_sends.py` (run by `make test`, or on its own with `python tools/check_sends.py --root <your project>`) warns about each of these, with the file and line. The warnings never fail the build.
+
+1. Send vertices in bulk (a mesh, a row of strips, a loop of particles) through the sender, not with `pvr_prim` or `pvr_dr_commit`.
+2. Send triangle strips, not separate triangles. A strip of n vertices draws n - 2 triangles, so one strip per object or row sends fewer vertices and fewer bytes than three vertices per triangle.
+3. Send the polygon header through the sender with `sh4der_sqsend_hdr` in the same run as its strips, and send a new header only when the texture or blend changes, not once for every object.
+
 ## What it does
 
-A triangle vertex for the chip is a 32-byte record. The SH-4 has two 32-byte store queues, built to burst 32 bytes to the TA while the CPU fills the other. Copying vertices to a RAM buffer first writes each vertex twice and pushes scene data out of the 16 KB operand cache. The sender skips the buffer: it packs fields into 32-byte (textured) or 16-byte (untextured) records and prefetches ahead. In the console runs recorded in the [bus and DMA ledger](../hardware/ledger-bus-dma.md), the sender gives no clear gain over `pvr_prim` on records you packed in advance. That ledger is the project's record of facts measured on a real console. The gain is over KallistiOS's per-vertex call and a staging buffer (the waiting buffer described above).
+A triangle vertex for the chip is a 32-byte record. The SH-4 has two 32-byte store queues, built to burst 32 bytes to the TA while the CPU fills the other. Copying vertices to a RAM buffer first writes each vertex twice and pushes scene data out of the 16 KB operand cache. The sender skips the buffer: it packs fields into 32-byte (textured) or 16-byte (untextured) records and prefetches ahead. Each vertex is written once, with no staging buffer (the waiting buffer described above) and no call per vertex.
 
 The routines live in `third_party/kosmaths/include/ksma_sqsend.h` (`ksma_sqsend_*`), with `include/sh4der_sqsend.h` as a header that only passes the calls on to the real file (`sh4der_sqsend_*`). Use the library's sender; do not copy it into your program.
 
@@ -22,10 +32,13 @@ The routines live in `third_party/kosmaths/include/ksma_sqsend.h` (`ksma_sqsend_
 These are the steps, in order:
 
 1. Pack your vertices once, not every frame: textured into `ksma_sqsend_gvtx_t` with `ksma_sqsend_pack_ground`, untextured into `ksma_sqsend_mvtx_t` with `ksma_sqsend_pack_model`. Put the arrays on a multiple of 32 bytes (`__attribute__((aligned(32)))`).
-2. Inside `pvr_list_begin(...)` to `pvr_list_end()`, send your compiled polygon header with `pvr_prim(&hdr, sizeof hdr)`.
-3. `uint32_t sq = ksma_sqsend_begin();`
+2. Inside `pvr_list_begin(...)` to `pvr_list_end()`, start the run: `uint32_t sq = ksma_sqsend_begin();`
+3. Send your compiled polygon header through the same queues: `sq = ksma_sqsend_hdr(sq, &hdr);`
 4. Send strips: `sq = ksma_sqsend_ground_aos(sq, row0, row1, cols)` or `sq = ksma_sqsend_model_aos(sq, verts, idx, count)`. For single vertices use `ksma_sqsend_vtx` or `ksma_sqsend_vtx_col`.
-5. `ksma_sqsend_end(sq);` before the next `pvr_prim`, `pvr_dr_*` call or `pvr_list_end()`.
+5. To change texture or blend, send the next header the same way, after a strip's last vertex, and carry on with its strips. There is no need to end the run and go back to `pvr_prim`.
+6. `ksma_sqsend_end(sq);` before the next `pvr_prim`, `pvr_dr_*` call or `pvr_list_end()`.
+
+The strip senders send polygon vertices, so the header in front of them must be a polygon header. A header that sits on a multiple of 4 bytes only (not 32) goes through `ksma_sqsend_hdr32`. You can still send the first header with `pvr_prim(&hdr, sizeof hdr)` before `ksma_sqsend_begin()`, as older code does; both put the same bytes in front of the chip.
 
 ## Which to pick
 
@@ -35,10 +48,10 @@ These are the steps, in order:
   - `ksma_sqsend_model_batch`: many indexed strips of one length (alias `sh4der_sqsend_model_batch`).
   - `ksma_sqsend_model`: one indexed strip. For a mesh of many strips, call `ksma_sqsend_model_batch` once; each one-strip call sets up the FPU again.
   - `ksma_sqsend_rec_put_c`: one record by hand, flushed through KallistiOS's `sq_flush` (alias `sh4der_sqsend_rec_put_c`). The record needs to be on a multiple of 4 bytes only.
+- **Headers between strips:** `ksma_sqsend_hdr` (a `pvr_poly_hdr_t`) and `ksma_sqsend_hdr32` (any 32-byte header on a multiple of 4 bytes), aliases `sh4der_sqsend_hdr` and `sh4der_sqsend_hdr32`. A debug build stops on a header whose first word is 0, because the chip would read it as the end of the list.
 - **Skip it for tiny draws.** A pass that sends only a few quads (4 to 24 vertices) gains almost nothing; keep `pvr_prim` there.
 
-The aliases exist on a Dreamcast build only. On a host there are only the packers and the plain-C references (`sh4der_sqsend_*_ref`) the senders are checked against; `example/sqsend.c` runs on a host.
-- **Headers between strips:** `ksma_sqsend_hdr` (a `pvr_poly_hdr_t`) and `ksma_sqsend_hdr32` (any 32-byte header on a multiple of 4 bytes), aliases `sh4der_sqsend_hdr` and `sh4der_sqsend_hdr32`. A debug build stops on a header whose first word is 0, because the chip would read it as the end of the list.
+The aliases exist on a Dreamcast build only. On a host there are only the packers and the plain-code versions of the senders (`sh4der_sqsend_*_ref`), which the fast senders are checked against; `example/sqsend.c` runs on a host.
 
 ## Settings to start from
 

@@ -50,7 +50,7 @@ These rays rise from a point in a fixed direction until they clear the tallest s
 
 ## Group B: the same walk to a target point
 
-These rays run from one point to another (from an eye to a target, or from a sound source to the listener) and stop at the target, instead of stopping at the tallest shadow caster. The inner step is the same (compare the height, then step to the next cell), so we ESTIMATE the same 22 cycles for each cell. The setup and the test for the end of the ray differ. So the code needs a variant of the kernel (the measured routine), its own host test against a reference, and one console measurement. In this group, n is the number of cells between the two points. 64 cells is 96 m along a row, which is the width of the grid.
+These rays run from one point to another (from an eye to a target, or from a sound source to the listener) and stop at the target, instead of stopping at the tallest shadow caster. The inner step is the same (compare the height, then step to the next cell), so we ESTIMATE the same 22 cycles for each cell. The setup and the test for the end of the ray differ. So the code needs a variant of the kernel (the measured routine), its own host test against a plain-code version of the same kernel, and one console measurement. In this group, n is the number of cells between the two points. 64 cells is 96 m along a row, which is the width of the grid.
 
 | # | Use | What it gives | Rays per frame | Cells per ray | Cycles per frame (DERIVED) | ms | Sound chip side | Test that would prove it | Status |
 |---|---|---|---|---|---|---|---|---|---|
@@ -105,7 +105,7 @@ Where to run them: batch them in one block, and do not mix them into the vertex 
 
 ## Open
 
-- The point-to-point kernel (group B) is not written. Write it beside the sun kernel in [`ray_kernels.h`](../../demo/psm/bench/ray_kernels.h), test it against a C reference on the host, and time it on a console.
+- The point-to-point kernel (group B) is not written. Write it beside the sun kernel in [`ray_kernels.h`](../../demo/psm/bench/ray_kernels.h), test it on the host against a simple version of the same kernel written in plain code, and time it on a console.
 - The voice registers for pan, level, filter and send are not yet FACT rows from the AICA manual, and the cost of one SH-4 register write across G2 is not measured ([Q65](../open-questions.md)).
 - Nobody has checked whether a game frame keeps the grid warm. Time RU1 to RU12 together, after a frame's other work.
 - RU12 needs a material grid: either a second byte for each cell, or the top bits of the height byte (which costs height range).

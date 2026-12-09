@@ -9,7 +9,7 @@ sources: [include/sh4der_waitrun.h, include/sh4der_suite.h, include/sh4der_pvrx.
 **What you will learn:** how to make a demo that otherwise runs for ever run for a fixed time, then show a page of frame-time figures and two graphs. You will also learn how to start it from the test disc's menu. The test disc (the suite) is one disc that holds a menu program and every test program as a file.
 **For:** a programmer whose live demo is started from the menu of the test disc, and who needs a result a person can read and photograph. The menu starts a test, and the test starts the menu again when it is done. See [Test disc menu [suite]](suite.md).
 
-> **In plain words.** A live demo has no result. You run it, you look at it, and afterwards there is nothing to read. This adds a timer. The demo runs for a set time while the program notes how long each frame took. Then the screen shows a page of numbers (frames, average, best, worst) and two graphs. Press A and B to turn the pages. Hold A for two seconds on the last page, or press A, B, X and Y together, to go back to the menu.
+> **In plain words.** A live demo has no result. You run it, you look at it, and afterwards there is nothing to read. This adds a timer. The demo runs for a set time while the program notes how long each frame took. Then the screen shows a page of numbers (frames, average, best, worst) and two graphs. Press A and B to turn the pages. Hold A for two seconds on the last page to go back to the menu.
 
 ## Try this first
 
@@ -30,7 +30,7 @@ Header: [include/sh4der_waitrun.h](../../include/sh4der_waitrun.h). It brings in
 2. It shows a text page. The frames line counts every recorded frame, the skipped ones included. Only the mean, best, worst and slow-frame figures leave out the first `SH4DER_WAITRUN_SKIP` frames. A slow frame is one that took longer than 20,000 microseconds (20 ms).
 3. It shows two graphs. Each graph has 64 points, one for each slice of the run. The first shows the mean frame time in each slice, and the second shows the worst frame time in each slice.
 
-It does not return to your program. It hands over to the suite's page loop, which is the code that turns the pages. A and B turn the pages. Holding A for two seconds on the last page, or pressing A, B, X and Y together, goes back to the menu.
+It does not return to your program. It hands over to the suite's page loop, which is the code that turns the pages. A and B turn the pages. Holding A for two seconds on the last page goes back to the menu.
 
 The run uses the wait that [PVR Extensions](pvrx.md) describes. The program sleeps during each wait, and is woken as soon as the PVR has finished rendering. The pages are drawn with the [result page kit [page]](page.md).
 

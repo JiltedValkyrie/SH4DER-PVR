@@ -29,7 +29,7 @@ The rule is in [`AGENTS.md`](../../AGENTS.md), "Maths and speed". In plain words
 2. **Check SH4ZAM first** before adding anything to `kosmaths`. If SH4ZAM has the call, do not write a replacement.
 3. **If SH4ZAM has no call, write a hook.**
    - A thin SH-4 assembly (or inline assembly) kernel in our own file, in SH4ZAM's style and naming (`ksma_`), in `third_party/kosmaths`, never in SH4ZAM's checkout. Call it from C.
-   - Keep a C reference beside it, and a host test that checks the two agree ([host test first](host-test-first.md)).
+   - Beside it, keep a simple version of the same routine written in plain code, and a host test that checks the two agree ([host test first](host-test-first.md)).
    - Do not copy SH4ZAM's files here. Keep Falco Girgis's MIT notice with SH4ZAM.
    - Offer a hook that proves useful to SH4ZAM's author; whether it goes upstream is their call.
 

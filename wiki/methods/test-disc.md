@@ -37,9 +37,7 @@ There are two kinds of demo on the disc, and they return to the menu in differen
 
 **Tests that finish with result pages.** These run by themselves and then show a few pages of results. Press A to go to the next page and B to go to the previous one. On the last page, **hold A for two seconds** to go back to the menu. A bar fills up while you hold it; let go early and you stay on the page. These are: Room shading, four ways; Lamp with a lit shade; Space soldier on a street; Glow that meets a wall; Hens that see the room; Copy video memory to RAM.
 
-**Demos you play or watch.** These keep running until you leave. Press **A, B, X and Y together** to go back to the menu. These are: Car in a city by day, Car on hills, Car on a wet night road, Drive a car in a city, Drive a car on hills, Drive a wet night road, Heat haze on a hot road, and Walled town square.
-
-Pressing A, B, X and Y together also works in the result-page tests, from any page.
+**Demos you play or watch.** These keep running until you leave. **Hold A for two seconds** to go back to the menu; in the walled town square, where A walks, **hold Start for two seconds** instead. These are: Car in a city by day, Car on hills, Car on a wet night road, Drive a car in a city, Drive a car on hills, Drive a wet night road, Heat haze on a hot road, and Walled town square.
 
 ## Things to try when you first run it
 

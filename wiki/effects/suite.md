@@ -15,8 +15,8 @@ sources: [include/sh4der_suite.h, test/suite_test.c, demo/psm/suite/build.py, de
 
 1. Write a table that lists your tests (see [On the disc](#on-the-disc) below). Then build the disc with `python demo/psm/suite/build.py --tag <tag> --list <table.json> --out <folder>`. Run the build where the KallistiOS environment is set up (KallistiOS is the open-source Dreamcast system library this project builds on). On the disc, the menu is the file `/cd/MENU.BIN`, and each test is a file that the menu starts.
 2. In the test's `main`, include `"sh4der_suite.h"` after `<kos.h>`, and after `sh4der_fault.h` if the test has one. Then call `suite_init();` first, before anything else, while all is still well. It reads the menu's binary into RAM.
-3. In the loop that shows the result pages, call `if (suite_page(buttons, &page, pages)) redraw = 1;` once each pass. Holding A, B, X and Y together goes back to the menu from any page. Holding A for 2 seconds on the last page does too.
-4. Boot the disc, start one test from the menu, then press A, B, X and Y together. The menu should come back.
+3. In the loop that shows the result pages, call `if (suite_page(buttons, &page, pages)) redraw = 1;` once each pass. Holding A for 2 seconds on the last page goes back to the menu.
+4. Boot the disc, start one test from the menu, turn to its last page and hold A for 2 seconds. The menu should come back.
 5. Put `suite_keys_text(...)` on each result page, so the reader knows which keys to press. Put `suite_rev_text(...)` on the first line, so a reader can tell which console the page came from.
 
 Header: [sh4der_suite.h](../../include/sh4der_suite.h). Menu program: [suite_menu.c](../../demo/psm/suite/suite_menu.c). Build script: [build.py](../../demo/psm/suite/build.py). Guide: [Tools and safety](../start-here/genre-tools-and-safety.md).
@@ -29,7 +29,7 @@ The disc holds the menu program, and each test, as a file. When you start a test
 
 - `chain`: 1 means a chained run, in which the test turns its own pages and goes back to the menu after the last one. The menu on the test disc does not start a chained run, but the header reads this flag for a menu that does.
 - `index`: the test's row in the menu, so the cursor can go back to it.
-- `status`: how the test ended. `SUITE_OK` is a normal end, `SUITE_KEYS` means the four buttons were pressed, and `SUITE_FAULT` means the test came back from the fault page.
+- `status`: how the test ended. `SUITE_OK` is a normal end, `SUITE_KEYS` means the player chose to leave (a game's MAIN MENU entry), and `SUITE_FAULT` means the test came back from the fault page.
 - `spare`: the menu's place, meaning its tab, its row and its scroll position. The menu writes it when it starts a test. The test hands it back, so the menu opens where it was left.
 
 Before a start, the program that is leaving writes its words into the next program's image, and it finds the mark in that image first. The image must hold exactly one mark. If there are none, or two, the mail is refused.
@@ -40,12 +40,13 @@ Each program also carries a second 32-byte record, the music mail, with its own 
 
 - **A:** the next page. From the last page, A goes round to the first page. On the last page, a quick tap still turns the page, but holding A for 2 seconds goes back to the menu, and a bar fills while A is held.
 - **B:** the page before.
-- **A, B, X and Y together:** back to the menu, from any page.
 - In a chained run, each page stays on screen for 20 seconds, and the last page goes back to the menu.
 
 On a disc made for one test alone, there is no menu. A and B turn the pages, and nothing else happens.
 
-**A live view.** A live view is any program that is not a set of result pages, such as a demo that keeps running until you leave it. It calls `suite_hold_quit` once each frame. Holding A for 2 seconds goes back to the menu. A tap does nothing, so A stays the program's own button until it is held. `suite_hold_quit` looks only at A. For A, B, X and Y pressed together to go back to the menu as well, the program must also call `suite_tick` once each frame.
+**A live view.** A live view is any program that is not a set of result pages, such as a demo that keeps running until you leave it. It calls `suite_hold_quit` once each frame. Holding A for 2 seconds goes back to the menu. A tap does nothing, so A stays the program's own button until it is held. A program that holds A for its own use (to walk, say) passes 0 for the buttons while A is in that use, and lets the hold work where A is only tapped, such as in its settings panel.
+
+**A game.** `suite_present()` returns 1 when the program was started from the menu, and 0 on a disc of its own. A game shows a MAIN MENU entry on its title screen only when it returns 1, and that entry calls `suite_exit(SUITE_KEYS)`.
 
 ## What a start keeps and what it clears
 
@@ -68,9 +69,9 @@ A test that reads any of these before it writes them gets the values that the la
 2. Keep `include/` on your include path. The header includes `sh4der_menu.h` and `sh4der_music.h`.
 3. Call `suite_init();` once, first in `main`, after `<kos.h>` is included.
 4. In the result-page loop, call `suite_page(buttons, &page, pages)` once each pass. It turns the pages, and it goes back to the menu when it should. It returns 1 when the page must be drawn again. When it goes to the menu, it does not return at all.
-5. For the key line, use `suite_keys_text(alone)`. It gives "ABXY menu" when there is a menu, "ABXY menu (auto)" in a chained run, and `alone` when there is no menu. For the first line, use `suite_rev_text(buf, size)`. It puts the chip revisions into `buf` as text (`HOLLY REV xxxx SB xx`). HOLLY REV is the revision of the graphics core (the PVR's REVISION register) and SB is the revision of the system bus (its SB_SBREV register). The function reads those two registers and writes none.
+5. For the key line, use `suite_keys_text(alone)`. It gives "hold A on last: menu" when there is a menu, "menu: auto" in a chained run, and `alone` when there is no menu. For the first line, use `suite_rev_text(buf, size)`. It puts the chip revisions into `buf` as text (`HOLLY REV xxxx SB xx`). HOLLY REV is the revision of the graphics core (the PVR's REVISION register) and SB is the revision of the system bus (its SB_SBREV register). The function reads those two registers and writes none.
 6. In a chained run, skip anything that waits for a button press. `suite_chained()` returns 1 in that case.
-7. In a live view (a program that is not a set of result pages), call `suite_hold_quit(buttons)` once each frame. It returns how far the hold has got, from 0 to 1000, which you can use to draw a bar. If you also want A, B, X and Y pressed together to go back to the menu, call `suite_tick` once each frame as well: `suite_hold_quit` looks only at A.
+7. In a live view (a program that is not a set of result pages), call `suite_hold_quit(buttons)` once each frame. It returns how far the hold has got, from 0 to 1000, which you can use to draw a bar. If the program turned on the render-done hook (`sh4der_pvrx_wait_hook(1)`), name a call with `suite_leave_hook(fn)` once, in which `fn` turns it off with `sh4der_pvrx_wait_hook(0)`. Every way back to the menu makes that call first, because the menu's start shuts the PVR down.
 8. When a live view ends and result pages follow, call `suite_page_forget()`. That way, a button still held down is not read as a press. Call `suite_page_line(0)` to keep the hint line (the steady line under the last page that says how to go back to the menu) off a last page that is only a drawn picture, because the line would be drawn into the picture.
 
 ### On the disc
