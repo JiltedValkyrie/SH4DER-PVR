@@ -61,7 +61,7 @@ The overlay is the information panel that START opens and closes. It shows the t
 | A | In `build.py`'s default build (it adds `-DPL4NAR_DRIVE`), puts the car back at the start when the overlay is closed. In a build without that flag (`--tech`, the measuring autorun built in place of the drive mode), switches the textures. |
 | B + X | Starts the fly-by: a fixed camera low at the kerb ahead, with the car sweeping past through the heat, then the camera goes back to following the car |
 
-Do not press A, B, X and Y together: there is no menu on this disc to return to.
+Holding A does not leave: there is no menu on this disc to return to.
 
 ## Older suites
 

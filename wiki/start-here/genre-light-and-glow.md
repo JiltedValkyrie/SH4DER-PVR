@@ -1,19 +1,19 @@
 ---
 title: "Genre guide: light and glow"
 tags: [start, guide, effect, light]
-updated: 2026-12-06
-sources: [include/sh4der_blade.h, include/sh4der_bloom.h, include/sh4der_glow.h, include/sh4der_torch.h, include/sh4der_pool.h, include/sh4der_shafts.h, include/sh4der_spark.h, include/sh4der_bolt.h, README.md, AGENTS.md, wiki/effects/blade.md, wiki/effects/bloom.md, wiki/effects/glow.md, wiki/effects/torch.md, wiki/effects/pool.md, wiki/effects/shafts.md, wiki/effects/spark.md, wiki/effects/bolt.md, wiki/effects/frame.md]
+updated: 2026-12-07
+sources: [include/sh4der_blade.h, include/sh4der_bloom.h, include/sh4der_glow.h, include/sh4der_torch.h, include/sh4der_pool.h, include/sh4der_shafts.h, include/sh4der_spark.h, include/sh4der_bolt.h, include/sh4der_bumplit.h, README.md, AGENTS.md, wiki/effects/blade.md, wiki/effects/bloom.md, wiki/effects/glow.md, wiki/effects/torch.md, wiki/effects/pool.md, wiki/effects/shafts.md, wiki/effects/spark.md, wiki/effects/bolt.md, wiki/effects/bumplit.md, wiki/effects/frame.md, include/sh4der_clampblend.h, wiki/effects/clampblend.md, include/sh4der_modbox.h, wiki/effects/modbox.md, include/sh4der_fogcurve.h, wiki/effects/fogcurve.md]
 ---
 # Genre guide: light and glow
 
 **What you will learn:** which light and glow effect fits a picture, what each one does, and how to start it.
 **For:** a programmer adding light, glow, sparks or lightning to a Dreamcast game that uses SH4DER-PVR.
 
-This page covers nine effects. The [glossary](../glossary.md) explains the PVR (the graphics chip) and other terms. *Additive* blending adds a colour to the picture under it. *Alpha* is see-through: 0 is clear and 1 is solid. A *vertex colour* is a colour stored at each corner of a triangle.
+This page covers thirteen effects. The [glossary](../glossary.md) explains the PVR (the graphics chip) and other terms. *Additive* blending adds a colour to the picture under it. *Alpha* is see-through: 0 is clear and 1 is solid. A *vertex colour* is a colour stored at each corner of a triangle.
 
 ## What you can make
 
-You can make a glowing blade, a lamp that lights the ground under it, and a sun that bleeds glow into the picture. You can make a flashlight that lights one circle in a dark corridor, and muzzle flashes, tracers, sparks and lightning. Screen bloom and dark shafts read the finished picture back first, through the [frame read](../effects/frame.md). The others draw only their own shapes.
+You can make a glowing blade, a lamp that lights the ground under it, and a sun that bleeds glow into the picture. You can make a flashlight that lights one circle in a dark corridor, and muzzle flashes, tracers, sparks and lightning. You can light the faces of a whole yard of crates or blocks under a fixed sun with no light worked out on the SH-4. Screen bloom and dark shafts read the finished picture back first, through the [frame read](../effects/frame.md). The others draw only their own shapes.
 
 ## The effects
 
@@ -85,6 +85,42 @@ You can make a glowing blade, a lamp that lights the ground under it, and a sun 
 **Starting settings:** `SH4DER_SOFTFADE_DIST` 0.30 (metres in front of a surface over which the light comes back to full) and `SH4DER_SOFTFADE_MAX` 8 (the most planes, and the most walls, one call takes).
 **Read more:** [header](../../include/sh4der_softfade.h), [effect page](../effects/softfade.md).
 
+### PVR lighting: a model's faces lit without the SH-4 [bumplit]
+
+**What it looks like:** blocks, crates or rocks whose faces are lit by a fixed sun, the shadowed sides half lit. The objects turn or move under the sun, and their faces stay right.
+**Use it when:** a model, or a group of models, turns or moves under a fixed light, and its lighting takes SH-4 time you want back.
+**How to use it:** each face of each object gets one texel of a small direction texture, holding the face's direction. Each frame, the light is turned into each object's own frame and packed into one word, and one quad an object goes through the PVR's bump unit into a small render target. Each pixel is then one face's light, and the faces on screen are textured from their own pixel with their paint as the vertex colour. The calls in order are on [the effect page](../effects/bumplit.md).
+**Starting settings:** `SH4DER_BUMPLIT_STRENGTH` 0.5 (half-Lambert: a face turned away from the light is half lit; 1 turns it black) and `SH4DER_BUMPLIT_LIFT` 0 (nothing added to the darkest level).
+**Pitfalls:** keep the direction texture twiddled and point sampled: one that is not twiddled, and is filtered, hangs the render. A face that points down needs its own quad with `sh4der_bumplit_flat`.
+**Read more:** [header](../../include/sh4der_bumplit.h), [effect page](../effects/bumplit.md).
+
+### Colour clamp and screen blend [clampblend]
+
+**What it looks like:** the whole world graded like a film print, with no pure black and no pure white; shadows that are never fully black and carry a colour (indigo for a night, red for horror); neon and lamp glows that brighten softly toward white where they overlap instead of turning into a flat white patch.
+**Use it when:** a scene should have one grade on every pixel for nothing per pixel, its shadows should take a colour, or many glows overlap.
+**How to use it:** compile the world's header with the clamp on, `sh4der_clampblend_hdr(&hdr, PVR_LIST_OP_POLY, 0, 0, 1)`, and the glows' with the screen blend and the clamp off, `sh4der_clampblend_hdr_named(&glow, SH4DER_CLAMPBLEND_SCREEN, 0)`. While no render runs (`sh4der_pvrx_wait_idle()` first), set the floor and the ceiling with `sh4der_clampblend_set`. Draw shadows black, blended by their alpha, under `SH4DER_CLAMPBLEND_SHADE` with the clamp on. `sh4der_clampblend_glow` makes a soft glow as two strips.
+**Starting settings:** the film print, `SH4DER_CLAMPBLEND_FILM_FLOOR` `0x00141414` and `SH4DER_CLAMPBLEND_FILM_CEIL` `0xa6ebebeb` (every channel between 0.08 and 0.92; shadows at most 0.65 deep), and glows with `SH4DER_CLAMPBLEND_GLOW_SIDES` 16 corners.
+**Pitfalls:** the floor and the ceiling are the whole frame's, and change only while no render runs. Keep the clamp off for a glow: the floor lifts its black rim and the whole quad shows.
+**Read more:** [header](../../include/sh4der_clampblend.h), [effect page](../effects/clampblend.md).
+
+### Modifier volumes: shadows that bend over everything [modbox]
+
+**What it looks like:** a flat puppet's shadow, a hen, a hand or a paper dart, lying exactly over a street of steps, walls and kerbs, bending at every edge.
+**Use it when:** a few flat or convex shapes should throw sharp shadows over uneven opaque ground, and the ground's polygons should not be cut or drawn twice.
+**How to use it:** each puppet's flat convex pieces are pushed along the light into closed prisms that reach under the floor, and sent in the opaque modifier list. The chip marks every pixel whose surface lies inside a prism, and the ground, compiled as a receiver, draws darker there by one scale for the whole frame. The calls in order are on [the effect page](../effects/modbox.md).
+**Starting settings:** `SH4DER_MODBOX_SCALE` 0.5 (a marked surface keeps half its colour) and `SH4DER_MODBOX_LIFT` 0.05 (the prism starts just off the card, so the card is not marked).
+**Pitfalls:** the program's `pvr_init` must give the opaque modifier list bins, or nothing is marked. Only opaque surfaces darken, all by the same scale, and a texture in decal mode does not darken at all. Keep every prism closed, convex and wholly in front of the camera.
+**Read more:** [header](../../include/sh4der_modbox.h), [effect page](../effects/modbox.md).
+
+### Fog table curves [fogcurve]
+
+**What it looks like:** haze that thins with distance, a sunbeam that glows far off and fades away as you fly into it, and a model that flashes white when it is hit.
+**Use it when:** you want distance haze or light shafts that cost nothing per pixel, or a hit flash with no extra polygons.
+**How to use it:** fill the fog table with a curve (`sh4der_fogcurve_table`) and load it (`sh4der_fogcurve_load`) while no render runs. Draw haze sheets and light shafts with `sh4der_fogcurve_sheet_hdr`, which uses fog mode 2. For a flash, `sh4der_fogcurve_flash_cxt` turns a textured context to per-vertex fog and each frame `sh4der_fogcurve_oargb` gives the flash colour.
+**Starting settings:** `SH4DER_FOGCURVE_FAR` 128.0, `SH4DER_FOGCURVE_NEAR` 2.0, `SH4DER_FOGCURVE_THICK` 48.0, `SH4DER_FOGCURVE_PEAK` 0.85, and a flash of `SH4DER_FOGCURVE_FLASH_S` 0.12 seconds.
+**Pitfalls:** a polygon has one fog type, so a flashing model cannot also use table fog. Keep a model's flashes under three per second (`sh4der_fogcurve_flash_ok`).
+**Read more:** [header](../../include/sh4der_fogcurve.h), [effect page](../effects/fogcurve.md).
+
 ## Which to pick
 
 - A lamp's light on the road: light pools. A halo round the lamp: mesh bloom.
@@ -92,7 +128,11 @@ You can make a glowing blade, a lamp that lights the ground under it, and a sun 
 - A flashlight in a dark corridor: screen spotlight.
 - An energy blade: glowing tubes, with mesh bloom for the tip.
 - Flashes and tracers: sparks. A storm or an arc: lightning.
+- Many crates or blocks that turn or move under a fixed sun, lit without the SH-4: PVR lighting.
 - A glow close to a wall, the floor or furniture that is cut along a hard line: [Soft Particles (Depth Fade)](../effects/depthfade.md) makes it fade out softly in front of whatever is behind it.
+- A grade on the whole world, or shadows that take a colour instead of going black: colour clamp. Many neon or lamp glows that overlap: the screen blend from the same page.
+- A sharp shadow from a few flat shapes over uneven ground: modifier volumes.
+- A haze that thins with distance, sunbeams that fade as you fly into them, or a flash on a hit: fog table curves.
 
 ## Pitfalls
 

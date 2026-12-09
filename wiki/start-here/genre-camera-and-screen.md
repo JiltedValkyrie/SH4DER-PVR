@@ -1,8 +1,8 @@
 ---
 title: "Genre guide: camera and screen"
 tags: [genre, guide, camera, screen, post, effect]
-updated: 2026-12-06
-sources: [README.md, AGENTS.md, include/sh4der_fakeaf.h, include/sh4der_look.h, include/sh4der_taa.h, include/sh4der_trail.h, include/sh4der_lens.h, include/sh4der_warp.h, include/sh4der_hexheat.h, include/sh4der_ca.h, include/sh4der_film.h, include/sh4der_timebase.h, include/sh4der_visor.h, include/sh4der_focus.h, include/sh4der_dofmip.h, wiki/effects/look.md, wiki/effects/taa.md, wiki/effects/trail.md, wiki/effects/lens.md, wiki/effects/warp.md, wiki/effects/hexheat.md, wiki/effects/ca.md, wiki/effects/film.md, wiki/effects/timebase.md, wiki/effects/visor.md, wiki/effects/focus.md, wiki/effects/dofmip.md, wiki/effects/frame.md]
+updated: 2026-12-08
+sources: [README.md, AGENTS.md, include/sh4der_xray.h, wiki/effects/xray.md, include/sh4der_fakeaf.h, include/sh4der_look.h, include/sh4der_taa.h, include/sh4der_trail.h, include/sh4der_lens.h, include/sh4der_warp.h, include/sh4der_hexheat.h, include/sh4der_ca.h, include/sh4der_film.h, include/sh4der_negative.h, include/sh4der_timebase.h, include/sh4der_visor.h, include/sh4der_focus.h, include/sh4der_dofmip.h, wiki/effects/look.md, wiki/effects/taa.md, wiki/effects/trail.md, wiki/effects/lens.md, wiki/effects/warp.md, wiki/effects/hexheat.md, wiki/effects/ca.md, wiki/effects/film.md, wiki/effects/negative.md, wiki/effects/timebase.md, wiki/effects/visor.md, wiki/effects/focus.md, wiki/effects/dofmip.md, wiki/effects/frame.md, include/sh4der_curve.h, wiki/effects/curve.md]
 ---
 # Genre guide: camera and screen
 
@@ -13,7 +13,7 @@ These effects change the whole picture, or part of it, after the world is drawn.
 
 ## What you can make
 
-A player's eyes can adjust when they walk from a dark room into sun. A boost can get a speed blur, a cutscene can get smoother edges, and a close-up can keep one face sharp. A horror scene can get dark corners and grain, and a flashback can get worn film or a tape wobble.
+A player's eyes can adjust when they walk from a dark room into sun. A boost can get a speed blur, a cutscene can get smoother edges, and a close-up can keep one face sharp. A horror scene can get dark corners and grain, and a flashback can get worn film, a tape wobble or a negative.
 
 ## The effects
 
@@ -90,6 +90,14 @@ While a torch is lit, skip the eye step (`sh4der_look_eye_step`), so the eye hol
 **Starting settings:** `SH4DER_FILM_FLICKER_MAX` 0.04 and `SH4DER_FILM_RATE_MAX_HZ` 3.0: the brightness swings by at most 8 % from lowest to highest, at 3 Hz or slower. `SH4DER_FILM_SCRATCH_SLOTS` 3 is the number of scratches that can show at once, and `SH4DER_FILM_SPECKS_MAX` 12 is the most dust specks that one tick can have (a tick is one step of the film's clock).
 **Read more:** [header](../../include/sh4der_film.h), [effect page](../effects/film.md).
 
+### Film negatives [negative]
+
+**What it looks like:** the picture, or a circle, a wipe or one object in it, turns into a photographic negative: fully, part way, in one colour channel, or orange like colour-negative film.
+**Use it when:** a flashback, a camera flash's after-image, a hit or a vision should turn the world negative for a moment.
+**How to use it:** compile `sh4der_negative_hdr` once. Each frame, in the translucent list after the scene and before the HUD, send that header and a shape whose vertex colour is `sh4der_negative_argb(look, a, tint)`. To invert one object only, send its own polygons again under a header made with `PVR_DEPTHCMP_GEQUAL`.
+**Starting settings:** the look `SH4DER_NEGATIVE_FULL` over the whole screen. For colour-negative film, the look `SH4DER_NEGATIVE_MASK` with `SH4DER_NEGATIVE_ORANGE` `0xff994d`. A round shape has `SH4DER_NEGATIVE_IRIS_SIDES` 32 corners. Keep a full-screen flip under three per second.
+**Read more:** [header](../../include/sh4der_negative.h), [effect page](../effects/negative.md).
+
 ### Tape wobble [timebase]
 
 **What it looks like:** rows of the picture slide sideways by different amounts, with a hook at the top and a jump near the bottom, as a worn tape plays.
@@ -120,12 +128,36 @@ While a torch is lit, skip the eye step (`sh4der_look_eye_step`), so the eye hol
 **Starting settings:** `SH4DER_DOFMIP_REACH` 1.0 and `SH4DER_DOFMIP_CURVE` 1.0 (a straight ramp). Give the near and the far side a strength of 1.0 to 2.0 mip levels each, and never more than `SH4DER_DOFMIP_LEVELS_MAX` 2.75.
 **Read more:** [header](../../include/sh4der_dofmip.h), [effect page](../effects/dofmip.md).
 
+### X-ray silhouettes [xray]
+
+**What it looks like:** a model that walks behind a wall or a fence shows through it, as its skeleton or as a dark ghost of its body. In the open, the same model looks normal.
+**Use it when:** a character should stay readable behind cover, or a hidden enemy should show as an outline the player can follow.
+**Settings:** none. The effect has no tuning macros; its whole setup is the three compare modes below.
+**Try this first:** draw the ground, a wall or fence, and then the model's hidden layers (a dark ghost of the body, then its bones) with `SH4DER_XRAY_HIDDEN`. Last, draw the body itself with `SH4DER_XRAY_SOLID`. Look at the model from in front of the wall, and then from behind it.
+**How to use it:** draw everything in the opaque list, in this order:
+1. Draw the scene that can cover the model: the ground, the wall or fence, and anything else in front of the model.
+2. For each hidden layer, call `sh4der_xray_cxt(&cxt, SH4DER_XRAY_HIDDEN)`. That sets the depth compare to `PVR_DEPTHCMP_LESS` and turns the depth write off. The layer then draws only where the scene is nearer than the layer, which is the part hidden behind cover. Give each hidden layer one flat colour, and send the bones after the ghost so they draw over it.
+3. For the model itself, call `sh4der_xray_cxt(&cxt, SH4DER_XRAY_SOLID)`. That sets `PVR_DEPTHCMP_GREATER` with the depth write on, which is the usual setting. In the open, the body is nearer than its own hidden layers, so it covers them.
+
+**Pitfalls:** a model drawn before its hidden layers lets those layers show through its own body, because each pixel keeps the last polygon that passed the depth test. The translucent list with autosort on ignores the compare mode, so the effect does not work there.
+**Read more:** [header](../../include/sh4der_xray.h), [effect page](../effects/xray.md).
+
+### Curved world [curve]
+
+**What it looks like:** the ground near the camera is flat, the far ground falls away, and the horizon is an arc, so the world looks like the top of a small planet.
+**Use it when:** a flying or racing game, or a world map, should feel like a planet seen from low over it.
+**Try this first:** `SH4DER_CURVE_RADIUS` 400 m, `SH4DER_CURVE_START` 20 m and `SH4DER_CURVE_SIDE` 1 (a round planet).
+**How to use it:** once per frame `sh4der_curve_make(&c, eye, forward, radius, start, side)`, then `sh4der_curve_apply_n` over a copy of the ground's world positions before you project them. Lower anything standing on the ground by `sh4der_curve_drop` at its base, and draw the sky below the flat horizon so the gap the bend opens shows sky.
+**Read more:** [header](../../include/sh4der_curve.h), [effect page](../effects/curve.md).
+
 ## Which to pick
 
 - Exposure that follows the scene: look. A still camera that wants smooth edges: taa. A moving camera that wants a blur: trail.
 - A hit or a mood: lens (corners, grain, wedges, flash), then film, tape wobble or visor for a device or an age.
+- A flashback or a vision: film negatives, over the whole screen or one object.
 - A shockwave, water or fire haze over the whole picture: warp. Heat on a far road: heat haze hexagons.
 - One sharp part: fake focus blur. Focus that follows distance on textured surfaces: focus pull by texture blur.
+- A hidden part of a model, seen through cover: X-ray silhouettes.
 - Each full-screen layer takes drawing time. Pick the one or two that carry the look.
 
 ## Pitfalls

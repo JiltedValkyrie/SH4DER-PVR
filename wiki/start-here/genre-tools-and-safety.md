@@ -2,7 +2,7 @@
 title: "Genre guide: tools and safety"
 tags: [start, guide, safety, tools, pvr, hardware]
 updated: 2026-12-06
-sources: [demo/psm/psm_dc.c, include/sh4der_guard.h, include/sh4der_waitrun.h, include/sh4der_fault.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, include/sh4der_ramp.h, include/sh4der_viewcull.h, include/sh4der_colour.h, include/sh4der_campath.h, include/sh4der_fxcam.h, include/sh4der_costsweep.h, include/sh4der_split.h, include/sh4der_frame.h, include/sh4der_core.h, tools/ao_bake_core.h, README.md, AGENTS.md, wiki/effects/guard.md, wiki/effects/fault.md, wiki/effects/tilecut.md, wiki/effects/pvrx.md, wiki/effects/waitrun.md, wiki/effects/ramp.md, wiki/effects/viewcull.md, wiki/effects/colour.md, wiki/effects/campath.md, wiki/effects/fxcam.md, wiki/effects/costsweep.md, wiki/effects/split.md, wiki/effects/frame.md, wiki/effects/core.md, wiki/effects/aobake.md, wiki/methods/small-world.md, wiki/methods/fault-catcher.md]
+sources: [demo/psm/psm_dc.c, include/sh4der_guard.h, include/sh4der_waitrun.h, include/sh4der_fault.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, include/sh4der_ramp.h, include/sh4der_viewcull.h, include/sh4der_colour.h, include/sh4der_campath.h, include/sh4der_fxcam.h, include/sh4der_costsweep.h, include/sh4der_split.h, include/sh4der_frame.h, include/sh4der_core.h, tools/ao_bake_core.h, README.md, AGENTS.md, wiki/effects/guard.md, wiki/effects/fault.md, wiki/effects/tilecut.md, wiki/effects/pvrx.md, wiki/effects/waitrun.md, wiki/effects/ramp.md, wiki/effects/viewcull.md, wiki/effects/colour.md, wiki/effects/campath.md, wiki/effects/fxcam.md, wiki/effects/costsweep.md, wiki/effects/split.md, wiki/effects/frame.md, wiki/effects/core.md, wiki/effects/aobake.md, wiki/methods/small-world.md, wiki/methods/fault-catcher.md, include/sh4der_quaddiv.h, wiki/effects/quaddiv.md, include/sh4der_passcol.h, wiki/effects/passcol.md]
 ---
 # Genre guide: tools and safety
 
@@ -14,6 +14,7 @@ This guide is about safety and speed more than about pictures. Most of the parts
 ## What you can make
 
 - **A build that does not freeze on the console.** A polygon header that was never built can stop a real Dreamcast while an emulator carries on. A triangle with no area draws a bright stray line. The send checks stop both.
+- **A view of what drew each pixel.** Pass colours turn every tagged draw into one flat colour, so a pass that never drew or a draw in the wrong order shows at once, and a pixel read back names its draw.
 - **A crash report.** The fault catcher puts the processor's registers and the frame's last state on the screen.
 - **A cheaper small render target.** A mirror or a shadow tile is drawn only through the tiles it covers, so the PVR spends less time on it.
 - **Plain helpers.** A 0 to 1 fade between two distances, a split screen you can move, and a frame read that knows which frame it saw.
@@ -50,6 +51,22 @@ This guide is about safety and speed more than about pictures. Most of the parts
 **Starting settings:** `SH4DER_PVRX_WAIT_US` 100000u is the timeout of the ready wait. `SH4DER_PVRX_DMA_US` 200000u is how long a download runs before it gives up.
 **Read more:** [header](../../include/sh4der_pvrx.h), [effect page](../effects/pvrx.md).
 
+### Divide by interpolation [quaddiv]
+
+**What it looks like:** nothing on screen by itself. A few hundred divides come back from the graphics chip as numbers, for example the screen places of a floor grid's corners.
+**Use it when:** the SH-4's time is short and a small render pass, and a wait for it, are affordable: screen places for a grid of points, or a batch of ratios.
+**How to use it:** at load, make the function texture with `sh4der_quaddiv_texels`, compile `sh4der_quaddiv_hdr`, set a range with `sh4der_quaddiv_range` and place one triangle per divide with `sh4der_quaddiv_tri`. Each frame, `sh4der_quaddiv_pq` and `sh4der_quaddiv_set` for each number, render the target with dithering off, wait, download it with `sh4der_pvrx_vram_download`, and turn each pixel into an answer with `sh4der_quaddiv_t1` and `sh4der_quaddiv_answer`.
+**Starting settings:** one pass on texture row 0: `SH4DER_QUADDIV_TW` 1024u steps across the range. For finer answers, the second pass with `SH4DER_QUADDIV_FINE` 8u: 8,192 steps. `SH4DER_QUADDIV_MARGIN` 0.001f keeps answers at the very edge of the range out.
+**Read more:** [header](../../include/sh4der_quaddiv.h), [effect page](../effects/quaddiv.md).
+
+### Pass colours [passcol]
+
+**What it looks like:** the frame as solid blocks of colour, one per tagged draw: tag 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 grey. Black is nothing drawn. A second view shows grey that gets brighter with each see-through layer.
+**Use it when:** a pass seems to be missing, two pieces leave a gap, something draws over what it should not, or the translucent list costs too much in one place.
+**How to use it:** keep each draw's polygon context, give each draw a number, and send its header through `sh4der_passcol_header` and its vertices through `sh4der_passcol_recs`. Switch the view with a button and call `sh4der_passcol_screen` when it changes. A read-back pixel gives its draw's number through `sh4der_passcol_id_of`.
+**Starting settings:** `SH4DER_PASSCOL_ENABLE` 1 (0 for a build for players), `SH4DER_PASSCOL_LAYER_STEP` 16u (counts up to 15 layers), tags 1 to `SH4DER_PASSCOL_ID_MAX` 65534u.
+**Read more:** [header](../../include/sh4der_passcol.h), [effect page](../effects/passcol.md).
+
 ### Timed run [waitrun]
 
 **What it looks like:** a demo runs for 20 seconds, then the screen shows a page of frame times and two graphs.
@@ -79,7 +96,7 @@ This guide is about safety and speed more than about pictures. Most of the parts
 
 ### Ground colours [colour]
 
-**What it looks like:** nothing on screen. The colours are the same, byte for byte, as the plain C version of the loop gives (`sh4der_colour_ground_c`, the same work written as a simple loop).
+**What it looks like:** nothing on screen. The colours are the same, byte for byte, as the plain-code version gives (`sh4der_colour_ground_c`, the same work written as a simple loop).
 **Use it when:** thousands of ground vertices per frame get their colour from an occlusion byte and a shadow byte.
 **How to use it:** make the two tables whenever the light changes. `lut_a` turns the occlusion byte (`ao`, the baked shading that says how shut in each point is) into a colour. `lut_s` turns the shadow byte (`lit`) into a colour. Then call `sh4der_colour_ground(out, ao, lit, lut_a, lut_s, n)` each frame. Keep the output aligned to 32 bytes. There are no tuning macros.
 **Read more:** [header](../../include/sh4der_colour.h), [effect page](../effects/colour.md).
@@ -158,6 +175,7 @@ For a road, use a 10 m reach at a scale of `AOB_R` / 10. Fill a point that sits 
 - A small render target pass: tile-cut pass. Your own wait every frame: PVR extras.
 - A distance fade: distance ramp. Less work when the camera turns: off-screen skip.
 - Choosing a setting by cost: cost sweep, together with the test camera walk.
+- A pass that is missing, a gap or a wrong draw order: pass colours.
 
 ## Pitfalls
 

@@ -1,7 +1,7 @@
 ---
 title: "Names: what each module actually is"
 tags: [effects, names, index]
-updated: 2026-12-06
+updated: 2026-12-08
 sources: [include/, src/, test/, README.md "Effects", AGENTS.md "Files"]
 ---
 # Names: what each module actually is
@@ -28,12 +28,18 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 | softfade | Soft edges for light | A glow, a pool or a beam that fades out at a wall or a floor, not on a hard line | Light and glow |
 | spark | Sparks and tracers | A fixed pool of short bright sprites (flat pictures that face the camera): sparks, flashes, streaks | Light and glow |
 | bolt | Lightning | Branching strands of light, drawn again a few times a second | Light and glow |
+| bumplit | Faces lit by the graphics chip | The flat faces of many small objects lit by the PVR's bump unit, so the SH-4 works out no face's light | Light and glow |
+| fogcurve | Fog table curves | Haze by any curve of distance, see-through light shafts that fade with their own distance, and a model that flashes toward a second colour | Light and glow |
+| clampblend | Colour clamp and screen blend | A darkest and a brightest colour held on every pixel, tinted shadows, and glows that add up softly instead of clipping | Light and glow |
+| modbox | Modifier volumes | Closed shapes that mark the pixels inside them, for a shadow puppet or a cloud's shadow that wraps over steps | Light and glow |
 | water | Water waves | A sea surface made from waves: their shape, how they reflect the sky, and how light comes through the crests | Water and weather |
 | mist | Mist bank | Stacked see-through sheets that make a fog bank with a shape | Water and weather |
 | motes | Drifting specks | Dust, embers and pollen floating about. Nothing is kept for each speck | Water and weather |
 | rise | Rising lights | Lanterns that lift off, drift up and settle as stars | Water and weather |
 | cloudvolume | Cloud deck | A slab of cloud you fly through, drawn from a small picture | Water and weather |
 | deform | Dented ground | Snow or mud keeps footprints and tracks | Water and weather |
+| blobs | Metaballs | Soft blobs that run together where they meet and pull apart again: lava, slime, ink, mercury | Water and weather |
+| ripple | Light rings | Rings of light that run across a surface (rain rings, a sonar ping, a spiral) from one texture and one number per polygon | Water and weather |
 | psm | Sun shadow map | Fitting a shadow map (a picture of what the light sees, used to find shadows) for a sun or a lamp. Uniform or perspective (PSM) | Shadows |
 | psm_raster | Shadow map on the SH-4 | The shadow map drawn into RAM by the main processor (the SH-4), and each vertex compared with it | Shadows |
 | psm_pvr | Shadow map drawn by the graphics chip | The shadow map drawn by the graphics chip (the PVR) from the shapes of the objects that cast shadows | Shadows |
@@ -52,6 +58,9 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 | uvwarp | Texture ripple | Moves each vertex's texture coordinates (where on the picture it samples) from a small table that scrolls | Surfaces and materials |
 | sss | Light through thin parts | Glow where light passes through thin skin, leaves, wax or water (translucency) | Surfaces and materials |
 | holo | Inner light | A soft light inside a translucent body that follows its breathing | Surfaces and materials |
+| bakeview | Turning objects from pre-drawn views | Many small rigid objects turned by the PVR's texture filter between stored views, instead of by the SH-4 | Surfaces and materials |
+| cells | Voronoi cells | A moving cell pattern (each pixel belongs to its nearest point) drawn by the PVR's depth test: ice floes, cracked mud, scales | Surfaces and materials |
+| mipmask | Ground that changes with distance | Ground that turns from one material to another as it recedes, picked by the texture's mip level, and a lamp's beam shaped by a small table | Surfaces and materials |
 | look | Exposure and grade | Brightness that adapts to the scene, plus a colour grade | Camera and screen |
 | taa | Smooth edges over time | Blends frames over time to soften jagged edges (TAA) | Camera and screen |
 | trail | Motion blur | Blends the last frame over this one, so the picture streaks when the camera moves fast (a still camera gets no blur) | Camera and screen |
@@ -63,6 +72,8 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 | timebase | Tape wobble | A video tape's timing wobble: each row shifted sideways | Camera and screen |
 | visor | Screen filters | Night, amber and thermal looks, each one a table of numbers | Camera and screen |
 | focus | Fake focus blur | Blurs most of the picture and keeps one band or disc sharp. It does not read depth | Camera and screen |
+| xray | X-ray silhouettes | A character behind cover shows its skeleton or a dark ghost where something hides it, from the order of the depth tests alone | Camera and screen |
+| negative | Film negatives | The picture, or part of it, turned into a photographic negative by one see-through polygon's blend | Camera and screen |
 | guard | Send checks | Drops triangles with no area, and polygon headers that were never built, before they are sent | Tools and safety |
 | fault | Crash and hang screen | A report on screen when a program crashes, hangs or stops | Tools and safety |
 | tilecut | Tile-cut pass | A render pass through the screen's tile table (one entry for each of its 20 x 15 tiles, which the chip walks for every render), cut to the size of the target, so small targets cost less | Tools and safety |
@@ -82,6 +93,8 @@ Genre guides: [light and glow](../start-here/genre-light-and-glow.md), [water an
 | costsweep | Cost sweep | One effect's own graphics-chip time at each setting, over the same camera walk | Tools and safety |
 | split | Split screen | A divider that cuts the screen into two halves | Tools and safety |
 | frame | Frame read | Reads the picture on screen back, so other effects can use it | Tools and safety |
+| quaddiv | Divide by the texture unit | Hundreds of divides worked out by the PVR in one small render pass and read back as numbers | Tools and safety |
+| passcol | Pass colours | A debugging view: every tagged draw in one flat colour of its own, so a missing pass or a gap shows at a glance | Tools and safety |
 | core | Shared parts | The soft edge, tube shape, breath tracker, glint and colour ramp that the others share | Tools and safety |
 | ao-bake | Bake tool | A tool that runs on a PC (the host) and bakes corner shading into a list of triangles at build time. It is not a console effect | Tools and safety |
 
@@ -166,11 +179,24 @@ The "What it does" column says what each module does, in plain words. The last c
 | shake | Camera shake as a pure function. An impact's strength, age and distance from the camera give an offset and a roll. Impacts add up | screen shake, camera rumble | an explosion, a heavy landing | `sh4der_shake.h`; `test/shake_test.c` |
 | skate | A skateboard run as a pure function of time: a ring path, pushes, a crouch, an ollie and a kickflip | skateboard animation, scripted trick | a skater scene | `sh4der_skate.h`; `test/skate_test.c` |
 | splash | Small crowns of water where falling drops meet the ground. They are camera-facing quads, drawn from a small picture made at setup (two crowns, a ring, a puddle blot) | rain splash, ground hit | rain on a street | `sh4der_splash.h`, `src/sh4der_splash.c`; `test/splash_test.c` |
-| sqsend | Fast vertex sending. Two store queues (small write buffers in the processor) carry packed vertices straight to the graphics chip. On a PC the plain-C versions run. A short wrapper that calls the KOSMOS Maths version, the maths library this project is built on | store queue send, fast submit | a draw that sends thousands of vertices a frame | `sh4der_sqsend.h`; `test/sqsend_test.c` |
+| sqsend | Fast vertex sending. Two store queues (small write buffers in the processor) carry packed vertices straight to the graphics chip. On a PC the plain-code versions run. A short wrapper that calls the KOSMOS Maths version, the maths library this project is built on | store queue send, fast submit | a draw that sends thousands of vertices a frame | `sh4der_sqsend.h`; `test/sqsend_test.c` |
 | raytri | One ray against one triangle, with the sign taken off once and no divide for the hit. The mesh bake and the ray speed test both use it | ray triangle test, ray cast | corner-shading bakes | `sh4der_raytri.h`; `test/raytri_test.c` |
 | suite | The start and return of a test disc: a 32-byte mail (a small block of memory that passes words between the menu and a test) is found by its mark, keeps the menu's place, starts the next program, and runs a page loop | disc menu, chaining programs | one disc with many tests | `sh4der_suite.h`; `test/suite_test.c` |
 | waitrun | A timed run for a live program: frame times are recorded, then a text page and a graph show the run | timed test, frame time graph | a demo started from the menu | `sh4der_waitrun.h`; `test/waitrun_test.c` |
 | sh4dow | Soft self-shadows on characters: a column of shade for each limb, foot cones under the feet, and a sun over a heightfield (a grid of height values) | soft character shadow, limb shadow, foot shadow, heightfield shadow | a walking character on a lit floor | `sh4dow_dc.h`, `src/sh4dow_dc.c`, `src/sh4dow_foot.c`, `sh4dow_heightfield.h`; `test/shade_test.c`, `test/foot_test.c` |
+| xray | Shows a model's hidden layers (a skeleton, a dark ghost of its body) only where the scene covers it. The scene is drawn first, then each hidden layer with depth compare LESS and depth write off, then the model. No stencil and no read-back | x-ray vision, see-through walls, silhouette behind a wall, occluded outline | a character behind a fence or a crate | `sh4der_xray.h`; `test/xray_test.c` |
+| bakeview | Small rigid models turned by the PVR's texture filter. At load each vertex's screen place at 16 turns by 9 tilts is stored in palette textures. Each frame the filter blends the four nearest stored views into a small render target, which is read back to place the vertices. One depth per object | impostors, pre-rotated models, baked rotation, vertex texture lookup | a fleet of small craft, crates, pickups, debris | `sh4der_bakeview.h`; `test/bakeview_test.c` |
+| bumplit | Face lighting by the PVR's bump unit. One bump texel per face holds its direction. Each frame the light, turned into each object's frame, becomes one colour word, and one quad per object goes through the bump unit into a small render target. The faces on screen sample their pixel of it | per-face lighting on the graphics chip, flat shading, bump unit lighting, dot3 | crates, blocks and rocks under a fixed sun | `sh4der_bumplit.h`; `test/bumplit_test.c` |
+| cells | A Voronoi pattern drawn by the PVR into a render target. Each point is a flat cone; with depth compare GREATER each pixel keeps the nearest point's cone and colour. Points near an edge are drawn again across it, so the picture tiles. The seams come from the fog table | Voronoi, Worley noise, cellular noise, crackle | ice floes, cracked mud, scales, stained glass | `sh4der_cells.h`; `test/cells_test.c` |
+| blobs | Metaballs. One soft round quad per blob is added into a render target, the target's alpha bit is set where the sum passes a threshold, and the shape is drawn on screen by that bit. A second target at a lower threshold gives a rim | metaballs, blobby objects, isosurface, lava lamp | lava, slime, ink, mercury | `sh4der_blobs.h`; `test/blobs_test.c` |
+| ripple | Rings of light from the bump unit. A fixed bump texture stores each texel's place in a wave and the wave's strength. One number per polygon, in its offset colour, moves the bright band | ripples, water rings, scan ring, sonar ping, ground shockwave | rain rings on a pond, a scanner sweep, a hypnotic floor | `sh4der_ripple.h`; `test/ripple_test.c` |
+| negative | One translucent polygon whose source blend factor is 1 minus the colour on screen: white leaves 255 minus each channel. Grey fades part way, one primary inverts one channel, and a tint gives colour-negative film | invert colours, negative image, colour inversion | a flashback, a camera flash's after-image, a scanner's view | `sh4der_negative.h`; `test/negative_test.c` |
+| fogcurve | Fills the PVR's 128-entry fog table with any curve of distance. Fog mode 2 paints a see-through polygon in the fog colour with the table's value as its alpha, so haze sheets and light shafts fade by their own distance. Per-vertex fog flashes a model toward a second colour | fog table, layered fog, fake volumetric light, god rays, hit flash | mist in layers, sunbeams through a window, a model that flashes white when hit | `sh4der_fogcurve.h`; `test/fogcurve_test.c` |
+| clampblend | The colour clamp holds each channel of a polygon between a floor and a ceiling colour, the same for the whole frame, on the polygons that choose it. Screen blending adds glows that roll off instead of clipping. Three layers subtract one colour from the picture | colour clamp, screen blend, soft add, tinted shadows, colour grade | a film-print grade, overlapping neon or lamp glows | `sh4der_clampblend.h`; `test/clampblend_test.c` |
+| mipmask | A mipmapped texture whose levels hold different pictures, so the chip's choice of level by distance picks the material. A small table used as a texture shapes a beam | mip tricks, distance blending, terrain blend, gobo, light cookie | open ground in a racing or flying scene, a headlight on a floor | `sh4der_mipmask.h`; `test/mipmask_test.c` |
+| modbox | A closed convex shape sent as a modifier volume. The PVR flags every pixel whose surface lies inside it, and the flagged pixels take a second look (darker, for a shadow). The shape itself is never drawn | modifier volume, shadow volume, stencil shadow, cheap shadow | a shadow puppet, a cloud's shadow over uneven ground | `sh4der_modbox.h`; `test/modbox_test.c` |
+| quaddiv | Divides worked out by the texture unit. A polygon one pixel wide whose two sides carry chosen 1/w values makes the texture unit's perspective step work out a divide at the pixel's centre. A few hundred are drawn in one small render target and read back as numbers, in one of two precisions | GPU divide, reciprocal, perspective divide offload | a projection's divides handed off from the SH-4 | `sh4der_quaddiv.h`; `test/quaddiv_test.c` |
+| passcol | A debugging view. Each draw is tagged with a small number, and while the view is on it is sent with no texture, fog or blend, in a flat colour made from that number. With dithering off the tag reads back from the RGB565 frame exactly | debug view, overdraw view, false colour, pass ID | finding a missing pass, a gap or a wrong draw order | `sh4der_passcol.h`; `test/passcol_test.c` |
 
 ### Demo programs
 
@@ -181,6 +207,8 @@ The "What it does" column says what each module does, in plain words. The last c
 | ocean | A sunset sea: the wave surface, crest transmission, sky reflection and a soft sun shadow, with settings you change on screen | sunset ocean, water demo | `demo/ocean.c`, `demo/ocean_scene.h`; `make ocean`; `test/ocean_scene_test.c` |
 | torch walk | A first-person walk over a dark floor. A normal map is lit by the screen spotlight. Holding the right trigger fires a gun, and its muzzle lights the floor with a point light. A label shows the cost | torchwalk, normal map walk | `demo/torchwalk_ab.c`; `make torchwalk-ab`; no tests, by design |
 | demo disc | Six screen effects, each one a setting you change on screen (exposure and grade, screen bloom, spotlight, dark rays, TAA, chromatic aberration), plus the soft character shadows | sh4der-demo | `demo/main.c`; `make demo` |
+| PVR hacks | Short scenes, each making the PowerVR2 do something it was not designed for, checked against the expected result worked out on the SH-4. Its menu plays music and starts The Paper Dancers | showcase disc, pvrhacks | `demo/pvrhacks/`; `python demo/pvrhacks/build.py --tag <tag>` |
+| The Paper Dancers | A rail shooter for one to four players: four paper aeroplanes in a V formation over a scrolling planet, built from the library's PVR tricks | paper planes game, formation flight | `demo/thepaperdancers/`; `python demo/thepaperdancers/build.py --tag <tag>` |
 
 The demo folders and make targets keep their names.
 

@@ -1,8 +1,8 @@
 ---
 title: "Genre guide: surfaces and materials"
 tags: [start, guide, genre, surfaces, materials]
-updated: 2026-12-06
-sources: [include/sh4der_core.h, include/sh4der_normalmap.h, include/sh4der_pl4nar.h, include/sh4der_uvwarp.h, include/sh4der_sss.h, include/sh4der_holo.h, include/sh4der_fur.h, include/sh4der_boxfur.h, include/sh4der_chase.h, README.md, AGENTS.md, wiki/effects/normalmap.md, wiki/effects/pl4nar.md, wiki/effects/uvwarp.md, wiki/effects/sss.md, wiki/effects/holo.md, wiki/effects/fur.md, wiki/effects/boxfur.md, wiki/effects/chase.md, wiki/effects/water.md]
+updated: 2026-12-07
+sources: [include/sh4der_core.h, include/sh4der_normalmap.h, include/sh4der_pl4nar.h, include/sh4der_uvwarp.h, include/sh4der_sss.h, include/sh4der_holo.h, include/sh4der_fur.h, include/sh4der_boxfur.h, include/sh4der_chase.h, include/sh4der_bakeview.h, wiki/effects/bakeview.md, include/sh4der_cells.h, wiki/effects/cells.md, README.md, AGENTS.md, wiki/effects/normalmap.md, wiki/effects/pl4nar.md, wiki/effects/uvwarp.md, wiki/effects/sss.md, wiki/effects/holo.md, wiki/effects/fur.md, wiki/effects/boxfur.md, wiki/effects/chase.md, wiki/effects/water.md, include/sh4der_mipmask.h, wiki/effects/mipmask.md]
 ---
 # Genre guide: surfaces and materials
 
@@ -10,7 +10,7 @@ sources: [include/sh4der_core.h, include/sh4der_normalmap.h, include/sh4der_pl4n
 
 **For:** a programmer adding surface detail to a Dreamcast game, and any agent choosing an effect for a surface.
 
-This genre has ten effects. Terms are defined on first use or linked to the [glossary](../glossary.md).
+This genre has eleven effects. Terms are defined on first use or linked to the [glossary](../glossary.md).
 
 ## What you can make
 
@@ -106,6 +106,32 @@ The steps are in AGENTS.md under "Call order: pl4nar", and "pl4nar in an engine 
 **Starting settings:** `sh4der_skate_init` gives a ring radius of 3.2 m, speed 2.6, `cycle_s` 6.4, hop 0.32 m and `breathe` 0.25. Keep `breathe` at 0.5 or below. These mark four points in one trick cycle, each as a share of the cycle: the pushes end at `SH4DER_SKATE_PUSH_END` 0.35, the roll ends at `SH4DER_SKATE_ROLL_END` 0.62, the board leaves the ground at `SH4DER_SKATE_POP` 0.70, and it lands at `SH4DER_SKATE_LAND` 0.80.
 **Read more:** [header](../../include/sh4der_skate.h), [effect page](../effects/skate.md).
 
+### Turning objects from pre-drawn views (baked views) [bakeview]
+
+**What it looks like:** a squadron of paper darts, a flock or a cloud of debris that turns as one group. Each object is a small rigid model, and the crowd costs little SH-4 time however many there are.
+**Use it when:** a crowd of small rigid models takes more SH-4 time than the frame can spare, and each model is small on screen. Keep each object under about 80 pixels in radius: a bigger one near the camera bends.
+**How to use it:** the chip's own texture filter turns the objects, so the SH-4 transforms none of their corners. At load, the place of every corner is stored for 16 turns by 9 tilts, as bytes in palette textures. Each frame, the program draws one thin quad per row of corners into a small render target, reads the target back, and looks up each corner's screen place in a 64-entry table. The calls in order, and what goes wrong when a step is off, are on [the effect page](../effects/bakeview.md).
+**Try this first:** start from the README's defaults, which are the header's own values. `SH4DER_BAKEVIEW_SIDE` 256 is a key texture's side in texels. `SH4DER_BAKEVIEW_YAW` 16 is the stored turns in a full circle, and `SH4DER_BAKEVIEW_PITCH` 9 is the stored tilts, both ends kept. Turn dithering off with `vid_set_dithering(false)` while the target is drawn, or the read-back will not hold the filter's bytes.
+**Pitfalls:** `sh4der_bakeview_palette` sets the palette format for the whole chip to ARGB8888, so any other palette texture drawn in that frame must use the same format. Roll is not stored, and one depth serves the whole object. At a yaw of 8 the stored turns are coarser, and the in-between views wobble more.
+**Read more:** [header](../../include/sh4der_bakeview.h), [effect page](../effects/bakeview.md).
+
+### Voronoi cells [cells]
+
+**What it looks like:** a sheet of cells that drift and change shape every frame, with dark seams between them: ice floes on dark water, cracked mud, scales, the cells of a force shield.
+**Use it when:** a surface needs a cell pattern that moves, and the SH-4 has no time to work it out a pixel at a time.
+**How to use it:** each point is sent into a small render target as a flat cone of triangles, highest at the point. The depth test keeps the highest cone at each pixel, which is the nearest point, so each pixel takes that point's colour. The fog table is read from each pixel's depth, which on a cone is its distance from the point, so a table that turns to fog far from every point paints the seams. Draw the target as a texture wherever you want the pattern. The calls in order are on [the effect page](../effects/cells.md).
+**Try this first:** 32 points in a 256 x 256 render target, `SH4DER_CELLS_SIDES` 16 sides per cone, `SH4DER_CELLS_RADIUS` 96 pixels, 1/w `SH4DER_CELLS_TIP_W` 2.0 at the point and `SH4DER_CELLS_RIM_W` 0.5 at the rim, the table's far depth `SH4DER_CELLS_FAR` 64, and seams from 0.26 to 0.36 of the radius (`sh4der_cells_fog_table`).
+**Pitfalls:** the fog table belongs to the whole chip: load it only while no render runs, and no other effect in that frame can have its own. Set the background colour to the seams' colour, so a pixel no cone reaches looks like a seam.
+**Read more:** [header](../../include/sh4der_cells.h), [effect page](../effects/cells.md).
+
+### Mip-level masks and 2-D curves [mipmask]
+
+**What it looks like:** open ground that turns from one material to another as it recedes (grass at your feet, sand further out, the haze colour at the horizon), and headlight or torch beams with a shape: slats, rays or rings.
+**Use it when:** wide ground must fade into the distance with no fog pass and no vertex colours, or a lamp's beam on the floor should have a shape without more polygons.
+**How to use it:** fill each level of a mipmapped 256 x 256 texture with its own picture (`sh4der_mipmask_index`, `sh4der_mipmask_fill`), load it whole and draw the ground through `sh4der_mipmask_hdr`. For a beam, make a table with `sh4der_mipmask_curve_table`, and each frame one quad per lamp from `sh4der_mipmask_beam`, added in the translucent list through `sh4der_mipmask_curve_hdr`.
+**Starting settings:** `SH4DER_MIPMASK_BIAS_ONE` 4 (a mip bias of 1.00), bilinear. Beams: `SH4DER_MIPMASK_SPREAD` 0.45, `SH4DER_MIPMASK_STEPS` 4, the table 64 x 64 (`SH4DER_MIPMASK_CURVE_TEX`).
+**Read more:** [header](../../include/sh4der_mipmask.h), [effect page](../effects/mipmask.md).
+
 ## Which to pick
 
 - Detail on a big flat surface under a moving light: normal map.
@@ -113,6 +139,8 @@ The steps are in AGENTS.md under "Call order: pl4nar", and "pl4nar in an engine 
 - A flag, banner or arc that moves: texture ripple.
 - Glow through a thin part: light through thin parts. Glow inside a whole body: inner light.
 - Hair on a small thing: shell fur, or fur on a block animal for a boxy creature.
+- A cell pattern that moves: Voronoi cells.
+- Ground that fades from grass to sand to haze with distance, or a shaped headlight beam: mip-level masks and 2-D curves.
 
 ## Pitfalls
 

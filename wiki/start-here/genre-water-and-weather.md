@@ -1,8 +1,8 @@
 ---
 title: "Genre guide: water and weather"
-tags: [start, guide, effect, water, mist, motes, rise, cloudvolume, deform]
-updated: 2026-12-06
-sources: [include/sh4der_water.h, include/sh4der_mist.h, include/sh4der_motes.h, include/sh4der_fxbase.h, include/sh4der_emit.h, include/sh4der_splash.h, include/sh4der_puddle.h, include/sh4der_rise.h, include/sh4der_cloudvolume.h, include/sh4der_deform.h, README.md, AGENTS.md, demo/OCEAN.md, wiki/effects/water.md, wiki/effects/mist.md, wiki/effects/motes.md, wiki/effects/fxbase.md, wiki/effects/emit.md, wiki/effects/splash.md, wiki/effects/puddle.md, wiki/effects/rise.md, wiki/effects/cloudvolume.md, wiki/effects/deform.md]
+tags: [start, guide, effect, water, mist, motes, rise, cloudvolume, deform, blobs, ripple]
+updated: 2026-12-07
+sources: [include/sh4der_water.h, include/sh4der_mist.h, include/sh4der_motes.h, include/sh4der_fxbase.h, include/sh4der_emit.h, include/sh4der_splash.h, include/sh4der_puddle.h, include/sh4der_rise.h, include/sh4der_cloudvolume.h, include/sh4der_deform.h, include/sh4der_blobs.h, wiki/effects/blobs.md, include/sh4der_ripple.h, wiki/effects/ripple.md, README.md, AGENTS.md, demo/OCEAN.md, wiki/effects/water.md, wiki/effects/mist.md, wiki/effects/motes.md, wiki/effects/fxbase.md, wiki/effects/emit.md, wiki/effects/splash.md, wiki/effects/puddle.md, wiki/effects/rise.md, wiki/effects/cloudvolume.md, wiki/effects/deform.md]
 ---
 # Genre guide: water and weather
 
@@ -13,7 +13,7 @@ This genre makes the air and the ground look alive. Terms such as PVR and video 
 
 ## What you can make
 
-You can make a sea or lake with rolling waves and light that shows through the crests. You can make a fog bank with a shape that a figure can walk into. You can make dust, embers or snow that drifts through the air without storing anything for each speck, and rain with splashes and puddles. You can make lanterns that lift off and settle as stars. You can make a cloud deck to fly through, and footprints that stay in snow or close up in mud. The sunset sea demo, the short film and the cloud deck demo show these effects (see the [demo guide](demo-guide.md)).
+You can make a sea or lake with rolling waves and light that shows through the crests. You can make a fog bank with a shape that a figure can walk into. You can make dust, embers or snow that drifts through the air without storing anything for each speck, and rain with splashes and puddles. You can make lanterns that lift off and settle as stars. You can make a cloud deck to fly through, and footprints that stay in snow or close up in mud. You can make lava or slime whose blobs run together and pull apart, and rings that run out across water where rain lands. The sunset sea demo, the short film and the cloud deck demo show these effects (see the [demo guide](demo-guide.md)).
 
 ## The effects
 
@@ -86,12 +86,32 @@ You can make a sea or lake with rolling waves and light that shows through the c
 **Starting settings:** `SH4DER_DEFORM_CELL` 0.25 metres a cell, so the default 160 x 160 window covers 40 m.
 **Read more:** [header](../../include/sh4der_deform.h), [effect page](../effects/deform.md).
 
+### Metaballs [blobs]
+
+**What it looks like:** soft blobs of a liquid that run together where they meet and pull apart again: lava, slime, ink, mercury, a lava lamp.
+**Use it when:** a liquid's edge must join and split as it moves, with no extra geometry and no work a pixel on the SH-4.
+**How to use it:** each blob is one quad with a soft round texture, added into a render target, so where blobs overlap their glows add up. The chip writes the target with one alpha bit that says whether the sum is over a level, so two blobs close together pass it in the gap between them and join. Draw the target on screen blended by that bit. A second target cut at a lower level, drawn under the first in a darker colour, gives a rim. The calls in order are on [the effect page](../effects/blobs.md).
+**Try this first:** a 64 x 64 blob texture (`SH4DER_BLOBS_TEX` 64) in palette bank 1 (`SH4DER_BLOBS_BANK` 1) with the smooth curve, a 256 x 256 render target, each blob's strength `SH4DER_BLOBS_STRENGTH` 160, the threshold `SH4DER_BLOBS_THRESHOLD` 128, and `SH4DER_BLOBS_RIM` 96 for the rim.
+**Pitfalls:** the threshold is the chip's write setting, not the target's: set it with the PVR idle just before the scene's finish, and put it back after that render, or the next picture is written wrong. The palette format is the whole chip's: every palette texture in the frame must read ARGB8888.
+**Read more:** [header](../../include/sh4der_blobs.h), [effect page](../effects/blobs.md).
+
+### Light rings [ripple]
+
+**What it looks like:** rings of light that run out across water or ice and fade: rain on a pond, a stone dropped in, a sonar ping. Or a turning spiral, scrolling bars, or two sets of rings with still lines where they cancel.
+**Use it when:** many sets of rings must move every frame, each at its own age, with no texture written and no work per pixel on the SH-4.
+**How to use it:** make one texture at load that stores each texel's place in a wave (for rings, its distance from the middle). Each set of rings is a disc on the surface with that texture, and one number per disc, worked out from its age, says where the crests are; the PVR draws the waves. The disc's vertex alpha is a band that travels out and fades, so the waves show only inside it. The calls in order are on [the effect page](../effects/ripple.md).
+**Try this first:** a 128 x 128 ring texture (`SH4DER_RIPPLE_TEX` 128) with a wave every 16 texels (`SH4DER_RIPPLE_WAVE` 16), contrast `SH4DER_RIPPLE_CONTRAST` 0.5, discs of `SH4DER_RIPPLE_SECTORS` 16 by `SH4DER_RIPPLE_BANDS` 6 cells, a band `SH4DER_RIPPLE_WIDTH` 0.25 of the radius wide, and waves at 3 per second.
+**Pitfalls:** keep the texture twiddled: filtered bilinear, a bump texture that is not twiddled hangs the render. Give every vertex of a disc the same number, because the PVR takes it from one vertex.
+**Read more:** [header](../../include/sh4der_ripple.h), [effect page](../effects/ripple.md).
+
 ## Which to pick
 
 - A sea or lake: water waves. Fog with a shape: mist bank.
 - A little life in the air near one spot: drifting specks. Weather that fills a whole place: effect world and emitter, with splashes and puddles on the ground.
 - Lanterns or fireflies: rising lights. Clouds to fly through: cloud deck.
 - Marks that stay on the ground: dented ground.
+- A liquid whose blobs join and part: metaballs.
+- Rings that run out where rain lands, or a scan ring: light rings.
 
 ## Pitfalls
 
