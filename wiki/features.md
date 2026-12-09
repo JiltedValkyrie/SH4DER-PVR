@@ -1,8 +1,8 @@
 ---
 title: "Features"
 tags: [features, index, start]
-updated: 2026-12-06
-sources: [wiki/hardware/ledger-pvr.md, wiki/hardware/ledger-sh4.md, wiki/hardware/ledger-bus-dma.md, wiki/hardware/ledger-video.md, wiki/effects/README.md, README.md effect table, include/*.h version lines, AGENTS.md Files, third_party/kosmaths/README.md]
+updated: 2026-12-08
+sources: [wiki/hardware/ledger-pvr.md, wiki/hardware/ledger-sh4.md, wiki/hardware/ledger-bus-dma.md, wiki/hardware/ledger-video.md, wiki/effects/README.md, README.md effect table, wiki/effects/*.md, AGENTS.md Files, third_party/kosmaths/README.md]
 ---
 # Features
 
@@ -56,7 +56,9 @@ Each effect carries a version, and the version sets its label.
 | [blade](effects/blade.md)<br>`sh4der_blade.h` | Light tubes, a blocker and a pulse in vertex colours for a glowing blade | v1.00 |
 | [bloom: blade glow](effects/bloom.md)<br>`sh4der_bloom.h` | The feathered ribbon and tip disc round a blade (`sh4der_bloom_blade`) | v1.00 |
 | [bloom: rings](effects/bloom.md)<br>`sh4der_bloom.h` | A round glow with a level per ring (`sh4der_bloom_rings`) | v0.50 |
+| [PVR lighting: a model's faces lit without the SH-4](effects/bumplit.md)<br>`sh4der_bumplit.h` | The light on each face of a model, worked out by the PVR instead of the SH-4, which takes that lighting work off the SH-4: one small quad an object, a level of 0 to 1 for every face, and each face reads its light from the result | v0.20 |
 | [depth fade](effects/depthfade.md)<br>`sh4der_depthfade.h` | A halo that fades where it meets the scene, by a camera depth map | v0.50 |
+| [Fog table curves: haze by any curve, light shafts that fade, a vertex-fog flash](effects/fogcurve.md)<br>`sh4der_fogcurve.h` | Haze that thickens along any curve of distance, light shafts that fade as the camera flies into them, and a flash on a hit through each vertex's fog | v0.50 |
 | [glow](effects/glow.md)<br>`sh4der_glow.h` | Screen bloom from a small bright map, halo, darken layer, god rays | v1.00 |
 | [holo](effects/holo.md)<br>`sh4der_holo.h` | An inner light in a translucent body that follows its breathing | v0.10 |
 | [pool](effects/pool.md)<br>`sh4der_pool.h` | Light pools and blob shadows as fading fans | v0.50 |
@@ -68,9 +70,13 @@ Each effect carries a version, and the version sets its label.
 
 | Feature | Description | Version |
 |---|---|---|
+| [turning objects from pre-drawn views (baked views)](effects/bakeview.md)<br>`sh4der_bakeview.h` | Spin lots of small rigid objects (ships, crates, pickups) with almost no SH-4 work: each object is drawn once from a set of angles, and the PVR's texture filter blends the nearest views to fill in the angle between. Not pixel-accurate, but cheap, and it has a look of its own | v0.20 |
+| [Metaballs: blobs joined by an alpha threshold](effects/blobs.md)<br>`sh4der_blobs.h` | Soft blobs added up by the PVR in a render target and cut at a level, so they join and part like lava or slime | v0.50 |
+| [Voronoi cells from the depth test](effects/cells.md)<br>`sh4der_cells.h` | A moving cell pattern (ice floes, cracked mud) drawn by the depth test from one cone per point | v0.50 |
 | [deform](effects/deform.md)<br>`sh4der_deform.h` | Ground that keeps a dent | v0.50 |
 | [fakeaf bias code](effects/fakeaf.md)<br>`sh4der_fakeaf.h` | Fake anisotropic filtering: a sharper or softer texture level for each polygon, set by its slope to the eye | v0.50 |
 | [fur](effects/fur.md)<br>`sh4der_fur.h` | Shell fur: a mesh drawn as a skin and as stacked, fainter shells pulled by gravity (`sh4der_fur.h`) | v0.50 |
+| [Mip-level masks and 2-D curves: ground that changes with distance, beams shaped by a table](effects/mipmask.md)<br>`sh4der_mipmask.h` | Ground that turns from one material to another with distance, and beams of any shape from a table, no per-vertex work on the SH-4 | v0.50 |
 | [normalmap](effects/normalmap.md)<br>`sh4der_normalmap.h` | A normal map lit by blend passes, no bump unit (`sh4der_normalmap.h`) | v0.50 |
 | [uvwarp](effects/uvwarp.md)<br>`sh4der_uvwarp.h` | A per-vertex texture offset from a small scrolling table | v0.10 |
 
@@ -79,6 +85,7 @@ Each effect carries a version, and the version sets its label.
 | Feature | Description | Version |
 |---|---|---|
 | [pl4nar](effects/pl4nar.md)<br>`sh4der_pl4nar.h` | Planar reflection through a small render target | v0.50 |
+| [Light rings: waves moved by one number per polygon](effects/ripple.md)<br>`sh4der_ripple.h` | Rings of light running across a surface, from one texture made once and one number per polygon | v0.50 |
 | [water](effects/water.md)<br>`sh4der_water.h` | Waves, ripple normals, Fresnel, reflected direction, crest transmission | v0.50 |
 
 ## Particles and weather
@@ -106,12 +113,14 @@ Each effect carries a version, and the version sets its label.
 | [hexheat](effects/hexheat.md)<br>`sh4der_hexheat.h` | Heat haze as a lattice of hexagons fixed on the screen, each moved about 2 pixels at most (2.56 the limit) by a smooth rising wave and sampling a band of a render target drawn the same frame (the street demo: its reflection target). The second design, 2026-11-26: the first (a few floating hexagons that popped) was judged wrong by eye | v0.50 |
 | [lens](effects/lens.md)<br>`sh4der_lens.h` | Vignette, film grain, hit wedges, flash | v0.50 |
 | [look](effects/look.md)<br>`sh4der_look.h` | Eye adaptation, a grade as full-screen layers, fog glare | v0.50 |
+| [Film negatives: the picture inverted by one polygon's blend](effects/negative.md)<br>`sh4der_negative.h` | The picture under one see-through polygon turned negative by the PVR's blend, no read of the frame | v0.50 |
 | [shake](effects/shake.md)<br>`sh4der_shake.h` | Camera shake: an offset and a small roll from an impact's strength, age and distance, and a launch kick (one heavy low jolt, `sh4der_shake_kick_at`) (`sh4der_shake.h`) | v0.10 |
 | [taa](effects/taa.md)<br>`sh4der_taa.h` | Temporal anti-aliasing: camera jitter, how much of the last frame to keep, and the shift for a panning camera | v1.00 |
 | [timebase](effects/timebase.md)<br>`sh4der_timebase.h` | A video tape's bent picture: a sideways shift a row, drawn as bands of the frame texture (`sh4der_ca_channel_rows`) | v1.00 |
 | [trail](effects/trail.md)<br>`sh4der_trail.h` | The previous frame laid over this one: motion blur and the temporal anti-aliasing blend | v0.10 |
 | [visor](effects/visor.md)<br>`sh4der_visor.h` | Night, amber and thermal visor looks | v0.10 |
 | [warp](effects/warp.md)<br>`sh4der_warp.h` | The frame through a mesh: shockwave, haze, wobble, blur, pixelate, dither | v0.50 |
+| [xray](effects/xray.md)<br>`sh4der_xray.h` | A hidden part of a model (its skeleton, a ghost of its body) shows only where cover hides it, from the order of polygons in the opaque list | v0.20 |
 
 ## Core
 

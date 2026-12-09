@@ -697,7 +697,7 @@ unsigned sh4der_torch_carve_mesh(sh4der_torch_vert_t out[SH4DER_TORCH_VERTS], fl
 
 ### The raytri effect (a ray against a triangle)
 
-`include/sh4der_raytri.h`, header only; `test/raytri_test.c` tests it on the host (on SH4ZAM's software back end). It is the arithmetic of one ray and one triangle, written once: the numerators (det and the two edge tests, with the sign of det taken off by a negate), a distance by one reciprocal, and a hit test that takes no divide. The aomesh bake calls it for each ray and triangle pair; the ray bench's kernels (`demo/psm/bench/ray_kernels.h`) call it for their general and their prepared forms, and keep their reference functions as they were. Nothing is measured on a console: the time is NOT MEASURED.
+`include/sh4der_raytri.h`, header only; `test/raytri_test.c` tests it on the host (on SH4ZAM's software back end). It is the arithmetic of one ray and one triangle, written once: the numerators (det and the two edge tests, with the sign of det taken off by a negate), a distance by one reciprocal, and a hit test that takes no divide. The aomesh bake calls it for each ray and triangle pair; the ray bench's kernels (`demo/psm/bench/ray_kernels.h`) call it for their general and their prepared forms, and keep their plain-code versions (the `_ref` functions) beside them. Nothing is measured on a console: the time is NOT MEASURED.
 
 The prepared form takes 1 / det through SH4ZAM's reciprocal (`sh4der_recip_pos_`, the sign taken off). Over 100,000 random triangles and 2,000,000 rays the prepared field made with a plain divide and the one made with the reciprocal differ by 0 ulp and 0 hits flip on SH4ZAM's software back end (it gives the exact reciprocal), and the bench's dump is byte-equal. On a console FSRRA is an approximation, so the bench's bytes there may move: NOT MEASURED.
 
@@ -1080,6 +1080,26 @@ The two mesh calls return the vertices that still have light (0: do not send the
 ## The ramp helper
 
 `include/sh4der_ramp.h`, header only; `test/ramp_test.c` tests it on the host. A linear 0 .. 1 ramp between two distances, saturated at both ends. `sh4der_ramp_in(from, len, d)` is one call (one FSRRA reciprocal through SH4ZAM); for a loop, `sh4der_ramp_make(&r, from, to)` once, then `sh4der_ramp_up` / `sh4der_ramp_down` a point (a multiply and a saturate). It has no tuning macros: the two distances are the caller's. Used by `include/sh4der_fakeaf.h` and `demo/psm/psm_shtile.h` (which includes it through `demo/psm/psm_ramp.h`, a forward). Costs not measured. wiki/effects/ramp.md.
+
+## The curve helper
+
+`include/sh4der_curve.h`, header only; `test/curve_test.c` tests it on the host. It makes a flat world look like the top of a small planet: each ground vertex is lowered by its squared distance from the point under the eye, so the far ground falls away and the horizon curves down at both sides of the screen. Only the drawn positions move; the world's data and its physics stay flat.
+
+- **The bend.** For a point at x, z: the distance ahead along the camera's level forward direction and the distance across it, d = sqrt(ahead² + side × across²), and the point is lowered by (d - start)² / (2 radius) beyond `start`, by nothing nearer. That is a sphere's drop to within 2 percent out to a quarter of the radius, with no crease at the start. `side` 1 bends the same in every direction (a round planet, the horizon an arc); `side` 0 bends only with the distance ahead (the horizon stays straight).
+- **Calls.** Once a frame `sh4der_curve_make(&c, eye, forward, radius, start, side)` (the forward direction's level part is used; 0 and a bend that lowers nothing for a radius not above 0, a start below 0, or a camera looking straight up or down). Then, before projecting, `sh4der_curve_apply_n(&c, xyz, n, stride)` over the ground's world positions (stride in floats, 3 or more), `sh4der_curve_apply` for one point, or `y -= sh4der_curve_drop(&c, x, z)` in your own loop. One square root per point beyond the start, none nearer.
+- **The horizon.** `sh4der_curve_reach(&c, height)` is how far the bent ground can be seen from an eye `height` metres over it, sqrt(2 radius height + start²): beyond it lies the planet's far side, which must not be drawn. Stop the ground there, or pull its far vertices onto it with `sh4der_curve_hold(&c, reach, &x, &z)`. `sh4der_curve_horizon_dir(&c, height, azimuth, out)` is the direction to the bent horizon at an angle from the view: project it to fill the floor up to the curve, bring the sky down to it, and stand the skyline's mountains and sun on it.
+- **From the screen to the ground.** A screen point followed down to the ground (a lookup of a world map under each pixel, a pick) meets the bent ground farther out than the flat one. `sh4der_curve_ray(&c, height, dir, out)` takes the ray from the eye along `dir` and gives the flat world point whose bent place it meets (x and z in `out[0]` and `out[2]`, its bent height in `out[1]`), or 0 when the ray passes over the horizon.
+- **Pitfalls.** Keep the start past every flat layer drawn on the ground (a shadow map's square, decals), or they float over the bent ground. Lower anything that stands on the ground by the drop at its base. The bent ground uncovers what is behind it, so draw the sky down past the flat horizon. Bend a copy each frame: the drop moves with the eye.
+
+### Curve tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_CURVE_RADIUS | 400 | Metres: the planet's radius as it looks; smaller bends harder |
+| SH4DER_CURVE_START | 20 | Metres from the point under the eye where the ground starts to fall |
+| SH4DER_CURVE_SIDE | 1 | The weight of the distance across the view: 1 a round planet, 0 a bend ahead only |
+
+wiki/effects/curve.md.
 
 ## The viewcull helper
 
@@ -2060,6 +2080,259 @@ The look is the fields of `sh4der_fur_params_t` (`sh4der_fur_init` gives the pro
 | SH4DER_BOXFIG_PARTS_MAX | 32 | Most parts in one figure |
 | SH4DER_BOXFIG_DIV_MAX | 4 | Most cells a side of a box |
 
+## The xray effect (seen through cover)
+
+`include/sh4der_xray.h`, header only; `test/xray_test.c` is its test; `demo/pvrhacks/` (BONE FENCE) is the client. A hidden part of a model (a skeleton, a dark ghost of its body) shows only where the scene covers the model, from the order of depth tests in the opaque list: the scene first, then each hidden layer with depth compare LESS and depth write off (`sh4der_xray_cxt(&cxt, SH4DER_XRAY_HIDDEN)`), then the model itself (`SH4DER_XRAY_SOLID`). Sent in another order, or in the translucent list with autosort on, it does not work: wiki/effects/xray.md says what each mistake looks like.
+
+The header also holds the opaque list's depth test in plain code (`sh4der_xray_tri`, `sh4der_xray_strip`, `sh4der_xray_diff`): the same triangles drawn into an ID picture with the same compares, to check a frame read back from the console against. It has no settings of its own.
+
+## The bakeview effect (baked views)
+
+`include/sh4der_bakeview.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/bakeview_test.c` is its test; `demo/pvrhacks/` (PAPER SQUADRON) is the client. Turning objects from pre-drawn views (baked views): spin lots of small rigid objects (ships, crates, pickups) with almost no SH-4 work. At load, every vertex's x, y and depth are stored at 16 turns by 9 tilts, as bytes in 8-bit palette textures (`sh4der_bakeview_bake_xyz`), and each face's light in another (`sh4der_bakeview_bake_light`). Each frame, one quad a row of vertices goes into a small render target with its texture coordinates between the four stored views nearest the object's turn and tilt (`sh4der_bakeview_cell`, `sh4der_bakeview_row`): bilinear filtering blends them, and each pixel is one vertex, turned. The target is read back (`sh4der_pvrx_vram_download`), and each vertex's screen place is two look-ups in the object's tables (`sh4der_bakeview_table`). wiki/effects/bakeview.md has the calls in order and the pitfalls.
+
+Turn about the line of sight (roll) is not stored: it turns the object's two screen slopes instead (`sh4der_bakeview_roll`, once per object before its tables are built), so a ship that banks or rolls costs nothing more per vertex. One depth serves the whole object, so an object large on screen and near the camera bends: keep it under about 80 pixels in radius. Turn dithering off (`vid_set_dithering(false)`) while the target is drawn: the read-back must hold the filter's bytes. `sh4der_bakeview_palette` sets the palette format of the whole chip to ARGB8888.
+
+The header also works out in plain code what the filter gives (`sh4der_bakeview_filter`, `sh4der_bakeview_pixel`: 5-bit weights, each blend cut down by a shift), to check a read-back against.
+
+### Bakeview tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_BAKEVIEW_SIDE | 256 | A key texture's side in texels |
+| SH4DER_BAKEVIEW_YAW | 16 | Stored turns in a full circle (8 is the coarse table: the in-between views wobble more) |
+| SH4DER_BAKEVIEW_PITCH | 9 | Stored tilts from straight down to straight up, both ends kept |
+| SH4DER_BAKEVIEW_STEPS | 32 | Weight steps between two texels in the PVR's bilinear filter (fixed by the chip) |
+| SH4DER_BAKEVIEW_CODES | 64 | Codes one read-back gives: the 6 green bits of an RGB565 target (fixed by the chip) |
+
+## The bumplit effect (bump-lit faces)
+
+`include/sh4der_bumplit.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/bumplit_test.c` is its test; `demo/pvrhacks/` (TOY BLOCKS) is the client. PVR lighting: a model's faces lit without the SH-4. The PVR lights each face of a model, so the SH-4 does no lighting work for them. A small twiddled bump texture holds one texel a face: the face's direction in the object's own frame (`sh4der_bumplit_texel`). Each frame, the light is turned into each object's frame (`sh4der_bumplit_angles`) and packed into one word (`sh4der_bumplit_word`), and one quad an object goes through the bump unit into a small RGB565 render target, over that object's texels (`sh4der_bumplit_hdr`, `sh4der_bumplit_quad`). Each pixel is then one face's light, and the faces on screen sample their own pixel, with the paint as the vertex colour. A face that points below the object's horizon (a bottom) cannot be held in a bump texel: give it its own pixel and a second quad with `sh4der_bumplit_flat`. wiki/effects/bumplit.md has the calls in order and the pitfalls.
+
+The unit gives `K1 + K2 sin S + K3 cos S cos(R - Q)` with S and R the texel's elevation and direction and K1, K2, K3, Q the four bytes of the word; the word this header makes turns that into `(1 - h) + h N.L`, half-Lambert light at h 0.5. The light can move freely: it is one word an object, made every frame. Keep the bump texture twiddled: a bump texture that is not twiddled and is filtered hangs the render.
+
+The header also holds the level in floats (`sh4der_bumplit_level`, a true cosine) and the light it stands for (`sh4der_bumplit_lambert`), to check a read-back against. The console's curve is close to a true cosine but not equal to it: allow a few codes.
+
+### Bumplit tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_BUMPLIT_STRENGTH | 0.5 | h: how much of the level follows N.L. 0.5 is half-Lambert (a face turned away is half lit); 1 turns it black |
+| SH4DER_BUMPLIT_LIFT | 0 | Added to K1, 0 .. 1: raises every level, the darkest included |
+
+## The cells effect (cells from the depth test)
+
+`include/sh4der_cells.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/cells_test.c` is its test; `demo/pvrhacks/` (ICE FLOES) is the client. A cell pattern (a Voronoi pattern: every pixel belongs to the nearest of many points) is drawn by the PVR each frame, with no work a pixel on the SH-4. Each point is sent as a flat cone of triangles (`sh4der_cells_cone`) whose 1/w is highest at the point and falls in a straight line to the rim. With the depth compare GREATER and depth write on (`sh4der_cells_hdr`), each pixel keeps the cone with the largest 1/w, which is the nearest point, and takes that cone's flat colour. Points near an edge are drawn again across it (`sh4der_cells_wraps`), so the picture tiles. wiki/effects/cells.md has the calls in order and the pitfalls.
+
+The seams between cells come from the fog table. The table is read with each pixel's own 1/w, and on a cone that is the pixel's distance from its point, so a table that is 0 near the point and 1 near the rim (`sh4der_cells_fog_table`) paints the fog colour where a pixel is far from every point: between the cells. The fog table belongs to the whole chip: load it only while no render is running, and draw nothing else that needs its own table in the same frame.
+
+The header also holds the expected result in plain code: a cone's 1/w at a pixel (`sh4der_cells_depth`), the winning point with the wrap (`sh4der_cells_nearest`) and what the table gives a 1/w (`sh4der_cells_fog_at`), to check a read-back against.
+
+### Cells tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_CELLS_SIDES | 16 | Sides of a cone. 16 is close to round; 3 to 6 make cells with straight, crystal-like borders |
+| SH4DER_CELLS_SIDES_MAX | 32 | The most sides `sh4der_cells_cone` takes |
+| SH4DER_CELLS_RADIUS | 96 | A cone's radius in pixels. It must reach past the farthest pixel any cell owns, or holes open between cells |
+| SH4DER_CELLS_TIP_W | 2.0 | 1/w at the point |
+| SH4DER_CELLS_RIM_W | 0.5 | 1/w at the rim. Tip and rim together give the table two of its octaves to work in |
+| SH4DER_CELLS_FAR | 64 | The fog table's far depth (`pvr_fog_far_depth`): the table is read at 1/w x 64, 32 at the rim and 128 at the point |
+| SH4DER_CELLS_TABLE | 129 | Entries of KallistiOS's custom fog table |
+
+## The blobs effect (metaballs)
+
+`include/sh4der_blobs.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/blobs_test.c` is its test; `demo/pvrhacks/` (LAVA POOL) is the client. Soft blobs that melt into each other where they meet (metaballs: lava, slime, ink, mercury) are joined by the PVR each frame, with no work a pixel on the SH-4. Each blob is one quad with a soft round texture (`sh4der_blobs_quad`), added into a render target with blend one and one (`sh4der_blobs_hdr_add`) over a clear of alpha 0 (`sh4der_pvrx_clear`, the one way to clear a picture; KallistiOS's background counts as alpha 255): where blobs overlap, their alphas add, held at 255. The target is written as ARGB1555, and the chip's write control register holds an alpha threshold: the one alpha bit written is 1 where the sum is at or over it (`sh4der_blobs_threshold_begin`, `_end`). Two blobs close together cross the threshold in the gap between them, so they join. The target is then drawn on screen blended by that bit (`sh4der_blobs_hdr_show`). wiki/effects/blobs.md has the calls in order and the pitfalls.
+
+The texture holds 255 (1 - r^2) as 8-bit palette indices (`sh4der_blobs_texels`), and the palette turns that into the level, in the colour and the alpha alike (`sh4der_blobs_palette`, bank 1 in ARGB8888). A new falloff curve is one palette write. The same blobs drawn into a second target at a lower threshold give the same shapes a little larger: drawn under the first in a darker colour, a rim.
+
+The threshold is the whole chip's write setting: set it with the PVR idle, after the scene's lists and before its finish, and put it back after that render. Only the threshold's bits are changed; the pack mode is always ARGB1555, because a wider one writes past the target over whatever lies next to it in video memory.
+
+The header also holds the expected result in plain code: one blob's alpha at a pixel (`sh4der_blobs_at`, the texture filtered in floats), the sum held at 255 (`sh4der_blobs_sum`) and the bit with a band round the threshold where the chip's rounding decides (`sh4der_blobs_bit`), to check a read-back against.
+
+### Blobs tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_BLOBS_TEX | 64 | The blob texture's side in texels |
+| SH4DER_BLOBS_BANK | 1 | The palette bank the texture reads |
+| SH4DER_BLOBS_STRENGTH | 160 | A blob's vertex alpha. Stronger blobs reach further; at 255 piled blobs flatten |
+| SH4DER_BLOBS_THRESHOLD | 128 | Where the sum is cut. A lone blob of 160 crosses it at about a third of its half side |
+| SH4DER_BLOBS_RIM | 96 | Where a second target is cut for a rim: the same shapes, a little larger |
+
+## The ripple effect (light rings)
+
+`include/sh4der_ripple.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/ripple_test.c` is its test; `demo/pvrhacks/` (LIGHT RINGS) is the client. Rings that run outward across water or ice, scan rings and spinning spirals are drawn from one fixed texture and one number per polygon, with no texture written and no work per pixel on the SH-4. The PVR's bump unit gives each pixel a level of K1 + K2 sin S + K3 cos S cos(R - Q), with S and R the texel's two bytes and K1, K2, K3, Q the polygon's offset colour. The texture stores a phase in R (for rings, the distance from the middle, a wave every 16 texels) and the wave's strength in S. With K2 = 0 the level is a cosine of (phase - Q), so the crests sit where the phase equals Q: step Q and they move, outward as it grows, inward as it falls. Q is one number per polygon, so every set of rings can be at its own age. wiki/effects/ripple.md has the calls in order and the pitfalls.
+
+The texture is made at load (`sh4der_ripple_texels`: rings, a spiral, stripes that tile, or two sets of rings added, whose amplitude goes in the elevation byte). Each frame, each set of rings is a disc (`sh4der_ripple_disc`, its cells' corners from `sh4der_ripple_cell`) in the translucent list under `sh4der_ripple_hdr`: the texture's colour is white and its alpha the level, modulated by the vertex colour and added with source alpha. The word is `sh4der_ripple_word(h, sh4der_ripple_q(age, speed))`. The disc's vertex alpha is a band that travels out from the middle and fades (`sh4der_ripple_envelope`), so the waves show only inside it.
+
+The header also holds the level in plain code (`sh4der_ripple_level`, a true cosine) and the check's quad (`sh4der_ripple_check_row`: one texel row drawn 1 : 1 into a render target row, so 32 target rows give 32 values of Q). The console's curve is close to a cosine and not equal to it: allow a few codes.
+
+### Ripple tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_RIPPLE_TEX | 128 | The pattern texture's side in texels |
+| SH4DER_RIPPLE_WAVE | 16.0 | Texels from one crest to the next |
+| SH4DER_RIPPLE_CONTRAST | 0.5 | h: 0 flat, 0.5 a full wave from 0 to 1, 1 hard bands with black troughs |
+| SH4DER_RIPPLE_ARMS | 3 | The spiral's arms |
+| SH4DER_RIPPLE_SECTORS | 16 | A disc's cells round it |
+| SH4DER_RIPPLE_BANDS | 6 | A disc's cells from the middle out |
+| SH4DER_RIPPLE_WIDTH | 0.25 | The travelling band's width, as a share of the disc's radius |
+
+## The negative effect (film negatives)
+
+`include/sh4der_negative.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/negative_test.c` is its test; `demo/pvrhacks/` (FILM NEGATIVES) is the client. The finished picture, or part of it, is turned into a photographic negative by one translucent polygon, with no read of the frame and no work per pixel on the SH-4. The PVR blends a translucent polygon's colour c with the colour d already in the tile as c x (source factor) + d x (destination factor), per channel. With the source factor "1 minus the other colour" (1 - d) and the destination factor zero, a white polygon gives 1 - d: a full negative. With the destination factor "1 minus the polygon's colour" (1 - c), a grey polygon of level a gives a (1 - d) + (1 - a) d, the picture faded part way to its negative, and a polygon of one primary colour inverts that channel and keeps the other two. A tinted polygon over the zero factor gives tint x (1 - d): the orange base of colour-negative film. wiki/effects/negative.md has the calls in order and the pitfalls.
+
+The looks are `SH4DER_NEGATIVE_FULL`, `_FADE`, `_RED`, `_GREEN`, `_BLUE` and `_MASK`. `sh4der_negative_argb` gives a look's vertex colour, `sh4der_negative_mixes` says which destination factor it needs, and `sh4der_negative_hdr(&hdr, mix, depthcmp)` compiles the header: depth compare always for a shape over everything, GEQUAL for an object's own polygons sent again, so only that object turns. `sh4der_negative_iris` makes a round shape as one strip. Draw the layer after the scene and before the HUD.
+
+The header also holds the console's blend in plain code (`sh4der_negative_channel`, `_rgb`: a factor of 255 counts as 256, each product shifted down 8 bits, the sum held at 255) and the frame's pack (`sh4der_negative_565`, with dithering off). Under flat colours a read-back equals the model to the bit.
+
+### Negative tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_NEGATIVE_ORANGE | 0xff994d | Colour-negative film's orange base, (255, 153, 77) |
+| SH4DER_NEGATIVE_CYAN | 0x4dd9ff | A cold tint for the mask look, (77, 217, 255) |
+| SH4DER_NEGATIVE_SEPIA | 0xffd699 | A warm paper tint for the mask look, (255, 214, 153) |
+| SH4DER_NEGATIVE_IRIS_SIDES | 32 | The iris's corners |
+| SH4DER_NEGATIVE_SIDES_MAX | 64 | `sh4der_negative_iris` refuses more corners than this |
+
+## The fogcurve effect (fog table curves)
+
+`include/sh4der_fogcurve.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/fogcurve_test.c` is its test; `demo/pvrhacks/` (FOG SHAFT) is the client. The PVR fogs each pixel by a table of 128 values looked up by the pixel's 1/w times the far depth register, held between 1 and 255.99: entry k stands for 2^(k / 16) x (1 + (k % 16) / 16), so entry 0 is the far depth and there are 16 entries for each halving of the distance, and the chip interpolates between an entry and the next. This header fills the table with a curve of distance (`SH4DER_FOGCURVE_SMOOTH`, `_LAYERS`, `_RINGS`) and gives three ways to use it. Table fog moves a polygon's colour toward the table fog colour: distance haze. Fog mode 2 (`PVR_FOG_TABLE2`) makes a translucent polygon's colour the fog colour and its alpha the table's value at the pixel's own depth: haze sheets and light shafts that glow far off and fade away up close, so the camera can fly through a beam with no glare. Per-vertex fog moves a textured polygon's colour toward the vertex fog colour by each vertex's offset alpha: a hit flash. wiki/effects/fogcurve.md has the calls in order and the pitfalls.
+
+`sh4der_fogcurve_init(&c, kind)` sets a curve's defaults, `sh4der_fogcurve_far_held(far)` gives the far depth the register really holds (7 bits after the leading one), `sh4der_fogcurve_table(&c, far, tbl)` fills the 129 values and `sh4der_fogcurve_load(tbl, far, rgb)` loads them with the table fog colour, only while no render runs. `sh4der_fogcurve_vertex_rgb` sets the per-vertex fog colour. `sh4der_fogcurve_sheet_hdr(&hdr, add, depthcmp)` compiles a mode 2 header (added for light, blended for haze), and `sh4der_fogcurve_flash_cxt(&cxt)` turns a textured context's fog to per-vertex, with the offset colour on. Each frame, a flashing vertex's offset colour is `sh4der_fogcurve_oargb(sh4der_fogcurve_flash(age, SH4DER_FOGCURVE_FLASH_S))`, and `sh4der_fogcurve_flash_ok(since)` keeps a model's flashes under three per second.
+
+The header also holds what the chip does, in plain code, to check a read-back: `sh4der_fogcurve_at` (the table at a 1/w, as the chip reads it), made of `sh4der_fogcurve_entry` (a pixel's place in the table, in entries) and `_at_entry` (the value at a place), `_at_depth`, `sh4der_fogcurve_mode2` and `_vertex_mix` (the blends: a factor of 255 counts as 256, each product shifted down 8 bits, the sum held at 255), and `sh4der_fogcurve_565` (the frame's pack, with dithering off).
+
+### Fogcurve tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_FOGCURVE_TABLE | 129 | Values in KallistiOS's custom fog table: the 128 entries and the last one's pair |
+| SH4DER_FOGCURVE_FAR | 128.0 | The far depth in metres: the table's entry 0, and everything beyond it |
+| SH4DER_FOGCURVE_NEAR | 2.0 | Metres: the curve is 0 up to here |
+| SH4DER_FOGCURVE_THICK | 48.0 | Metres: the curve is at its peak from here on |
+| SH4DER_FOGCURVE_PEAK | 0.85 | The curve's top, 0 to 1 |
+| SH4DER_FOGCURVE_STEPS | 4 | Flat steps of the layered curve |
+| SH4DER_FOGCURVE_RING | 8.0 | Table entries per ring of the ring curve (16 entries are one halving of the distance) |
+| SH4DER_FOGCURVE_RING_LOW | 0.2 | The ring curve between its rings, as a share of the smooth curve |
+| SH4DER_FOGCURVE_FLASH_S | 0.12 | A hit flash's length in seconds |
+| SH4DER_FOGCURVE_FLASH_HOLD | 0.4 | The share of a flash held at full before it fades |
+| SH4DER_FOGCURVE_FLASH_GAP | 0.34 | Seconds between the starts of two flashes of one model: under three per second |
+
+## The clampblend effect (colour clamp and blends)
+
+`include/sh4der_clampblend.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/clampblend_test.c` is its test; `demo/pvrhacks/` (NEON STREET) is the client. After the PVR shades a pixel (texture, vertex colour, offset colour) and before fog and the blend, it can hold each of A, R, G and B between a floor and a ceiling: c = max(min(c, ceiling), floor). The floor and the ceiling are two registers for the whole render, and each polygon turns the clamp on or off in its header. On the world's polygons a floor lifts every black and a ceiling softens every white, like a film print. On a shadow (black, blended by its alpha) the floor's colour tints it and the ceiling's alpha limits how dark it gets; the rim keeps alpha 0, so the edge stays soft. wiki/effects/clampblend.md has the calls in order and the pitfalls.
+
+The header also names three blends no other effect in the library uses. A translucent polygon's colour s is blended with the colour d under it as s x (source factor) + d x (destination factor), from eight factors in the chip's order (`SH4DER_CLAMPBLEND_ZERO` .. `_INV_DST_A`, the same as KallistiOS's `PVR_BLEND_` codes). `sh4der_clampblend_pair` gives the factors of `SH4DER_CLAMPBLEND_SCREEN` (s + d (1 - s): glows that overlap approach white and never clip), `_MULTIPLY`, `_INVERT`, `_ADD` and `_SHADE`. A subtract is three full-screen layers, invert, add s, invert, which leaves max(d - s, 0): a bright pass.
+
+`sh4der_clampblend_hdr(&hdr, list, src, dst, clamp)` compiles an untextured header (`sh4der_clampblend_hdr_named` for a named blend), `sh4der_clampblend_set(floor, ceil)` writes the two registers (only while no render runs: wait with `sh4der_pvrx_wait_idle` first) and `sh4der_clampblend_get` reads them. `sh4der_clampblend_glow` writes a soft disc (a filled core and a ring out to a black rim) as two strips for one header. Keep the clamp off for a glow: the floor would lift its black rim and the whole quad would show.
+
+The header also holds the console's arithmetic in plain code: the clamp (`sh4der_clampblend_clamp`), one pixel's blend for any pair of factors (`sh4der_clampblend_pixel`: a factor of 255 counts as 256, a factor and its inverse add to 256, each product shifted down 8 bits, the sum held at 255), the three-layer subtract (`sh4der_clampblend_subtract`) and the frame's pack (`sh4der_clampblend_565`, with dithering off). Under flat colours a read-back should equal the model to the bit.
+
+### Clampblend tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_CLAMPBLEND_OPEN_FLOOR | 0x00000000 | No floor: the clamp leaves every colour as it is |
+| SH4DER_CLAMPBLEND_OPEN_CEIL | 0xffffffff | No ceiling |
+| SH4DER_CLAMPBLEND_FILM_FLOOR | 0x00141414 | The film print's floor: 0.08 of each colour channel, alpha 0 |
+| SH4DER_CLAMPBLEND_FILM_CEIL | 0xa6ebebeb | The film print's ceiling: 0.92 of each channel; alpha 0.65, a shadow's darkest |
+| SH4DER_CLAMPBLEND_GLOW_SIDES | 16 | A glow's corners round its core and round its rim |
+| SH4DER_CLAMPBLEND_SIDES_MAX | 32 | `sh4der_clampblend_glow` refuses more corners than this |
+
+## The mipmask effect (mip-level masks and 2-D curves)
+
+`include/sh4der_mipmask.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/mipmask_test.c` is its test; `demo/pvrhacks/` (DUSK CONVOY) is the client. Ground that changes material with distance, and beams of any shape, with no work per vertex or per pixel on the SH-4. A mipmapped texture holds its picture at every size from the full side down to 1 x 1, and the PVR picks one level for each pixel from how fast u and v change on screen there, which grows with distance and with a slanting view. Fill each level with its own picture, not a smaller copy, and the picked level becomes a change of material: grass near the camera, sand further out, the horizon's haze far away. The second part is a 2-D curve: a texture read at two values the PVR interpolates. A beam's quad on the ground (`sh4der_mipmask_beam`) carries u across the beam and v along it, tied to its world shape, so the PVR reads the table exactly, and the table (`sh4der_mipmask_curve_table`: a soft cone, slats, rays or rings) is the beam's light at every place. wiki/effects/mipmask.md has the calls in order and the pitfalls.
+
+The layout: `sh4der_mipmask_levels`, `_offset` (level 0 is the full size; a level of side 2^k lies at byte 6 + 2 (4^k - 1) / 3), `_bytes`, `_twiddle`, `_index`, `_565`, `_fill`. The headers: `sh4der_mipmask_hdr(&hdr, tex, side, mode, bias, decal)` for the ground (`SH4DER_MIPMASK_POINT`, `_BILINEAR`, or trilinear in two passes, `_TRI_A` opaque and `_TRI_B` added in the translucent list), and `sh4der_mipmask_curve_hdr` for a beam (added, the texture times the vertex colour and the vertex alpha, so the alpha sets the beam's strength; u and v clamped). A render target has no mip levels: the ground's texture is loaded at start.
+
+The header also holds the chip's rule for the level in plain code, to check a read-back: `sh4der_mipmask_k` (per polygon, how fast u and v change, from the planes of the three corners at the screen's corner: the longer of the two directions, each the larger part plus 27146/65536 of the smaller, times the side and the bias, cut to 8 significant bits), `sh4der_mipmask_d` (per pixel, K times the depth's square, each step cut to 8 bits) and `sh4der_mipmask_level` (the level and its fraction). The rule was worked out from skmp's PowerVR2 test programs. `sh4der_mipmask_curve` is a beam table's value at one place.
+
+### Mipmask tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_MIPMASK_SIDE_MIN | 8 | The smallest texture side the helpers take |
+| SH4DER_MIPMASK_SIDE_MAX | 1024 | The largest texture side the helpers take |
+| SH4DER_MIPMASK_BIAS_ONE | 4 | The mip bias code for 1.00; 2 is 0.50 (sharper), 8 is 2.00 (blurrier) |
+| SH4DER_MIPMASK_LEN_K | 27146 | The chip's sqrt(2) - 1, of 65536, in the level rule's length of two parts |
+| SH4DER_MIPMASK_CURVE_TEX | 64 | The beam table's side |
+| SH4DER_MIPMASK_SPREAD | 0.45 | A beam's half width at its reach, over its reach |
+| SH4DER_MIPMASK_STEPS | 4 | The beam table's levels above black (0: smooth) |
+| SH4DER_MIPMASK_SLATS | 5 | Bars across a slatted beam |
+| SH4DER_MIPMASK_RAYS | 5 | Rays in a beam of rays |
+| SH4DER_MIPMASK_RINGS | 6 | Bands along a beam of rings |
+
+## The mipzone hand-over (one mip-mask ground passed from zone to zone)
+
+`include/sh4der_mipzone.h`, header only, plain C; `test/mipzone_test.c` is its test; `demo/convoydash/` (Convoy Dash) is the client. Maturity: wiki/features.md. A ground drawn with mip-level masks shows a different picture at each distance, because each mip level of its texture is a picture of its own. This header moves such a ground from one zone's pictures to the next zone's (grass plains to dunes, say) with one texture in video memory and no second ground pass. Each zone has a whole mipmapped texture in RAM. The texture in video memory holds the current zone in its large levels, near the camera, and the next zone in its small levels, far away, so the next zone is what the horizon shows.
+
+Two moves change it. The dawn: early in a zone the small levels (`SH4DER_MIPZONE_FAR` and smaller, 341 texels of a 256 x 256 texture) are blended toward the next zone a little each frame: `sh4der_mipzone_mix_level` into a small buffer, then `sh4der_mipzone_copy_level` into video memory. The roll-in: near the zone's end, `sh4der_mipzone_roll(p, far, &cut, &bias)` gives, for a progress of 0 to 1, the first level that shows the next zone and the mip bias code to draw the ground with. The bias goes up a quarter level per step, which brings every band nearer; after `SH4DER_MIPZONE_BIAS_STEPS` steps the next larger level is given the next zone's picture (`sh4der_mipzone_copy_level`, a part per frame for a large level) and the bias goes back to 1.00, which leaves the edge where it was. At 1 every level is the next zone's. `sh4der_mipzone_edge` says where the edge between the two zones lies; `sh4der_mipzone_mix565` blends two RGB565 colours; `sh4der_mipzone_level_words` is a level's size.
+
+Write video memory only while no render reads the texture. The bias alone cannot finish the roll-in: its largest value is 3.75, under two levels. wiki/effects/mipzone.md is the guide.
+
+### Mipzone tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_MIPZONE_FAR | 4 | The first level that shows the next zone before the roll-in (16 x 16 of a 256 x 256 texture) |
+| SH4DER_MIPZONE_BIAS_STEPS | 4 | Bias steps per level of the roll-in: codes 4, 5, 6, 7, then the next level changes hands |
+
+## The modbox effect (modifier volumes)
+
+`include/sh4der_modbox.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/modbox_test.c` is its test; `demo/pvrhacks/` (SHADOW PUPPETS) is the client. The PVR keeps one flag per pixel for the opaque list. A modifier volume is a closed shape sent as triangles in the opaque modifier list: for each pixel the chip counts the shape's triangles in front of the nearest opaque surface, and an odd count means that surface is inside. An inclusion volume sets the flag there. A polygon compiled with the modifier bit then draws darker where the flag is set: in the cheap shadow mode its colours are multiplied by one scale for the whole frame (`pvr_set_shadow_scale`). The volumes are never drawn, so the test costs no fill. A flat puppet's outline pushed along a light into a prism that reaches under the floor gives a shadow that bends exactly over every step and edge. wiki/effects/modbox.md has the calls in order and the pitfalls.
+
+A prism (`sh4der_modbox_t`) is a closed convex shape of up to `SH4DER_MODBOX_SIDES_MAX` base corners, `4 n - 4` triangles: `sh4der_modbox_box` (an upright box), `sh4der_modbox_extrude` (a flat convex outline pushed along a light down to a floor height) or `sh4der_modbox_prism` (any two caps). `sh4der_modbox_view` makes the frame's view, `sh4der_modbox_project` puts the corners on the screen and refuses a prism with a corner short of the near plane, and `sh4der_modbox_send` sends it inside the open opaque modifier list, each triangle checked with `sh4der_tri_area_ok`. `sh4der_modbox_hdrs` compiles a volume's two headers (inclusion or exclusion) and `sh4der_modbox_receiver` makes a polygon context a receiver. The program's `pvr_init` must give the opaque modifier list bins (`opb_sizes[1]`); `pvr_init_defaults` gives it none.
+
+What an exclusion volume does is not settled: the hardware manual's words say it clears the flag inside the volume (`SH4DER_MODBOX_WORDS`), its formula says the flag becomes "flag AND inside" wherever the volume covers the screen (`SH4DER_MODBOX_FORMULA`). The header also holds the chip's test in plain code (`sh4der_modbox_inside` in world space, `sh4der_modbox_sample` as the chip counts at a pixel, `sh4der_modbox_apply` under each reading), so a read-back can be compared with each reading.
+
+### Modbox tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_MODBOX_SIDES_MAX | 8 | A prism's base corners at most |
+| SH4DER_MODBOX_CORNERS_MAX | 16 | Twice the base corners: the top cap, then the bottom cap |
+| SH4DER_MODBOX_TRIS_MAX | 28 | A prism's triangles at most: 4 n - 4 for n base corners |
+| SH4DER_MODBOX_SCALE | 0.5 | The cheap shadow's scale: a marked surface's colour times this |
+| SH4DER_MODBOX_LIFT | 0.05 | World units the top cap sits off a card, along the light |
+| SH4DER_MODBOX_NEAR | 0.3 | World units: the near plane a prism must lie beyond |
+
+## The quaddiv routine (divide by interpolation)
+
+`include/sh4der_quaddiv.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/quaddiv_test.c` is its test; `demo/pvrhacks/` (NEON GRID) is the client. Many divides per frame are worked out by the PVR and read back as numbers. The chip corrects every texture coordinate for perspective: across a polygon it carries U/w and 1/w and divides one by the other at every pixel. A one-pixel triangle whose left edge has 1/w = p and U = 0, and whose right corner has 1/w = q and U = 1, gets U = q / (p + q) at the pixel's centre. For a numerator n, a denominator d above 0 and a range [lo, hi], `sh4der_quaddiv_pq` gives p = d - b and q = d + b with b = (2n - (lo + hi) d) / (hi - lo), so q / (p + q) is where n / d sits in the range. The triangle is point sampled from a function texture whose texels hold their own place as a 16-bit fraction, so the pixel it writes is the answer, to one part in 1,024; a second triangle that runs U eight times across the same texture gives the low bits, to one part in 8,192. wiki/effects/quaddiv.md has the calls in order and the pitfalls.
+
+`sh4der_quaddiv_texels` makes the function texture (1,024 x 8 RGB565, already twiddled so that the fine pass's U can repeat, each texel's place from `sh4der_quaddiv_index`; rows of 1,024, 256, 64 and 16 steps), `sh4der_quaddiv_hdr(&hdr, tex, wraps)` the pass's header (opaque list, point sampled, the texel as it is), `sh4der_quaddiv_range` the range, `sh4der_quaddiv_tri` a divide's triangle on its pixel and `sh4der_quaddiv_set` its p and q. After the render and `sh4der_pvrx_vram_download`, `sh4der_quaddiv_t1` (one texture) or `sh4der_quaddiv_t2` (two) turns pixels into t, and `sh4der_quaddiv_answer` turns t into n / d. `sh4der_quaddiv_u` and `sh4der_quaddiv_code` are the expected result: the chip's interpolation and the texel it picks, worked out in plain code. Render the target with dithering off, and send no p or q that is 0 or negative: `sh4der_quaddiv_pq` refuses an answer outside the range and sets p = q = 1.
+
+### Quaddiv tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_QUADDIV_TW | 1024 | The function texture's width: the coarse pass's steps across the range |
+| SH4DER_QUADDIV_TH | 8 | The function texture's height: rows of steps |
+| SH4DER_QUADDIV_ROWS | 4 | Rows with their own steps: 1,024, 256, 64 and 16 |
+| SH4DER_QUADDIV_FINE | 8 | How many times the fine pass's U runs across the texture |
+| SH4DER_QUADDIV_MARGIN | 0.001 | p and q must each be at least this share of p + q |
+
+## The passcol helper (pass colours)
+
+`include/sh4der_passcol.h`, header only (the Dreamcast part under `_arch_dreamcast`); `test/passcol_test.c` is its test. A debugging view, not an effect: a game tags each draw or pass with a small number, and while the view is on every tagged draw is sent with no texture, no fog and no blending, in a flat colour made from its number. The frame turns into solid blocks, so a pass that never drew, a gap or a wrong draw order shows at a glance. The frame is packed into RGB565 words, and with dithering off each 8-bit channel is cut to its top bits, so the colour of tag n packs to a word that reads back as n exactly (`sh4der_passcol_id_of`). The tag's bits are dealt out to the top bits of red, green and blue in turn, so tags 1 to 7 are red, green, yellow, blue, magenta, cyan and grey. A second view counts layers: each tagged draw adds one step of grey, so a pixel's brightness counts the translucent layers over it. wiki/effects/passcol.md has the calls in order and the pitfalls.
+
+A 565 word holds 65,536 values. Black (0) is "nothing drawn", the cleared colour, and white (65,535) is kept for text over the view, so tags run from 1 to `SH4DER_PASSCOL_ID_MAX` (65,534). A tag of 0 leaves a draw as it is; a tag over the limit is drawn white and never reads back as another draw.
+
+The view is a number the game keeps: `SH4DER_PASSCOL_OFF`, `_IDS` or `_LAYERS`. `sh4der_passcol_screen(view, dither, r, g, b)` sets dithering and the cleared colour between frames: off and black while the view is on, the game's own (passed in) when it goes off. Each frame, `sh4der_passcol_header(view, &cxt, &own, &spare, &form)` gives the header to send (the game's own when the view is off, for one compare) and `sh4der_passcol_recs(view, form, tag, recs, n)` (or `sh4der_passcol_vertex` in a vertex loop) writes the tag's colour into the vertices. A textured draw loses its texture and shows its whole outline (`SH4DER_PASSCOL_FLAT`); a punch-through draw keeps its texture for its alpha, with a black vertex colour and the tag's colour in the offset colour (`SH4DER_PASSCOL_SHAPE`). A punch-through draw with 16-bit texture coordinates is drawn flat, because its colour words sit one place earlier. A cheap-shadow modifier volume is switched off for the draw; a context with a two-parameter modifier volume, or with colours sent as floats or intensities, is left as it is. To read a picture back: `sh4der_passcol_id_of`, `_id_of_rgb`, `_layers_of`, and `sh4der_passcol_census` with `sh4der_passcol_row_text` for a legend of the tags on screen. `-DSH4DER_PASSCOL_ENABLE=0` compiles the view out of a build for players.
+
+### Passcol tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_PASSCOL_ENABLE | 1 | 0 compiles the view out: every call returns its input with no compare |
+| SH4DER_PASSCOL_LAYER_STEP | 16 | Grey added per layer in the layer view: 8, 16 or 32 (counts up to 31, 15 or 7 layers) |
+| SH4DER_PASSCOL_ID_MAX | 65534 | The largest tag: a 565 word less black and white |
+| SH4DER_PASSCOL_LEGEND_MAX | 16 | Rows a census can hold |
+| SH4DER_PASSCOL_TEXT | 20 | Bytes of a legend line, the end included |
+
 ## The skate effect (a skateboard run)
 
 `include/sh4der_skate.h`, header only; the effect table above says what it does. `test/skate_test.c` is its test; `demo/skater/` is the scene (a box-built skater with a fur mohawk, `demo/skater/README.md`). NOT RUN on a console.
@@ -2150,6 +2423,59 @@ Nothing of it is measured on a console: the costs are counts. `sh4der_timebase_f
 | SH4DER_TIMEBASE_SEED_LO | 0x53435254 | The model's default seed, low word |
 | SH4DER_TIMEBASE_SEED_HI | 0x00004e54 | And its high word |
 | SH4DER_TIMEBASE_TAU | 6.2831853 | 2 pi |
+
+## The vhs effect (a title picture on a worn tape)
+
+`include/sh4der_vhs.h`, header only. It plays a still picture, a title card or a menu's background, as an old video tape
+shows it: the rows sway by about a pixel, the bottom few rows jump sideways at the head switch, the colours smear a little,
+the brightness wanders by a few per cent, faint scratches come and go and short white streaks (dropouts) flick past. About
+every 13 seconds the tracking slips for under half a second: the sway grows, the top rows hook sideways, and a torn band of
+rows with white noise in it rolls up the picture. Nothing flashes. `test/vhs_test.c` is its test.
+
+It is built from three of the library's parts: the rows' timing is the timebase effect's tape model, the picture is drawn as
+bands through `sh4der_ca_channel_rows` (`sh4der_ca.h`), and the wear comes from the film effect (`sh4der_film.h`). The
+timing is NTSCRT's (see the timebase effect), so a program that uses this module credits NTSCRT and its author.
+
+Order:
+
+1. At load: `sh4der_vhs_init(&vhs, 640, 480)`; the picture in a frame texture (`sh4der_ca_setup(&g, 0, 1)`, then
+   `pvr_txr_load` of 640 x 480 RGB565 texels, a row of 640 after the other, into `g.tex[0]`); `sh4der_vhs_headers(&hdr)`.
+2. Once a frame, before the scene: `sh4der_vhs_frame(&vhs, t, &frame)`, with `t` in seconds.
+3. In the opaque list: `sh4der_vhs_draw_op(&g, 0, &vhs, &frame)`, the picture's green.
+4. In the translucent list, first: `sh4der_vhs_draw_tr(&g, 0, &vhs, &frame, &hdr)`, its red and blue and the wear. Then the
+   program's own words and panels at a larger z than `SH4DER_VHS_Z_WEAR`, so the sort draws them last and they stay sharp
+   and still.
+
+The bands cover the screen's width plus `SH4DER_VHS_OVERSCAN` pixels on each side, so a row moved sideways never shows an
+empty edge. The texture is spread over that whole width: give the picture those sides (its edge columns mirrored, say) and
+squeeze it back to 640 texels when you make it, and the screen shows the picture at its own shape. `sh4der_ca_setup` sets
+the PVR's one texture stride register to 640: a program that also draws stride textures of another width sets it again
+while no render runs. `sh4der_vhs_frame` keeps about 5 KB on the stack.
+
+### Vhs tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_VHS_FLUTTER | 0.5 | Drum flutter: the rows sway by about a pixel either way |
+| SH4DER_VHS_HEAD_US | 0.6 | Head switching step, microseconds: the bottom few rows jump 6 to 10 pixels at 640 wide |
+| SH4DER_VHS_SMEAR | 0.6 | Colour split between the channels (`sh4der_ca_channel_rows`'s strength) |
+| SH4DER_VHS_FLICKER | 0.015 | Brightness wander depth: 3 % peak to peak |
+| SH4DER_VHS_GLITCH_EVERY_S | 13.0 | Seconds between two tracking slips |
+| SH4DER_VHS_GLITCH_S | 0.45 | How long a slip lasts, seconds |
+| SH4DER_VHS_GLITCH_FLUTTER | 1.5 | Drum flutter during a slip |
+| SH4DER_VHS_GLITCH_TENSION | 0.3 | Tape tension during a slip: the top rows hook sideways |
+| SH4DER_VHS_BAND_PX | 18.0 | Height of the torn band a slip rolls up the picture, pixels |
+| SH4DER_VHS_TEAR_PX | 14.0 | Largest sideways tear of a row inside the band, pixels |
+| SH4DER_VHS_DROPOUTS | 3 | Most white streaks per frame outside a slip |
+| SH4DER_VHS_SEED | 7 | Picks where the scratches, streaks and tears fall |
+| SH4DER_VHS_STEP_PX | 4.0 | A mesh row every this many pixels of the picture |
+| SH4DER_VHS_ROWS_MAX | 121 | Most mesh rows: a 480 row picture at `SH4DER_VHS_STEP_PX`, both ends |
+| SH4DER_VHS_SIM_ROWS | 240 | Rows the tape model works out; a mesh row takes the nearest |
+| SH4DER_VHS_OVERSCAN | 24.0 | Pixels of picture past each side edge; no row moves further |
+| SH4DER_VHS_QUADS_MAX | 24 | Most wear quads per frame |
+| SH4DER_VHS_BAND_NOISE | 8 | White noise streaks in the torn band, per frame |
+| SH4DER_VHS_Z_PICTURE | 1.5 | Depth of the picture's bands |
+| SH4DER_VHS_Z_WEAR | 2.5 | Depth of the wear; the program's words go over this |
 
 ## The hexheat effect (heat haze as a lattice of hexagons)
 
@@ -2282,7 +2608,11 @@ once as built and once with the frame buffer's dither off.
 
 `include/sh4der_pvrx.h` and `src/sh4der_pvrx.c`; the effect table above says what it does, `AGENTS.md` "Call order: pvrx" how to call it. `test/pvrx_test.c` tests the header's inline part.
 
-`sh4der_pvrx_wait_idle()` is the one call that replaces `pvr_wait_ready(); pvr_wait_render_done();` (a wait before a texture or tile table is rewritten, before a render target, a level unload or a shutdown, and the wait of a program that waits every frame): KallistiOS's two sleeping waits, woken at once by the render-done handler when the hook is on (any non-zero `sh4der_pvrx_wait_hook`), and as they are when it is off; 0 or -1. While the hook is on, end every scene through `sh4der_pvrx_scene_finish` (or link the wrap). `demo/psm/waitpoll/` is its console test (six shapes, sleeping against polled, graphs). The demos and library passes listed in `AGENTS.md` "Waiting for the PVR" call it; the demos keep `-DWAIT_SLEEP` for an A/B. PROTOTYPE, the A/B is NOT RUN until the owner boots `psm-waitpoll-wp4`.
+`sh4der_pvrx_wait_idle()` is the one call that replaces `pvr_wait_ready(); pvr_wait_render_done();` (a wait before a texture or tile table is rewritten, before a render target, a level unload or a shutdown, and the wait of a program that waits every frame): KallistiOS's two sleeping waits, woken at once by the render-done handler when the hook is on (any non-zero `sh4der_pvrx_wait_hook`), and as they are when it is off; 0 or -1. While the hook is on, end every scene through `sh4der_pvrx_scene_finish` (or link the wrap). `demo/psm/waitpoll/` is its console test (six shapes, sleeping against polled, graphs). The demos and library passes listed in `AGENTS.md` "Waiting for the PVR" call it; the demos keep `-DWAIT_SLEEP` for an A/B.
+
+The wait guard: never wait for ready inside a scene. KallistiOS reports the PVR ready for a new scene only after the scene's finish has sent every list `pvr_init` gave room to, so a `pvr_wait_ready` between `pvr_scene_begin` and `pvr_scene_finish` can run out its whole timeout every frame. Begin scenes through `sh4der_pvrx_scene_begin` (or `sh4der_pvrx_scene_begin_rtt`, or `sh4der_pvrx_scene_begun` after a begin of your own, or link the begin wrap `src/sh4der_pvrx_wrap_begin.c` with `-Wl,--wrap=pvr_scene_begin,--wrap=pvr_scene_begin_txr`) and end them through `sh4der_pvrx_scene_finish` (or the finish wrap). Then `sh4der_pvrx_wait_idle` and `sh4der_pvrx_wait_ready_poll` refuse inside a scene: they return `SH4DER_PVRX_WAIT_MISUSE` at once, count it (`sh4der_pvrx_wait_misuse`), and with `SH4DER_PVRX_STRICT` 1 stop the program with a message. A wait for render done stays allowed inside a scene. Every pvrx wait is timed; `sh4der_pvrx_frame_check(&f)` once per frame, between scenes, gives the frame's refusals, timeouts, slow waits and wait time, and `sh4der_pvrx_frame_line(&f, buf)` makes one line of it for an overlay. `tools/check_waits.py` (in `make test`) finds a ready wait written inside a scene in `src/` and `demo/`, and any new direct call of KallistiOS's waits or finish.
+
+The clear guard: every picture is cleared through `sh4der_pvrx_clear`. A picture (a render target, or part of the screen) is cleared by a flat opaque quad drawn first. The chip works out a flat triangle's depth a unit above or below its corners' value, so a shape drawn over the clear at the clear's own depth wins or loses each of its triangles on its own and shows cut straight along its triangles' edges. Compile the clear's header with `sh4der_pvrx_clear_hdr(&hdr, PVR_LIST_OP_POLY)` and send the quad with `sh4der_pvrx_clear(&hdr, x0, y0, x1, y1, argb)`: its quad never writes depth and sits at `SH4DER_PVRX_CLEAR_Z`, and it refuses a header that writes depth. Shapes drawn over a clear sit at `SH4DER_PVRX_OVER_Z` or nearer; an effect checks that with `SH4DER_PVRX_OVER(z, "its call")` (a build without NDEBUG; with it, nothing). Each refusal is counted in the frame check (`clears`, "clears: 1 refused" on the overlay line) and with `SH4DER_PVRX_STRICT` 1 stops the program with a message naming the call. `tools/check_clears.py` (in `make test`) fails on a clear header that writes depth and on a clear quad sent another way, in `include/`, `src/` and `demo/`.
 
 ### Pvrx tuning
 
@@ -2290,6 +2620,12 @@ once as built and once with the frame buffer's dither off.
 | --- | --- | --- |
 | SH4DER_PVRX_WAIT_US | 100000 | sh4der_pvrx_wait_ready_poll's timeout, microseconds; the woken waits do not read it |
 | SH4DER_PVRX_DMA_US | 200000 | Microseconds after which a download gives up (the benches' limit; 512 KB takes about 14 ms) |
+| SH4DER_PVRX_WAIT_SLOW_US | 16667 | A wait through pvrx longer than this, microseconds (one frame at 60 Hz), is counted as slow |
+| SH4DER_PVRX_WAIT_MISUSE | -2 | What a wait for ready returns, at once, when it is called inside an open scene |
+| SH4DER_PVRX_LINE | 48 | Bytes `sh4der_pvrx_frame_line` writes at most, its closing 0 included |
+| SH4DER_PVRX_STRICT | 1 | 1: a wait for ready inside a scene, or a scene ended where the guard could not see it, prints a message and stops the program. 1 in a build without NDEBUG, 0 with it; define it to choose |
+| SH4DER_PVRX_CLEAR_Z | 0.001 | The depth (1/w) of the quad `sh4der_pvrx_clear` clears a picture with: in front of KallistiOS's background plane, behind every shape |
+| SH4DER_PVRX_OVER_Z | 0.01 | The least depth (1/w) of a shape drawn over a clear; a build without NDEBUG stops on a shallower one |
 
 ## The waitrun ending (a timed run that ends on a results page)
 
@@ -2344,11 +2680,13 @@ RECOMMENDED (nothing here is measured by this file's own start, return or chain;
 Call order:
 
 1. Once, early in the test's `main`, after `<kos.h>` (and after `sh4der_fault.h` when the test has it): `suite_init();`. It reads the menu's binary (`/cd/MENU.BIN`) into RAM while all is well. On a disc of the test's own it returns 0 and nothing else happens.
-2. In the loop that shows the result pages, on every pass: `if (suite_page(buttons, &page, pages)) redraw = 1;` (v0.5, NOT RUN on a console). It turns the pages itself (A the next, B the one before), goes back to the menu when A + B + X + Y are held together or when A is held for `SH4DER_MENU_HOLD_MS` (2 s) on the last page (a tap there is still the next page; a line under the page says so and a bar fills while A is held), and in a chained run after `SUITE_PAGE_MS` (20 s) on the last page. After a live view started from a page, call `suite_page_forget()` so a button still held is not a press; `suite_page_line(0)` keeps the line off a last page that is a picture. The older form still works and has no hold: `if (suite_tick(buttons, page, pages)) { page++; redraw = 1; }` with the test's own A and B lines.
-3. `suite_chained()` is 1 in a chained run: skip what waits for a button. `suite_keys_text(alone)` gives a result page's "ABXY menu" line, or `alone` when there is no menu.
-4. `suite_rev_text(buf, size)` writes "HOLLY REV xxxx SB xx" (two register reads, nothing written) for the first line of a test, so a photo says which console it was. A host build writes "HOLLY REV ---- SB --".
-5. A new test takes those three lines and goes in a suite list (`demo/psm/suite/build.py --list`). The menu itself is `demo/psm/suite/suite_menu.c`, a demo.
-6. The menu's place: the menu writes one word (`sh4der_menu_pack`: its tab, row and scroll) into the mail's `spare` when it starts a test, and `suite_exit` hands it back, so the menu opens where it was left. A test built before v0.5 does not hand it back; the menu then opens on the test's row by its index.
+2. In the loop that shows the result pages, on every pass: `if (suite_page(buttons, &page, pages)) redraw = 1;` (v0.5, NOT RUN on a console). It turns the pages itself (A the next, B the one before), goes back to the menu when A is held for `SH4DER_MENU_HOLD_MS` (2 s) on the last page (a tap there is still the next page; a line under the page says so and a bar fills while A is held), and in a chained run after `SUITE_PAGE_MS` (20 s) on the last page. After a live view started from a page, call `suite_page_forget()` so a button still held is not a press; `suite_page_line(0)` keeps the line off a last page that is a picture. The shorter form, `if (suite_tick(buttons, page, pages)) { page++; redraw = 1; }` with the test's own A and B lines, has the same hold of A on the last page and draws no line or bar.
+3. `suite_chained()` is 1 in a chained run: skip what waits for a button. `suite_keys_text(alone)` gives a result page's "hold A on last: menu" line, or `alone` when there is no menu.
+4. A live view (a program that is not result pages) calls `suite_hold_quit(buttons)` once per frame: A held 2 s goes back to the menu, and a tap does nothing. A program that holds A for its own use passes 0 while A is in that use. A program that turned on the render-done hook names `suite_leave_hook(fn)` once, and `fn` turns it off (`sh4der_pvrx_wait_hook(0)`) before the menu's start shuts the PVR down.
+5. A game: `suite_present()` is 1 when it was started from the menu. Its title screen then shows a MAIN MENU entry, which calls `suite_exit(SUITE_KEYS)`.
+6. `suite_rev_text(buf, size)` writes "HOLLY REV xxxx SB xx" (two register reads, nothing written) for the first line of a test, so a photo says which console it was. A host build writes "HOLLY REV ---- SB --".
+7. A new test takes those three lines and goes in a suite list (`demo/psm/suite/build.py --list`). The menu itself is `demo/psm/suite/suite_menu.c`, a demo.
+8. The menu's place: the menu writes one word (`sh4der_menu_pack`: its tab, row and scroll) into the mail's `spare` when it starts a test, and `suite_exit` hands it back, so the menu opens where it was left. A test built before v0.5 does not hand it back; the menu then opens on the test's row by its index.
 
 Tuning: none. The header has no `SH4DER_*` macro. Its constants belong to the disc and are set in the header: `SUITE_PAGE_MS` (20000 ms a chained page), `SUITE_FAULT_SHOWS` (120 redraws, 60 s, before the fault page leaves), `SUITE_IMAGE_MAX` (12 MB; a larger binary is not read).
 
@@ -2357,11 +2695,56 @@ Cost: RAM is the menu's binary, read whole at `suite_init` and kept until the pr
 What the suite runs showed (one console; ledger and notes):
 
 - A start from the menu repeated Shadow chain with measured edges' results (PVR-116, `wiki/hardware/ledger-pvr.md`): one test, not the same binary as its own disc. Whether a menu start can change a result is OPEN.
-- Every started test's result pages carry "ABXY menu" (MEASURED). c4g was started by RUN ALL and its header says "(auto)" (the same table).
 - The owner's s7 video shows every started entry going back to the menu (no ledger row states it).
-- OPEN: the four-button return in a photo, the 5 s countdown, a chained test going back by itself, and the fault page's return (no photo). The fault page's return runs KallistiOS's shutdown from inside a fault and may hang.
+- OPEN: the 5 s countdown, a chained test going back by itself, and the fault page's return (no photo). The fault page's return runs KallistiOS's shutdown from inside a fault and may hang.
 
 Not for: a program that needs its RAM kept across a start (the heap holds what was there), or a mark that is edited (the menu and every test match on it).
+
+
+## The hiscore helper (a high-score table on the memory card)
+
+`include/sh4der_hiscore.h` (plain C; `test/hiscore_test.c` tests it on the host, `make test`) and `src/sh4der_hiscore.c` (the memory card through KallistiOS, Dreamcast only). A game keeps a table of its best scores, best first. A row is three initials, a score and five bytes that mean whatever the game says. The table is one file on the first memory card, in the package format the console's own file list reads, with the game's name and icon. The helper knows nothing about any one game: the game gives a file name, a four-character mark and the size of the table. wiki/effects/hiscore.md is the guide.
+
+- **The table.** `sh4der_hiscore_init(&table, rows)` makes it empty. `sh4der_hiscore_rank` says which row a score would take, or -1. `sh4der_hiscore_insert` puts a score in with its initials and the game's bytes.
+- **The card.** `sh4der_hiscore_load` at boot, `sh4der_hiscore_save` after the initials are entered. Each sets `table.status`: `SH4DER_HISCORE_OK`, `_NO_CARD`, `_FULL` or `_FAILED`. A missing, damaged or foreign file loads as an empty table.
+- **The card's screen.** `sh4der_hiscore_screens(draw, user, now_s)` once per drawn frame: it asks the game's `draw` for a 48 x 32 picture for each card with a screen and sends it when it changed. `sh4der_hiscore_lcd_text`, `_text_mid`, `_dot` and `_table` draw into the picture in a 4 x 5 font.
+- **The icon.** `sh4der_hiscore_icon_pack` turns 32 strings of 32 hexadecimal digits into the 512 bytes the file list shows.
+
+A program compiles `src/sh4der_hiscore.c` with its own sources.
+
+### Hiscore tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_HISCORE_ROWS_MAX | 10 | The most rows of a table |
+| SH4DER_HISCORE_EXTRA | 5 | The game's own bytes per row |
+| SH4DER_HISCORE_HEAD | 12 | The head of the file's data, bytes |
+| SH4DER_HISCORE_ROW | 12 | One row in the file, bytes |
+| SH4DER_HISCORE_DATA_MAX | 132 | The data of the largest table, bytes |
+| SH4DER_HISCORE_LCD_W | 48 | The card's screen, pixels across |
+| SH4DER_HISCORE_LCD_H | 32 | The card's screen, pixels down |
+| SH4DER_HISCORE_LCD_BYTES | 192 | The picture as it is sent to the card, bytes |
+| SH4DER_HISCORE_SEND_S | 1.0 | Seconds between two pictures sent to one card, at least |
+| SH4DER_HISCORE_CHECK_S | 0.2 | Seconds between two looks at whether a card's picture changed |
+
+## The rumble helper (buzz the rumble pack)
+
+`include/sh4der_rumble.h` (the strength levels and the word the pack is sent, plain C) and `src/sh4der_rumble.c` (the pack through KallistiOS's rumble pack driver, purupuru; Dreamcast only). A game asks for a buzz of a strength from 0 to 1 that lasts a number of frames, and calls one update per frame. The buzz goes to the first rumble pack KallistiOS finds, port A first. With no pack, every call does nothing. wiki/effects/rumble.md is the guide.
+
+- **Start.** `sh4der_rumble_init()` once after KallistiOS starts.
+- **A buzz.** `sh4der_rumble_buzz(strength, frames)` on an event: `sh4der_rumble_buzz(1.0f, 12)` for a hit, `sh4der_rumble_buzz(0.4f, 6)` for a small knock. A buzz at least as strong as the running one takes over and lasts the longer of the two; a weaker one is dropped.
+- **Each frame.** `sh4der_rumble_update()`: it tells the pack only when the strength changes, and tries again on the next frame when the controller bus is busy.
+- **Stop.** `sh4der_rumble_stop()` before going back to a menu, before exiting, and on any screen that stops calling the update: a buzz keeps going until the pack is told to stop. `sh4der_rumble_present()` says whether a pack is plugged in.
+
+A program compiles `src/sh4der_rumble.c` with its own sources. Call it from the main thread only.
+
+### Rumble tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_RUMBLE_LEVELS | 7 | The pack's strength levels; a strength of 1 is the top level |
+| SH4DER_RUMBLE_FREQ | 26 | The motor's vibration frequency setting, 4 to 59 on most packs |
+| SH4DER_RUMBLE_STOP_MS | 50 | The longest sh4der_rumble_stop waits for the controller bus, ms |
 
 
 ## The menu logic
@@ -2820,4 +3203,12 @@ The menu music player (`include/sh4der_music.h`, wiki/effects/music.md). Not mea
 | SH4DER_MUSIC_BOUNCE | 32768 | The biggest request the stream's callback makes, bytes |
 | SH4DER_MUSIC_READ | 16384 | The biggest disc read, bytes (a multiple of the sector) |
 | SH4DER_MUSIC_VOLUME | 180 | Stream volume, 0 .. 255 (ADVISED) |
-| SH4DER_MUSIC_LAG | 32768 | Bytes the sound chip's buffers hold ahead of what is heard; a resume starts this far back |
+| SH4DER_MUSIC_GIVE | 32704 | Bytes of track the stream asks for at a time (half of KallistiOS's ADPCM stream buffer, both channels) |
+| SH4DER_MUSIC_CHIP | 65408 | Bytes of track the sound chip holds unplayed just after the stream takes more; the place heard is the bytes handed over less this, plus what has played since |
+| SH4DER_MUSIC_FADE_OUT_MS | 1000 | A switch to other tracks: the old tracks fall to silence over this many milliseconds |
+| SH4DER_MUSIC_FADE_IN_MS | 600 | A switch to other tracks: the new tracks rise from silence over this many milliseconds |
+| SH4DER_MUSIC_PATH | 64 | The longest track path a switch keeps, bytes, its final 0 included |
+
+### Beat helper
+
+The beat of a song from the place being heard (`include/sh4der_beat.h`, `test/beat_test.c`, wiki/effects/music.md), for effects that step and pulse with the music. `sh4der_beat_init(&beat, bpm, first_ms, per_bar)` once per song; then once per frame `sh4der_music_heard(&music, &track, &pos)` and `sh4der_beat_at(&beat, sh4der_beat_ms(pos, music.rate), &at)`, which gives the beat number, the phase within it (0 on the beat, rising toward 1), the bar and the beat in the bar. `sh4der_beat_pulse(at.phase, width)` is 1 on each beat and falls to 0 at `width` of a beat; `sh4der_beat_step(&at, move)` counts up by 1 per beat, moving over the first `move` of each beat and holding for the rest. Nothing is kept between frames. It has no tuning macros: each song's tempo and first beat are in the wiki.
