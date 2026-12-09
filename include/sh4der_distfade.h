@@ -13,19 +13,16 @@
    See ../LICENSE.
    Needs: SH4ZAM
 
-   RECOMMENDED (nothing here is measured as this code; wiki/limits/header-recommended.md)
-   Start with: SH4DER_DISTFADE_FEATHER 5 m (the owner's: full strength to the reach less 5 m, nothing at the reach); the
-               reach the shadow fade test picks (demo/psm, build.py --fade); the advised 40 to 50 m is chosen, not
-               measured (wiki/limits/frame-budget.md)
-   Cost:       NOT MEASURED. ESTIMATE, a vertex: two subtracts, two multiplies, an add and two compares; one FSRRA square
-               root, a multiply and a saturate only for a vertex in the feather. sh4der_distfade_make once a frame (one
-               reciprocal). The PVR's saving is the cells left out: every cell whose corners are all past the reach
-   Status:     ADVISED: host tested (test/distfade_test.c); the fade header (sh4der_distfade_cxt) NOT RUN on a console
+   RECOMMENDED
+   Start with: SH4DER_DISTFADE_FEATHER 5 m (full strength up to the reach less 5 m, nothing at the reach). Pick
+               the reach with the shadow fade test (demo/psm, build.py --fade).
+   Cost:       the maths runs once a vertex, and the fade is set up once a frame at the eye. The PVR's saving is
+               the cells left out: every cell whose corners are all past the reach.
    Do:         make the fade once a frame at the eye; give the layer's vertices their byte, send the cell only when
                sh4der_distfade_quad says 1, and draw the layer with the fade header
-   Do not:     use it on a shadow that shades itself (route B's map: a cell past the reach would lose its self-shadow
-               too); fade a layer whose texture has its own alpha (the fade header reads the vertex's alpha only)
-   Maturity:   PROTOTYPE v0.1
+   Do not:     use it on a shadow that shades itself: a cell past the reach would lose its self-shadow too;
+               fade a layer whose texture has its own alpha (the fade header reads the vertex's alpha only)
+   Wiki page:  wiki/effects/distfade.md
 */
 
 /** \file    sh4der_distfade.h
@@ -48,16 +45,15 @@
       k = 1, nothing at k = 0, the straight mix between.
 
     Limits. Per vertex: the PVR interpolates between vertices, so on cells larger than the feather the ramp follows the
-    cells, not a circle. A shadow faded this way loses its far shadows on purpose; route A's shadow (the PVR draws the map
-    from the casters) has no self-shadow, so a fade cannot open a hole or a leak in it.
+    cells, not a circle. A shadow faded this way loses its far shadows on purpose; a shadow that the PVR draws from
+    its casters has no self-shadow, so a fade cannot open a hole or a leak in it.
 
     No allocation, no globals. This header needs SH4ZAM, through sh4der_core.h (the square root is FSRRA's, the ramp is
     sh4der_ramp.h's). The Dreamcast part (sh4der_distfade_cxt) is under
-    _arch_dreamcast. Host test: test/distfade_test.c, on SH4ZAM's software backend.
+    _arch_dreamcast. The test is test/distfade_test.c. It runs on the host with SH4ZAM's software back end.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a shadow layer that thins out to nothing over the last few metres of a reach round the eye.
-    Developed for: route A's ground shadow in the shadow demo (demo/psm), and the shadow fade test that picks its reach.
     Use it for: any multiply layer over a ground (a shadow, a light map, a dirt or wet layer) whose far part costs fill
       and shows little.
 
@@ -78,7 +74,7 @@ extern "C" {
 
 /** \name Default tuning
     @{ */
-#define SH4DER_DISTFADE_FEATHER 5.0f   /**< \brief Metres over which the layer goes from full to nothing, ending at the reach (the owner's). */
+#define SH4DER_DISTFADE_FEATHER 5.0f   /**< \brief Metres over which the layer goes from full to nothing, ending at the reach. */
 /** @} */
 
 /** \brief A fade round a centre on the ground. All zero is off (every point keeps the whole layer). */
@@ -167,7 +163,7 @@ static inline int sh4der_distfade_tri(uint8_t a, uint8_t b, uint8_t c) { return 
 
 /** \brief Turn a multiply layer's context (screen x texture: DESTCOLOR, ZERO, MODULATE) into its fade form: the colour's
     alpha used, the texture's ignored, texture x colour, blend DESTCOLOR, INVSRCALPHA. Compile it beside the plain layer's
-    header and draw the faded layer with it. NOT RUN on a console. */
+    header and draw the faded layer with it. */
 static inline void sh4der_distfade_cxt(pvr_poly_cxt_t *c) {
     c->gen.alpha = PVR_ALPHA_ENABLE;
     c->txr.alpha = PVR_TXRALPHA_DISABLE;

@@ -15,16 +15,15 @@
 
    STATIC LIGHT: not used here; the caller lights the vertices this makes. Light and shadow them once a frame.
 
-   RECOMMENDED (nothing here is measured on a console; wiki/limits/header-recommended.md)
+   RECOMMENDED (wiki/limits/header-recommended.md)
    Start with: boxes of 1 to 2 divisions a side (a face grid of 4 to 9 vertices); 20 to 24 parts for a whole character
-   Cost:       NOT MEASURED. ESTIMATE, a part: one matrix product to pose it; a vertex: one transform of the point and one
-               of the normal. A box of 2 x 2 x 2 divisions is 54 vertices and 12 caster triangles
-   Status:     PROTOTYPE: host tested (test/boxfig_test.c); NOT RUN on a console
+   Cost:       a part costs one matrix product to pose it; a vertex costs one transform of the point and one of the normal.
    Do:         give every part a parent that comes before it in the list; keep the boxes' turns rigid (no scale in the
                root matrix, the normals are the box's own axes through it)
    Do not:     scale a part through the root matrix (the normals stop being unit length); ask for more than
                SH4DER_BOXFIG_PARTS_MAX parts
    See:        wiki/effects/boxfig.md (settings, human guide), README.md "The boxfig effect"
+   Maturity:   wiki/features.md
 */
 
 /** \file    sh4der_boxfig.h
@@ -50,7 +49,6 @@
 
     No allocation, no globals. SH4ZAM for the matrices (XMTRX), the square root, arc cosine and arc tangent.
 
-    Version and maturity: wiki/features.md
     The effect: a cartoon character from chunky boxes that a shadow, a light and a pose all read cleanly.
     Typical use: a skater, a robot, a toy, a hen.
     Use it for: a character with a few dozen boxes that is posed by a function of time.

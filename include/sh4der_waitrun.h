@@ -11,23 +11,21 @@
    include/sh4der_waitrun.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   Measurements and recommended settings: wiki/effects/waitrun.md
-   Cost:       one call a frame: a clock read and one store. The pages
-               are drawn once, after the PVR is shut down.
+   Wiki page:  wiki/effects/waitrun.md
+   One call a frame reads the clock and makes one store. The result pages are drawn once, after the PVR is shut down.
    Start with: SH4DER_WAITRUN_SECONDS 20, SH4DER_WAITRUN_SKIP 20 frames left out of the statistics.
-   Status:     The statistics are plain C and host tested (test/waitrun_test.c); the results pages are NOT RUN on a
-               console.
+   The statistics are plain C, and test/waitrun_test.c checks them on the host.
    Do:         call sh4der_waitrun_frame at the same place every frame (the top of the frame loop) and only when the program
                was started from the test suite's menu (suite_present()); a disc of the program's own keeps its live behaviour.
    Do not:     call it from a program that also draws its own result pages; the pages here shut the PVR down.
-   Maturity:   ALPHA v0.1
+   Maturity:   wiki/features.md
    Needs:      <kos.h>, then sh4der_suite.h, sh4der_pvrx.h; sh4der_page.h is included here (PG_PREFIX "wr").
 
    Why: a live demo run from the suite disc has no result, so a console run of it says nothing a person can photograph.
    This gives every such program the same ending: it runs the program once, SH4DER_WAITRUN_SECONDS each, with
    the woken wait (the pvrx hook), records every frame's time (start to start), shuts the PVR down and shows a text page
    (frames, mean, best, worst, the frames over the slow limit of each mode) and two graphs (the mean and the worst frame of
-   each slice of a run, one line a mode). A and B turn the pages, A held 2 s on the last page or A+B+X+Y goes back to the suite's menu.
+   each slice of a run, one line a mode). A and B turn the pages, A held 2 s on the last page goes back to the suite's menu.
 
      static sh4der_waitrun_t wr;
      ...
@@ -49,7 +47,7 @@
 #define SH4DER_WAITRUN_SKIP 20u
 #endif
 #define SH4DER_WAITRUN_MAX 1500u                /* 25 s at 60 frames a second */
-#define SH4DER_WAITRUN_MODES 1u                 /* one run in the woken wait: a live scene cannot be replayed from its start for a second mode, so the sleep-against-wake comparison lives in demo/psm/waitpoll (identical frames) */
+#define SH4DER_WAITRUN_MODES 1u                 /* one mode, the woken wait: a live scene cannot be started again from its first frame. The sleeping against woken comparison is in demo/psm/waitpoll. */
 #define SH4DER_WAITRUN_SLICES 64u               /* the graph's points: PG_POINTS in sh4der_page.h */
 
 typedef struct sh4der_waitrun {

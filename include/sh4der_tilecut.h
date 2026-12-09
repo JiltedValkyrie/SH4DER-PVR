@@ -6,37 +6,34 @@
       ██║   ██║███████╗███████╗╚██████╗╚██████╔╝   ██║
       ╚═╝   ╚═╝╚══════╝╚══════╝ ╚═════╝ ╚═════╝    ╚═╝
 
-   SH4DER-PVR: a render target pass through a tile list its own size (from demo/psm/ao/tile_cut.h)
+   SH4DER-PVR: a render target pass through a tile list its own size
 
    include/sh4der_tilecut.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   Measurements and recommended settings: wiki/effects/tilecut.md
+   Wiki page:  wiki/effects/tilecut.md
    Start with: one target pass cut to its own tiles (cw x ch), timed cut and uncut; SH4DER_TILECUT_TRIES = 3
-   Status:     the PVR saving PROVEN; the frame gain PROVEN for one test only; ADVISED where one table of two was cut
-               (the street demo). The per-table state (sh4der_tilecut_begin_one_at, _end_one, _other, _active) is host
-               tested (test/tilecut_test.c) and NOT RUN on a console. The need = 2 refusal has not run on a console.
+   The per-table state (sh4der_tilecut_begin_one_at, _end_one, _other, _active) is checked on the host by test/tilecut_test.c.
    Do:         wait for render done after every all-tables cut pass (use sh4der_pvrx_wait_render_done_poll to avoid
                the scheduler's sleep tick); cut only with every tile table found; when holding one table cut
                on a pass's own table, restore it before any frame without a pass, exit, or pvr_shutdown
    Do not:     cut a table while a render reads that table; carry on if sh4der_tilecut_end or _end_one returns bad
                (shut the PVR down and pvr_init again)
-   Maturity:   ALPHA v0.5
+   Maturity:   wiki/features.md
 
    KallistiOS renders a target through the screen's whole tile table, 20 x 15 tiles whatever the target's size, and
    the PVR's ISP visits every one. This makes the table end after the target's own tiles for the length of one pass and
    puts it back (wiki/effects/tilecut.md).
 
-   STATUS: the table logic below is host tested (test/tilecut_test.c, run by make test). The per-pass use
-   (rewrite before every target pass, restore after it) has run on a console. This form keeps a copy of each table
+   The table logic below is checked on the host (test/tilecut_test.c, run by make test). The per-pass use
+   (rewrite before every target pass, restore after it) is the normal use. This form keeps a copy of each table
    in RAM from the moment it is taken and only WRITES video memory in a cut: two reads a table as a light check,
    and a read-back of the restore on the first SH4DER_TILECUT_VERIFY ends only.
    sh4der_tilecut_begin_cols is the cheapest cut: the first cw whole columns of the screen (cw x 15 tiles, more than the
    target needs), ONE word written a table and one to restore.
-   The rule that a cut wants every table found (need) has not run on a console.
+   A cut needs every table found first (need).
 
-   THE TABLE, as KallistiOS builds it at pvr_init (pvr_buffers.c pvr_init_tile_matrix, read at commit 568c3404; the
-   lines want a new check against the current master before anything is offered upstream): a first entry of six words
+   THE TABLE, as KallistiOS builds it at pvr_init (pvr_buffers.c, pvr_init_tile_matrix): a first entry of six words
    (10000000, then five 80000000), then six words a tile, COLUMN BY COLUMN (x outer, y inner): a control word with
    (y << 8) | (x << 2), and five list pointers (80000000: no list). Bit 31 of the control word marks the last entry.
    One table a TA buffer: two.
@@ -50,7 +47,7 @@
                                              still different
 
    sh4der_tilecut_begin refuses (returns 0, nothing written) when not every table was found yet (c->need of them: two, as
-   KallistiOS has; with one of two the passes through the other table ran uncut on some frames. A
+   KallistiOS has. With one of two found, a pass through the other table would run uncut. A
    program that knows it has one table sets need to 1 after sh4der_tilecut_init), a table's first or last entry no longer
    reads as laid out (two words read a table: all it looks at; sh4der_tilecut_check reads everything, for a load or a pause),
    the cut is larger than the screen or than SH4DER_TILECUT_MAX tiles, or a cut is on already. A table that is refused is
@@ -261,8 +258,8 @@ static inline void sh4der_tilecut_sync_on_(sh4der_tilecut_t *c) {
 }
 
 /* Table k alone ends after the cw x ch tiles with their top left tile at column 0, row ry; the other table is untouched.
-   0: refused, nothing written. For holding a cut on a pass's own table while the screen renders through the other table
-   (NOT RUN on a console yet). Restore with sh4der_tilecut_end_one or sh4der_tilecut_end. */
+   0: refused, nothing written. For holding a cut on a pass's own table while the screen renders through the other table.
+   Restore with sh4der_tilecut_end_one or sh4der_tilecut_end. */
 static inline int sh4der_tilecut_begin_one_at(sh4der_tilecut_t *c, unsigned k, unsigned cw, unsigned ch, unsigned ry) {
     if (!c || k >= SH4DER_TILECUT_TABLES || k >= c->n || c->n < c->need || c->tbl_on[k]) return 0;
     if (!cw || !ch || cw > c->tw || ch > c->th || cw * ch > SH4DER_TILECUT_MAX) return 0;

@@ -13,15 +13,14 @@
    See ../LICENSE.
    Needs: SH4ZAM
 
-   Measurements and recommended settings: wiki/effects/sh4dow.md
-   Cost:       VRAM: 0. The foot cones and the packed loops: no time measured.
+   Wiki page:  wiki/effects/sh4dow.md
    Start with: SH4DOW_INNER 1.25, SH4DOW_OUTER 1.35, SH4DOW_LENGTH 1.8, SH4DOW_HOLD 0.8, SH4DOW_DARK 0.65, SH4DOW_COLLAR 0.8,
                SH4DOW_FADE_IN 0.1 (the tuning table in README.md, "The sh4dow effect"; the header's macros are the source).
    Do:         call sh4dow_prepare once per character per frame, after posing; call the list or packed loops only with a ball
                that really holds the vertices; load your own XMTRX again after sh4dow_load_xmtrx or sh4dow_strength_packed_n.
    Do not:     use sh4dow_strength_list for a column far thinner than its distance from the frame's origin (the expanded square
                loses precision: a wrong answer near 1:3000); add a shadow-map pass or a floor blob under the name of this effect.
-   Maturity:   PROTOTYPE
+   Maturity:   wiki/features.md
 */
 
 /** \file    sh4dow_dc.h
@@ -785,8 +784,7 @@ SH4DOW_FORCE_INLINE_ const float *sh4dow_scan_c_(const float *f, const float *en
     return f;
 }
 
-/* The assembly side test is opt-in (-DSH4DOW_ASM_SCAN): on the pipeline emulator it lands within code-placement
-   noise of the C walk, so it waits for a hardware A/B. */
+/* The assembly version of the walk is opt-in (-DSH4DOW_ASM_SCAN) and is off by default. */
 #if SHZ_BACKEND == SHZ_SH4 && defined(SH4DOW_ASM_SCAN)
 #define SH4DOW_HAVE_ASM_ 1
 /* Two entries a pass, interleaved, so one's load, subtract, square and sum fill the other's latency; squares by

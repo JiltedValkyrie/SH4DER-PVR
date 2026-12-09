@@ -20,6 +20,10 @@
    Needs: SH4ZAM
    Runs on KallistiOS (see its LICENSE); nothing of KallistiOS is copied or changed.
 
+   This is the library's standard way to send vertices. A client that still sends meshes, strips or
+   particle quads with pvr_prim or pvr_dr_commit should move them here; tools/check_sends.py lists
+   the places that do.
+
    Measurements and recommended settings: wiki/methods/sq-vertex-submit.md
    Start with: pack textured vertices into 32-byte ksma_sqsend_gvtx_t (1 SH-4 OC line) and
                untextured vertices into 16-byte ksma_sqsend_mvtx_t (2 per OC line), then submit
@@ -29,8 +33,11 @@
                of one length), _model, and _rec_put_c (one record under a given command word, the
                queue flushed by KallistiOS's sq_flush; the record on a multiple of 4 is enough).
                Every sender alias is Dreamcast only.
-   Status:     console byte check MEASURED, timings VOID: wiki/methods/sq-vertex-submit.md.
-   Do:         send the compiled pvr_poly_hdr_t before calling sh4der_sqsend_begin(), keep the hot
+   See:        wiki/methods/sq-vertex-submit.md (the guide); maturity: wiki/features.md
+   Do:         send the compiled header with sq = sh4der_sqsend_hdr(sq, &hdr) after
+               sh4der_sqsend_begin() (or with pvr_prim before it); a strip that needs another
+               header gets it the same way, after the last strip's final (EOL) vertex, never inside
+               a strip. sh4der_sqsend_hdr32 takes any 32-byte header on a multiple of 4. Keep the hot
                strip loop inline (fits well inside the 8 KB SH-4 I-cache), and call
                sh4der_sqsend_end() before any KallistiOS pvr_prim / pvr_dr_* call or pvr_list_end().
                With the record senders, every record but a strip's last holds PVR_CMD_VERTEX (a 0
@@ -41,11 +48,11 @@
                target (a texture upload: video memory). A debug build checks it in
                ksma_sqsend_begin. Do not mix with vertex records batched in a RAM array:
                send that array with pvr_prim first.
-   Maturity:   PROTOTYPE v0.3 (backed by ksma_sqsend.h v0.13; the C senders ran on a console)
    Needs:      KOSMOS Maths (<ksma_sqsend.h>) and SH4ZAM (<sh4zam/shz_sh4zam.h>: uses
                SHZ_PREFETCH and shz_dcache_alloc_line directly). On Dreamcast: <dc/pvr.h> and
                <dc/sq.h>. On a host, SH4ZAM's software back end: the types, the packers and the
-               plain C references (sh4der_sqsend_*_ref) build there; the senders do not.
+               plain-code versions of the senders (sh4der_sqsend_*_ref) build there; the
+               real senders do not.
 */
 
 #ifndef SH4DER_SQSEND_H
@@ -67,21 +74,21 @@ typedef ksma_sqsend_ref_t  sh4der_sqsend_ref_t;
 #define sh4der_sqsend_pack_model_rec    ksma_sqsend_pack_model_rec
 #define sh4der_sqsend_ref_init          ksma_sqsend_ref_init
 #define sh4der_sqsend_ref_emit          ksma_sqsend_ref_emit
+#define sh4der_sqsend_ref_emit_hdr      ksma_sqsend_ref_emit_hdr
 #define sh4der_sqsend_ground_ref        ksma_sqsend_ground_ref
 #define sh4der_sqsend_model_ref         ksma_sqsend_model_ref
 #define sh4der_sqsend_ground_aos_ref    ksma_sqsend_ground_aos_c
 #define sh4der_sqsend_model_aos_ref     ksma_sqsend_model_aos_c
-#define sh4der_sqsend_ref_emit_hdr      ksma_sqsend_ref_emit_hdr
 
 #ifdef _arch_dreamcast
 #define sh4der_sqsend_begin             ksma_sqsend_begin
 #define sh4der_sqsend_end               ksma_sqsend_end
+#define sh4der_sqsend_hdr               ksma_sqsend_hdr
+#define sh4der_sqsend_hdr32             ksma_sqsend_hdr32
 #define sh4der_sqsend_vtx               ksma_sqsend_vtx
 #define sh4der_sqsend_vtx_col           ksma_sqsend_vtx_col
 #define sh4der_sqsend_ground            ksma_sqsend_ground
 #define sh4der_sqsend_model             ksma_sqsend_model
-#define sh4der_sqsend_hdr               ksma_sqsend_hdr
-#define sh4der_sqsend_hdr32             ksma_sqsend_hdr32
 #define sh4der_sqsend_ground_aos        ksma_sqsend_ground_aos
 #define sh4der_sqsend_model_aos         ksma_sqsend_model_aos
 #define sh4der_sqsend_model_batch       ksma_sqsend_model_batch

@@ -8,8 +8,9 @@
    console ran with); the TA counters' difference across a wrap, the overflow
    flag and the any flag; the revision table (our console's reads give 2.42);
    the clip's tiles from pixels, its eight words and its refusals; the dummy
-   triangle has area by the guard and lies off the screen's left edge. The
-   Dreamcast side (the hooks, the registers) is not run here.
+   triangle has area by the guard and lies off the screen's left edge; the wait
+   guard over made-up begin, wait and finish sequences with a made-up clock, and
+   its overlay line. The Dreamcast side (the hooks, the registers) is not run here.
 */
 
 #include <math.h>
@@ -29,6 +30,101 @@ static int wait_count(void) {
     if (sh4der_pvrx_wait_behind(4u, 3u)) return fail("one more seen than wanted (a resync), still waiting");
     if (!sh4der_pvrx_wait_behind(0xffffffffu, 0u)) return fail("the count wrapped: want is one ahead, not waiting");
     if (sh4der_pvrx_wait_behind(1u, 0xffffffffu)) return fail("the count wrapped: seen is two ahead, still waiting");
+    return 0;
+}
+
+/* A made-up frame of the guard: optionally a wait inside the scene, then the finish and a wait between scenes. */
+static void frame_(sh4der_pvrx_guard_t *g, int wait_inside, uint32_t wait_us, int r) {
+    sh4der_pvrx_guard_begin(g);
+    if (wait_inside && !sh4der_pvrx_guard_ready(g)) { /* refused: no wait */ }
+    sh4der_pvrx_guard_finish(g);
+    if (sh4der_pvrx_guard_ready(g)) sh4der_pvrx_guard_waited(g, wait_us, r);
+}
+
+static int wait_guard(void) {
+    sh4der_pvrx_guard_t g;
+    sh4der_pvrx_frame_t f;
+    char line[SH4DER_PVRX_LINE];
+    uint64_t now = 5000000u;
+
+    memset(&g, 0, sizeof g);
+    if (!sh4der_pvrx_guard_ready(&g)) return fail("guard: a wait with no scene ever begun is refused");
+    if (sh4der_pvrx_guard_frame(&g, now, &f) || f.frame_us != 0u) return fail("guard: the first check is clean, frame 0");
+
+    frame_(&g, 0, 400u, 0); now += 16700u;
+    if (sh4der_pvrx_guard_frame(&g, now, &f)) return fail("guard: a good frame reads bad");
+    if (f.frame_us != 16700u || f.waits != 1u || f.wait_us != 400u || f.misuse || f.open)
+        return fail("guard: a good frame's counts");
+    if (sh4der_pvrx_frame_line(&f, line) || strcmp(line, "waits ok 0.4 of 16.7 ms") != 0)
+        return fail("guard: the good frame's line");
+
+    sh4der_pvrx_guard_begin(&g);
+    if (sh4der_pvrx_guard_ready(&g)) return fail("guard: a wait for ready inside a scene is let through");
+    if (sh4der_pvrx_guard_ready(&g)) return fail("guard: a second wait inside the scene is let through");
+    sh4der_pvrx_guard_finish(&g);
+    if (!sh4der_pvrx_guard_ready(&g)) return fail("guard: a wait after the finish is refused");
+    sh4der_pvrx_guard_waited(&g, 100500u, -1);
+    sh4der_pvrx_guard_waited(&g, 20000u, 0);
+    now += 140000u;
+    if (!sh4der_pvrx_guard_frame(&g, now, &f)) return fail("guard: a bad frame reads good");
+    if (f.misuse != 2u || f.timeouts != 1u || f.slow != 2u || f.waits != 2u || f.wait_us != 120500u
+        || f.misuse_total != 2u || f.timeouts_total != 1u)
+        return fail("guard: the bad frame's counts");
+    if (!sh4der_pvrx_frame_line(&f, line) || strcmp(line, "waits: 2 in a scene 1 timed out 2 slow") != 0)
+        return fail("guard: the bad frame's line");
+    if (sh4der_pvrx_guard_frame(&g, now + 16000u, &f) || f.misuse || f.misuse_total != 2u)
+        return fail("guard: the counts carry over to the next frame");
+
+    if (sh4der_pvrx_guard_ready(&g) != 1 || g.waits != 3u) return fail("guard: the frame check changed a count");
+    if (g.slow != 2u || g.wait_us != 120900u) return fail("guard: the totals before a wait of exactly the slow limit");
+    sh4der_pvrx_guard_waited(&g, SH4DER_PVRX_WAIT_SLOW_US, 0);
+    if (g.slow != 2u) return fail("guard: a wait of exactly the slow limit is slow");
+
+    /* a plain pvr_scene_finish the guard did not see: the next begin finds the scene open */
+    sh4der_pvrx_guard_begin(&g);
+    if (sh4der_pvrx_guard_begin(&g)) return fail("guard: a begin over an open scene reads right");
+    if (g.unfinished != 1u || !g.untracked) return fail("guard: the unseen end is not counted");
+    if (!sh4der_pvrx_guard_ready(&g)) return fail("guard: after an unseen end it still refuses");
+    if (!sh4der_pvrx_guard_frame(&g, now + 32000u, &f) || f.unfinished != 1u || !f.untracked || !f.open)
+        return fail("guard: the frame does not show the unseen end");
+    if (!sh4der_pvrx_frame_line(&f, line) || strcmp(line, "waits: a scene ended unseen") != 0)
+        return fail("guard: the unseen end's line");
+    sh4der_pvrx_guard_finish(&g);
+    if (sh4der_pvrx_guard_frame(&g, now + 48000u, &f) || !sh4der_pvrx_frame_line(&f, line))
+        return fail("guard: once off, the line keeps saying so");
+
+    /* many frames through a clock that wraps its 32-bit microseconds */
+    memset(&g, 0, sizeof g);
+    now = 0xffff0000u;
+    sh4der_pvrx_guard_frame(&g, now, &f);
+    {
+        unsigned i;
+
+        for (i = 0; i < 600u; i++) {
+            frame_(&g, (i % 100u) == 7u, 300u, 0);
+            now += 16667u;
+            sh4der_pvrx_guard_frame(&g, now, &f);
+            if (f.frame_us != 16667u || f.waits != 1u || f.misuse != ((i % 100u) == 7u)) return fail("guard: a run");
+        }
+    }
+    if (g.misuse != 6u || g.begins != 600u || g.unfinished) return fail("guard: the run's totals");
+
+    {   /* the line never passes its size, with the largest counts */
+        sh4der_pvrx_frame_t big;
+
+        memset(&big, 0, sizeof big);
+        big.misuse = big.timeouts = big.slow = 0xffffffffu;
+        memset(line, 'x', sizeof line);
+        sh4der_pvrx_frame_line(&big, line);
+        if (strlen(line) >= SH4DER_PVRX_LINE) return fail("guard: the line passes its size");
+        memset(&big, 0, sizeof big);
+        big.wait_us = 0xffffffffu; big.frame_us = 0xffffffffu;
+        sh4der_pvrx_frame_line(&big, line);
+        if (strcmp(line, "waits ok 4294967.2 of 4294967.2 ms") != 0) return fail("guard: the largest times");
+        big.wait_us = 0u; big.frame_us = 99u;
+        sh4der_pvrx_frame_line(&big, line);
+        if (strcmp(line, "waits ok 0.0 of 0.0 ms") != 0) return fail("guard: times under a tenth of a millisecond");
+    }
     return 0;
 }
 
@@ -68,7 +164,8 @@ static int ta_counts(void) {
     sh4der_pvrx_ta_since(&now, &base, &d);
     if (sh4der_pvrx_ta_overflow(&d) || sh4der_pvrx_ta_any(&d)) return fail("no events, a flag set");
     for (i = 0; i < SH4DER_PVRX_TA_EVENTS; i++) {
-        const int want = i == SH4DER_PVRX_TA_ISP || i == SH4DER_PVRX_TA_PARAM || i == SH4DER_PVRX_TA_OPB || i == SH4DER_PVRX_TA_INPUT_OVERFLOW;
+        /* out of room: the vertex buffer, the bin pool, the input queue. The ISP's sort cache filling loses nothing. */
+        const int want = i == SH4DER_PVRX_TA_PARAM || i == SH4DER_PVRX_TA_OPB || i == SH4DER_PVRX_TA_INPUT_OVERFLOW;
 
         memset(&base, 0, sizeof base); memset(&now, 0, sizeof now);
         base.n[i] = 0xfffffffeu; now.n[i] = 3u;                  /* five events across the wrap */
@@ -137,6 +234,7 @@ int main(void) {
     int bad = 0;
 
     bad += wait_count();
+    bad += wait_guard();
     bad += dma_words();
     bad += ta_counts();
     bad += revision();

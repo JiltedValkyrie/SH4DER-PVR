@@ -16,12 +16,13 @@
  * (sh4der_water_reflect), how much of the light reflects rather than enters (sh4der_water_fresnel), and how the light
  * that enters is tinted by the water (sh4der_water_transmit, sh4der_water_crest_sss).
  * Use it for: oceans, lakes, puddles, any rippling surface lit per vertex or per texel on the CPU.
- * Cost: RAM, the caller's wave table (7 values, 28 B, per wave); VRAM 0; AICA 0. CPU per wave per point: one sincos, a few
- * multiply-adds.
+ * The caller owns the wave table, one sh4der_water_wave_t per wave. Each wave costs one sine and cosine per point.
  * Axes: the surface lies in the x-z plane and y is up (the normal of a flat sea is (0, 1, 0)). Units: world units for
  * lengths, seconds for time, radians for phase.
  * "hand:" in a comment marks a line written as plain C because SH4ZAM has no equivalent instruction for it.
  * PVR terms (TA, TR/OP list, EOL, twiddled, direct render): see the PVR glossary in README.md.
+ * Wiki page:  wiki/effects/water.md
+ * Maturity:   wiki/features.md
  */
 #ifndef SH4DER_WATER_H
 #define SH4DER_WATER_H
@@ -45,7 +46,7 @@ typedef struct {
     float dx, dz;       /* slopes: height change per world unit along x and z (dimensionless, 0 = flat), the input of sh4der_water_normal */
 } sh4der_water_surface_t;
 
-/* exp(x): the series of sh4der_sss_exp_ (accurate near 0, the same on both paths; shz_expf read exp(-0.012) = 0.963). */
+/* exp(x): the series of sh4der_sss_exp_, accurate near 0 and the same on both paths. */
 static inline float sh4der_water_exp(float x) {
     return sh4der_sss_exp_(x);
 }

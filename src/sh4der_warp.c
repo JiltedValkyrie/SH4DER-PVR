@@ -1,7 +1,8 @@
 /* SH4DER-PVR: frame warps, the KOS draw code
 
    sh4der_warp.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/warp.md
+   Maturity: wiki/features.md
    The effect: bends the finished picture. A ring ripples outward, air
      shimmers with heat, water wobbles, a blur streams from the centre, the
      picture breaks into big square pixels.
@@ -48,13 +49,10 @@ static void warp_cxt_(pvr_poly_cxt_t *c, pvr_list_t list, pvr_ptr_t tex, int env
 }
 
 /* How the mesh and the pixelate pass reach the tile accelerator. Either way a strip's vertices are built in a small
-   block in RAM (one row of the grid, 2.6 KB, on a multiple of 32). 0: the block goes in one store-queue run. 1: each
-   vertex of the block by its own pvr_prim. One switch a pass; the defaults are what one console measured (one run,
-   2026-11-25, test 7):
-     the mesh, 2,460 vertices:        914 ns a vertex by pvr_prim, 973 ns by runs  -> pvr_prim
-     the pixelate pass, 1,200 vertices: 366 ns a vertex by pvr_prim, 241 ns by runs  -> runs
-   Why the mesh loses by runs is not known. SH4DER_WARP_SEND_PRIM, when defined, sets
-   both passes (the bench builds this file once each way with it). */
+   block in RAM (one row of the grid, on a multiple of 32). 0: the block goes in one store-queue run. 1: each
+   vertex of the block by its own pvr_prim. One switch a pass. The defaults are set below: pvr_prim for the mesh,
+   and store-queue runs for the pixelate pass. Why the mesh loses by runs is not known. SH4DER_WARP_SEND_PRIM,
+   when defined, sets both passes. */
 #ifdef SH4DER_WARP_SEND_PRIM
 #ifndef SH4DER_WARP_MESH_SEND_PRIM
 #define SH4DER_WARP_MESH_SEND_PRIM SH4DER_WARP_SEND_PRIM
@@ -128,7 +126,7 @@ static void warp_corner_(float fx, float fy, float u, float v, float sx, float s
     OP list, texture env REPLACE, bilinear. Writes one header with pvr_prim, then each strip from its block (warp_send_,
     SH4DER_WARP_MESH_SEND_PRIM). */
 void sh4der_warp_draw_mesh(pvr_ptr_t tex, const sh4der_warp_frame_t *f, unsigned nx, unsigned ny, float sx, float sy, float z, uint32_t argb) {
-    static sh4der_warp_vtx_t rows[2][SH4DER_WARP_FINE_X + 1];   /* two rows of the grid: 1.3 KB of RAM */
+    static sh4der_warp_vtx_t rows[2][SH4DER_WARP_FINE_X + 1];   /* two rows of the grid */
     pvr_poly_cxt_t c;
     pvr_poly_hdr_t hdr;
     unsigned i, j;
@@ -176,7 +174,7 @@ void sh4der_warp_draw_blur(pvr_ptr_t tex, unsigned k, float strength, float cx, 
 }
 
 /** \brief The pixelate pass: each block (SH4DER_WARP_PIXEL_CELL) drawn flat with its centre texel, point sampled, opaque.
-    4 vertices a block, (FRAME_W / CELL) (FRAME_H / CELL) blocks: 300 quads at 16 px, 1200 at 8 px.
+    4 vertices a block, (FRAME_W / CELL) (FRAME_H / CELL) blocks.
     OP list, texture env REPLACE, point sampled (PVR_FILTER_NONE). One header, then one strip per block, sent a
     block of vertices at a time (warp_send_, SH4DER_WARP_PIXEL_SEND_PRIM). */
 void sh4der_warp_draw_pixel(pvr_ptr_t tex, float sx, float sy, float z) {

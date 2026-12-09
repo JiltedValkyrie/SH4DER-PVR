@@ -1,7 +1,8 @@
 /* SH4DER-PVR: motes, the KallistiOS draw
 
    sh4der_motes.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/motes.md
+   Maturity: wiki/features.md
    The effect: a steady drift of embers, dust or ash fixed in the world, hard and small.
    Developed for: embers over a burning deck.
    Use it for: embers, dust in a shaft, pollen, snow, ash, falling sparks, floating seeds.
@@ -12,10 +13,10 @@
 */
 
 /* The field maths and the sprite quads are sh4der_motes.h (host tested). This file is the PVR side: two polygon
-   headers (64 B, the only memory it holds) and 4 vertices a sprite through pvr_prim. The masked sprites go in the
-   punch-through list over one 16 x 16 mask (512 B VRAM, hard 1-bit dots, no sorting); the flat ones (2 - 3 px) go in
+   headers (the only memory it holds) and 4 vertices a sprite through pvr_prim. The masked sprites go in the
+   punch-through list over one 16 x 16 mask (a texture in video memory, hard 1-bit dots, no sorting); the flat ones (2 - 3 px) go in
    the opaque list untextured (no VRAM). Depth test on and depth write on in both, so a speck is hidden by the world
-   and hides what is behind it. Per frame, TA: one header + 4 vertices x 32 B a sprite (96 sprites: 12.3 KB). Both
+   and hides what is behind it. Per frame, TA: one header and 4 vertices a sprite. Both
    guards of sh4der_guard.h: an uncompiled header draws nothing, a triangle with no screen area is not sent. Compiles
    to nothing off the Dreamcast. */
 

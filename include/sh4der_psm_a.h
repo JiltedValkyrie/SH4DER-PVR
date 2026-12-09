@@ -22,9 +22,6 @@
    Start with: SH4DER_PSM_A_SIZE = 128 (a 128 x 128 map, over an 8 m square: SH4DER_PSM_A_SQUARE_M); at most
                SH4DER_PSM_A_CASTERS = 4 casters and SH4DER_PSM_A_TRIS = 2,200 triangles a pass; the pass cut to its own
                tiles (4 x 4 for 128); the receiver one non-overlapping piece, a few centimetres above the floor
-   Status:     ADVISED for the start settings. The maths and accounting are host tested (test/psm_a_test.c), and the
-               per-table tile cut (test/tilecut_test.c). The per-pass cut with sleeping waits ran on a console. Polled waits
-               via pvrx, the held single-table cut (SH4DER_PSM_A_CUT_HOLD) and a compacted table with row 0 left out are NOT RUN on a console yet.
    Do:         for SH4DER_PSM_A_CUT_PASS without the scheduler tick stall, call sh4der_pvrx_wait_hook(1) after every pvr_init,
                sh4der_pvrx_scene_finish for every screen scene, and sh4der_pvrx_wait_hook(0) before pvr_shutdown;
                for SH4DER_PSM_A_CUT_HOLD, call sh4der_psm_a_release before any frame without a pass, before another
@@ -37,7 +34,7 @@
    Static light: the casters are drawn every pass whatever the light does; a light that moves turns the held fit and every
                receiver's map coordinates (sh4der_psm_a_uv). A light fixed at build time avoids this. Which route: a moving light or a time of day: HIGHLY RECOMMEND route A (this pass); no time of
                day: route B (sh4der_psm_raster.h, the self-shadow path, a static light). wiki/methods/static-lights.md
-   Maturity:   PROTOTYPE v0.2
+   Maturity: wiki/features.md
 
    WHAT IT IS. A few characters (at most four) cast a shadow on a flat ground patch near them. The casters are drawn
    from the light, flat dark on white, by the PVR into a small render target (the pass); the ground patch is drawn a
@@ -69,8 +66,7 @@
    render base set so the texture is exactly size x size from there. That row is for a screen whose tile table has had
    rows left out (a 640 x 360 band shown inside the 640 x 480 signal, rows 1 to 13 kept): the pass keeps clear of row 0
    and of the clip's partial rows, and the tile cut (sh4der_tilecut.h, row origin and a table with row0 1) makes the PVR
-   visit only the target's tiles. KallistiOS sets a render target's pixel clip to the target's own size (pvr_misc.c,
-   read at KallistiOS 568c3404), not the screen's clip, so a screen clip narrowed by the program does
+   visit only the target's tiles. KallistiOS sets a render target's pixel clip to the target's own size (pvr_misc.c), not the screen's clip, so a screen clip narrowed by the program does
    not cut the pass; the render height is cfg.row x 32 + size for that reason.
 
    ACCOUNTING (sh4der_psm_a_accept): at most SH4DER_PSM_A_CASTERS casters and SH4DER_PSM_A_TRIS triangles a pass, and a

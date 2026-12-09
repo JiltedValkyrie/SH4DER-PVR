@@ -82,14 +82,8 @@ static void pager(void) {
     memset(&p, 0, sizeof p); page = 3u;
     suite_pager_step(&p, 0u, 0u, &page, 4u, 0, 0, &pm);
     CHECK(suite_pager_step(&p, CONT_A, 20u, &page, 4u, 0, 0, &pm) == SUITE_PG_TURN && page == 0u);
-    CHECK(suite_pager_step(&p, SUITE_KEYS_ALL, 40u, &page, 4u, 0, 0, &pm) != SUITE_PG_LEAVE_KEYS);
     page = 3u;
     for (t = 60u; t < 6000u; t += 20u) { ev = suite_pager_step(&p, CONT_A, t, &page, 4u, 0, 0, &pm); CHECK(ev != SUITE_PG_LEAVE_HOLD && ev != SUITE_PG_HOLD); }
-
-    /* the four buttons leave from any page, before anything else */
-    memset(&p, 0, sizeof p); page = 1u;
-    suite_pager_step(&p, 0u, 0u, &page, 4u, 1, 0, &pm);
-    CHECK(suite_pager_step(&p, SUITE_KEYS_ALL, 20u, &page, 4u, 1, 0, &pm) == SUITE_PG_LEAVE_KEYS && page == 1u);
 
     /* a chained run: a page a SUITE_PAGE_MS, then the menu after the last; A on the last page is a plain next page */
     memset(&p, 0, sizeof p); page = 0u;
@@ -224,7 +218,7 @@ int main(void) {
     suite_music_keep();
     CHECK(suite_present() == 0);
     CHECK(suite_chained() == 0);
-    CHECK(strcmp(suite_keys_text("ABXY"), "ABXY") == 0);
+    CHECK(strcmp(suite_keys_text("A/B pages"), "A/B pages") == 0);
     suite_rev_text(rev, sizeof rev);
     CHECK(strcmp(rev, "HOLLY REV ---- SB --") == 0);
 

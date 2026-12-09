@@ -1,7 +1,8 @@
 /* SH4DER-PVR: branching bolts, the KallistiOS draw
 
    sh4der_bolt.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/bolt.md
+   Maturity: wiki/features.md
    The effect: thin jagged strands run down a surface, branching, and the pattern shifts a few times a second.
    Developed for: lightning around a large ship.
    Use it for: lightning, an arc, a spark gap, a discharge, cracks of light, a lit root system.
@@ -11,9 +12,9 @@
    Needs: SH4ZAM
 */
 
-/* The bolt state and the quad maths are sh4der_bolt.h (host tested). This file is the PVR side: one polygon header (32 B, the only memory it
-   holds) and 4 vertices a quad through pvr_prim, on the caller's translucent list. Per frame, TA: one header + at most
-   8 x (12 + 3 x 6) core quads and 8 x 12 halo quads (default look: 36 + 24 quads, 240 vertices, 7.7 KB). One layer, ONE / ONE: the quads add, so
+/* The bolt state and the quad maths are sh4der_bolt.h (host tested). This file is the PVR side: one polygon header (the only memory it
+   holds) and 4 vertices a quad through pvr_prim, on the caller's translucent list. Per frame, TA: one header and at most
+   8 x (12 + 3 x 6) core quads and 8 x 12 halo quads. One layer, ONE / ONE: the quads add, so
    their order does not matter and nothing is sorted here. Both guards of sh4der_guard.h: an uncompiled header draws nothing, a triangle with no screen
    area is not sent. Compiles to nothing off the Dreamcast. */
 

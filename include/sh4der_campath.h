@@ -13,17 +13,17 @@
    See ../LICENSE.
    Needs: SH4ZAM
 
-   RECOMMENDED (nothing here is measured as this code; wiki/limits/header-recommended.md)
+   RECOMMENDED (wiki/limits/header-recommended.md)
    Start with: SH4DER_CAMPATH_WALK 0.12 m a frame (3.6 m/s at 30 frames a second, the shadow demo's walk) and
                SH4DER_CAMPATH_TURN 0.0733 rad a frame (2.2 rad/s, its stick turn), the same in every stage of a test;
                SH4DER_CAMPATH_LEAD 15 frames held at a move's start before it is counted
-   Cost:       NOT MEASURED. ESTIMATE: one FSCA sine and cosine pair and a few multiplies a call
-   Status:     PROTOTYPE: host tested (test/campath_test.c); NOT RUN on a console
+   Cost:       one sine and cosine pair and a few multiplies a call
    Do:         give every stage the same moves at the same speeds, so their costs compare frame by frame; check a
                path with sh4der_campath_clear on the host before it runs
    Do not:     compare stages walked at different speeds (the cells that come into view a frame differ); count a
                move's lead frames (the pose jumps to the move's start on its first one)
-   Maturity:   PROTOTYPE v0.1
+   Maturity:   wiki/features.md
+   Wiki page:  wiki/effects/campath.md
 */
 
 /** \file    sh4der_campath.h
@@ -49,7 +49,6 @@
     No allocation, no globals. This header needs SH4ZAM, through sh4der_core.h (the sine and cosine are FSCA's).
     Host test: test/campath_test.c, on SH4ZAM's software backend.
 
-    Version and maturity: wiki/features.md
     The effect: none; a test's camera.
     Developed for: the shadow fade test (demo/psm, build.py --fade): the cells entering and leaving a fade ring round the
       camera change as it walks, which a still camera hides.

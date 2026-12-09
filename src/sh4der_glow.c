@@ -1,12 +1,12 @@
 /* SH4DER-PVR: the glow effect, Dreamcast draw code
 
    sh4der_glow.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/glow.md
+   Maturity: wiki/features.md
    The effect: makes bright things spill light. Lamps and the sun bleed a soft
      glow over what is round them, and the sun throws streaks of light across
      the screen (god rays).
-   Developed for: the sun and the lamps in a first-person shooter, proven on
-     the demo disc.
+   Developed for: the sun and the lamps in a first-person shooter.
    Use it for: sun rays through a window or between trees, glowing lamps, neon
      signs, lava, head lamps at night, a white-hot explosion.
 
@@ -132,7 +132,7 @@ void sh4der_glow_draw_halo(const sh4der_glow_t *g, float x, float y, float w, fl
             sh4der_glow_ray_uv(1.0f, 0.5f, 0.5f, cu[q], cv[q], &u[q], &v[q]);   /* s = 1: the plain map */
             col[q] = sh4der_glow_argb(big);
         }
-        glow_quad(&g->hdr_big, x, y, w, h, z + 0.25f, u, v, col);   /* the map's own texture coordinates (80 x 60 cells of 128 x 64), not 0..1: 0..1 drew the glow shrunk toward the top left */
+        glow_quad(&g->hdr_big, x, y, w, h, z + 0.25f, u, v, col);   /* Use the map's own texture coordinates (80 x 60 cells of 128 x 64), not 0..1: with 0..1 the glow shrinks toward the top left. */
     }
     if (small > 0.0f) {
         /* The shrink covers the same frame: its own texel mapping (20 x 15 cells in 32 x 16). */

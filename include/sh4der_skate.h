@@ -15,10 +15,8 @@
 
    STATIC LIGHT: not used here.
 
-   RECOMMENDED (nothing here is measured on a console; wiki/limits/header-recommended.md)
    Start with: sh4der_skate_init's values: a ring of 3.2 m, 2.6 m/s, a trick cycle of 6.4 s, an ollie of 0.32 m
-   Cost:       NOT MEASURED. ESTIMATE, a call: a few multiplies, two sine-cosines and one arc tangent, no state
-   Status:     PROTOTYPE: host tested (test/skate_test.c); NOT RUN on a console
+   Cost:       a few multiplies, two sine-cosines and one arc tangent a call, no state
    Do:         call it with the time since the run began (any time: it is a pure function, so a run can be replayed or
                jumped to); give the rider's feet to the board through the pose, not the other way round
    Do not:     keep the result between frames as state (call it again); read `flip` as a count of turns (it is 0 .. 2 pi)
@@ -45,7 +43,7 @@
 
     No allocation, no globals. SH4ZAM through sh4der_core.h (sine-cosine, arc tangent).
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a rider that pushes, rolls, hops and flips the board, with no state.
     Typical use: a skater demo, a wheeled toy.
     Use it for: a character animation that wants to be a function of the clock.

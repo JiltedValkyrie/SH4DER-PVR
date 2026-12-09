@@ -1,14 +1,14 @@
 /* SH4DER-PVR: pvrx, the optional link-time wrap of pvr_scene_finish
 
    src/sh4der_pvrx_wrap.c
-   Version and maturity: wiki/features.md
+   Maturity: wiki/features.md
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   Why: the polled render-done wait (sh4der_pvrx_wait_render_done_poll) waits for one render-done event a scene that
-   was counted, and only sh4der_pvrx_scene_finish counts. A scene ended with a plain pvr_scene_finish is not counted,
-   so the polled wait returns while its render still runs (DERIVED from reading src/sh4der_pvrx.c, NOT run). With this
-   file in the program and -Wl,--wrap=pvr_scene_finish on the link line, every pvr_scene_finish in the binary (a game's,
-   another library's) is counted. KallistiOS is not edited: the linker renames the references.
+   Why: pvrx counts the scenes that end, for its render-done count and for the wait guard (which must see every scene
+   end to know when a scene is open). Only sh4der_pvrx_scene_finish counts. With this file in the program and
+   -Wl,--wrap=pvr_scene_finish on the link line, every pvr_scene_finish in the binary (a game's, another library's) is
+   counted. KallistiOS is not edited: the linker renames the references. Its partner for the begins is
+   src/sh4der_pvrx_wrap_begin.c.
 
    Use: add this file to the program's sources and -Wl,--wrap=pvr_scene_finish to its link flags, both or neither:
    one without the other fails to link (an undefined __real_ or __wrap_ symbol), it never half works. Not in the

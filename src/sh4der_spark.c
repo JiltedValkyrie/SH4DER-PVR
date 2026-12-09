@@ -1,7 +1,8 @@
 /* SH4DER-PVR: pooled additive sparks, the KallistiOS draw
 
    sh4der_spark.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/spark.md
+   Maturity: wiki/features.md
    The effect: a gun flashes, a tracer draws to its hit and is gone, sparks fly
      off a wall and fall.
    Developed for: a third-person shooter's weapon effects.
@@ -13,9 +14,9 @@
    Needs: SH4ZAM
 */
 
-/* The pool and the quad maths are sh4der_spark.h (host tested). This file is the PVR side: one polygon header (32 B, the only
+/* The pool and the quad maths are sh4der_spark.h (host tested). This file is the PVR side: one polygon header (the only
    memory it holds; the atlas is the caller's) and 4 vertices a live quad through pvr_prim, on the caller's translucent list.
-   Per frame, TA: one header + at most SH4DER_SPARK_MAX x 4 vertices (24: 96 vertices, 3,104 B). One layer, ONE / ONE: the
+   Per frame, TA: one header and at most SH4DER_SPARK_MAX x 4 vertices. One layer, ONE / ONE: the
    quads add, so their order does not matter and nothing is sorted here. Both guards of sh4der_guard.h: an uncompiled header
    draws nothing, a triangle with no screen area is not sent (a streak seen end on, a billboard far away). Compiles to nothing
    off the Dreamcast. */

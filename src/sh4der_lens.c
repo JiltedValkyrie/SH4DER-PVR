@@ -1,7 +1,8 @@
 /* SH4DER-PVR: the lens effects, the KallistiOS draw
 
    sh4der_lens.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/lens.md
+   Maturity: wiki/features.md
    The effect: adds what a camera lens and film add to a picture: darker
      corners, moving grain, a marker that points at where a hit came from, a
      white flash. None of it reads the frame.
@@ -14,10 +15,10 @@
    Needs: SH4ZAM
 */
 
-/* The maths is sh4der_lens.h (host tested). This file is the PVR side: the first form's grain tile (8 KB VRAM, the only
+/* The maths is sh4der_lens.h (host tested). This file is the PVR side: the first form's grain tile (the only
    memory the lens takes by itself), five untextured polygon headers (vignette, grain boost, hit, flash additive, flash
-   alpha), a textured multiply header a grain, and one vertex strip per overlay. Per frame, TA: the vignette 9 bands x 66
-   vertices (594, 288 triangles), the grain 8 vertices, a hit 4 per wedge, the flash 4. Layers: vignette 1 (multiply),
+   alpha), a textured multiply header a grain, and one vertex strip per overlay. Per frame, TA: the vignette as one strip per band
+   of its rim table, the grain, 4 vertices per hit wedge, and the flash's 4 vertices. Layers: vignette 1 (multiply),
    grain 2 (multiply, boost; 1 with neutral off), flash 1 (additive or alpha). A grain of the caller's own
    (sh4der_lens_grain_t) carries its own header and tile. Every draw checks its header was compiled before it sends
    it (sh4der_guard.h): a draw before its setup sends nothing. Compiles to nothing off the Dreamcast. */

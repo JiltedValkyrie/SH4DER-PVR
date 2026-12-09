@@ -1,7 +1,8 @@
 /* SH4DER-PVR: the frame read, Dreamcast side
 
    sh4der_frame.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/frame.md
+   Maturity: wiki/features.md
    The effect: lets a program see its own finished picture. The frame on
      screen is read back on a small grid, and every frame carries a small mark
      so a read knows which frame it saw.

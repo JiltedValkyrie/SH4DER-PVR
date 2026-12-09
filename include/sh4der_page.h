@@ -12,13 +12,11 @@
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
    Measurements and recommended settings: wiki/effects/page.md
-   Cost:       drawn once a page, after the PVR is shut down: no PVR state and no frame cost. RAM by the layout (not measured on
-               the console): the glyph and text buffers, and the graph records.
+   Cost:       drawn once a page, after the PVR is shut down: no PVR state and no frame cost. RAM by the layout: the glyph and text buffers, and the graph records.
    Start with: the defaults (PG_BIG 0, PG_TOP 0, PG_LINES_MAX 900); a page of 64 x 22 characters in the title-safe area.
-   Status:     MEASURED on the console (the CRC line agrees with the text and graph pages).
    Do:         put every number the ledger is written from on a text page, and type a photographed page into tools/page_crc.py.
    Do not:     draw a live view with it (it draws into the frame buffer after the PVR is shut down); take a graph's values as a ledger row.
-   Maturity:   ALPHA v0.5
+   Maturity: wiki/features.md
    Needs:      <kos.h> first (bfont_draw, vram_s, vid_clear). On the host, test/page_test.c stands in for those three names.
 
    The names are the page kit's own (pg_*, PG_*): a client includes this header.

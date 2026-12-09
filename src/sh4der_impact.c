@@ -1,7 +1,8 @@
 /* SH4DER-PVR: bullet and rocket impacts, the KallistiOS draw
 
    sh4der_impact.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/impact.md
+   Maturity: wiki/features.md
    The effect: a shot kicks up dust and sparks and leaves a hole; a rocket
      flashes, burns, smokes, throws debris, rings the ground and scorches it.
    Use it for: any hit on flat ground that wants a few dozen particles and a
@@ -13,7 +14,7 @@
 */
 
 /* The events, the particles, the walk and the sheet are sh4der_impact.h (host tested). This file is the PVR side: three polygon
-   headers (96 B) and the sheet loaded once into the caller's video memory (8 KB, from an 8 KB RAM buffer here), and 4 vertices a
+   headers and the sheet loaded once into the caller's video memory (made in a RAM buffer here), and 4 vertices a
    quad through pvr_prim. Per frame, TA: at most three headers on the translucent list and one on the punch-through list, and
    SH4DER_IMPACT_QUADS_MAX x 4 vertices. A header is sent only before its first
    quad. Both guards of sh4der_guard.h: an uncompiled header draws nothing, a triangle with no screen area is not sent.

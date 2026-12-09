@@ -54,7 +54,7 @@
     less per cell than sh4der_normalmap_submit_fan, which does both). All through KallistiOS direct render (pvr_dr_target / pvr_dr_commit, the store queues),
     the fast path for small polygons.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: the grooves and ribs of a flat texture lit by a moving light, per pixel, at the cost of a few add passes over the surface.
     Developed for: Dreamcast clients that want relief on a large flat surface (a floor, a wall) lit by a torch.
     Use it for: any surface where the light moves and the relief is worth the passes.

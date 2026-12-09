@@ -45,7 +45,7 @@
     The maths is the host side (inline). The KOS side
     is under _arch_dreamcast.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: smears the picture along the camera's motion, so a fast turn
       blurs. The frame before is laid over this one, moved by how far the camera
       turned.

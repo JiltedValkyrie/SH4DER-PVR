@@ -18,13 +18,13 @@
    Copyright (c) 2026 Jilted Valkyrie
    See ../LICENSE.
 
-   RECOMMENDED (nothing here is measured as this code; wiki/limits/header-recommended.md)
+   RECOMMENDED (wiki/limits/header-recommended.md)
    Start with: SH4DER_AOLOOK_STRONG (the share squared) for a scene lit mostly by sun, where the occlusion only darkens the ambient part
-   Cost:       NOT MEASURED. ESTIMATE: 1 to 3 multiplies, once a table entry (a 256-entry table made when the light or the look changes); nothing a vertex or a frame
-   Status:     PROTOTYPE: host tested (test/aolook_test.c); NOT RUN on a console
+   Cost:       it runs once for each table entry, a 256-entry table made when the light or the look changes. Nothing runs per vertex or per frame.
    Do:         apply it where the table of ambient parts is made (a baked byte -> a share), not to the baked bytes
    Do not:     use it to change the bake (the bytes stay the plain occlusion, so the look can change with no new bake)
-   Maturity:   PROTOTYPE v0.1
+   Maturity:   wiki/features.md
+   Wiki page:  wiki/effects/aolook.md
 */
 
 /** \file    sh4der_aolook.h
@@ -37,7 +37,6 @@
     - SH4DER_AOLOOK_STRONG:  the share squared.
     - SH4DER_AOLOOK_DEEP:    the share to the fourth.
 
-    Version and maturity: wiki/features.md
     The effect: darker creases and corners from the same baked bytes.
     Developed for: the playable town (the shadow demo's AO row).
     Use it for: any scene that colours from a baked occlusion byte through a table.

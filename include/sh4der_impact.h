@@ -80,7 +80,7 @@
     the defaults); the draw holds three polygon headers (96 B) and the sheet's RAM copy (8,192 B). VRAM: the sheet, 8,192 B. No allocation, no globals in
     the header. SH4ZAM through sh4der_core.h.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a shot kicks up dust and sparks and leaves a hole; a rocket flashes, burns, smokes, throws debris, sends
       a ring along the ground, scorches it and shakes the camera.
     Typical use: a shooting range, a war game's impacts, a mortar, a grenade.

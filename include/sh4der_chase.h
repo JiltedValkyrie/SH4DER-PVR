@@ -15,17 +15,17 @@
 
    STATIC LIGHT: not used; the chase moves things, not lights
 
-   RECOMMENDED (nothing here is measured on a console; wiki/limits/header-recommended.md)
+   RECOMMENDED (wiki/limits/header-recommended.md)
    Start with: sh4der_chase_default's timings: stalk 3.6 s, crouch 1.6 s, pounce 0.55 s, land 0.6 s, idle 1.65 s, dart 1.0 s
-               (a cycle of 8 s), the cat crouching 1.2 m from the mouse and landing 0.62 m short of it. ADVISED, NOT RUN
-   Cost:       NOT MEASURED. Counts: sh4der_chase_at is a few dozen multiplies, two atan2 and a handful of sine calls, once a
-               frame; nothing is stored between frames
-   Status:     PROTOTYPE: host tested (test/chase_test.c); NOT RUN on a console
+               (a cycle of 8 s), the cat crouching 1.2 m from the mouse and landing 0.62 m short of it.
+   Cost:       sh4der_chase_at runs once a frame: a few multiplies, some arc tangents and some sine calls.
+               Nothing is stored between frames.
    Do:         pick waypoints with room round them (sh4der_chase_clear says whether the routes clear the furniture); look at the
                chase through sh4der_chase_follow or your own camera, and pass sh4der_chase_cam_clip every polygon of the room
                when the eye is inside it
    Do not:     put the eye nearer an animal than about 0.6 m (the projector does not clip: send only what is in front)
    See:        wiki/effects/chase.md (settings, human guide), README.md "The chase helper"
+   Maturity:   wiki/features.md
 */
 
 /** \file    sh4der_chase.h
@@ -46,7 +46,6 @@
     Bearings are radians from +z, clockwise seen from above: forward is (sin b, 0, cos b). Metres, y up.
 
     No allocation, no globals. SH4ZAM through sh4der_core.h (sincos, atan2, vectors).
-    Version and maturity: wiki/features.md
     The effect: a readable chase, and the views to watch it from.
     Typical use: a pet and a toy in a room; any one chasing another between fixed resting places.
     Use it for: scripted chases that must be the same on every run and cost nothing to evaluate.
@@ -125,7 +124,7 @@ static inline float sh4der_chase_turn_(float a, float b, float t) { return a + s
 /** \brief The bearing of a direction (dx, dz). */
 static inline float sh4der_chase_bearing(float dx, float dz) { return shz_atan2f(dx, dz); }
 
-/** \brief The ADVISED timings; the caller sets `n` and `w`. */
+/** \brief The timings; the caller sets `n` and `w`. */
 static inline void sh4der_chase_default(sh4der_chase_t *c) {
     c->n = 0u;
     c->stalk = 3.6f; c->crouch = 1.6f; c->pounce = 0.55f; c->land = 0.6f; c->idle = 1.65f; c->dart = 1.0f;

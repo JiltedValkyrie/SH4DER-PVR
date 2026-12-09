@@ -21,19 +21,16 @@
                off, a tile of 16 to 128 a side, mono / chroma / soft, jump / hold / drift / still) and a vignette of
                your own (sh4der_lens_vignette_shape, sh4der_lens_vignette_draw_at, sh4der_lens_vignette_mesh_draw:
                strength, radii, round, tint, mesh size, the centre off the middle, the falloff curve)
-   Cost:       NOT MEASURED. Video memory is the grain tile only; a texture of your own handed to sh4der_lens_grain_use
-               costs none more. TA a frame: grain 4 vertices and 1 header, 8 and 2 with neutral on;
-               vignette (rings + 1) x 2 x (spokes + 1) vertices and 1 header. Each grain layer over the whole screen is one
-               translucent layer; neutral off is one layer, not two; a rectangle costs its share of the screen; the tile's size,
-               kind and movement change no fill. SH-4: a few vertex writes and one or two hashes a grain draw; the vignette's
-               first draw rebuilds its bands every frame, sh4der_lens_vignette_mesh_draw copies a mesh built once.
-   Status:     ADVISED; host tested (test/lens_test.c: the first forms' bytes are pinned there).
-               To prove: the same view with each overlay on and off, PVR time and frame time
+   Cost:       the grain tile is the only video memory. A texture of your own handed to sh4der_lens_grain_use costs
+               no more. Each grain layer over the whole screen is one translucent layer, and neutral off gives one
+               layer, not two. A rectangle costs its share of the screen; the tile's size, kind and movement change
+               no fill. The vignette's first draw rebuilds its bands every frame, so sh4der_lens_vignette_mesh_draw,
+               with a mesh built once, is the cheaper call.
+   Tests:      test/lens_test.c pins the bytes of the first forms.
    Do:         build a caller's vignette mesh once; turn neutral off where the picture can take the darkening (it
                saves a layer); keep the grain's amplitude under 0.5 (past it the boost cannot give the mean back)
    Do not:     draw any of it before sh4der_lens_init or the grain's own make (the draws refuse: an uncompiled
                header hangs a real console); fill a sh4der_lens_vig_t by hand (start from sh4der_lens_vig_default)
-   Maturity:   PROTOTYPE v0.1
 */
 
 /** \file    sh4der_lens.h
@@ -74,11 +71,10 @@
     Default tuning is SH4DER_LENS_* below. Screen units: pixels, y down,
     the screen origin at the top left.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: adds what a camera lens and film add to a picture: darker
       corners, moving grain, a marker that points at where a hit came from, a
       white flash. None of it reads the frame.
-    Developed for: a first-person shooter.
     Use it for: a horror game's dark corners, film grain in a cutscene, damage
       direction markers in a shooter, lightning or a flash grenade.
 
@@ -108,7 +104,7 @@ extern "C" {
 #define SH4DER_LENS_VIG_INNER    0.60f  /**< \brief Metric radius where the falloff starts. */
 #define SH4DER_LENS_VIG_OUTER    1.10f  /**< \brief Metric radius at full strength (> INNER). */
 #define SH4DER_LENS_VIG_ROUND    0.0f   /**< \brief 0: screen-shaped (follows the aspect), 1: a circle. */
-#define SH4DER_LENS_VIG_SPOKES   32     /**< \brief Spokes round the screen (3..SH4DER_LENS_SPOKES_MAX). 16 gives 9.1 / 255 worst Gouraud error, 24 gives 4.0, 32 gives 2.3 (host sweep). */
+#define SH4DER_LENS_VIG_SPOKES   32     /**< \brief Spokes round the screen (3..SH4DER_LENS_SPOKES_MAX). More spokes follow the rings more closely. */
 #define SH4DER_LENS_VIG_RINGS    8      /**< \brief Rings across INNER..OUTER (1..SH4DER_LENS_RINGS_MAX). */
 #define SH4DER_LENS_TINT_R       1.0f   /**< \brief Vignette tint: the multiplier per channel at full (1 = neutral). */
 #define SH4DER_LENS_TINT_G       1.0f
@@ -356,8 +352,7 @@ static inline float sh4der_lens_grain_mean(uint32_t level_sum, uint32_t texels) 
     return sh4der_div_((float)level_sum, 15.0f * (float)texels);
 }
 
-/** \brief The boost (x (1 + boost)) that gives back the mean the multiply takes: 1 / (1 - a + a x mean) - 1. A tile of mean 0.5 at a = 0.06
-    gives 0.0317. */
+/** \brief The boost (x (1 + boost)) that gives back the mean the multiply takes: 1 / (1 - a + a x mean) - 1. */
 static inline float sh4der_lens_grain_boost(float amp, float mean) {
     return sh4der_div_(1.0f, 1.0f - amp + amp * mean) - 1.0f;
 }

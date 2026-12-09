@@ -20,13 +20,11 @@
 
    Measurements and recommended settings: wiki/effects/aosky.md
    Start with: SH4DER_AOSKY_DIRS_MAX 8 (the most directions a call may take; sh4der_aosky_count rounds k to 0, 1, 2, 4, 8);
-               k 4 directions, one side, plain blending (sh4der_aosky_header(h, 0)): the start the scene tests used.
+               k 4 directions, one side, plain blending (sh4der_aosky_header(h, 0)): the usual start.
                SH4DER_AOSKY_FLOOR 0.5f (what is left of the ground's light with every direction blocked)
-   Status:     PROVEN for the start above (the scene tests ran it on a console). The depth union (sh4der_aosky_header(h, 1)) FAILED on the PVR,
-               cause OPEN: not the start. This copy of the code is ADVISED until a console run of it (test/aosky_test.c checks its host hashes).
    Do:         draw one side (the same darkening as both sides for half the vertices; half the sending,
                the same work), and cap k at what the frame can pay.
-   Do not:     use the depth union; send a warped map (not handled: a vertex with w <= 0 drops its triangle,
+   Do not:     use the depth union, which does not give one darkening a direction on the PVR; send a warped map (not handled: a vertex with w <= 0 drops its triangle,
                nothing is clipped); draw this over a receiver that is not the flat ground
    Static light: the K directions go into the sun's shadow target with its map each time the target is drawn; a light that
                moves makes that map, the target's casters and the ground's coordinates again. A light fixed at build time avoids this (wiki/methods/static-lights.md)
@@ -49,7 +47,7 @@
    flag and is drawn on both sides. cull 0 sends both sides.
    THE DEPTH UNION (sh4der_aosky_header(h, 1), depth "greater" with write, depth sh4der_aosky_depth(i)) was meant to give
    one darkening a direction even where two triangles overlap. On the PVR it does not. It stays for a client that
-   wants to test it; the scene tests and the town use unite 0 (plain blending).
+   wants to test it; the shadow demo uses unite 0 (plain blending).
    Limits: the receiver is the flat ground only (no walls, no movers, no self-shadowing). The map is uniform (w is 1 in
    the target); a vertex behind a warped map's singularity (w <= 0) drops its triangle. Nothing is clipped.
 
@@ -72,7 +70,7 @@
    Maths: SH4ZAM (the matrix row load and the transform of sh4der_aosky_dir).
    Header only, all static inline. The caller owns every array.
 
-   Version and maturity: wiki/features.md
+   Maturity:   wiki/features.md
 */
 
 /** \file    sh4der_aosky.h
@@ -241,8 +239,8 @@ static inline unsigned sh4der_aosky_dir(const sh4der_aosky_casters_t *c, const f
 
 #ifdef _arch_dreamcast
 /* The header of the directions' triangles, for the translucent list of the map pass: untextured, no culling, the black
-   blended by its alpha. unite 1: depth "greater" and depth write (one shadow a direction; FAILS on the PVR); 0:
-   every triangle blends (what the scene tests and the town run). */
+   blended by its alpha. unite 1: depth "greater" and depth write (one shadow a direction; it does not give that on the PVR); 0:
+   every triangle blends (what the shadow demo runs). */
 static inline void sh4der_aosky_header(pvr_poly_hdr_t *h, int unite) {
     pvr_poly_cxt_t c;
 

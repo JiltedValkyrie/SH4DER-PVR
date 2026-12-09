@@ -8,35 +8,35 @@
 
    sh4der_hexheat: heat haze as a LATTICE of small hexagons fixed on the screen. Each hexagon carries the picture behind
  * it and is moved a little by a smooth wave field that rises through the lattice: a shimmer, never popping tiles. The
- * design and every formula are the owner's (the lattice, the field, its gradient as the shimmer, the envelope, the
+ * design and the formulas are the project's own (the lattice, the field, its gradient as the shimmer, the envelope, the
  * lensing; the screen-to-world step: wiki/effects/hexheat.md).
  *
  * Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
  * Needs: SH4ZAM
  *
  * Measurements and recommended settings: wiki/effects/hexheat.md
- * Cost:       video memory: the band of SH4DER_HEXHEAT_BAND_W x _BAND_H texels in a target the client already renders;
- *             SH-4 a frame: the far world sent a second time into the band (the client's count); the lattice's cells in the
- *             band walked (a ray each, two reciprocals, and for a cell that passes the fade two exp and a square root); a drawn
- *             cell adds SH4DER_HEXHEAT_LAYERS sine-cosine pairs (FSCA); TA: 6 strip vertices a hexagon
- * Start with: the defaults (the owner's starting values): s 8 px, 3 layers, longest wave 7
+ * Cost:       video memory: the band of SH4DER_HEXHEAT_BAND_W x _BAND_H texels in a target the client already renders.
+ *             SH-4 a frame: the far world is sent a second time into the band, and each lattice cell in the band is
+ *             walked (a ray each, and the fade and lensing maths for the cells that pass). A drawn cell adds one sine
+ *             and cosine pair a layer (FSCA). TA: each hexagon is a strip of six vertices.
+ * Start with: the defaults: s 8 px, 3 layers, longest wave 7
  *             hexagon widths, rise 1.5 widths a second, wind 0.35 of the rise, haze layer 12.5 % of the screen's
  *             height, D0 30 m, offset 0.25 s at the sheet's foot, 0.32 s at most, lens 0.1, travel x 0.5
  * Use it for: a hot far view by day: a road's or a runway's far end, a desert horizon, the air over a far fire
- * Status:     ADVISED: host tested (test/hexheat_test.c, against a double-precision transcription of the formulas)
+ * Tests:      test/hexheat_test.c checks the formulas against a double-precision transcription of them.
  * Do:         fill the band in a pass that already runs (a render target's spare region), a texel a screen pixel, and
  *             sample it filtered (bilinear); give the field the time and the camera, never last frame's place
  * Do not:     put near things in the band (cut it to the near distance); move a hexagon's home; roll random numbers
  *             a frame; draw the hexagons nearer than the cut; leave out of the band anything the screen shows beyond
  *             the cut, translucent layers too (a far shadow, smoke, a light): a hexagon replaces it with the band
- * Maturity:   PROTOTYPE v0.1 (the lattice is the second design, so the label stays: wiki/features.md)
+ * Maturity:   wiki/features.md
  *
  * How, on the PVR. The picture behind the hexagons is not read from the screen. A render pass the client already runs
  * (the street demo: its reflection pass) also draws the far end of the world as THIS frame's camera sees it into a band
  * region of its own target: BAND_W x BAND_H texels, a texel a screen pixel, holding only what is farther than the near
  * cut. A hexagon takes its texels from the band at its HOME and is drawn on the screen's translucent list at
  * home + offset (no blend, depth tested at the near cut's depth, not written). With no offset a hexagon is meant to be
- * the picture under it. OPEN on the PVR: the band is packed (and dithered) into the target, then again onto the screen.
+ * the picture under it. The band is packed (and dithered) into the target, then again onto the screen.
  *
  * The lattice is the screen's (a post effect lives in the frame buffer): pointy-top hexagons of size s (centre to
  * corner, pixels), homes from the integers (q, r) alone:  x0 = s sqrt(3) (q + r / 2),  y0 = 1.5 s r  (sh4der_hexheat_home).
@@ -50,7 +50,7 @@
  * ray's height over the ground (sh4der_hexheat_screen_to_haze). Seen from a car, the ground beyond a 64 m cut is a
  * strip a few pixels high: nearly every cell is on the sheet.
  *
- * The maths (the owner's), in the world, as (X across the view, Y up), metres:
+ * The maths, in the world, as (X across the view, Y up), metres:
  *   field, N layers:  theta_i = k_i (X - U t) + m_i (Y - W t) + phi_i,   T' = sum a_i sin(theta_i),
  *                     k_(i+1) = 2 k_i, m_(i+1) = 2 m_i, a_(i+1) = a_i / 2, a_1 = 1;
  *                     k_1 = 2 pi / (WAVE_HEX hexagon widths), m_1 = 2 pi / (WAVE_HEX_UP hexagon widths)
@@ -75,10 +75,10 @@
  * share). A camera that drives forward takes DRIVE x its speed x ppm off that: slower, the stripes climb; faster, they
  * run down; at the one speed where the two are equal they stand still and every offset holds (the street demo's view
  * at the defaults; test/hexheat_test.c pins it). A layer with a direction of its own would end both
- * the stripes and the standstill. It is not in the owner's formulas, so it is not here: wiki/effects/hexheat.md "Open".
+ * the stripes and the standstill. The formulas here have none. See wiki/effects/hexheat.md.
  * Across the stripes the finest layer is 1.24 hexagon widths crest to crest at the defaults (the longest 4.95: WAVE_HEX
- * is along an axis), so two neighbours there do not move alike: their edges overlap by up to 1.7 px and part by up to
- * 2.4 px (host, the street demo's view). With 4 layers the finest is 0.62 widths, under one hexagon.
+ * is along an axis), so two neighbours there do not move alike, and their edges can overlap or part.
+ * With 4 layers the finest is 0.62 widths, under one hexagon.
  *
  * Maths only (sh4der_core.h: SH4ZAM's FSCA sine and cosine, its exp, FSRRA reciprocals and roots). The band's pass and the draw are the client's (demo/pl4nar/src/demo.c). */
 #ifndef SH4DER_HEXHEAT_H
@@ -97,7 +97,7 @@
 #define SH4DER_HEXHEAT_WAVE_HEX    7.0f     /* the longest wave along the screen's x, hexagon widths (6 to 8): k_1 (with the same upward, crest to crest is this / sqrt(2): 4.95) */
 #endif
 #ifndef SH4DER_HEXHEAT_WAVE_HEX_UP
-#define SH4DER_HEXHEAT_WAVE_HEX_UP 7.0f     /* the longest wave upward, hexagon widths (the owner's start: the same as across): m_1 */
+#define SH4DER_HEXHEAT_WAVE_HEX_UP 7.0f     /* the longest wave upward, hexagon widths (the starting value is the same as across): m_1 */
 #endif
 #ifndef SH4DER_HEXHEAT_RISE_HEX
 #define SH4DER_HEXHEAT_RISE_HEX    1.5f     /* W: the field's rise, hexagon widths a second (1 to 2) */
@@ -109,7 +109,7 @@
 #define SH4DER_HEXHEAT_LAYER_FRAC  0.125f   /* H: the haze layer's thickness, as a share of the screen's height seen at the sheet (0.10 to 0.15) */
 #endif
 #ifndef SH4DER_HEXHEAT_D0
-#define SH4DER_HEXHEAT_D0          30.0f    /* D0: metres from the camera where the haze becomes plain (keep it under about 4 x the near cut: SH4ZAM's exp is coarse for a small D / D0, host) */
+#define SH4DER_HEXHEAT_D0          30.0f    /* D0: metres from the camera where the haze becomes plain (keep it under about 4 x the near cut, since SH4ZAM's exp is coarse for a small D / D0) */
 #endif
 #ifndef SH4DER_HEXHEAT_PEAK
 #define SH4DER_HEXHEAT_PEAK        0.25f    /* the largest offset at the sheet's foot (the road's far line), in s */
@@ -125,7 +125,7 @@
 #define SH4DER_HEXHEAT_EDGE        24.0f    /* pixels: the offset grows from 0 over this from the band's left, right and top */
 #define SH4DER_HEXHEAT_CUT         0.25f    /* pixels: a cell whose largest offset is under this is not drawn */
 #ifndef SH4DER_HEXHEAT_CELLS_MAX
-#define SH4DER_HEXHEAT_CELLS_MAX   200u     /* the most hexagons a frame (the band holds about 160 homes at s = 8, 180 at most); raise it with a smaller s */
+#define SH4DER_HEXHEAT_CELLS_MAX   200u     /* the most hexagons a frame; a smaller s needs a larger value here */
 #endif
 #define SH4DER_HEXHEAT_BAND_W      256u     /* the band, screen pixels = target texels: 8 x 4 tiles of 32 */
 #define SH4DER_HEXHEAT_BAND_H      128u
@@ -186,7 +186,7 @@ static const float sh4der_hexheat_sum_[4] = { 1.0f, 1.9512722f, 2.8266031f, 3.15
 static inline float sh4der_hexheat_hexw_(void) { return SH4DER_HEXHEAT_S * 1.7320508f; }                    /* a hexagon's width, px */
 static inline float sh4der_hexheat_lx_(void) { return SH4DER_HEXHEAT_WAVE_HEX * sh4der_hexheat_hexw_(); }   /* the longest waves, px at the sheet */
 static inline float sh4der_hexheat_ly_(void) { return SH4DER_HEXHEAT_WAVE_HEX_UP * sh4der_hexheat_hexw_(); }
-static inline float sh4der_hexheat_k1_(void) { return 6.2831853f / sh4der_hexheat_lx_(); }                  /* hand: constants */
+static inline float sh4der_hexheat_k1_(void) { return 6.2831853f / sh4der_hexheat_lx_(); }                  /* Radians a pixel for the longest wave across (k_1). */
 static inline float sh4der_hexheat_m1_(void) { return 6.2831853f / sh4der_hexheat_ly_(); }
 static inline float sh4der_hexheat_w_(void) { return SH4DER_HEXHEAT_RISE_HEX * sh4der_hexheat_hexw_(); }    /* W, px a second at the sheet */
 static inline float sh4der_hexheat_u_(void) { return SH4DER_HEXHEAT_WIND * sh4der_hexheat_w_(); }           /* U */
@@ -346,8 +346,8 @@ static inline void sh4der_hexheat_slip(sh4der_hexheat_t *x, float slip_px) {
 }
 /* The camera went `metres` forward along the ground since the frame before (its speed x dt); ppm: the view's pixels a
    metre (sh4der_hexheat_view_t). The pattern streams toward the camera by DRIVE of it. A frame's step is held at a
-   quarter of the finest layer's wave, so a large step never reads as a small one the other way (the wagon wheel look;
-   the street demo's view at the defaults: from about 108 m/s at 60 frames a second). The hold does not end the standstill at
+   quarter of the finest layer's wave, so a large step never reads as a small one the other way (the wagon wheel look).
+   The hold does not end the standstill at
    the one speed where the stream equals the rise and the wind's share (the head of this file). A jump of 8 m or more
    (a cut) is not summed. */
 static inline void sh4der_hexheat_drive(sh4der_hexheat_t *x, float metres, float ppm) {

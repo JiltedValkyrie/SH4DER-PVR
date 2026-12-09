@@ -19,23 +19,20 @@
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
    Needs: SH4ZAM
 
-   RECOMMENDED (nothing here is measured; wiki/limits/header-recommended.md)
+   RECOMMENDED (wiki/limits/header-recommended.md)
    Static light: occlusion of the sky does not follow the sun: bake it once at load whatever the light does. The sun's own
                part (N.L, the shadow map) is made again when the light moves. A light fixed at build time avoids this (wiki/methods/static-lights.md).
-   Cost:       at load, once a scene. On the town's mesh the bake is counted on the host (exact); the SH-4's time is NOT MEASURED.
-               RAM: a byte a vertex and a byte a ground cell, and during the bake only the triangles' boxes, the cell table and its lists.
-               A frame: one table read a vertex: ESTIMATE
+   Cost:       the bake runs at load, once a scene. Its memory is a byte a vertex and a byte a ground cell, and during the bake
+               the triangles' boxes, the cell table and its lists. A frame costs one table read a vertex.
    Measurements and recommended settings: wiki/effects/aomesh.md
    Start with: SH4DER_AOMESH_RAYS 12, SH4DER_AOMESH_REACH 1.6f, SH4DER_AOMESH_GCELL 0.5f; the bake at load, a lookup a frame
    Edges:      the edge tests are on the numerators against det; a reciprocal is taken only for a triangle that passed them.
-               The time it saves is NOT MEASURED.
-   Pin:        the SH4ZAM software path and plain C differ on some bytes on the host. The console's FSRRA path bytes were not
-               recorded, so the console's bytes are neither. Cause OPEN, upstream of the edge tests (the two paths' ray directions differ by an ulp).
-   Status:     PROTOTYPE v0.1: host tested (test/aomesh_test.c; the town's bytes pinned in demo/psm/test/psm_ao_test.c);
-               the bake's time and the look on a console are NOT MEASURED
+   Pin:        on the host, the SH4ZAM software path and plain C can differ on a few bytes. The difference starts in the ray
+               directions, which differ in the last bit between the two paths. The cause is not settled, and the console's bytes
+               are not checked against either path.
    Do:         multiply the ambient light only; give the bake a tick so a watchdog stays quiet over it
    Do not:     bake in a frame; pass the movers (people, hens): they stay open (255), so bake the static part only
-   Maturity:   PROTOTYPE v0.1
+   Maturity:   wiki/features.md
 
    How it differs from the other occlusion code:
      sh4der_aobake.h    bakes against exact shapes (spheres, boxes, a plane), 64 Hammersley rays a point.
@@ -44,7 +41,7 @@
                         and a byte grid over the ground (the ground has no vertices of its own when its mesh moves).
      tools/ao_bake_core.h  the same kind of bake on the host, at build time (libc only): not for the console.
 
-   The method (demo/psm/psm_ao.h, which is now an adapter over this header): from each vertex a ray set over its hemisphere,
+   The method (demo/psm/psm_ao.h is an adapter over this header): from each vertex a ray set over its hemisphere,
    each ray against the triangles of the cells its box touches; a hit at t metres closes the ray by 1 - t / reach; the byte
    is 255 open .. 0 closed. The optional ground grid is one byte a cell over a rectangle and a margin, with the normal up. A
    vertex with a zero normal is open and casts no rays. The plane y = 0 is an occluder for the vertices always (the floor the

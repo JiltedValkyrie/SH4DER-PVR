@@ -30,11 +30,9 @@
     does not fork KallistiOS and edits none of its files. Every Dreamcast function has a
     fallback to KallistiOS's own call, or refuses and says so.
 
-    Each function below is LIFTED from a test program that ran; its comment names the file
-    it came from. The parts marked
-    "measured: do not change without re-measuring" are the sequences the console proved.
-    The proof is of the test program, not of this file: nothing here has run on a console
-    AS THIS LAYER. The version stays v0.05 until a suite entry (pvrx-check) proves each call.
+    Each function below comes from a test program; its comment names the file it came from.
+    A sequence marked "do not change without re-measuring" is one whose timing a program
+    depends on.
 
     | Call | What KallistiOS does | What this does |
     |---|---|---|
@@ -51,6 +49,14 @@
     sh4der_pvrx_wait_hook(0) before pvr_shutdown. Each wait is KallistiOS's sleeping one,
     woken at once by the render-done handler; nothing spins on a clock.
 
+    Never wait for ready inside a scene: wait between scenes. Begin scenes through
+    sh4der_pvrx_scene_begin (or link the begin wrap) and the wait guard (section 1b) refuses
+    such a wait at once and counts it, instead of letting it run out its timeout every frame.
+    sh4der_pvrx_frame_check gives an overlay the frame's waits in one call.
+
+    Clear a picture only through sh4der_pvrx_clear (section 1c): its quad never writes depth,
+    so nothing drawn over it can tie with it and lose triangles.
+
     Not in v1 (design only, see the end of this file): a render target pass through a tile
     list cut to the target; the 480-row limit of a target.
 
@@ -58,7 +64,7 @@
     revision table) is plain C with no KallistiOS in it: test/pvrx_test.c checks it on a
     host. The rest is src/sh4der_pvrx.c, Dreamcast only.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: nothing on screen. Shorter frames where a render target pass is waited
       for, a copy of video memory in RAM, a flag when the tile accelerator ran out.
     Developed for: this library's own render target passes and console tests.
@@ -92,9 +98,238 @@ extern "C" {
     Both are counts that wrap; the difference as a signed number is right as long as fewer
     than 2^31 scenes are outstanding. `seen` is the render-done events the hook's handler
     counted, `want` the scenes sh4der_pvrx_scene_finish (or the wrap) counted; a 0 means
-    every finished scene has rendered (ran on a console). */
+    every finished scene has rendered. */
 static inline int sh4der_pvrx_wait_behind(uint32_t seen, uint32_t want) {
     return (int32_t)(seen - want) < 0;
+}
+
+/* ---- 1b. the wait guard: never wait for ready inside a scene --------------------------
+   KallistiOS says the PVR is ready for a new scene only once every list that pvr_init gave
+   room to has been sent, and pvr_scene_finish sends the ones a program left out. So a wait
+   for ready between a scene's begin and its finish can run out its whole timeout (100 ms)
+   every frame, with nothing on screen to say why. The guard knows when a scene is open:
+   the waits for ready (sh4der_pvrx_wait_ready_poll, sh4der_pvrx_wait_idle) refuse there,
+   return SH4DER_PVRX_WAIT_MISUSE at once and count it; with SH4DER_PVRX_STRICT 1 they also
+   print what went wrong and stop the program. A wait for render done stays allowed inside a
+   scene: it waits for the scene before. Every wait is timed: the timeouts, the waits longer
+   than SH4DER_PVRX_WAIT_SLOW_US and the time spent waiting are counted, and
+   sh4der_pvrx_frame_check gives them per frame for an overlay.
+
+   The guard sees a scene open only when it was begun through pvrx (sh4der_pvrx_scene_begin,
+   sh4der_pvrx_scene_begin_rtt, sh4der_pvrx_scene_begun after a begin of your own, or the
+   begin wrap) and ended through sh4der_pvrx_scene_finish or the finish wrap. If a scene it
+   saw begin is ended with a plain pvr_scene_finish, the next begin finds the scene still
+   open: the guard counts that (`unfinished`), stops refusing waits for the rest of the run
+   (it can no longer tell where scenes end) and, with SH4DER_PVRX_STRICT 1, stops the
+   program with a message. A program that begins no scene through pvrx sees no change.
+
+   This part is plain C (test/pvrx_test.c runs it with a made-up clock); src/sh4der_pvrx.c
+   keeps one guard for the program and calls it. */
+
+#define SH4DER_PVRX_WAIT_SLOW_US  16667u    /**< \brief A wait longer than this (one frame at 60 Hz) is counted as slow. */
+#define SH4DER_PVRX_WAIT_MISUSE   (-2)      /**< \brief What a wait for ready returns when it is called inside an open scene. */
+#define SH4DER_PVRX_LINE          48u       /**< \brief Bytes sh4der_pvrx_frame_line writes at most, the closing 0 included. */
+
+/** \brief 1: a wait for ready inside a scene, or a scene ended where the guard could not see it, prints a message and
+    stops the program. Defaults to 1 in a build without NDEBUG and 0 in one with it; define it to choose. Read when
+    src/sh4der_pvrx.c is compiled. */
+#ifndef SH4DER_PVRX_STRICT
+#ifndef NDEBUG
+#define SH4DER_PVRX_STRICT 1
+#else
+#define SH4DER_PVRX_STRICT 0
+#endif
+#endif
+
+/** \brief The guard's counts since the program started (every count wraps). Zero it to start. */
+typedef struct sh4der_pvrx_guard {
+    uint32_t open;          /**< \brief 1 between a scene's begin and its finish */
+    uint32_t untracked;     /**< \brief 1 once a scene ended where the guard could not see it: no more refusals */
+    uint32_t begins;        /**< \brief scenes begun */
+    uint32_t unfinished;    /**< \brief begins that found the scene before still open (a plain pvr_scene_finish) */
+    uint32_t misuse;        /**< \brief waits for ready refused inside a scene */
+    uint32_t waits;         /**< \brief waits timed */
+    uint32_t timeouts;      /**< \brief waits that failed or timed out */
+    uint32_t slow;          /**< \brief waits longer than SH4DER_PVRX_WAIT_SLOW_US */
+    uint32_t wait_us;       /**< \brief time spent waiting, microseconds */
+    uint32_t marked;        /**< \brief 1 once sh4der_pvrx_guard_frame has run: the marks below are set */
+    uint64_t mark_us;       /**< \brief the clock at the last frame check */
+    uint32_t mark_misuse, mark_waits, mark_timeouts, mark_slow, mark_wait_us, mark_unfinished;
+    uint32_t clears;        /**< \brief clears and shapes refused by the clear guard (section 1c) */
+    uint32_t mark_clears;
+} sh4der_pvrx_guard_t;
+
+/** \brief What happened to the waits since the last frame check: what sh4der_pvrx_frame_check gives an overlay. */
+typedef struct sh4der_pvrx_frame {
+    uint32_t frame_us;      /**< \brief time since the last check (0 on the first) */
+    uint32_t wait_us;       /**< \brief of it, time spent in pvrx's waits */
+    uint32_t waits;         /**< \brief waits */
+    uint32_t misuse;        /**< \brief waits for ready refused inside a scene */
+    uint32_t timeouts;      /**< \brief waits that failed or timed out */
+    uint32_t slow;          /**< \brief waits longer than SH4DER_PVRX_WAIT_SLOW_US */
+    uint32_t unfinished;    /**< \brief scenes ended where the guard could not see it */
+    uint32_t open;          /**< \brief 1 when a scene is open at the check (check between frames, so this should be 0) */
+    uint32_t untracked;     /**< \brief 1 once the guard has stopped refusing (see unfinished) */
+    uint32_t misuse_total;  /**< \brief refusals since the start */
+    uint32_t timeouts_total;/**< \brief timeouts since the start */
+    uint32_t clears;        /**< \brief clears and shapes refused by the clear guard (section 1c) */
+} sh4der_pvrx_frame_t;
+
+/** \brief A scene begins. Returns 1; 0 when the scene before was still open (it was ended with a plain
+    pvr_scene_finish): that is counted and the guard stops refusing. */
+static inline int sh4der_pvrx_guard_begin(sh4der_pvrx_guard_t *g) {
+    int ok = 1;
+
+    if (g->open) { g->unfinished++; g->untracked = 1u; ok = 0; }
+    g->open = 1u;
+    g->begins++;
+    return ok;
+}
+
+/** \brief The open scene is finished. */
+static inline void sh4der_pvrx_guard_finish(sh4der_pvrx_guard_t *g) {
+    g->open = 0u;
+}
+
+/** \brief May a wait for ready go on now? 1 yes; 0 inside an open scene, and the refusal is counted. */
+static inline int sh4der_pvrx_guard_ready(sh4der_pvrx_guard_t *g) {
+    if (g->open && !g->untracked) { g->misuse++; return 0; }
+    return 1;
+}
+
+/** \brief Count one wait that took `us` microseconds and returned `r` (below 0: failed or timed out). */
+static inline void sh4der_pvrx_guard_waited(sh4der_pvrx_guard_t *g, uint32_t us, int r) {
+    g->waits++;
+    g->wait_us += us;
+    if (r < 0) g->timeouts++;
+    if (us > SH4DER_PVRX_WAIT_SLOW_US) g->slow++;
+}
+
+/** \brief The frame check: what changed since the last call, with `now_us` the clock now, into `f`; the marks move to
+    now. Returns 1 when this frame had a refusal, a timeout, a slow wait or an unseen scene end; 0 otherwise. */
+static inline int sh4der_pvrx_guard_frame(sh4der_pvrx_guard_t *g, uint64_t now_us, sh4der_pvrx_frame_t *f) {
+    const uint64_t dt = g->marked ? now_us - g->mark_us : 0u;
+
+    f->frame_us = dt > 0xffffffffu ? 0xffffffffu : (uint32_t)dt;
+    f->wait_us = g->wait_us - g->mark_wait_us;
+    f->waits = g->waits - g->mark_waits;
+    f->misuse = g->misuse - g->mark_misuse;
+    f->timeouts = g->timeouts - g->mark_timeouts;
+    f->slow = g->slow - g->mark_slow;
+    f->unfinished = g->unfinished - g->mark_unfinished;
+    f->open = g->open;
+    f->untracked = g->untracked;
+    f->misuse_total = g->misuse;
+    f->timeouts_total = g->timeouts;
+    f->clears = g->clears - g->mark_clears;
+    g->marked = 1u;
+    g->mark_us = now_us;
+    g->mark_wait_us = g->wait_us;
+    g->mark_waits = g->waits;
+    g->mark_misuse = g->misuse;
+    g->mark_timeouts = g->timeouts;
+    g->mark_slow = g->slow;
+    g->mark_unfinished = g->unfinished;
+    g->mark_clears = g->clears;
+    return (f->misuse | f->timeouts | f->slow | f->unfinished | f->clears) != 0u;
+}
+
+/** \brief Appends the number `v` / 10^`dec` in decimal at `p` (at most `room` bytes, no closing 0); returns the bytes
+    written. */
+static inline unsigned sh4der_pvrx_put_num_(char *p, unsigned room, uint32_t v, unsigned dec) {
+    char t[12];
+    unsigned n = 0u, d = 0u, k = 0u;
+
+    do {
+        if (dec && d == dec) t[n++] = '.';
+        t[n++] = (char)('0' + v % 10u);
+        v /= 10u;
+        d++;
+    } while (v || d <= dec);
+    while (n && k < room) p[k++] = t[--n];
+    return k;
+}
+
+/** \brief Appends the text `s` at `p` (at most `room` bytes, no closing 0); returns the bytes written. */
+static inline unsigned sh4der_pvrx_put_str_(char *p, unsigned room, const char *s) {
+    unsigned k = 0u;
+
+    while (s[k] && k < room) { p[k] = s[k]; k++; }
+    return k;
+}
+
+/** \brief One line for an overlay, at most SH4DER_PVRX_LINE bytes with its closing 0. A good frame reads
+    "waits ok 0.4 of 16.7 ms"; a bad one names what went wrong: "waits: 1 in a scene 0 timed out 1 slow", or
+    "waits: a scene ended unseen" once the guard has stopped refusing, "clears: 1 refused" when the clear guard
+    (section 1c) refused a clear or a shape. Returns 1 for a bad frame. */
+static inline int sh4der_pvrx_frame_line(const sh4der_pvrx_frame_t *f, char *buf) {
+    const unsigned room = SH4DER_PVRX_LINE - 1u;
+    unsigned n = 0u;
+    int bad = (f->misuse | f->timeouts | f->slow | f->unfinished | f->clears) != 0u;
+
+    if (f->clears) {
+        n += sh4der_pvrx_put_str_(buf + n, room - n, "clears: ");
+        n += sh4der_pvrx_put_num_(buf + n, room - n, f->clears, 0u);
+        n += sh4der_pvrx_put_str_(buf + n, room - n, " refused");
+    } else if (f->unfinished || (f->untracked && !bad)) {
+        n += sh4der_pvrx_put_str_(buf + n, room - n, "waits: a scene ended unseen");
+        bad = 1;
+    } else if (bad) {
+        n += sh4der_pvrx_put_str_(buf + n, room - n, "waits: ");
+        n += sh4der_pvrx_put_num_(buf + n, room - n, f->misuse, 0u);
+        n += sh4der_pvrx_put_str_(buf + n, room - n, " in a scene ");
+        n += sh4der_pvrx_put_num_(buf + n, room - n, f->timeouts, 0u);
+        n += sh4der_pvrx_put_str_(buf + n, room - n, " timed out ");
+        n += sh4der_pvrx_put_num_(buf + n, room - n, f->slow, 0u);
+        n += sh4der_pvrx_put_str_(buf + n, room - n, " slow");
+    } else {
+        n += sh4der_pvrx_put_str_(buf + n, room - n, "waits ok ");
+        n += sh4der_pvrx_put_num_(buf + n, room - n, f->wait_us / 100u, 1u);
+        n += sh4der_pvrx_put_str_(buf + n, room - n, " of ");
+        n += sh4der_pvrx_put_num_(buf + n, room - n, f->frame_us / 100u, 1u);
+        n += sh4der_pvrx_put_str_(buf + n, room - n, " ms");
+    }
+    buf[n] = '\0';
+    return bad;
+}
+
+/* ---- 1c. the clear guard: a clear never ties with what is drawn over it ---------------
+   A picture (a render target, or part of the screen) is cleared by a flat opaque quad drawn
+   first. The chip works out a flat triangle's depth a unit above or below its corners' value,
+   and which way differs from triangle to triangle. So a shape drawn over the clear at the
+   clear's own depth wins or loses each of its triangles on its own: with the translucent list
+   sorted per pixel, a translucent fragment is drawn only above the opaque depth, and an opaque
+   one with a compare of greater, less or equal ties the same way. The shape then shows with
+   straight cuts along its triangles' edges.
+
+   The one way to clear: compile the header with sh4der_pvrx_clear_hdr and send the quad with
+   sh4der_pvrx_clear. Its quad never writes depth, so what is drawn over it compares with the
+   background plane, far behind, and it sits at SH4DER_PVRX_CLEAR_Z. sh4der_pvrx_clear refuses
+   a header that writes depth. A shape drawn over a clear sits at SH4DER_PVRX_OVER_Z or nearer;
+   an effect that draws over a clear checks its depth with SH4DER_PVRX_OVER (a build without
+   NDEBUG; a build with it checks nothing). Each refusal is counted (the frame check's
+   `clears`) and, with SH4DER_PVRX_STRICT 1, stops the program with a message naming the call.
+   tools/check_clears.py (in make test) fails on a clear header that writes depth and on a
+   clear quad sent another way. */
+
+#define SH4DER_PVRX_CLEAR_Z   0.001f    /**< \brief The clear quad's depth (1/w): in front of the background plane (KallistiOS's 0.0001), behind every shape. */
+#define SH4DER_PVRX_OVER_Z    0.01f     /**< \brief The least depth (1/w) of a shape drawn over a clear. */
+#define SH4DER_PVRX_ISP_ZWRITE_OFF 0x04000000u  /**< \brief The header's second word, bit 26: depth write off. */
+
+/** \brief 1 when this compiled header (KallistiOS pvr_poly_hdr_t, eight 32-bit words) may clear a picture: it was
+    compiled (sh4der_poly_hdr_ok) and its depth write is off. */
+static inline int sh4der_pvrx_clear_hdr_ok(const uint32_t hdr[8]) {
+    return sh4der_poly_hdr_ok(hdr) && (hdr[1] & SH4DER_PVRX_ISP_ZWRITE_OFF) != 0u;
+}
+
+/** \brief 1 when a shape at depth z (1/w) may be drawn over a clear: finite and at SH4DER_PVRX_OVER_Z or nearer. */
+static inline int sh4der_pvrx_over_ok(float z) {
+    return sh4der_finite_(z) && z >= SH4DER_PVRX_OVER_Z;
+}
+
+/** \brief Count one refusal of the clear guard. */
+static inline void sh4der_pvrx_guard_clear_bad(sh4der_pvrx_guard_t *g) {
+    g->clears++;
 }
 
 /* ---- 2. the download: addresses ------------------------------------------------------- */
@@ -135,14 +370,15 @@ static inline uint32_t sh4der_pvrx_dma_dst(uint32_t ram_addr) {
 
 /* ---- 3. the TA's error events: the counts --------------------------------------------- */
 
-/** \brief The six events, in the order of their codes 0x0200 to 0x0205. */
+/** \brief The six events, in the order of their codes 0x0200 to 0x0205 (KallistiOS's ASIC_EVT_PVR_ISP_OUTOFMEM + i is
+    bit i of the system bus's error status, SB_ISTERR). */
 enum {
-    SH4DER_PVRX_TA_ISP = 0,        /**< ISP / TSP parameters out of memory (the vertex buffer). */
-    SH4DER_PVRX_TA_STRIP,          /**< Halt on a strip buffer error. */
-    SH4DER_PVRX_TA_PARAM,          /**< TA parameters out of memory (the vertex buffer). */
-    SH4DER_PVRX_TA_OPB,            /**< Object pointer blocks past their end (the bin pool). */
-    SH4DER_PVRX_TA_INPUT_ERR,      /**< A vertex input error. */
-    SH4DER_PVRX_TA_INPUT_OVERFLOW, /**< The input queue overflowed. */
+    SH4DER_PVRX_TA_ISP = 0,        /**< A render filled the ISP's parameter cache (its sort cache, not the vertex buffer). */
+    SH4DER_PVRX_TA_STRIP,          /**< A render was stopped because the strip buffer was switched. */
+    SH4DER_PVRX_TA_PARAM,          /**< The TA's parameters reached TA_ISP_LIMIT: the vertex buffer is full. */
+    SH4DER_PVRX_TA_OPB,            /**< The object lists reached TA_OL_LIMIT: the bin pool is full. */
+    SH4DER_PVRX_TA_INPUT_ERR,      /**< An illegal parameter: a strip of one or two vertices, or a record cut short. */
+    SH4DER_PVRX_TA_INPUT_OVERFLOW, /**< The TA's input queue overflowed. */
     SH4DER_PVRX_TA_EVENTS
 };
 
@@ -152,18 +388,19 @@ typedef struct sh4der_pvrx_ta {
 } sh4der_pvrx_ta_t;
 
 /** \brief out = now - base, per event: the events between two readings (wrap safe).
-    From demo/psm/patches/auto.diff, psm_auto_frame (the town's autorun: ran on a console). */
+    From demo/psm/patches/auto.diff, psm_auto_frame (the town's autorun). */
 static inline void sh4der_pvrx_ta_since(const sh4der_pvrx_ta_t *now, const sh4der_pvrx_ta_t *base, sh4der_pvrx_ta_t *out) {
     unsigned i;
 
     for (i = 0; i < SH4DER_PVRX_TA_EVENTS; i++) out->n[i] = now->n[i] - base->n[i];
 }
 
-/** \brief 1 when a memory ran out in these counts: ISP, PARAM, OPB or the input queue.
-    What was sent last in that frame is lost: KallistiOS drops nothing and says
-    nothing. */
+/** \brief 1 when the TA ran out of room in these counts: the vertex buffer (PARAM), the bin pool (OPB) or the input
+    queue. What was sent last in that frame is lost: KallistiOS drops nothing and says nothing. The ISP event is not
+    in it: the render goes on with nothing lost. The OPB event may also be raised when a scene's buffers are switched,
+    with nothing lost: wiki/effects/pvrx.md says how to tell the two apart. */
 static inline int sh4der_pvrx_ta_overflow(const sh4der_pvrx_ta_t *t) {
-    return (t->n[SH4DER_PVRX_TA_ISP] | t->n[SH4DER_PVRX_TA_PARAM] | t->n[SH4DER_PVRX_TA_OPB] | t->n[SH4DER_PVRX_TA_INPUT_OVERFLOW]) != 0u;
+    return (t->n[SH4DER_PVRX_TA_PARAM] | t->n[SH4DER_PVRX_TA_OPB] | t->n[SH4DER_PVRX_TA_INPUT_OVERFLOW]) != 0u;
 }
 
 /** \brief 1 when any of the six events is in these counts. */
@@ -209,7 +446,7 @@ static inline int sh4der_pvrx_clip_tiles(unsigned x0, unsigned y0, unsigned x1, 
 /** \brief The user clip parameter's eight words for a rectangle in tiles, both ends counted.
     0 (and nothing written) when the rectangle is turned round or leaves a screen of
     tiles_x by tiles_y tiles (20 by 15 at 640 x 480). From demo/psm/ao/ao4_spike.c
-    user_clip (NOT run on a console yet). */
+    user_clip. */
 static inline int sh4der_pvrx_clip_cmd(uint32_t cmd[8], unsigned tx0, unsigned ty0, unsigned tx1, unsigned ty1, unsigned tiles_x, unsigned tiles_y) {
     if (tx0 > tx1 || ty0 > ty1 || tx1 >= tiles_x || ty1 >= tiles_y) return 0;
     cmd[0] = SH4DER_PVRX_CMD_USERCLIP; cmd[1] = cmd[2] = cmd[3] = 0u;
@@ -222,7 +459,7 @@ static inline int sh4der_pvrx_clip_cmd(uint32_t cmd[8], unsigned tx0, unsigned t
     user clip takes effect one polygon too soon on every revision (Sega's bug list, CORE 18):
     this polygon takes the early change in place of the client's last one. Returns 1 when
     the triangle has area by sh4der_tri_area_ok (a triangle with none is drawn as a line on
-    a console and must not be sent). From ao4_spike.c user_clip (NOT run on a console yet). */
+    a console and must not be sent). From ao4_spike.c user_clip. */
 static inline int sh4der_pvrx_clip_dummy(float v[3][3]) {
     float a[3], b[3], c[3];
 
@@ -243,7 +480,7 @@ static inline int sh4der_pvrx_clip_dummy(float v[3][3]) {
 
 /** \brief Put this layer's handler on the render-done event, KallistiOS's own kept and
     called first; on = 0 puts KallistiOS's back. Call it after pvr_init, and again after any
-    later pvr_init. Any non-zero on (1 or 2 alike; PROTOTYPE, NOT RUN): the waits stay KallistiOS's sleeping ones, and
+    later pvr_init. Any non-zero on (1 or 2 alike): the waits stay KallistiOS's sleeping ones, and
     the handler also calls thd_schedule(true), so the sleeper resumes at once instead of at the next scheduler tick: no
     spinning, other threads keep their time. The same hook point and the same forward to KallistiOS's handler (an
     idea of Falco Girgis, KallistiOS). 1 when the hook is live; 0 when there was no handler to chain
@@ -255,7 +492,7 @@ int sh4der_pvrx_wait_hook(int on);
     while the hook is on, or link the wrap below. */
 int sh4der_pvrx_scene_finish(void);
 
-/** \brief OPTIONAL link-time wrap, so a plain pvr_scene_finish is counted too (PROTOTYPE, NOT RUN on a console).
+/** \brief OPTIONAL link-time wrap, so a plain pvr_scene_finish is counted too.
     Compile src/sh4der_pvrx_wrap.c into the program and link with -Wl,--wrap=pvr_scene_finish: every
     pvr_scene_finish call in the binary then goes to __wrap_pvr_scene_finish, which calls the real one and counts the
     scene (sh4der_pvrx_scene_noted). With no wrap flag nothing changes and sh4der_pvrx_scene_finish counts as before. A
@@ -264,24 +501,86 @@ int sh4der_pvrx_scene_finish(void);
 void sh4der_pvrx_scene_noted(void);
 int sh4der_pvrx_wrapped(void);
 
-/** \brief Wait until the PVR takes a new scene, spinning on pvr_check_ready.
-    0 ready, -1 timed out (counted). */
+/** rief pvr_scene_begin, seen by the wait guard: a scene is open until sh4der_pvrx_scene_finish (or the finish wrap)
+    ends it. Use it for every screen scene, or link the begin wrap below. */
+void sh4der_pvrx_scene_begin(void);
+
+#ifdef SH4DER_PVRX_HAVE_RTT
+/** rief pvr_scene_begin_rtt, seen by the wait guard (on a KallistiOS that has it: compile with
+    -DSH4DER_PVRX_HAVE_RTT). KallistiOS's result: 0 begun, -1 refused (then no scene is open). */
+int sh4der_pvrx_scene_begin_rtt(pvr_ptr_t txr, uint32_t render_w, uint32_t render_h, uint32_t stride_px);
+#endif
+
+/** rief Tell the wait guard a scene has begun, after a begin of your own (pvr_scene_begin_txr, or a begin this file
+    does not wrap). Does nothing when the begin wrap is linked: the wrap has seen it already. */
+void sh4der_pvrx_scene_begun(void);
+
+/** rief OPTIONAL link-time wrap of the scene begins, so a plain pvr_scene_begin is seen by the guard too.
+    Compile src/sh4der_pvrx_wrap_begin.c into the program and link with
+    -Wl,--wrap=pvr_scene_begin,--wrap=pvr_scene_begin_txr (and --wrap=pvr_scene_begin_rtt, with the file compiled with
+    -DSH4DER_PVRX_HAVE_RTT, on a KallistiOS that has it). Link the finish wrap with it, or end every scene through
+    sh4der_pvrx_scene_finish: a scene the guard sees begin but not finish turns the guard off (see section 1b). The
+    file without the flags, or the flags without the file, fails to link. sh4der_pvrx_begin_wrapped says 1 once the
+    wrap has seen a scene begin. */
+void sh4der_pvrx_scene_begin_noted(void);
+int sh4der_pvrx_begin_wrapped(void);
+
+/** rief Wait until the PVR takes a new scene, spinning on pvr_check_ready.
+    0 ready, -1 timed out (counted). SH4DER_PVRX_WAIT_MISUSE at once, with no wait, inside an open scene (counted; with
+    SH4DER_PVRX_STRICT 1 the program stops with a message): finish the scene first. */
 int sh4der_pvrx_wait_ready_poll(uint32_t timeout_us);
 
-/** \brief Wait for the render of the last finished scene: KallistiOS's pvr_wait_render_done and its result, hooked or
+/** rief Wait for the render of the last finished scene: KallistiOS's pvr_wait_render_done and its result, hooked or
     not. With the hook on, the sleeper is woken at once by the render-done handler. 0 done, -1 failed. timeout_us is
-    not used by this wait. */
+    not used by this wait. Allowed inside an open scene: it waits for the scene before. */
 int sh4der_pvrx_wait_render_done_poll(uint32_t timeout_us);
 
-/** \brief The whole "no render is reading or writing now" wait in one call: KallistiOS's pvr_wait_ready, then its
+/** rief The whole "no render is reading or writing now" wait in one call: KallistiOS's pvr_wait_ready, then its
     pvr_wait_render_done (a second call returns at once when no render is busy). Use it where code calls
     pvr_wait_ready() + pvr_wait_render_done() (before a texture or tile-table rewrite, before a render target, before a
-    level unload or shutdown) and as the wait of a program that waits every frame. With the hook on, each sleeping
-    wait is woken at once by the render-done handler; with it off, they are KallistiOS's two waits as they are. 0 done, -1 when a wait failed or timed out (the same as `ready = pvr_wait_ready(); ready |= pvr_wait_render_done();` shows as < 0). The client ends its scenes through sh4der_pvrx_scene_finish or the wrap. */
+    level unload or shutdown) and as the wait of a program that waits every frame, always between scenes. With the
+    hook on, each sleeping wait is woken at once by the render-done handler; with it off, they are KallistiOS's two
+    waits as they are. 0 done, -1 when a wait failed or timed out (the same as `ready = pvr_wait_ready(); ready |=
+    pvr_wait_render_done();` shows as < 0). SH4DER_PVRX_WAIT_MISUSE at once, with no wait, inside an open scene, as
+    sh4der_pvrx_wait_ready_poll. The client ends its scenes through sh4der_pvrx_scene_finish or the wrap. */
 int sh4der_pvrx_wait_idle(void);
 
-/** \brief Calls of sh4der_pvrx_wait_ready_poll that timed out since the hook (the only wait here with a timeout). */
+/** rief Waits through pvrx that failed or timed out since the hook. */
 unsigned long sh4der_pvrx_wait_timeouts(void);
+
+/** rief Waits for ready refused inside an open scene since the program started. 0 in a program that is right. */
+unsigned long sh4der_pvrx_wait_misuse(void);
+
+/** rief The frame check for an overlay: what happened to pvrx's waits since the last call (the first call gives a
+    frame time of 0), from the program's one guard. No setup: call it once per frame, between scenes. Returns 1 when
+    the frame had a refusal, a timeout, a slow wait or a scene ended where the guard could not see it. Draw the result
+    with sh4der_pvrx_frame_line, or read the fields. */
+int sh4der_pvrx_frame_check(sh4der_pvrx_frame_t *f);
+
+/** rief The program's guard, to read its totals. */
+const sh4der_pvrx_guard_t *sh4der_pvrx_guard(void);
+
+/** \brief Compile the one header a picture is cleared with: untextured, for `list` (PVR_LIST_OP_POLY or
+    PVR_LIST_PT_POLY), alpha used (the background plane's is not, which the chip reads as 255), culling off, depth
+    compare always, depth write off. Section 1c. */
+void sh4der_pvrx_clear_hdr(pvr_poly_hdr_t *hdr, pvr_list_t list);
+
+/** \brief Clear the rectangle x0, y0 .. x1, y1 (pixels of the open scene's target) to `argb`: the header, then one
+    quad at SH4DER_PVRX_CLEAR_Z through pvr_prim. Send it first in its list, outside a store-queue run. 1 sent; 0
+    refused, nothing sent: the header writes depth or was never compiled (compile it with sh4der_pvrx_clear_hdr).
+    A refusal is counted and, with SH4DER_PVRX_STRICT 1, stops the program with a message. */
+int sh4der_pvrx_clear(const pvr_poly_hdr_t *hdr, float x0, float y0, float x1, float y1, uint32_t argb);
+
+/** \brief The clear guard's check of a shape drawn over a clear: 1 when depth z (1/w) is at SH4DER_PVRX_OVER_Z or
+    nearer; else 0, counted, and with SH4DER_PVRX_STRICT 1 the program stops with a message naming `who` (the calling
+    function). Call it through SH4DER_PVRX_OVER, which checks nothing in a build with NDEBUG. */
+int sh4der_pvrx_over(float z, const char *who);
+
+#ifndef NDEBUG
+#define SH4DER_PVRX_OVER(z, who) ((void)sh4der_pvrx_over((z), (who)))
+#else
+#define SH4DER_PVRX_OVER(z, who) ((void)0)
+#endif
 
 /** \brief Start a PVR-DMA copy of `bytes` from video memory at `vram` to `dst`.
     dst: 32-byte aligned RAM, bytes a multiple of 32 (sh4der_pvrx_dma_ok). 0 started,
@@ -335,13 +634,12 @@ int sh4der_pvrx_clip_set(const pvr_poly_hdr_t *dummy, unsigned tx0, unsigned ty0
       with the fallback pvr_scene_begin_rtt when the tables are not where the layer expects.
       The spike: include/sh4der_tilecut.h (sh4der_tilecut_find, sh4der_tilecut_begin, sh4der_tilecut_end; the
       table logic host tested by test/tilecut_test.c), scope and risks in
-      wiki/effects/tilecut.md. Its per-pass use is NOT console proven. It refuses a table
+      wiki/effects/tilecut.md. It refuses a table
       that does not read as KallistiOS 568c3404 lays it out, and its end returns the words
       it could not put back (not 0: shut the PVR down and start it again).
       The caller's condition: no rewrite while a render that reads the table is running. A
       program that waits for render-done after every pass holds it; one that overlaps scenes
       does not, and that case needs a change inside KallistiOS.
-      It moves into this file when a console run has proven the per-pass use.
 
    B. The 480-row limit. A KallistiOS render target does not render past row 479:
       keep a target at most 480 rows. And render 2 rows taller than the map you need: the

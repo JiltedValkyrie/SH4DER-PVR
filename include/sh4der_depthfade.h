@@ -69,7 +69,7 @@
     the four layers and the headers) is src/sh4der_depthfade.c, under _arch_dreamcast. No allocation, no globals in this
     header; XMTRX is not touched.
 
-    Version and maturity: wiki/status/maturity.md
+    Maturity: wiki/features.md
     The effect: a lamp's glow, a spell's light or a fire's halo that softens to nothing at the wall it touches.
     Developed for: a glow in the corner of a room, beside a lamp.
     Use it for: any camera-facing glow that sits close to walls, a floor or furniture.

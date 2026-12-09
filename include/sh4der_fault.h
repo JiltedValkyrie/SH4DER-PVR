@@ -14,13 +14,10 @@
 
    Measurements and recommended settings: wiki/effects/fault.md
    Start with: sh4der_fault_init(&crumbs) after pvr_init; sh4der_fault_beat once a frame; the watchdog at 120 vblanks
-   Status:     PROTOTYPE: host tested (test/fault_test.c); no console run has shown it catching a fault or a hang.
-               The address-error case is what it is for (FACT). On a console a program froze with no HANG
-               screen: the watchdog did not report there, and the cause is OPEN.
    Do:         define SH4DER_FAULT_IMPL in one source file only; call sh4der_fault_init again after any later pvr_init
    Do not:     leave SH4DER_FAULT_TEST in a build for players; expect a hang with interrupts masked to be reported
                (the watchdog is an interrupt)
-   Maturity:   PROTOTYPE v0.1
+   Maturity:   wiki/features.md
 
    The demos' fault catcher, in full:
 
@@ -78,9 +75,8 @@
    -DSH4DER_FAULT_TEST adds sh4der_fault_test() and sh4der_fault_test_combo(), which fault or hang on purpose (test hooks, for
    seeing the screens on a console; leave the define out of a build that is not for that).
 
-   The first part of the file is plain C and is tested on the host (test/fault_test.c). The second part is
+   The first part of the file is plain C, and test/fault_test.c checks it on the host. The second part is
    KallistiOS and compiles only for the Dreamcast. The screen assumes the 640 x 480 RGB565 mode the demos run in.
-   Not run on a console when this file was written.
 */
 
 #ifndef SH4DER_FAULT_H

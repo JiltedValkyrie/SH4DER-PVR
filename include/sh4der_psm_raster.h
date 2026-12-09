@@ -25,7 +25,7 @@
    Measurements and recommended settings: wiki/effects/psm.md
    Which route: with no time of day this route (route B) is the one where things shadow themselves, and it needs a static light.
    Start from a 256 x 256 map, a world cut to what can be seen and the static casters' map kept while the light stands
-   (demo/psm: PSM_WORLD_BOUND, PSM_KEEP_CAST, PSM_KEEP_RECV; NOT RUN as their own change).
+   (demo/psm: PSM_WORLD_BOUND, PSM_KEEP_CAST, PSM_KEEP_RECV).
    A moving light or a time of day: HIGHLY RECOMMEND route A (sh4der_psm_pvr.h, sh4der_psm_a.h).
 */
 
@@ -76,7 +76,7 @@
     Uniform maps: SH4DER_PSM_RASTER_UNIFORM 1 (SH4ZAM only) compares a receiver batch on a uniform map through one
     matrix straight into texels: no divide and no square root a point (KOSMOS Maths's ksma_shadow_compare_uniform).
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: shadows from a small depth map with self-shadowing, on the CPU.
     Developed for: the software shadow demo in demo/psm.
     Use it for: a few low-detail casters over ground whose vertices are dense enough to carry the shadow's edge,
@@ -110,7 +110,7 @@ extern "C" {
 /** \name Row fill
     @{ */
 #ifndef SH4DER_PSM_RASTER_STEP
-/* The row fill. 0: the running-add row below (the default; the loop the library has always had, on every target). 1: the row
+/* The row fill. 0: the running-add row below (the default, on every target). 1: the row
    through kosmaths's ksma_tri_row_step: the plain-code version on the host (bit-identical to 0), the SH-4 loop with FIPR on the SH-4.
    1 needs SH4ZAM. */
 #define SH4DER_PSM_RASTER_STEP 0
@@ -126,10 +126,10 @@ extern "C" {
 /** \name Code size
     @{ */
 #ifndef SH4DER_PSM_RASTER_SPLIT
-/* 0: the triangle's clip and texel fill inlined into each caller (the library as it always was; on the SH-4 the whole
+/* 0: the triangle's clip and texel fill inlined into each caller (on the SH-4 the whole
    sh4der_psm_raster_tri inlined into each caller). 1: a triangle wholly inside the map with every W in front (no clip, one part) takes a short inline path, and the
    long way (a part with its clip) and the texel fill are two functions out of line (noinline), called. The same bytes in
-   the map (test/psm_raster_split_test.c checks both ways). PROTOTYPE, NOT RUN on a console. */
+   the map (test/psm_raster_split_test.c checks both ways). */
 #define SH4DER_PSM_RASTER_SPLIT 0
 #endif
 #if SH4DER_PSM_RASTER_SPLIT
@@ -143,12 +143,12 @@ extern "C" {
     @{ */
 #ifndef SH4DER_PSM_RASTER_UNIFORM
 /* 0: sh4der_psm_raster_lit_n compares a point at a time (with axes: KOSMOS Maths's batch, an FTRV, a divide and, with a
-   texel bias, a square root a point; without: sh4der_psm_raster_lit a point), the library as it was. 1, under SH4ZAM only:
+   texel bias, a square root a point; without: sh4der_psm_raster_lit a point). 1, under SH4ZAM only:
    when the map is uniform (ksma_shadow_is_uniform: W the same everywhere, an orthographic sun's map, the town's),
    KOSMOS Maths's ksma_shadow_compare_uniform: the divide, the texel size, the bias and the plane's depth
    slope made once a call, and one FTRV a point straight into texels. A warped map takes the paths of 0. Within rounding of
    them (bytes can differ only where a point lies on a texel's edge or a depth step: test/psm_raster_uniform_test.c counts
-   them). XMTRX holds the map's matrix on return either way. PROTOTYPE, NOT RUN on a console in this library. */
+   them). XMTRX holds the map's matrix on return either way. */
 #define SH4DER_PSM_RASTER_UNIFORM 0
 #endif
 /** @} */

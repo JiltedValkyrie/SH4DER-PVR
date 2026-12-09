@@ -14,20 +14,19 @@
    See ../LICENSE.
    Needs: SH4ZAM
 
-   RECOMMENDED (nothing here is measured as this code; wiki/limits/header-recommended.md)
-   Start with: SH4DER_COSTSWEEP_LO_US 5000 and SH4DER_COSTSWEEP_HI_US 10000 (the owner's 5 to 10 ms for the shadow fade
+   RECOMMENDED (wiki/limits/header-recommended.md)
+   Start with: SH4DER_COSTSWEEP_LO_US 5000 and SH4DER_COSTSWEEP_HI_US 10000 (the 5 to 10 ms band of the shadow fade
                test); the reference setting first (the effect off, everything else on); the moves of sh4der_campath.h at
                the same speeds in every setting
-   Cost:       NOT MEASURED. ESTIMATE: a few adds and compares a frame; RAM is the stats and the reference's screen times.
+   Cost:       a few adds and compares a frame; RAM is the stats and the reference's screen times.
                The P pass waits for every render: its frame times are not kept
    Measurements and recommended settings: wiki/effects/costsweep.md
-   Status:     PROTOTYPE: host tested (test/costsweep_test.c); NOT RUN on a console
    Do:         make every frame of a setting the same picture but for the effect (movers and clocks still, the light
                fixed), so the reference's screen time at the same frame is the rest of the picture; leave out a frame
                that waited for something of its own (a texture upload: `skip`)
    Do not:     read the frame time in the pass that waits for the PVR; compare a setting's moves against another
                setting's walked at another speed
-   Maturity:   PROTOTYPE v0.1
+   Maturity:   wiki/features.md
 */
 
 /** \file    sh4der_costsweep.h
@@ -46,9 +45,8 @@
     draws that frame; sh4der_costsweep_record takes its figures. sh4der_costsweep_report writes the result pages through
     the client's own say and break (sh4der_page.h's pg_say, pg_break).
 
-    No allocation, no globals, no clock: the client gives the times. Plain C, host tested (test/costsweep_test.c).
+    No allocation, no globals, no clock: the client gives the times. Plain C.
 
-    Version and maturity: wiki/features.md
     The effect: none; a test's frame.
     Developed for: the shadow fade test (demo/psm, build.py --fade): route A's shadow layer faded by distance, the
       distance that keeps the shadow's own PVR time in 5 to 10 ms.

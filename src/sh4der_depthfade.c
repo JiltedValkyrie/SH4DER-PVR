@@ -1,7 +1,8 @@
 /* SH4DER-PVR: depthfade, a halo that fades out where it meets the scene, the KallistiOS part
 
    sh4der_depthfade.c
-   Version and maturity: wiki/status/maturity.md
+   Wiki page: wiki/effects/depthfade.md
+   Maturity: wiki/features.md
    The effect: a camera-facing glow that softens to nothing at the wall it touches.
    Developed for: a glow in the corner of a room, beside a lamp.
    Use it for: any camera-facing glow close to walls, a floor or furniture.

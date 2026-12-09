@@ -1,7 +1,8 @@
 /* SH4DER-PVR: emit, the draw of the effect emitters
 
    sh4der_emit.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/emit.md
+   Maturity: wiki/features.md
    The effect: rain, snow, ash, falling sparks or rising embers round the player, drifting with the wind.
    Developed for: the weather emitters and any other world-filling particles.
    Use it for: a field of small falling or rising particles over the volumes of sh4der_fxbase.h.

@@ -1,6 +1,8 @@
 /* Foot cones: the soft contact shadow under each foot
 
    sh4dow_foot.c
+   Wiki page: wiki/effects/sh4dow.md
+   Maturity: wiki/features.md
    Copyright (C) 2026 Jilted Valkyrie
    See ../LICENSE.
 
@@ -21,7 +23,7 @@ static inline v3_t v3_scale(v3_t a, float k) { return shz_vec3_scale(a, k); }
 static inline v3_t v3_cross(v3_t a, v3_t b) { return shz_vec3_cross(a, b); }
 static inline v3_t v3_unit(v3_t a) { return shz_vec3_normalize_safe(a); }
 static inline float v3_dot(v3_t a, v3_t b) { return shz_vec3_dot(a, b); }
-static inline float v3_len(v3_t a) { return shz_vec3_magnitude(a); }   /* 0 for the zero vector (SH4ZAM 0.10 and 0.11.0) */
+static inline float v3_len(v3_t a) { return shz_vec3_magnitude(a); }   /* 0 for the zero vector. */
 static inline float inv(float x) { return shz_invf(x); }
 static inline float root(float x) { return shz_sqrtf(x); }
 static inline float absf(float x) { return shz_fabsf(x); }

@@ -19,7 +19,7 @@
              slab into a small 8-bit buffer, which the PVR draws as one filtered quad over its
              own sky.
 
-    Cost first (ESTIMATE from instruction counts, not measured on a console). RAM: the maps
+    Cost. RAM: the maps
     (sh4der_cloudvolume_maps_t: a 128 x 128 cover map at 16 bits, a 32 x 32 x 32 noise volume at 8 and a 32 x 32 map of the
     highest tops), the frame block, and the caller's buffers: one shade byte and one alpha byte a buffer pixel. Video memory:
     the caller's texture, one byte a pixel as a palette index or two for RGB565.
@@ -63,7 +63,7 @@
     Technique references (ideas only, no code): Ikits, Kniss, Lefohn, Hansen, "Volume Rendering
     Techniques", GPU Gems ch. 39 (front-to-back compositing, opacity correction, noise volumes).
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a sunlit cumulus deck seen from a camera flying over and through it.
     Typical use: a sky fly-through; a backdrop of moving cloud behind a scene.
 
@@ -295,7 +295,7 @@ static inline int sh4der_cloudvolume_valid(const sh4der_cloudvolume_t *c) {
            c->detail <= 2u && c->jitter <= 1u;
 }
 
-/** \brief Fills the cover map's heights and the noise volume from `seed`. Load time: about 1.6 million lattice reads.
+/** \brief Fills the cover map's heights and the noise volume from `seed`.
     The shadow bytes are left 0: call sh4der_cloudvolume_bake after. Returns 1, or 0 for NULL. */
 static inline int sh4der_cloudvolume_generate(sh4der_cloudvolume_maps_t *m, uint32_t seed) {
     const float inv = 1.0f / (float)SH4DER_CLOUDVOLUME_MAP;

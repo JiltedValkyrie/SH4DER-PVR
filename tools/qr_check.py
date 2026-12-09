@@ -25,6 +25,10 @@ Three uses:
         the codewords in their zigzag, the blocks, a Reed-Solomon check of every block (all syndromes zero), the
         byte segment. This decoder is written from the standard's layout and shares no code with the encoder.
 
+    python tools/qr_check.py --matrix modules.txt
+        Any code in the same form (a "CODE <version> <size> <text>" line, then its rows), such as tools/qr_rows.c
+        writes: decoded the same way and compared with the text on its CODE line. Versions 3 and 5 only.
+
 --self-test checks the CRC and the payload generator against values fixed here.
 """
 import os
@@ -35,7 +39,7 @@ import zlib
 ALNUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 SETS = [(3, 10, 1), (3, 8, 1), (5, 8, 1), (3, 6, 2), (5, 6, 1), (3, 4, 6), (5, 4, 4)]      # version, pixels, codes
 CAPACITY = {3: 42, 5: 84}                                                                # bytes, level M, byte mode
-BLOCKS = {(3, "M"): (1, 26), (5, "M"): (2, 24)}                                          # blocks, check codewords a block
+BLOCKS = {(3, "L"): (1, 15), (3, "M"): (1, 26), (5, "M"): (2, 24)}                       # blocks, check codewords a block
 ALIGN = {3: 22, 5: 30}
 
 
@@ -199,6 +203,34 @@ def check_matrices(path):
     return 0 if not bad and good == 16 else 1
 
 
+def check_one(path):
+    """every code of the file decoded and compared with the text on its own CODE line"""
+    with open(path, encoding="latin-1") as f:
+        lines = [l.rstrip("\n") for l in f]
+    i, bad, codes = 0, 0, 0
+    while i < len(lines):
+        if not lines[i].startswith("CODE "):
+            i += 1
+            continue
+        _, ver, m, want = lines[i].split(" ", 3)
+        ver, m = int(ver), int(m)
+        rows = lines[i + 1:i + 1 + m]
+        i += 1 + m
+        codes += 1
+        try:
+            text, level, mask = decode_matrix(ver, rows)
+        except ValueError as e:
+            print("%s: %s" % (want, e))
+            bad += 1
+            continue
+        if text != want:
+            print("%s: decoded %r" % (want, text))
+            bad += 1
+            continue
+        print("ok: %r (version %u, level %s, mask %u, %u bytes)" % (text, ver, level, mask, len(text)))
+    return 0 if codes and not bad else 1
+
+
 def check_strings(strings):
     found = {}
     for s in strings:
@@ -264,6 +296,8 @@ def main(argv):
         return self_test()
     if len(argv) >= 3 and argv[1] == "--matrices":
         return check_matrices(argv[2])
+    if len(argv) >= 3 and argv[1] == "--matrix":
+        return check_one(argv[2])
     if len(argv) >= 3 and argv[1] == "--photos":
         return check_strings(photo_strings(argv[2:]))
     if len(argv) == 2:

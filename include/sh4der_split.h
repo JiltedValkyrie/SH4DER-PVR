@@ -12,15 +12,13 @@
    Copyright (c) 2026 Jilted Valkyrie
    See ../LICENSE. Plain C: no maths library, so no SH4ZAM call (the only float step is an integer to float convert).
 
-   RECOMMENDED (from the wiki ledger; wiki/limits/header-recommended.md)
    Start with: SH4DER_SPLIT_TILE 32, SH4DER_SPLIT_COLS 20, SH4DER_SPLIT_ROWS 15 (a 640 x 480 screen),
                SH4DER_SPLIT_REPEAT 6 (the whole way in 2 s); the divider at sh4der_split_middle(SH4DER_SPLIT_COLS)
-   Cost:       not measured. The maths is integer compares a frame; the cost is the two halves' own sends
-   Status:     ADVISED. The middle position works on a console (the split's user clip); a
-               divider that moves has no console run (wiki/features.md "split divider": OPEN)
+   The maths is integer compares, once a frame. The cost is the two halves' own sends.
    Do:         set each half's clip every frame, with the dummy polygon before each change of clip
    Do not:     send a hidden half at all, or give it a clip rectangle (a rectangle cannot be empty)
-   Maturity:   ALPHA v0.2
+   Wiki page:  wiki/effects/split.md
+   Maturity:   wiki/features.md
 
    For a demo that compares two looks side by side: the same scene sent twice, each half inside its own user tile
    clip. The PVR's user clip is in tiles of 32 pixels, so the divider has cols + 1 places (21 on a 640 pixel screen):
@@ -33,10 +31,10 @@
    its send, and any pass that only it used.
 
    This header is the maths and the held-trigger stepping. It sends nothing: the clip itself is the program's call
-   (ao4_spike.c's user_clip, or sh4der_pvrx_clip_set once that layer has run on a console), with the dummy polygon
+   (its own user clip call, or sh4der_pvrx_clip_set), with the dummy polygon
    before each change of clip (the core takes a new clip one polygon early). A divider that moves needs nothing more:
    the clip is a parameter sent into the list, and a program sets it for each half every frame already.
-   Status: host tested (test/split_test.c). A divider that moves has not run on a console.
+   The maths is checked on the host by test/split_test.c.
 
    AUTOMATIC SWEEP: sh4der_split_sweep_init once, then d = sh4der_split_sweep(&sweep, d, SH4DER_SPLIT_COLS, now_ms, trigger_held)
    a frame instead of (or beside) the triggers: it walks the divider left end, right end, middle, and pauses at the middle.

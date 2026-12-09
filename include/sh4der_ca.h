@@ -26,8 +26,8 @@
     - The frame texture: the world is drawn into a render target, 640 x 480
       or 320 x 240 (KOS pvr_scene_begin_rtt with a size, a stride texture),
       then put on screen as one quad. A game's HUD goes on after, at full
-      sharpness. 640 x 480 holds 640 KB of video memory, 320 x 240 holds
-      160 KB (whole tile rows: 640 x 512 and 320 x 256 texels of 2 bytes).
+      sharpness. The texture's height is rounded up to whole tile rows: 640 x 512 and
+      320 x 256 texels of 2 bytes each (wiki/effects/ca.md gives the amounts).
     - Chromatic aberration: the texture is put on screen three times over a
       small mesh, once per colour channel (green opaque, red and blue added),
       each sampled at its own scale about the screen's centre. The difference
@@ -44,12 +44,13 @@
 
     Cost: the world is drawn once (into the texture); the screen pass is one
     quad, or with CA three meshes of SH4DER_CA_MESH_X x SH4DER_CA_MESH_Y
-    cells. On the SH-4: 3 x 63 vertices, a multiply and an add each.
+    cells. On the SH-4 each vertex takes a multiply and an add.
 
     The maths is a line per vertex; the square root of the half diagonal is
     SH4ZAM's (shz_sqrtf), once a mesh.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
+    Wiki page: wiki/effects/ca.md
     The effect: splits the picture's colours toward the screen's edges, as a
       cheap lens does: red, green and blue fringes in the corners, none in the
       middle. To do it the game is first drawn into a texture, which this module
@@ -89,7 +90,7 @@ extern "C" {
 #define SH4DER_CA_MESH_X    8       /**< \brief Cells across a channel's mesh. */
 #define SH4DER_CA_MESH_Y    6       /**< \brief Cells down a channel's mesh. */
 #define SH4DER_CA_ROWS_MESH_X 2     /**< \brief Cells across the banded mesh (sh4der_ca_channel_rows): the rows are the client's. Two keep the
-                                         vertex count low (4 a row); the aberration, exact at the three columns, is up to about a quarter of
+                                         vertex count low; the aberration, exact at the three columns, is up to about a quarter of
                                          its corner size out between them. */
 #define SH4DER_CA_TEXTURES  2       /**< \brief Most frame textures held (two: a history for a temporal blend). */
 /** @} */

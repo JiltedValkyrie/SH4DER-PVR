@@ -3,10 +3,10 @@
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
    Packs a small ground strip and a small model strip, then builds the same 32-byte records the sender gives the
-   graphics chip, with the sender's plain C reference, and checks the command words: every vertex of a strip is
-   PVR_CMD_VERTEX (0xe0000000) and only the strip's last is EOL (0xf0000000). On a host it builds on SH4ZAM's
-   software back end, which has the references and not the senders. On a Dreamcast you call the real sender
-   instead of the reference (the block under _arch_dreamcast; not compiled here). */
+   graphics chip, with the plain-code version of the sender, and checks the command words: every vertex of a
+   strip is PVR_CMD_VERTEX (0xe0000000) and only the strip's last is EOL (0xf0000000). On a host it builds on
+   SH4ZAM's software back end, which has the plain-code versions and not the senders. On a Dreamcast you call
+   the real sender instead of the plain-code version (the block under _arch_dreamcast; not compiled here). */
 
 #include <stdio.h>
 #include "sh4der_sqsend.h"

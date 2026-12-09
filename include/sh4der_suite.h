@@ -21,24 +21,19 @@
    suite_rev_text, suite_present = 0 and suite_chained = 0 on a host build) compiles and runs on the host; the
    start, the return and the page timer are Dreamcast only.
 
-   Measurements and recommended settings: wiki/effects/suite.md
-   Cost:       at suite_init, one read of the menu's binary into RAM, kept until the program leaves; a chained page turn is
-               one timer read. VRAM 0. No frame cost.
+   Wiki page:  wiki/effects/suite.md
+   suite_init reads the menu's binary into RAM once, and it stays there until the program leaves. A page turn reads the clock once.
    Start with: suite_init() first in main, after <kos.h> (and after sh4der_fault.h when the test has it); suite_tick in
                the result-page loop; one suite list for the disc (demo/psm/suite/build.py --list)
-   Status:     suite_page, the hold of A and the place in the spare word are v0.5: host tested (test/suite_test.c),
-               NOT RUN on a console. The rest: ALPHA v0.4 (wiki/features.md, "suite menu"). A start from the menu
-               and a chained start have run on a console. OPEN: the four-button return, the countdown, a chained test going
-               back by itself, and the fault page's return.
    Do:         keep one suite_mail_t in the program (the mark is 16 bytes, the words 16 more); call suite_tick once per
                pass of the result-page loop
    Do not:     expect RAM outside the new program's image and .bss to be what the last program left (the heap holds what
                was there); change the mark text (the menu and every test match on it); leave SH4DER_FAULT_TEST in a build
                for players (its fault page can return to the menu and may hang)
-   Maturity:   ALPHA v0.4
+   Maturity:   wiki/features.md
 
-   WHAT A START THROUGH arch_exec IS (KallistiOS source, kernel/arch/dreamcast/kernel/exec.c and init.c; read, not
-   measured). The leaving program runs KallistiOS's whole shutdown (sound, maple, CD, G2 DMA, video, the vertical blank
+   WHAT A START THROUGH arch_exec IS (KallistiOS source, kernel/arch/dreamcast/kernel/exec.c and init.c). The leaving
+   program runs KallistiOS's whole shutdown (sound, maple, CD, G2 DMA, video, the vertical blank
    list, every ASIC event mask to 0, the timers, the PVR: reset, its events unhooked, its DMA shut, video memory
    cleared; then the file systems and the threads), puts back the SR, VBR and FPSCR it was started with, turns the
    cache off and invalidates it (CCR = 0x808, so OC-RAM mode and the index bits go too), copies the new binary to
@@ -54,16 +49,18 @@
      chain   1: "run all": the test turns its own pages (SUITE_PAGE_MS each) and goes back to the menu after the
              last; the menu then starts the next one.
      index   the menu's row of the test (the menu puts its cursor back there).
-     status  how the test ended: SUITE_OK, SUITE_KEYS (the four buttons), SUITE_FAULT (from the fault page).
+     status  how the test ended: SUITE_OK, SUITE_KEYS (the player chose to leave: a game's MAIN MENU entry),
+             SUITE_FAULT (from the fault page).
 
    IN A TEST. After <kos.h>, and after sh4der_fault.h when the test has it:
        suite_init();                              once, early in main: loads the menu's binary while all is well
        ... in the loop that shows the result pages, every pass:
        if (suite_tick(buttons, page, pages)) { page++; redraw = 1; }
-   suite_tick does not come back when A + B + X + Y are all held, or when a chained run has shown the last page for
-   its time: it goes to the menu. suite_chained() is 1 in a chained run: skip what waits for a button.
+   suite_tick does not come back when A is held for SH4DER_MENU_HOLD_MS (2 s) on the last page, or when a chained run
+   has shown the last page for its time: it goes to the menu. suite_chained() is 1 in a chained run: skip what waits
+   for a button.
 
-   THE PAGE LOOP IN ONE CALL (v0.5, NOT RUN on a console). suite_page does the page turning as well, so a test's loop
+   THE PAGE LOOP IN ONE CALL. suite_page does the page turning as well, so a test's loop
    has one line for it and every test turns its pages the same way:
        if (suite_page(buttons, &page, pages)) redraw = 1;
      A        the next page (the first after the last). On the LAST page of a test started from the menu: a tap is
@@ -71,20 +68,24 @@
               was started from, with the menu's tab and scroll as they were. A line under the page says so, and a bar
               fills while A is held; letting go before the time stays on the page.
      B        the page before.
-     A+B+X+Y  the menu, from any page, as suite_tick.
    On a disc of the test's own there is no menu: A and B turn the pages and nothing else happens. The decisions are
-   suite_pager_step, plain C, host tested (test/suite_test.c); suite_page is the Dreamcast part round it (the clock,
+   suite_pager_step, plain C with a test on the host (test/suite_test.c); suite_page is the Dreamcast part round it (the clock,
    the line and the bar in the frame buffer, the start of the menu). The line and the bar are drawn at y = 434 .. 453,
    under the page kit's last row (432): a full last page keeps all of its lines.
    LEAVING A LIVE PROGRAM. One call a frame in the loop of any program that is not result pages:
        suite_hold_quit(buttons);
-   A held for SH4DER_MENU_HOLD_MS (2 s) goes back to the menu, from any program started from it; A+B+X+Y still does,
-   through suite_tick. A tap does nothing here: A keeps whatever the program already uses it for, and holding it for the
+   A held for SH4DER_MENU_HOLD_MS (2 s) goes back to the menu, from any program started from it. A tap does nothing here: A keeps whatever the program already uses it for, and holding it for the
    time is the one thing that leaves. It returns how far the hold is, 0 .. 1000, for a program that draws a bar; 0 when
-   A is up, and always 0 on a disc of the program's own (no menu). The decision is suite_hold_quit_step, plain C, host
-   tested (test/suite_test.c). A program that holds A for its own use must not call it.
+   A is up, and always 0 on a disc of the program's own (no menu).
+   The decision is suite_hold_quit_step, plain C with a test on the host (test/suite_test.c).
+   A program that holds A for its own use must not call it, or must pass 0 for the buttons while A is in that use.
+   BEFORE LEAVING. suite_leave_hook(fn) names one call made just before any way back to the menu starts it: a program
+   that turned on the render-done hook turns it off there (sh4der_pvrx_wait_hook(0)), because the menu's start shuts
+   the PVR down.
+   A GAME. suite_present() is 1 when the program was started from the menu (a suite disc), 0 on a disc of its own.
+   A game shows a MAIN MENU entry on its title screen only when it is 1, and the entry calls suite_exit(SUITE_KEYS).
    THE PLACE. The menu puts its place (tab, row, scroll: one word, sh4der_menu_pack) in the mail's spare word when it
-   starts a test; suite_exit hands it back. A test built before v0.5 does not hand it back: the menu then opens on the
+   starts a test; suite_exit hands it back. A test built without this handling does not hand it back: the menu then opens on the
    test's row by its index, as before.
    With sh4der_fault.h (SH4DER_FAULT_IMPL) in the same file, suite_init also has the fault page go back to the menu after
    SUITE_FAULT_SHOWS redraws (60 s). That is a try from a broken program: it may hang, and then the console is
@@ -112,7 +113,6 @@
 #define SUITE_MENU_FILE "/cd/MENU.BIN"
 #define SUITE_PAGE_MS 20000u                /* a chained run: this long a result page */
 #define SUITE_FAULT_SHOWS 120u              /* the fault page: redraws (one each half second) before it leaves */
-#define SUITE_KEYS_ALL (CONT_A | CONT_B | CONT_X | CONT_Y)
 #define SUITE_IMAGE_MAX (12u << 20)         /* a binary larger than this is not one of ours */
 
 enum { SUITE_OK = 0, SUITE_KEYS = 1, SUITE_FAULT = 2 };
@@ -178,7 +178,6 @@ static suite_music_mail_t *suite_music_mail_find(void *image, size_t size) {
 enum { SUITE_PG_NONE = 0,                  /* nothing to do */
        SUITE_PG_TURN,                       /* *page changed (or a hold ended on a tap): draw the page again */
        SUITE_PG_HOLD,                       /* A is held on the last page: *permille is how far, draw the bar */
-       SUITE_PG_LEAVE_KEYS,                 /* go to the menu: A + B + X + Y */
        SUITE_PG_LEAVE_HOLD,                 /* go to the menu: A was held for its time on the last page */
        SUITE_PG_LEAVE_CHAIN };              /* go to the menu: a chained run showed its last page for its time */
 
@@ -205,7 +204,6 @@ static inline int suite_pager_step(suite_pager_t *p, unsigned buttons, uint32_t 
     if (!p->started) { p->started = 1u; p->held = buttons; suite_pager_turned_(p, *page, now_ms, buttons); }
     hit = buttons & ~p->held;
     p->held = buttons;
-    if (menu && (buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL) return SUITE_PG_LEAVE_KEYS;
     if (*page != p->last_page) suite_pager_turned_(p, *page, now_ms, buttons);     /* the test turned the page itself */
     last = *page + 1u >= n;
     if (hit & CONT_B) {
@@ -292,6 +290,10 @@ static suite_music_mail_t *suite_menu_music_mail;
 static sh4der_music_t suite_music_;
 static uint64_t suite_turned_ms;
 static unsigned suite_last_page = ~0u;
+static void (*suite_leave_fn_)(void);
+
+/* One call made just before the program leaves for the menu (BEFORE LEAVING, the head of this file). NULL: none. */
+static void __attribute__((unused)) suite_leave_hook(void (*fn)(void)) { suite_leave_fn_ = fn; }
 
 /* A binary from the disc into RAM, its size rounded up to 4. NULL when it is not there or is not one of ours. */
 static void *suite_load(const char *path, size_t *size) {
@@ -373,6 +375,7 @@ static void __attribute__((unused)) suite_music_end(void) {
 /* Back to the menu. Comes back only on a disc that has no menu. */
 static void suite_exit(unsigned status) {
     if (!suite_present()) return;
+    if (suite_leave_fn_) suite_leave_fn_();
     suite_music_hand_();
     suite_menu_mail->chain = suite_mail.chain;
     suite_menu_mail->index = suite_mail.index;
@@ -383,8 +386,9 @@ static void suite_exit(unsigned status) {
 
 #ifdef SH4DER_FAULT_IMPL
 static void suite_fault_leave_(void) {
+    if (suite_leave_fn_) suite_leave_fn_();
     suite_music_hand_();
-    suite_menu_mail->chain = 0u;           /* a fault ends a chained run: the owner looks before going on */
+    suite_menu_mail->chain = 0u;           /* a fault ends a chained run, so the menu does not start the next test by itself */
     suite_menu_mail->index = suite_mail.index;
     suite_menu_mail->status = SUITE_FAULT;
     suite_menu_mail->spare = suite_mail.spare;
@@ -405,14 +409,16 @@ static int suite_init(void) {
     return 1;
 }
 
-/* Every pass of a result-page loop. Goes to the menu when the four buttons are held, or when a chained run has shown
-   the last page for its time. Returns 1 when a chained run's page time is up and there is a next page. */
+/* Every pass of a result-page loop. Goes to the menu when A is held SH4DER_MENU_HOLD_MS on the last page, or when a
+   chained run has shown the last page for its time. Returns 1 when a chained run's page time is up and there is a
+   next page. */
 static int __attribute__((unused)) suite_tick(unsigned buttons, unsigned page, unsigned pages) {
+    static sh4der_menu_hold_t hold;
     const uint64_t now = timer_ms_gettime64();
 
     if (!suite_present()) return 0;
-    if ((buttons & SUITE_KEYS_ALL) == SUITE_KEYS_ALL) suite_exit(SUITE_KEYS);
-    if (page != suite_last_page) { suite_last_page = page; suite_turned_ms = now; }
+    if (page != suite_last_page) { suite_last_page = page; suite_turned_ms = now; sh4der_menu_hold_reset(&hold, (buttons & CONT_A) != 0u); }
+    if (!suite_chained() && page + 1u >= pages && suite_hold_quit_step(&hold, buttons, (uint32_t)now, NULL)) suite_exit(SUITE_OK);
     if (!suite_chained() || now - suite_turned_ms < SUITE_PAGE_MS) return 0;
     if (page + 1u >= pages) suite_exit(SUITE_OK);
     return 1;
@@ -484,7 +490,6 @@ static int __attribute__((unused)) suite_page(unsigned buttons, unsigned *page, 
     const int ev = suite_pager_step(&suite_pager_, buttons, (uint32_t)timer_ms_gettime64(), page, pages, menu, chained, &permille);
 
     switch (ev) {
-    case SUITE_PG_LEAVE_KEYS:  suite_exit(SUITE_KEYS); break;
     case SUITE_PG_LEAVE_HOLD:
     case SUITE_PG_LEAVE_CHAIN: suite_exit(SUITE_OK); break;
     default: break;
@@ -519,11 +524,12 @@ static inline int suite_chained(void) { return 0; }   /* a chained run needs a m
 static inline unsigned suite_hold_quit(unsigned buttons) { (void)buttons; return 0u; }   /* a host build: no menu to leave to */
 static inline void suite_music_keep(void) {}                                           /* a host build: no sound */
 static inline void suite_music_end(void) {}
+static inline void suite_leave_hook(void (*fn)(void)) { (void)fn; }                     /* a host build: never leaves */
 
 #endif /* _arch_dreamcast */
 
 /* What a result page's header says about the way out, for pg_draw's keys. */
-static inline const char *suite_keys_text(const char *alone) { return suite_present() ? (suite_chained() ? "ABXY menu (auto)" : "ABXY menu") : alone; }
+static inline const char *suite_keys_text(const char *alone) { return suite_present() ? (suite_chained() ? "menu: auto" : "hold A on last: menu") : alone; }
 
 /* The console's chip revisions as text, "HOLLY REV xxxx SB xx": the PVR core's REVISION register (0x005F8004) and the
    system bus's SB_SBREV (0x005F689C), read through the uncached mirror. Two reads, nothing written; the PVR need not

@@ -1,7 +1,8 @@
 /* SH4DER-PVR: puddle, the draw of the puddles and the rings where drops land in them
 
    sh4der_puddle.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/puddle.md
+   Maturity: wiki/features.md
    The effect: dark wet patches on the ground that spread while it rains and dry after, rippling where drops land.
    Developed for: the weather (rain, drizzle).
    Use it for: a yard, a street or a path in the rain; a floor under a leak.

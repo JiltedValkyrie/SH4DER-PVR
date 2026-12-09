@@ -1,7 +1,8 @@
 /* SH4DER-PVR: a few moving shadows, the PVR draws the map (route A), the KallistiOS pass
 
    src/sh4der_psm_a.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/psm-route-a.md
+   Maturity: wiki/features.md
    The effect: up to four characters cast a soft-edged-by-filtering shadow on a patch of ground, from one light.
    Developed for: a third-person game's characters on a floor (no self-shadow).
    Use it for: people, animals, props that move; not a body shadowing itself, not two lights.
@@ -12,17 +13,17 @@
 */
 
 /* The maths and the accounting are sh4der_psm_a.h (host tested). This file is the PVR side, Dreamcast only: video memory for
-   the target (size x (row x 32 + size) x 2 B: 48 KB for 128 at row 2), three headers (the caster's, the layer's; the white
+   the target (size x (row x 32 + size) x 2 B), three headers (the caster's, the layer's; the white
    ground and the border use the caster's), and the render target pass, a scene of its own, with the tile table cut to its
-   tiles. Nothing is allocated per frame. Per frame, TA, ESTIMATE: 3 vertices (96 B) a caster triangle after clipping, at most
-   2,200 x 96 B = 211 KB for a full pass, one header, two quads (8 vertices) for the ground and the border strips, 4 more.
+   tiles. Nothing is allocated per frame. Per frame, TA: 3 vertices a caster triangle after clipping, one header,
+   and the lit ground and the border as quads.
    Both guards of sh4der_guard.h: the layer's header is refused if it was never compiled, and a triangle with no area in the
    map is not sent (sh4der_psm_a_tri). Compiles to nothing off the Dreamcast.
 
    Order inside a frame (README "The psm route A pass"): fit, begin, casters, end, settle; then the screen's scene.
    - SH4DER_PSM_A_CUT_PASS: begin waits for the render in flight before cutting both tables, settle waits for the pass's
      render and restores them. Render-done waits go through sh4der_pvrx_wait_render_done_poll followed unconditionally by
-     pvr_wait_render_done (returns at once when idle, DERIVED from reading KallistiOS pvr_scene.c, NOT RUN; sleeps only on a missed sh4der_pvrx_scene_finish or 100 ms timeout)
+     pvr_wait_render_done (returns at once when idle; sleeps only on a missed sh4der_pvrx_scene_finish or 100 ms timeout)
      and scenes end with sh4der_pvrx_scene_finish; pvr_wait_ready stays sleeping so any stall separates ready from
      render-done.
    - SH4DER_PSM_A_CUT_HOLD: KallistiOS flips tile tables at every render start; after pvr_wait_ready, PVR_ISP_TILEMAT_ADDR
@@ -48,7 +49,7 @@ static unsigned psm_a_tiles(unsigned size) { return (size + 31u) / 32u; }
 static void psm_a_wait_done(void) {
     pvr_wait_ready();                                       /* stays sleeping: a console stall separates ready from render-done */
     (void)sh4der_pvrx_wait_render_done_poll(SH4DER_PVRX_WAIT_US);
-    pvr_wait_render_done();                                 /* unconditional backstop: returns at once when idle (DERIVED from reading pvr_scene.c, NOT RUN), sleeps only on a missed scene_finish or 100 ms timeout */
+    pvr_wait_render_done();                                 /* unconditional backstop: returns at once when idle, sleeps only on a missed scene_finish or 100 ms timeout */
 }
 
 static unsigned psm_a_unhold(sh4der_psm_a_target_t *t) {

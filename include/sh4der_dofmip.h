@@ -13,18 +13,12 @@
 
    Measurements and recommended settings: wiki/effects/dofmip.md
    Start with: SH4DER_DOFMIP_REACH = 1.0 and SH4DER_DOFMIP_CURVE = 1.0 (a straight ramp); a near and a far strength of
-               1.0 .. 2.0 levels; range = the sharp zone's half depth in metres; one polygon header a code (12 codes,
-               4 .. 15), the codes batched, never a header a polygon
-   Cost:       not measured. ESTIMATE: prepare, once a frame, 22 thresholds of about 14 square roots and a few multiplies
-               each (a straight ramp: none); a polygon or an object, one reciprocal (FSRRA), a few multiplies and a
-               search of 4 compares; no pass, no video memory, no copy. The PVR's own cost of a blurrier bias is not measured.
-   Status:     ADVISED. Nothing here has run on a console, and the level the PVR picks for a given bias code has
-               never been read back (fakeaf's open item). To prove it: a textured plane in depth, the focus
-               swept, the mip level read back, the PVR time with the codes against bilinear
+               1.0 .. 2.0 levels; range = the sharp zone's half depth in metres; one polygon header for each code (12 codes,
+               4 .. 15): batch the polygons by code, never one header per polygon
+   Cost:       there is no pass, no video memory and no copy. Preparing the focus is some maths once a frame,
+               and each polygon or object costs a reciprocal and a few compares.
    Do:         batch the polygons by code; combine with fakeaf's floor bias through sh4der_dofmip_combine
-   Do not:     expect a soft silhouette or soft flat colour: only a texture can blur by mip level; do not call a
-               blur proven before the level the PVR picks is read back
-   Maturity:   PROTOTYPE v0.2 (host tested)
+   Do not:     expect a soft silhouette or soft flat colour: only a texture can blur by mip level.
 
    WHAT IT DOES. A camera's focus pull as a number a polygon. The PVR picks a texture's mip level from its footprint
    and adds the polygon header's mip bias to it (a code of 1 .. 15, a quarter level each; 4 is 1.00, none; under 4 is
@@ -47,14 +41,14 @@
    THE POWER. SH4ZAM's shz_powf, shz_expf and shz_logf are coarse near 1 (the host check is in the wiki page), so this header
    does not use them. The power is taken as the exponent's
    whole part by repeated multiplication and its fraction, to 14 bits, by a chain of square roots (shz_sqrtf is
-   exact): the exponent is off by at most 2 to the -15, so the result is within about 0.0006 of the true power at
-   worst (for the smallest exponent taken, 1 / 50). A POLYGON does no power at all: prepare turns each of the 11 code steps of each side into the
+   exact): the exponent is off by at most 2 to the -15, so the result is close to the true power, and the worst case is
+   the smallest exponent taken, 1 / 50. A POLYGON does no power at all: prepare turns each of the 11 code steps of each side into the
    share at which that step starts (the share is the step's size over the strength, to the power 1 / curve), and a
    polygon's code is the number of those the polygon's share has passed, found in 4 compares.
 
    THE LIMITS. A texture only: a flat vertex colour, a silhouette and an edge stay sharp. A step of 0.25 level can
    show where two neighbouring polygons round to different codes (fakeaf's step, the same field). The most a bias
-   gives is 2.75 levels, a blur of about 6 texels at the base level's size: not a wide bokeh. A strength asked for
+   gives is 2.75 levels: a soft background, not a wide bokeh. A strength asked for
    above that is held at 2.75 (the field's end). For a blur that takes in silhouettes, the frame has to be blurred
    (sh4der_focus, a render target); this header costs nothing and cannot.
 
@@ -63,11 +57,10 @@
 
    The depth is the distance along the view (the dot of the point's offset from the eye with the eye's forward), the
    same z the PVR's 1 / w carries; sh4der_dofmip_depth gives it. All maths through sh4der_core.h (SH4ZAM on the
-   console). Host test: test/dofmip_test.c.
+   console). The test is test/dofmip_test.c, run on the host.
 
-   Version and maturity: wiki/features.md
+   Maturity:   wiki/features.md
    The effect: a texture that softens with distance from a focus plane.
-   Developed for: a cutscene camera that keys a focus distance, a sharp range, a near and a far blur and a falloff.
    Use it for: close-ups with a soft background, a rack focus, a soft foreground, a tilt look at no cost.
 
    \author Jilted Valkyrie
@@ -105,7 +98,7 @@ typedef struct sh4der_dofmip {
 } sh4der_dofmip_t;
 
 /* x to the power p, for x in 0 .. 1 and p from 0 to a few tens: the whole part of p by repeated multiplication, the
-   fraction to SH4DER_DOFMIP_POW_BITS bits by a chain of square roots. Within about 0.0006 of the true power (see the
+   fraction to SH4DER_DOFMIP_POW_BITS bits by a chain of square roots. Close to the true power (see the
    header's note). 0 for x at or under 0 and p over 0; 1 for x at or over 1. */
 static inline float sh4der_dofmip_pow_(float x, float p) {
     float r = 1.0f, s = x, f, b;

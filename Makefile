@@ -13,7 +13,7 @@ CC      ?= cc
 CFLAGS  ?= -O3
 BUILD    = build
 SRC      = src/sh4dow_dc.c src/sh4dow_foot.c src/sh4der_core.c src/sh4der_blade.c src/sh4der_holo.c src/sh4der_bloom.c src/sh4der_glow.c src/sh4der_frame.c src/sh4der_warp.c src/sh4der_trail.c src/sh4der_lens.c src/sh4der_focus.c src/sh4der_visor.c src/sh4der_torch.c src/sh4der_ca.c src/sh4der_shafts.c src/sh4der_spark.c src/sh4der_pl4nar.c src/sh4der_bolt.c src/sh4der_motes.c src/sh4der_pvrx.c src/sh4der_psm_a.c src/sh4der_impact.c src/sh4der_emit.c src/sh4der_splash.c src/sh4der_puddle.c src/sh4der_depthfade.c
-HDR      = include/sh4der_core.h include/sh4der_menu.h include/sh4der_fakeaf.h include/sh4der_ground.h include/sh4der_hexheat.h include/sh4der_pvrx.h include/sh4der_sqsend.h include/sh4der_blade.h include/sh4der_holo.h include/sh4der_bloom.h include/sh4der_look.h include/sh4der_taa.h include/sh4der_frame.h include/sh4der_glow.h include/sh4der_warp.h include/sh4der_trail.h include/sh4der_lens.h include/sh4der_focus.h include/sh4der_visor.h include/sh4der_torch.h include/sh4der_ao.h include/sh4der_ca.h include/sh4der_shafts.h include/sh4der_guard.h include/sh4der_tilecut.h include/sh4der_split.h include/sh4der_fault.h include/sh4der_aobake.h include/sh4der_aosky.h include/sh4der_uvwarp.h include/sh4der_sss.h include/sh4der_spark.h include/sh4der_pl4nar.h include/sh4der_pool.h include/sh4der_ramp.h include/sh4der_distfade.h include/sh4der_depthfade.h include/sh4der_campath.h include/sh4der_costsweep.h include/sh4der_aolook.h include/sh4der_viewcull.h include/sh4der_colour.h include/sh4der_psm.h include/sh4der_psm_raster.h include/sh4der_psm_pvr.h include/sh4der_psm_a.h include/sh4der_bolt.h include/sh4der_motes.h include/sh4der_deform.h include/sh4der_mist.h include/sh4der_rise.h include/sh4der_film.h include/sh4der_timebase.h include/sh4der_cloudvolume.h include/sh4dow_dc.h include/sh4dow_heightfield.h demo/matchlight/matchlight_scene.h include/sh4der_aomesh.h include/sh4der_raytri.h include/sh4der_normalmap.h include/sh4der_bump.h include/sh4der_fxlabel.h include/sh4der_page.h include/sh4der_qrpage.h include/sh4der_softfade.h include/sh4der_suite.h include/sh4der_water.h include/sh4der_fxbase.h include/sh4der_emit.h include/sh4der_splash.h include/sh4der_puddle.h include/sh4der_fxcam.h
+HDR      = include/sh4der_core.h include/sh4der_menu.h include/sh4der_hiscore.h include/sh4der_fakeaf.h include/sh4der_ground.h include/sh4der_hexheat.h include/sh4der_pvrx.h include/sh4der_sqsend.h include/sh4der_blade.h include/sh4der_holo.h include/sh4der_bloom.h include/sh4der_look.h include/sh4der_taa.h include/sh4der_frame.h include/sh4der_glow.h include/sh4der_warp.h include/sh4der_trail.h include/sh4der_lens.h include/sh4der_focus.h include/sh4der_visor.h include/sh4der_torch.h include/sh4der_ao.h include/sh4der_ca.h include/sh4der_shafts.h include/sh4der_guard.h include/sh4der_tilecut.h include/sh4der_split.h include/sh4der_fault.h include/sh4der_aobake.h include/sh4der_aosky.h include/sh4der_uvwarp.h include/sh4der_sss.h include/sh4der_spark.h include/sh4der_pl4nar.h include/sh4der_pool.h include/sh4der_ramp.h include/sh4der_distfade.h include/sh4der_depthfade.h include/sh4der_campath.h include/sh4der_costsweep.h include/sh4der_aolook.h include/sh4der_viewcull.h include/sh4der_colour.h include/sh4der_psm.h include/sh4der_psm_raster.h include/sh4der_psm_pvr.h include/sh4der_psm_a.h include/sh4der_bolt.h include/sh4der_motes.h include/sh4der_deform.h include/sh4der_mist.h include/sh4der_rise.h include/sh4der_film.h include/sh4der_timebase.h include/sh4der_cloudvolume.h include/sh4dow_dc.h include/sh4dow_heightfield.h demo/matchlight/matchlight_scene.h include/sh4der_aomesh.h include/sh4der_raytri.h include/sh4der_normalmap.h include/sh4der_bump.h include/sh4der_fxlabel.h include/sh4der_page.h include/sh4der_qrpage.h include/sh4der_softfade.h include/sh4der_suite.h include/sh4der_water.h include/sh4der_fxbase.h include/sh4der_emit.h include/sh4der_splash.h include/sh4der_puddle.h include/sh4der_fxcam.h
 
 # kos-cc and kos-ar are the KallistiOS wrappers: they add its flags, its include paths and, when linking, its libraries.
 # Not named KOS_CC / KOS_AR: the KallistiOS environment already sets those to the bare compiler and archiver.
@@ -32,7 +32,7 @@ HOST_SW  = $(wildcard $(SH4ZAM)/source/sw/*.c)
 HOST_CC  = $(CC) $(CFLAGS) -std=gnu11 -Wall -Wextra -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f -Iinclude -I$(SH4ZAM)/include $(DCE_INC)
 # The soft character shadows are in this repository (src/sh4dow_dc.c, src/sh4dow_foot.c; the column feather every effect here uses is include/sh4dow_dc.h)
 DC_FLAGS = -O3 -Wall -Wextra -Iinclude -I$(SH4ZAM)/include $(DCE_INC) -ffast-math -ffp-contract=fast -mfsrra -mfsca -fno-math-errno
-TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test depthfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test fxbase_test emit_test splash_test puddle_test fxcam_test deform_test mist_test rise_test film_test timebase_test hexheat_test cloudvolume_test matchlight_scene_test boxfig_test skate_test shake_test impact_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test waitrun_test music_test sqsend_test fur_test boxfur_test chase_test
+TESTS    = core_test blade_test holo_test bloom_test look_test taa_test frame_test glow_test warp_test trail_test lens_test focus_test visor_test torch_test ao_test ca_test shafts_test guard_test tilecut_test split_test pvrx_test uvwarp_test water_test ocean_scene_test sss_test spark_test pl4nar_test pool_test softfade_test ramp_test distfade_test depthfade_test campath_test costsweep_test aolook_test viewcull_test psm_test psm_raster_test psm_raster_split_test psm_raster_uniform_test colour_test psm_pvr_test psm_a_test psm_scene_test psm_mapsrc_test psm_town_test fault_test bolt_test motes_test fxbase_test emit_test splash_test puddle_test fxcam_test deform_test mist_test rise_test film_test timebase_test vhs_test hexheat_test cloudvolume_test matchlight_scene_test boxfig_test skate_test shake_test impact_test aobake_test aomesh_test aosky_test fakeaf_test dofmip_test ground_test shade_test foot_test suite_test raytri_test menu_test hiscore_test waitrun_test music_test beat_test curve_test sqsend_test fur_test boxfur_test chase_test xray_test bakeview_test bumplit_test cells_test blobs_test ripple_test negative_test fogcurve_test clampblend_test mipmask_test mipzone_test modbox_test quaddiv_test passcol_test
 # Soft character shadows: examples (make test builds and runs them; defined before the test: rule reads it)
 EXAMPLES_SH4DOW = $(BUILD)/example $(BUILD)/quickstart $(BUILD)/feet $(BUILD)/sqsend
 
@@ -107,6 +107,7 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(BUILD)/suite_test
 	$(BUILD)/raytri_test
 	$(BUILD)/menu_test
+	$(BUILD)/hiscore_test
 	$(BUILD)/aosky_test
 	$(BUILD)/fakeaf_test
 	$(BUILD)/dofmip_test
@@ -114,6 +115,8 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(BUILD)/pvrx_test
 	$(BUILD)/waitrun_test
 	$(BUILD)/music_test
+	$(BUILD)/beat_test
+	$(BUILD)/curve_test
 	$(BUILD)/sqsend_test
 	$(BUILD)/water_test
 	$(BUILD)/ocean_scene_test
@@ -150,6 +153,11 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(BUILD)/fxcam_test
 	$(PYTHON) tools/check_nodes.py --self-test
 	$(PYTHON) tools/check_nodes.py
+	$(PYTHON) tools/check_waits.py --self-test
+	$(PYTHON) tools/check_waits.py
+	$(PYTHON) tools/check_clears.py --self-test
+	$(PYTHON) tools/check_clears.py
+	$(PYTHON) tools/check_sends.py
 	$(BUILD)/deform_test
 	$(BUILD)/mist_test
 	$(BUILD)/rise_test
@@ -157,11 +165,26 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(BUILD)/boxfur_test
 	$(BUILD)/chase_test
 	$(BUILD)/boxfig_test
+	$(BUILD)/xray_test
+	$(BUILD)/bakeview_test
+	$(BUILD)/bumplit_test
+	$(BUILD)/cells_test
+	$(BUILD)/blobs_test
+	$(BUILD)/ripple_test
+	$(BUILD)/negative_test
+	$(BUILD)/fogcurve_test
+	$(BUILD)/clampblend_test
+	$(BUILD)/mipmask_test
+	$(BUILD)/mipzone_test
+	$(BUILD)/modbox_test
+	$(BUILD)/quaddiv_test
+	$(BUILD)/passcol_test
 	$(BUILD)/skate_test
 	$(BUILD)/shake_test
 	$(BUILD)/impact_test
 	$(BUILD)/film_test
 	$(BUILD)/timebase_test
+	$(BUILD)/vhs_test
 	$(BUILD)/hexheat_test
 	$(BUILD)/cloudvolume_test
 	$(BUILD)/matchlight_scene_test
@@ -203,6 +226,7 @@ $(BUILD)/aomesh_test: test/aomesh_test.c include/sh4der_aomesh.h include/sh4der_
 $(BUILD)/raytri_test: test/raytri_test.c include/sh4der_raytri.h include/sh4der_core.h
 $(BUILD)/suite_test: test/suite_test.c include/sh4der_suite.h include/sh4der_menu.h include/sh4der_music.h
 $(BUILD)/menu_test: test/menu_test.c include/sh4der_menu.h
+$(BUILD)/hiscore_test: test/hiscore_test.c include/sh4der_hiscore.h
 $(BUILD)/page_test: test/page_test.c include/sh4der_page.h
 $(BUILD)/fxlabel_test: test/fxlabel_test.c include/sh4der_fxlabel.h
 $(BUILD)/aosky_test: test/aosky_test.c include/sh4der_aosky.h
@@ -212,6 +236,8 @@ $(BUILD)/ground_test: test/ground_test.c include/sh4der_ground.h
 $(BUILD)/pvrx_test: test/pvrx_test.c include/sh4der_pvrx.h
 $(BUILD)/waitrun_test: test/waitrun_test.c include/sh4der_waitrun.h
 $(BUILD)/music_test: test/music_test.c include/sh4der_music.h
+$(BUILD)/beat_test: test/beat_test.c include/sh4der_beat.h
+$(BUILD)/curve_test: test/curve_test.c include/sh4der_curve.h
 $(BUILD)/sqsend_test: test/sqsend_test.c include/sh4der_sqsend.h $(KOSMATHS)/include/ksma_sqsend.h
 	@$(PYTHON) tools/check_sh4zam.py $(SH4ZAM)
 	@mkdir -p $(BUILD)
@@ -303,9 +329,9 @@ $(BUILD)/psm_town_test: test/psm_town_test.c $(PSM_TOWN_DEPS) $(SRC) $(HDR)
 # line says so. The street layout only. psm_place_cmp draws 432 pictures: about 20 s.
 DEMO_T          = $(BUILD)/demo_test
 # every demo folder with a CREDITS.md; tools/check_credits.py checks each one's terms (and its art rows)
-CREDITS_DIRS    = demo/fur demo/matchlight demo/pl4nar demo/psm demo/psm/ao demo/psm/corr demo/psm/suite/boxart demo/skater demo/weather
+CREDITS_DIRS    = demo/bioinvaders demo/fur demo/matchlight demo/pl4nar demo/psm demo/psm/ao demo/psm/corr demo/psm/suite/boxart demo/pvrhacks demo/skater demo/thepaperdancers demo/weather
 DEMO_CC         = $(HOST_CC) $(HOST_SW)
-DEMO_TESTS      = heat_test heat_hex_test suite_ui_test suite_view_test psm_viewcost_test psm_viewcost8_test psm_viewcost8s_test psm_viewcost9_test psm_colour_test psm_plan_test psm_plan_inline_test psm_keep_test psm_bound_test psm_mapfast_test psm_gsize_test psm_fade_test psm_uv16_test psm_gtex_test psm_ao_test psm_place_cmp ao_bake_test fx_tables_test skater_scene_test weather_scene_test
+DEMO_TESTS      = heat_test heat_hex_test suite_ui_test suite_view_test psm_viewcost_test psm_viewcost8_test psm_viewcost8s_test psm_viewcost9_test psm_colour_test psm_plan_test psm_plan_inline_test psm_keep_test psm_bound_test psm_mapfast_test psm_gsize_test psm_fade_test psm_uv16_test psm_gtex_test psm_ao_test psm_place_cmp ao_bake_test fx_tables_test skater_scene_test weather_scene_test ph_scene_test ph_craft_test ph_blocks_test ph_cells_test ph_lava_test ph_rain_test ph_neg_test ph_fog_test ph_clamp_test ph_mip_test ph_box_test ph_div_test ph_bio_test bi_sim_test bi_view_test ph_credit_test ph_menu_test
 CONTROLS_TESTS  = controls_street controls_map controls_hills controls_wet controls_street_drive controls_map_drive controls_hills_drive
 controls_street_F       =
 controls_map_F          = -DPL4NAR_MAP
@@ -347,6 +373,23 @@ test-demo: $(addprefix $(DEMO_T)/,$(DEMO_TESTS) $(CONTROLS_TESTS)) $(HERO_STRIP_
 	$(DEMO_T)/fx_tables_test
 	$(DEMO_T)/skater_scene_test
 	$(DEMO_T)/weather_scene_test
+	$(DEMO_T)/ph_scene_test
+	$(DEMO_T)/ph_craft_test
+	$(DEMO_T)/ph_blocks_test
+	$(DEMO_T)/ph_cells_test
+	$(DEMO_T)/ph_lava_test
+	$(DEMO_T)/ph_rain_test
+	$(DEMO_T)/ph_neg_test
+	$(DEMO_T)/ph_fog_test
+	$(DEMO_T)/ph_clamp_test
+	$(DEMO_T)/ph_mip_test
+	$(DEMO_T)/ph_box_test
+	$(DEMO_T)/ph_div_test
+	$(DEMO_T)/ph_bio_test
+	$(DEMO_T)/bi_sim_test
+	$(DEMO_T)/bi_view_test
+	$(DEMO_T)/ph_credit_test
+	$(DEMO_T)/ph_menu_test
 	$(foreach c,$(CONTROLS_TESTS),$(DEMO_T)/$(c) &&) true
 	$(if $(QRPAGE_TEST),mkdir -p $(DEMO_T)/qrpage && $(QRPAGE_TEST) $(DEMO_T)/qrpage && $(PYTHON) tools/qr_check.py --matrices $(DEMO_T)/qrpage/qr_matrices.txt,@echo "qrpage_test: NOT RUN, no demo/psm/assets/_dl/qrcodegen.c (demo/psm/tools/fetch.py)")
 	$(if $(HERO_STRIP_TEST),$(HERO_STRIP_TEST),@echo "hero_strip_test: NOT RUN, no $(HERO_STRIP_ZIP)")
@@ -386,6 +429,57 @@ $(DEMO_T)/skater_scene_test: demo/skater/test/skater_scene_test.c demo/skater/sk
 $(DEMO_T)/weather_scene_test: demo/weather/test/weather_scene_test.c demo/weather/weather_scene.h test/fx_harness.h src/sh4der_emit.c src/sh4der_splash.c src/sh4der_puddle.c include/sh4der_fxbase.h include/sh4der_emit.h include/sh4der_splash.h include/sh4der_puddle.h include/sh4der_costsweep.h include/sh4der_campath.h include/sh4der_chase.h include/sh4der_fxcam.h
 	@mkdir -p $(DEMO_T)
 	$(DEMO_CC) -Idemo/weather $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_scene_test: demo/pvrhacks/test/ph_scene_test.c demo/pvrhacks/ph_scene.h include/sh4der_boxfig.h include/sh4der_chase.h include/sh4der_xray.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_craft_test: demo/pvrhacks/test/ph_craft_test.c demo/pvrhacks/ph_craft.h demo/pvrhacks/ph_common.h include/sh4der_bakeview.h include/sh4der_chase.h include/sh4der_xray.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_blocks_test: demo/pvrhacks/test/ph_blocks_test.c demo/pvrhacks/ph_blocks.h demo/pvrhacks/ph_common.h include/sh4der_bumplit.h include/sh4der_chase.h include/sh4der_normalmap.h include/sh4der_xray.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_cells_test: demo/pvrhacks/test/ph_cells_test.c demo/pvrhacks/ph_cells.h demo/pvrhacks/ph_common.h include/sh4der_cells.h include/sh4der_chase.h include/sh4der_xray.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_lava_test: demo/pvrhacks/test/ph_lava_test.c demo/pvrhacks/ph_lava.h demo/pvrhacks/ph_common.h include/sh4der_blobs.h include/sh4der_chase.h include/sh4der_xray.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_rain_test: demo/pvrhacks/test/ph_rain_test.c demo/pvrhacks/ph_rain.h demo/pvrhacks/ph_common.h include/sh4der_ripple.h include/sh4der_bumplit.h include/sh4der_chase.h include/sh4der_xray.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_neg_test: demo/pvrhacks/test/ph_neg_test.c demo/pvrhacks/ph_neg.h demo/pvrhacks/ph_common.h include/sh4der_negative.h include/sh4der_chase.h include/sh4der_xray.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_fog_test: demo/pvrhacks/test/ph_fog_test.c demo/pvrhacks/ph_fog.h demo/pvrhacks/ph_common.h include/sh4der_fogcurve.h include/sh4der_chase.h include/sh4der_guard.h include/sh4der_sqsend.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_clamp_test: demo/pvrhacks/test/ph_clamp_test.c demo/pvrhacks/ph_clamp.h demo/pvrhacks/ph_common.h include/sh4der_clampblend.h include/sh4der_negative.h include/sh4der_chase.h include/sh4der_guard.h include/sh4der_sqsend.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_mip_test: demo/pvrhacks/test/ph_mip_test.c demo/pvrhacks/ph_mip.h demo/pvrhacks/ph_common.h include/sh4der_mipmask.h include/sh4der_negative.h include/sh4der_chase.h include/sh4der_xray.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_box_test: demo/pvrhacks/test/ph_box_test.c demo/pvrhacks/ph_box.h demo/pvrhacks/ph_common.h include/sh4der_modbox.h include/sh4der_guard.h include/sh4der_sqsend.h include/sh4der_xray.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_div_test: demo/pvrhacks/test/ph_div_test.c demo/pvrhacks/ph_div.h demo/pvrhacks/ph_common.h include/sh4der_quaddiv.h include/sh4der_chase.h include/sh4der_guard.h include/sh4der_sqsend.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_bio_test: demo/pvrhacks/test/ph_bio_test.c demo/pvrhacks/ph_bio.h demo/pvrhacks/ph_common.h include/sh4der_cells.h include/sh4der_blobs.h include/sh4der_ripple.h include/sh4der_bumplit.h include/sh4der_normalmap.h include/sh4der_fogcurve.h include/sh4der_sqsend.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) -Idemo/pvrhacks $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/bi_sim_test: demo/bioinvaders/test/bi_sim_test.c demo/bioinvaders/bi_sim.h include/sh4der_core.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/bi_view_test: demo/bioinvaders/test/bi_view_test.c demo/bioinvaders/bi_view.h demo/bioinvaders/bi_sim.h include/sh4der_core.h include/sh4der_blobs.h include/sh4der_cells.h include/sh4der_hiscore.h include/sh4der_sqsend.h include/sh4der_fogcurve.h include/sh4der_ripple.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) $(filter %.c,$^) -lm -o $@
+$(DEMO_T)/ph_credit_test: demo/pvrhacks/test/ph_credit_test.c demo/pvrhacks/ph_credit.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) $(filter %.c,$^) -o $@
+$(DEMO_T)/ph_menu_test: demo/pvrhacks/test/ph_menu_test.c demo/pvrhacks/ph_menu.h demo/pvrhacks/ph_songs.h demo/pvrhacks/ph_credit.h demo/pvrhacks/ph_credits.h demo/pvrhacks/ph_qr.h
+	@mkdir -p $(DEMO_T)
+	$(DEMO_CC) $(filter %.c,$^) -o $@
 $(DEMO_T)/qrpage_test: test/qrpage_test.c include/sh4der_page.h include/sh4der_qrpage.h demo/psm/assets/_dl/qrcodegen.c
 	@mkdir -p $(DEMO_T)
 	$(DEMO_CC) -Idemo/psm/assets/_dl $(filter %.c,$^) -lm -o $@
@@ -445,11 +539,26 @@ $(BUILD)/fur_test: test/fur_test.c include/sh4der_fur.h
 $(BUILD)/boxfur_test: test/boxfur_test.c include/sh4der_boxfur.h include/sh4der_critter.h include/sh4der_fur.h
 $(BUILD)/chase_test: test/chase_test.c include/sh4der_chase.h
 $(BUILD)/boxfig_test: test/boxfig_test.c include/sh4der_boxfig.h
+$(BUILD)/xray_test: test/xray_test.c include/sh4der_xray.h
+$(BUILD)/bakeview_test: test/bakeview_test.c include/sh4der_bakeview.h include/sh4der_normalmap.h
+$(BUILD)/bumplit_test: test/bumplit_test.c include/sh4der_bumplit.h
+$(BUILD)/cells_test: test/cells_test.c include/sh4der_cells.h include/sh4der_sqsend.h include/sh4der_xray.h
+$(BUILD)/blobs_test: test/blobs_test.c include/sh4der_blobs.h include/sh4der_sqsend.h
+$(BUILD)/ripple_test: test/ripple_test.c include/sh4der_ripple.h include/sh4der_bumplit.h include/sh4der_normalmap.h include/sh4der_sqsend.h
+$(BUILD)/negative_test: test/negative_test.c include/sh4der_negative.h include/sh4der_sqsend.h
+$(BUILD)/fogcurve_test: test/fogcurve_test.c include/sh4der_fogcurve.h
+$(BUILD)/clampblend_test: test/clampblend_test.c include/sh4der_clampblend.h include/sh4der_negative.h include/sh4der_sqsend.h
+$(BUILD)/mipmask_test: test/mipmask_test.c include/sh4der_mipmask.h include/sh4der_sqsend.h
+$(BUILD)/mipzone_test: test/mipzone_test.c include/sh4der_mipzone.h include/sh4der_mipmask.h include/sh4der_sqsend.h
+$(BUILD)/modbox_test: test/modbox_test.c include/sh4der_modbox.h include/sh4der_guard.h include/sh4der_core.h
+$(BUILD)/quaddiv_test: test/quaddiv_test.c include/sh4der_quaddiv.h include/sh4der_sqsend.h include/sh4der_guard.h
+$(BUILD)/passcol_test: test/passcol_test.c include/sh4der_passcol.h include/sh4der_sqsend.h
 $(BUILD)/skate_test: test/skate_test.c include/sh4der_skate.h
 $(BUILD)/shake_test: test/shake_test.c include/sh4der_shake.h
 $(BUILD)/impact_test: test/impact_test.c include/sh4der_impact.h include/sh4der_impact_rocket.h include/sh4der_shake.h include/sh4der_spark.h include/sh4der_motes.h
 $(BUILD)/film_test: test/film_test.c
 $(BUILD)/timebase_test: test/timebase_test.c
+$(BUILD)/vhs_test: test/vhs_test.c include/sh4der_vhs.h include/sh4der_timebase.h include/sh4der_film.h
 $(BUILD)/hexheat_test: test/hexheat_test.c
 $(BUILD)/cloudvolume_test: test/cloudvolume_test.c
 $(BUILD)/matchlight_scene_test: test/matchlight_scene_test.c

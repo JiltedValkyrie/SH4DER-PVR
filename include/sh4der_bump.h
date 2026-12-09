@@ -2,6 +2,7 @@
    DEPRECATED: Include sh4der_normalmap.h and its sh4der_normalmap_* names; this
    header only maps the old sh4der_bump_* and SH4DER_BUMP_* names onto them so a client that has not moved still builds.
    wiki/effects/normalmap.md
+   Maturity: wiki/features.md
 
    SH4DER-PVR: normal map lighting, the old header name
 

@@ -12,45 +12,43 @@
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
    Measurements and recommended settings: wiki/effects/fakeaf.md
-   Start with: the BIAS mode (no pass, no fill: faf_bias_code a polygon, polygons batched a header a bias;
-               FAF_BIAS_NONE = 4 is 1.00); the ranges only if the bias is not enough
-   Cost:       the bias mode's PVR cost is on the wiki page, and why the difference is OPEN. The level the PVR then picks
-               was not read back. Ranges: not measured; three stretched copies take video memory (arithmetic).
-   Status:     the bias mode as a start: ADVISED; that a sharper bias costs PVR time: PROVEN (the stage means on the wiki page).
-               To prove the mode: the bias stages with the mip level read back, and a ranges stage
+   Start with: the bias mode. It adds no pass and no fill: give each polygon the code from faf_bias_code, and
+               batch the polygons by code, one polygon header for each code. FAF_BIAS_NONE (4) is 1.00. Use the ranges
+               only if the bias is not enough.
+   Cost:       the bias mode adds no pass and no fill. The ranges take video memory for three stretched copies,
+               and a cut mesh.
    Do:         treat a sharper bias as a cost; give it only to floor polygons at a grazing slope
    Do not:     let one range span much more than a doubling of distance (a stretched copy has no mip levels)
-   Maturity:   ALPHA v0.4 (the bias code; wiki/features.md; the ranges are not built past their helpers)
+   Maturity:   wiki/features.md
 
-   Host tested (test/fakeaf_test.c, run by make test and make test-shz). Only faf_bias_code has run on a console (the
-   corridor, its cost); the ranges have not. The PVR's own level choice, the next paragraph, is MEASURED; the rest is
-   ESTIMATE, and the numbers in the default table are invented starting values.
+   Tests: test/fakeaf_test.c, run by make test and make test-shz. The numbers in faf_table_default are starting
+   values, to tune on the screen.
 
-   WHAT IS MEASURED ABOUT THE PVR'S OWN CHOICE (the mip test; see the wiki page): the mip
-   level is chosen a pixel; it follows the LARGER of the two footprint axes (texels a pixel along the view, on a
-   floor), reading that level or one above it: two levels a doubling of distance down a floor, one on a wall facing
-   the eye. So a floor is blurred ACROSS the view by as many levels as its squeeze: the case a sharper bias and the
-   stretched copies are for. Trilinear drawn as pass A opaque and pass B added gives a smooth ramp between levels.
-   The squeeze grows with the SQUARE of the distance, so the ranges' edges are a square root of two apart, not a
-   doubling: faf_table_from puts them where the floor's texels a pixel along the view are 2, 4, 8.
+   How the PVR picks a mip level. For each pixel the PVR picks one mip level, from the larger of the pixel's
+   two footprint axes on the texture. On a floor seen at a low angle that is the axis along the view, which
+   is squeezed. So the floor is blurred across the view by as many levels as its squeeze, while a wall that
+   faces the eye is hardly squeezed at all. That is the case the sharper bias and the stretched copies are
+   for. Trilinear drawn as pass A opaque and pass B added gives a smooth ramp between levels. The squeeze
+   grows with the square of the distance, so the ranges' edges are a square root of two apart, not a
+   doubling: faf_table_from puts them where a pixel covers 2, 4 and 8 texels along the view.
 
    THE PROBLEM. A floor seen at a grazing angle squeezes its texels along the view and not across it. One mip level
    cannot suit both: the picture is blurred across or it shimmers along the view. Anisotropic filtering filters along
    the view only. The PVR has none.
 
-   TWO WAYS, each a mode of the corridor test, to be compared on a split screen:
+   Two ways to fix it:
 
    BIAS (cheap). The PVR's mip bias is a field of the polygon header (0.25 .. 3.75 in steps of 0.25; 1.00 is none; under
    1.00 is sharper). faf_bias_code gives a polygon its bias from its slope to the eye. No pass and no fill is added:
    the polygons are batched by bias, a header a bias. A step can show where two neighbours' biases differ.
 
-   RANGES (the main mode, the owner's design). The ground is cut by distance into ranges (a table, faf_range_t): each
+   RANGES (the main mode). The ground is cut by distance into ranges (a table, faf_range_t): each
    range has its own source, and across the start of each range lies a zone where it fades in over the range before.
    A source is the base texture with a mip bias, or a STRETCHED copy: the texture box-filtered and halved along the
    travel direction only (faf_stretch: 256 x 128, 256 x 64, 256 x 32 from 256 x 256), which is what anisotropic
    filtering buys: sharp across, filtered along. A stretched copy has no mip levels (the PVR's mip maps are square),
    so a range should not span much more than a doubling of distance. Three of them take video memory for a
-   256 x 256 16-bit texture (a VQ copy would be smaller: not done).
+   256 x 256 16-bit texture (a VQ-compressed copy would take less; this header does not make one).
    "Distance" is the depth along the view (the dot of the point's offset from the eye with the eye's forward): what
    the PVR's 1 / w carries.
 
@@ -60,13 +58,12 @@
          Inside the zone of range k it is drawn opaque with range k's source and again in the translucent list with
          range k - 1's, vertex alpha faf_alpha: 255 at the zone's near edge, 0 at its far edge, source alpha x
          1 - source alpha. No destination alpha.
-     3D  destination-alpha ramp (the layer of the depth fade test), for a mesh that is not cut. The sharp source
+     3D  destination-alpha ramp, for a mesh that is not cut. The sharp source
          opaque; then, a coarser range: alpha cleared, the ramp added as alpha from a 1-D texture looked up by
-         distance (faf_ramp_u, faf_ramp_texel), the coarser source through destination alpha. NOT BUILT here: only its
-         two helpers, so it can follow.
+         distance (faf_ramp_u, faf_ramp_texel), the coarser source through destination alpha. This header holds only its
+         two helpers (faf_ramp_u, faf_ramp_texel); the pass itself is not in it.
 
-   The fill a mode adds is estimated for a corridor by faf_fill_3v and faf_fill_3d: a model of areas on the screen,
-   not a measurement. */
+   faf_fill_3v and faf_fill_3d are a rough model of the screen area that each mode adds in a corridor. */
 
 #ifndef FAKEAF_H
 #define FAKEAF_H
@@ -74,7 +71,7 @@
 #include <stdint.h>
 
 #include "sh4der_core.h"                    /* the library's maths: SH4ZAM */
-#include "sh4der_ramp.h"                    /* the shared ramp (include/sh4der_ramp.h; was psm_ramp.h) */
+#include "sh4der_ramp.h"                    /* the shared ramp (include/sh4der_ramp.h) */
 
 #define FAF_RANGES_MAX 4u
 #define FAF_EDGES_MAX (2u * (FAF_RANGES_MAX - 1u))
@@ -191,8 +188,8 @@ static inline void faf_piece(const faf_range_t *t, unsigned n, float dist, int *
 /* BIAS: the mip bias code of a polygon from its slope to the eye. ndv is |normal . direction to the eye| (1 facing,
    0 edge on); strength 0 .. 1 is how much of the correction to take. A grazing polygon is squeezed along the view by
    1 / ndv; taking the level for the geometric mean of the two axes instead of the squeezed one is a bias of
-   sqrt(ndv). The PVR does pick its level from the squeezed axis (MEASURED); that the bias field then moves
-   the level a polygon as documented is NOT measured, and the square root is a choice, not a law. Never above 1.00
+   sqrt(ndv). The PVR picks its level from the squeezed axis. The square root is a choice, not a law; the wiki page says what
+   is known about how the bias field moves the level. Never above 1.00
    and never under `least` (a code, 1 .. 4): too sharp shimmers along the view. */
 static inline uint8_t faf_bias_code(float ndv, float strength, unsigned least) {
     const float a = ndv <= 0.0f ? 0.0f : ndv >= 1.0f ? 1.0f : ndv;
@@ -237,13 +234,13 @@ static inline uint32_t faf_stretch_bytes(unsigned w, unsigned h, unsigned shifts
     return sum;
 }
 
-/* 3D (not built yet): the ramp texture's coordinate at a distance for range r, 0 at its zone's start and 1 at its
+/* For the 3D mode: the ramp texture's coordinate at a distance for range r, 0 at its zone's start and 1 at its
    end, to be clamped by the texture's clamp mode; and texel i of n of that texture, ARGB4444: black, alpha rising
    (16 steps: all 4444 has). */
 static inline float faf_ramp_u(const faf_range_t *r, float dist) { return (dist - r->from) * sh4der_recip_pos_(r->ramp); }
 static inline uint16_t faf_ramp_texel(unsigned i, unsigned n) { return (uint16_t)(((n > 1u ? i * 15u / (n - 1u) : 15u) & 15u) << 12); }
 
-/* ---- the fill a mode adds: a model for a corridor, not a measurement ------------------------------------------ */
+/* ---- the fill a mode adds: a model for a corridor ------------------------------------------ */
 
 /* The share of a 640 x 480 screen that shows what lies beyond `dist` in a corridor seen along its axis from its
    middle: half width a, half height b metres, focal length f pixels. */

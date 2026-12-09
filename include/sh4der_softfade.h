@@ -13,21 +13,18 @@
    See ../LICENSE.
    Needs: SH4ZAM
 
-   RECOMMENDED (nothing here is measured as this code; wiki/limits/header-recommended.md)
    Start with: SH4DER_SOFTFADE_DIST 0.30 m; the surfaces near the light only (SH4DER_SOFTFADE_MAX 8 a call);
                sh4der_softfade_near first, and the fade only when it says 1
-   Cost:       NOT MEASURED. ESTIMATE, a surface: a plane is one 3-term dot, a subtract, a multiply, a saturate and a
-               smooth step (3 multiplies); a wall is that and two more dots and two saturates. sh4der_softfade_near and
+   Cost:       per surface: a plane is one 3-term dot, a subtract, a multiply, a saturate and a smooth step (3
+               multiplies); a wall is that and two more dots and two saturates. sh4der_softfade_near and
                sh4der_softfade_fit: once a light. sh4der_softfade_levels / _argb: once a vertex that has light, times
                the surfaces. No PVR pass, no video memory, no texture; the PVR's work is the halo's own triangles.
    Measurements and recommended settings: wiki/effects/softfade.md
-   Status:     PROTOTYPE: host tested (test/softfade_test.c). The other route, a camera depth
-               map the PVR draws (per pixel, any shape), ran on a console in a test program and is not in the library.
    Do:         give the fade a mesh with vertices where it acts (a halo as rings: sh4der_bloom_rings; a beam as
                sh4der_pool_beam with 3 or 4 rows); keep the walls few
    Do not:     expect a fade against a car, a person or anything curved (no depth is read: planes and rectangles
                only); use it where a wall cuts through the middle of a large triangle (the fade is per vertex)
-   Maturity:   PROTOTYPE v0.1
+   See:        sh4der_depthfade.h for a halo that fades against any shape, through a camera depth map drawn by the PVR
 */
 
 /** \file    sh4der_softfade.h
@@ -54,9 +51,9 @@
     stays. A light within the fade distance in front of a wall is dimmed too: that is the look.
 
     No allocation, no globals, no PVR calls: maths only, it builds on the host. The maths is SH4ZAM through
-    sh4der_core.h (the dot is shz_vec3_dot, the reciprocal FSRRA, taken once in sh4der_softfade_make). Host test: test/softfade_test.c.
+    sh4der_core.h (the dot is shz_vec3_dot, the reciprocal FSRRA, taken once in sh4der_softfade_make). The test is test/softfade_test.c.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a lamp's glow, a pool of light or a headlight's beam that dies softly at a wall, not on a line.
     Developed for: a lamp's halo in a room's corner, and headlights on a street with walls.
     Use it for: halos near walls and floors, pools and beams that run into a kerb, a barrier or a building front,

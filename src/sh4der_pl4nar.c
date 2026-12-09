@@ -1,7 +1,8 @@
 /* SH4DER-PVR: pl4nar, real-time planar reflection, the KallistiOS part
 
    sh4der_pl4nar.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/pl4nar.md
+   Maturity: wiki/features.md
    The effect: a car's paint and glass show the street going by; a wet road, a
      polished floor, a pool or a shop window shows the world upside down in it.
    Developed for: a driving demo, a street reflected on a car body.
@@ -19,7 +20,7 @@
    render starts when the lists are in, so the screen's scene queues behind it and no frame is lost), pvr_scene_finish,
    pvr_poly_cxt_txr + pvr_poly_compile (the header). pvr_scene_begin_rtt is not in every KallistiOS: define
    SH4DER_PL4NAR_HAVE_RTT where it is. Without it the scene is pvr_scene_begin_txr, whose rows are 1024 pixels apart:
-   the target is then 1024 x h (256 x 128 of picture costs 256 KB) and the layer's u is scaled by w / 1024
+   the target is then 1024 x h and the layer's u is scaled by w / 1024
    (target.u_scale). The PVR renders one scene at a time: the screen's scene waits for this one, and this one for
    the screen's last, so the time a client sees around the pass is mostly that queue, not this code. No maths here.
    Compiles to nothing off the Dreamcast. */

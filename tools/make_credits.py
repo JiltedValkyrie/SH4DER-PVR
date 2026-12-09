@@ -30,6 +30,7 @@ import textwrap
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))          # the repository root (this script lives in tools/)
 OUT = os.path.join(ROOT, "demo", "psm", "psm_credits.h")
+KSMA_URL = "https://github.com/JiltedValkyrie/kosmaths"
 COLS = 64
 PAGE = "\f"                                  # a new page starts here
 
@@ -69,7 +70,10 @@ def mit_of(path, who):
     return m.group(1).strip(), m.group(2)
 
 
-def build(kos, sh4zam, kosmaths=None):
+def build(kos, sh4zam, kosmaths=None, bios_font=True):
+    """The credits' parts: (main text, street art, walled square, menu, space street, music), each a list of lines.
+    bios_font False leaves out the sentence that says the text on screen is the BIOS font (for a disc that draws its
+    own font)."""
     mit_notice, mit_terms = mit_of(os.path.join(sh4zam, "LICENSE"), "SH4ZAM")
     ksma_notice, ksma_terms = mit_of(os.path.join(kosmaths or os.path.join(ROOT, "third_party", "kosmaths"), "LICENSE"), "KOSMOS Maths")
     koslic = read(os.path.join(kos, "doc", "license", "LICENSE.KOS"))
@@ -93,9 +97,8 @@ def build(kos, sh4zam, kosmaths=None):
     t += [PAGE, "THIRD-PARTY SOFTWARE IN THE PROGRAMS", ""]
     t += ["SH4ZAM (the SH-4 maths), by Falco Girgis, MIT License", mit_notice, ""]
     t += wrap("SH4ZAM, by Falco Girgis, is a separate project that SH4DER-PVR depends on.")
-    t += ["", "KOSMOS Maths (SH-4 kernels over SH4ZAM), MIT License", ksma_notice, ""]
-    t += wrap("KOSMOS Maths is its own repository, a bridge to SH4ZAM. It is not owned by, maintained by, endorsed by or "
-              "affiliated with Falco Girgis or the SH4ZAM project.")
+    t += ["", "KOSMOS Maths (SH-4 kernels over SH4ZAM), by Jilted Valkyrie,", "MIT License", ksma_notice, ""]
+    t += wrap("KOSMOS Maths is its own repository: " + KSMA_URL)
     t += [PAGE, "SH4ZAM: MIT License", mit_notice]              # no blank lines to spare: the terms fill the page
     t += wrap(mit_terms)
     t += [PAGE, "KOSMOS Maths: MIT License", ksma_notice]
@@ -112,7 +115,8 @@ def build(kos, sh4zam, kosmaths=None):
     t += ["", "ALSO"]
     t += wrap("The C library (Newlib) and the compiler's runtime library (libgcc) are linked into the programs by the toolchain. "
               "Their own licences apply; KallistiOS's AUTHORS file names them as outside its own.")
-    t += wrap("The text on screen is drawn from the console's own BIOS font, read when a program runs. No font is on this disc.")
+    if bios_font:
+        t += wrap("The text on screen is drawn from the console's own BIOS font, read when a program runs. No font is on this disc.")
     t += wrap("The disc image was written by mkdcdisc, Copyright (C) 2022-2026 Simulant and contributors. It is a tool: none of it is in the programs.")
     art = [PAGE, "ART IN THE STREET DEMO"]
     art += wrap("All of it is CC0 1.0, a public domain dedication. Credit is not required; it is given gladly.")
@@ -213,11 +217,14 @@ def self_test():
         words = " ".join(" ".join(part) for part in build(kos, sh, km))     # the screen's words, the wrap undone
         check("SH4DER-PVR is not MIT" in words, "the text says SH4DER-PVR is not MIT")
         check("may not be sold as standalone shading or effect source code" in words, "the text carries the no-sale line")
-        check("not owned by, maintained by, endorsed by or affiliated with Falco Girgis" in words, "the text says the bridge is not SH4ZAM's")
+        check("KOSMOS Maths is its own repository: " + KSMA_URL in words, "the text gives KOSMOS Maths's repository")
+        check("affiliated" not in words, "the disc's text carries no disclaimer about KOSMOS Maths")
         check("part of SH4DER-PVR under" not in words, "the text does not put KOSMOS Maths under SH4DER-PVR's LICENSE")
         check("Name 21" in text, "render lists the contributors")
         check(text.count("\\f") >= 5, "page breaks present (written as the escape \\f in the C text)")
         check(text == render(*build(kos, sh, km)), "render is deterministic")
+        check("BIOS font" in words, "the text names the BIOS font by default")
+        check("BIOS font" not in " ".join(build(kos, sh, km, bios_font=False)[0]), "bios_font=False leaves the BIOS font out")
     if fails:
         print("make_credits --self-test: FAILED: " + "; ".join(fails))
         return 1

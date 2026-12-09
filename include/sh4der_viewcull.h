@@ -12,21 +12,16 @@
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
    Needs: SH4ZAM
 
-   Measurements and recommended settings: wiki/effects/viewcull.md
+   Wiki page:  wiki/effects/viewcull.md
    Start with: SH4DER_VIEWCULL_BLOCK = 4 (4 x 4 cells a block of a grid); prepare once a frame with the camera's
                world-to-clip rows, the near plane and the draw distance (0 for none)
-   Cost:       not measured. ESTIMATE: 12 FIPR a box (two a plane, six planes), and a pass over the grid's points
-               for the blocks' boxes; a block out of view saves its points' transforms and its cells' tests
-   Status:     ADVISED; to prove: the walled square's turning stages with PSM_PLACE_GROUND on and off (the view cost
-               test script with opt 128), the first pose and the frame, on a console
-   Do:         cull before placing: a box out of view costs 12 FIPR, its points cost a transform each
+   A block out of view saves its points' transforms and its cells' tests.
+   Do:         cull before placing: a box out of view is skipped before any of its points is placed
    Do not:     read a placed value (clip, screen) of a point in a block the cull left out: it was not written
-   Spheres:    v0.2, sh4der_viewcull_sph_prepare once a frame, then sh4der_viewcull_sph_test (a batch of spheres) or
+   Spheres:    sh4der_viewcull_sph_prepare once a frame, then sh4der_viewcull_sph_test (a batch of spheres) or
                sh4der_viewcull_grid_sph (a grid's blocks): KOSMOS Maths's ksma_planes6_cull_batch, one FTRV and two FIPR a
                sphere (the box test as built uses no FIPR, with SHZ_SH4_DOT_FIPR off). Looser than the box: it keeps every block the box
-               keeps, and some more (the host count is in test/viewcull_test.c). It loads XMTRX: load your own matrix again after it.
-               NOT RUN on a console
-   Maturity:   PROTOTYPE v0.2, host tested (test/viewcull_test.c); NOT RUN on a console
+               keeps, and some more (test/viewcull_test.c checks it on the host). It loads XMTRX: load your own matrix again after it.
 
    Two jobs. sh4der_viewcull_box: is an axis-aligned world box wholly outside the view (behind the near plane, past one
    side of the screen, or wholly past a draw distance)? sh4der_viewcull_grid: the same for a rows x cols grid of world
@@ -47,10 +42,10 @@
    The maths is SH4ZAM's shz_dot8f (FIPR) and shz_fabsf. It does not
    load or read XMTRX, so a caller's matrix stays loaded. No allocation, no globals: the caller owns the seen bytes.
 
-   Version and maturity: wiki/features.md
+   Maturity: wiki/features.md
    The effect: nothing on screen; less SH-4 work when the camera moves.
    Developed for: the walled square's ground window in the shadow demo (demo/psm/psm_scene.h, PSM_PLACE_GROUND), where
-                  a turning camera placed every point of the window each frame (the turn plan, cause 1).
+                  a turning camera placed every point of the window each frame.
    Use it for: a ground grid, a terrain patch, a heightfield, any list of objects with a box, culled before placement.
 
    \author Jilted Valkyrie

@@ -15,12 +15,10 @@
 
    STATIC LIGHT: not used; the poses move parts, the light is the caller's (sh4der_boxfur_light)
 
-   RECOMMENDED (nothing here is measured on a console; wiki/limits/header-recommended.md)
+   RECOMMENDED
    Start with: the cat and the mouse as built here (a calico cat about 0.56 m long, a brown mouse 0.2 m, both larger than life
-               so they read on a 640 x 480 screen), driven by sh4der_chase_at. ADVISED, NOT RUN
-   Cost:       NOT MEASURED. Counts: a pose is 15 matrices for the cat and 14 for the mouse, once a frame, a few dozen
-               matrix products each
-   Status:     PROTOTYPE: host tested (test/critter_test.c); NOT RUN on a console
+               so they read on a 640 x 480 screen), driven by sh4der_chase_at.
+   Cost:       each animal's pose is worked out once a frame, one matrix a part.
    Do:         add the parts in the order of the SH4DER_CRITTER_* names (the pose arrays follow it); reload XMTRX after a pose
    Do not:     scale a pose (the light and the normals assume a rigid one); call a pose between XMTRX loads you still need
    See:        wiki/effects/boxfur.md (settings, human guide), README.md "The boxfur effect"
@@ -40,7 +38,7 @@
     The poses use XMTRX (SH4ZAM's matrix stack); they leave it changed. Units: metres, radians.
 
     No allocation, no globals. SH4ZAM through sh4der_core.h and its matrix stack.
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a cat and a mouse made of boxes, ready for shell fur.
     Typical use: a pet and a toy for a room scene.
     Use it for: a client that wants animals now; one with its own animals uses sh4der_boxfur.h with its own boxes.
@@ -78,7 +76,7 @@ enum {
 #define SH4DER_CRITTER_PINK 0xD9A0A0u
 #define SH4DER_CRITTER_DARK 0x151515u
 
-/** \brief hand: one box part from a half size and a centre offset in the part's space; the part's rest origin is `origin`. */
+/** \brief Adds one box part from a half size and a centre offset in the part's space; the part's rest origin is `origin`. */
 static inline int sh4der_critter_box_(sh4der_boxfur_t *a, const float lo[3], const float hi[3], const float origin[3], float cell, int furry, const sh4der_boxfur_paint_t *p) {
     return sh4der_boxfur_add(a, lo, hi, origin, cell, 1.0f, 5.0f, furry, p) >= 0;
 }
@@ -157,7 +155,7 @@ static inline int sh4der_critter_mouse_build(sh4der_boxfur_t *a, uint32_t seed) 
     return a->parts == SH4DER_CRITTER_MOUSE_PARTS;
 }
 
-/** \brief hand: XMTRX = parent x translate(x, y, z) x rotate_y(yaw) x rotate_x(pitch), stored. `parent` null: the identity. */
+/** \brief Sets XMTRX to parent x translate(x, y, z) x rotate_y(yaw) x rotate_x(pitch) and stores it in `out`. A null `parent` means the identity. */
 static inline void sh4der_critter_joint_(shz_mat4x4_t *out, const shz_mat4x4_t *parent, float x, float y, float z, float yaw, float pitch) {
     if (parent) shz_xmtrx_load_4x4(parent); else shz_xmtrx_init_identity();
     shz_xmtrx_translate(x, y, z);

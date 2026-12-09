@@ -42,21 +42,14 @@
    SOFTWARE.
 */
 
-/* RECOMMENDED (nothing below is measured; wiki/limits/header-recommended.md)
-   Start with: the short film's deck (640 pixels wide, 360 rows): tension = 0.375 (a hook of about 24 pixels at the
-               top row), flutter = 0.135, head_switch_us = 0.6 shown 1.5 s in every 20 s, afc_speed = 0, amount = 1;
+/* Start with: a picture 640 pixels wide and 360 rows: tension = 0.375, flutter = 0.135, head_switch_us = 0.6 shown 1.5 s
+               in every 20 s, afc_speed = 0, amount = 1;
                a mesh row every 6 picture rows; an overscan of 8 pixels; SH4DER_CA_ROWS_MESH_X = 2
-   Cost:       counts, not measured: two sines a line and, with line_noise on, a logarithm and six hashes a line;
-               about 4.2 KB of stack in sh4der_timebase_field; RAM 40 B and 4 B of state; VRAM 0 of its own (the
-               frame texture is sh4der_ca.h's: 640 KB at 640 x 480). The screen pass through
-               sh4der_ca_channel_rows is 4 vertices a mesh row a channel
-   Status:     ADVISED; host tested (test/timebase_test.c). To prove: the same shot with
-               the bend on and off, frame, SH-4 and PVR time
    Do:         call sh4der_timebase_field once a displayed frame, fields in order, from the main thread; give
                sh4der_ca_channel_rows an overscan as large as the largest shift; keep the notice above and credit
                NTSCRT and Finn McKenty in the program that uses it
    Do not:     call it from a small worker stack or an interrupt; draw a HUD or text through the bent pass
-   Maturity:   PROTOTYPE v0.1 */
+   Wiki page:  wiki/effects/timebase.md */
 
 /** \file    sh4der_timebase.h
     \brief   A video tape deck's line timing errors as a television shows them:
@@ -92,7 +85,7 @@
     the vertical oscillator (no roll: row y always shows field line y).
 
     Stack: sh4der_timebase_field keeps two arrays of one float a line on the
-    stack, about 4.2 KB at the 480-row limit. Call it from a thread with that
+    stack, so it needs room for up to 480 rows. Call it from a thread with that
     much room (the main thread; not a small worker stack, not an interrupt).
 
     One field depends on the one before only through the television loop's
@@ -104,7 +97,7 @@
     and the noise positions (commented where they stand; a 64-bit division
     twice a field, none a line).
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: the sideways tearing, weaving and hooking of a picture played
       from video tape.
     Typical use: a tape look for a cutscene, a security monitor, a flashback, a
@@ -152,7 +145,7 @@ typedef struct sh4der_timebase {
     float tension;          /**< \brief Back tension against the recording deck's, -1 .. 1: positive is tighter (the top of the picture hooks). */
     float afc_speed;        /**< \brief How fast the television's lock follows, 0 (slow) .. 1 (fast). */
     uint32_t line_noise;    /**< \brief 1: the flutter's line-by-line roughness is included (the model's own, a few hundredths of a pixel, and the
-                                 costliest part: a logarithm and six hashes a line); 0: left out. */
+                                 costliest part: a logarithm and several hashes a line); 0: left out. */
     uint32_t seed_lo;       /**< \brief The 64-bit seed's low word: picks the wobble. */
     uint32_t seed_hi;       /**< \brief And its high word. */
 } sh4der_timebase_t;

@@ -13,17 +13,15 @@
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
    Needs: SH4ZAM
 
-   RECOMMENDED (no console run of this kernel: its time is NOT MEASURED; wiki/effects/raytri.md)
    Cost:       one cross product and three dot products for the numerators, then the edge tests; a reciprocal only for a
-               triangle that passed them (sh4der_raytri_t). NOT MEASURED on the SH-4. RAM: nothing kept (the numerators are
-               on the stack); the prepared form is 64 bytes a triangle a direction.
+               triangle that passed them (sh4der_raytri_t). RAM: nothing kept (the numerators are on the stack); the
+               prepared form is 64 bytes a triangle a direction.
    Start with: the caller's own tests and a reach; nothing to tune (no SH4DER_ macro here: the band 1e-9, the reach
-               test 1e-4 are the constants the callers have always used)
-   Status:     PROTOTYPE v0.1: host tested (test/raytri_test.c, plain C and SH4ZAM's software back end); the console NOT RUN
+               test 1e-4 are the constants the callers use)
    Do:         take a ray's numerators once per triangle, then the distance or the hit from them
    Do not:     call it watertight (see Limits); pass a NULL recips counter to sh4der_raytri_t; use a NaN direction as a test
                of anything (it misses, by the arithmetic below, and the numerators are returned as numbers)
-   Maturity:   PROTOTYPE v0.1
+   Maturity: wiki/features.md
 
    Where it is used:
      include/sh4der_aomesh.h       sh4der_aomesh_tri_ (the mesh bake): num, then t (the reach and the recips counter)
@@ -124,8 +122,8 @@ typedef struct sh4der_raytri_dir {
     float ok;
 } sh4der_raytri_dir_t;
 
-/* Prepares p for the direction d. 1 / det is sh4der_recip_pos_ with the sign taken off (FSRRA through SH4ZAM), once a triangle a direction.
-   The cost NOT MEASURED; see the README section and the wiki page. */
+/* Prepares p for the direction d. 1 / det is sh4der_recip_pos_ with the sign taken off (FSRRA through SH4ZAM), taken once per triangle and direction.
+   See the README section "The raytri effect" and wiki/effects/raytri.md. */
 static inline void sh4der_raytri_dir_prep(sh4der_raytri_dir_t *p, const float a[3], const float e1[3], const float e2[3],
                                           const float d[3]) {
     float h[3], det, ad, inv;

@@ -16,18 +16,17 @@
    STATIC LIGHT: sh4der_boxfur_light makes a part's grey from the light and the part's pose once a frame; a still light makes
    it a part a frame, not a shell a frame
 
-   RECOMMENDED (nothing here is measured on a console; wiki/limits/header-recommended.md)
+   RECOMMENDED (wiki/limits/header-recommended.md)
    Start with: a cell of 0.12 m on a cat-sized part and 0.08 m on a mouse-sized one, `round` 1, a hair density of 5 tiles a
-               metre of the 64 x 64 texture of sh4der_fur.h. ADVISED, NOT RUN
-   Cost:       NOT MEASURED. Counts: a cell is 4 vertices and 2 triangles a shell; a block cat of about 130 cells is about 520
-               vertices and 260 triangles a shell. The vertex work a shell is sh4der_fur's; the transform is one
+               metre of the 64 x 64 texture of sh4der_fur.h.
+   Cost:       a cell is four vertices and two triangles a shell. The vertex work a shell is sh4der_fur's; the transform is one
                ksma_pvr_project a part
-   Status:     PROTOTYPE: host tested (test/boxfur_test.c); NOT RUN on a console
    Do:         add the furry parts first and the bare ones (nose, eyes, a mouse's tail) after; project each part with its own
                matrix into one array and send every cell in one sh4der_sqsend_model_batch call a shell; lower the shell count
                with sh4der_boxfur_lod as the animal comes close
    Do not:     scale a part (the normals and the puff assume a rigid pose); add a furry part after a bare one
    See:        wiki/effects/boxfur.md (settings, human guide), README.md "The boxfur effect"
+   Maturity:   wiki/features.md
 */
 
 /** \file    sh4der_boxfur.h
@@ -57,7 +56,6 @@
 
     No allocation, no globals. SH4ZAM through sh4der_core.h and sh4der_fur.h (vectors, floor, saturate, the matrix columns are
     read as plain floats). By hand: the integer hash and the cell loop.
-    Version and maturity: wiki/features.md
     The effect: a furry block animal (a cat, a mouse) from boxes.
     Typical use: pets, toys, small creatures that are small on screen; a client with its own animals calls it with its own boxes.
     Use it for: any blocky furry thing; the cost is the PVR's fill, a pass a shell.
@@ -101,7 +99,7 @@ typedef struct {
     float u, v;       /**< \brief Texture coordinates, in tiles. */
 } sh4der_boxfur_vtx_t;
 
-/** \brief An animal: parts, cells, vertices. Filled by sh4der_boxfur_add. About 29 KB. */
+/** \brief An animal: parts, cells, vertices. Filled by sh4der_boxfur_add. */
 typedef struct {
     sh4der_boxfur_vtx_t v[SH4DER_BOXFUR_CELLS_MAX * 4u];
     uint32_t            rgb[SH4DER_BOXFUR_CELLS_MAX];            /**< \brief A cell's colour, 0xRRGGBB. */

@@ -124,7 +124,7 @@
     No allocation, no globals, nothing written outside the record. SH4ZAM maths through sh4der_core.h; no call here loads
     or reads XMTRX.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: nothing on screen by itself; it says where particles are, how strong, and where they met the ground.
     Developed for: the weather emitters (rain, drizzle, snow) and any other world-filling particles.
     Use it for: rain, snow, ash, falling sparks, rising embers, dust in the wind: anything that fills an area round the

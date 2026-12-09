@@ -70,7 +70,7 @@
     multiply-add, blend, clamp, divide, sine and cosine). By hand: the integer hash and the
     byte values of the noise.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a low bank of mist with a soft top that drifts and seethes; things
       walk into it and are lost.
     Typical use: ground fog lying across a scene.

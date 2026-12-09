@@ -16,16 +16,13 @@
    to the hit whose muzzle end retreats, with a least width in pixels) follow
    src/fx.c and src/bullet_tracer.h of the same author's first-person shooter.
 
-   Measurements and recommended settings: wiki/effects/spark.md
+   Wiki page:  wiki/effects/spark.md
    Start with: SH4DER_SPARK_MAX = 24 (96 vertices a frame at most), SH4DER_SPARK_MIN_PX = 0.8,
                SH4DER_SPARK_INSET = 0.0078125 for a 64 x 64 atlas; one additive header a frame
-   Cost:       not measured (the street demo draws its halos with sh4der_spark_quad).
-               ESTIMATE: the vertices a frame are the pool's cap (96 at most); the PVR's fill follows the quads' size on screen
-   Status:     ADVISED; to prove: a stage with the pool full against empty, PVR and SH-4 apart
+   The pool's size sets how many quads can be sent in a frame, and the PVR's fill grows with the quads' size on screen.
    Do:         give SH4DER_SPARK_KEEP only to what must never be pushed out (a flash, a tracer)
    Do not:     draw outside the translucent list or before the world; send your own quads without the
                area test (sh4der_tri_area_ok)
-   Maturity:   PROTOTYPE v0.1
 */
 
 /** \file    sh4der_spark.h
@@ -72,10 +69,6 @@
     guards of sh4der_guard.h are applied by the draw: a quad with no screen area
     is dropped, an uncompiled header draws nothing.
 
-    Memory: the pool is SH4DER_SPARK_MAX x 52 B + 8 B, the caller's;
-    the draw holds one polygon header (32 B). VRAM: the caller's atlas, no alpha (black adds nothing).
-    Sound RAM (AICA): 0. TA: 4 vertices a quad, one header a frame.
-
     No allocation, no globals in the header. Floats in arrays the caller owns
     (4-byte aligned); nothing casts a byte pointer. The maths is SH4ZAM through
     sh4der_core.h (normalise, cross, dot, lerp, fused multiply-add, sine and
@@ -83,7 +76,7 @@
     by hand (no SH4ZAM equivalent): the colour byte scale, the pool search, the
     random step.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a gun flashes, a tracer draws to its hit and is gone, sparks fly
       off a wall and fall.
     Developed for: a third-person shooter's weapon effects.
@@ -121,7 +114,7 @@ extern "C" {
 #define SH4DER_SPARK_TAIL0   4u     /**< \brief Streak: the tail vertices are black (fades along its length). */
 #define SH4DER_SPARK_GRAVITY 8u     /**< \brief The update adds gravity x dt to the velocity. */
 
-/** \brief One quad of the pool (52 B). */
+/** \brief One quad of the pool. */
 typedef struct sh4der_spark {
     float p[3];        /**< \brief Billboard: centre. Streak: head. World space. */
     float q[3];        /**< \brief Streak: tail. Billboard: q[0] half size, q[1] spin (radians), q[2] unused. */
@@ -419,7 +412,7 @@ static inline sh4der_spark_screen_t sh4der_spark_screen_make(float cx, float cy,
 }
 
 /** \brief The depth key of a vertex whose reciprocal depth is iz (= 1 / z): z_base + z_scale x iz, with z_scale 0 or less read as 1.
-    Pure maths, host tested; the three Dreamcast draws send exactly this as the vertex z. */
+    Pure maths; the three Dreamcast draws send exactly this as the vertex z. */
 static inline float sh4der_spark_depth(const sh4der_spark_screen_t *screen, float iz) {
     const float k = screen->z_scale > 0.0f ? screen->z_scale : 1.0f;
 

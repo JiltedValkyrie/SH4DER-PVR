@@ -1,7 +1,8 @@
 /* SH4DER-PVR: the feed route's KOS draw code
 
    src/sh4der_trail.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/trail.md
+   Maturity: wiki/features.md
    The effect: smears the picture along the camera's motion, so a fast turn
      blurs. The frame before is laid over this one, moved by how far the camera
      turned.
@@ -120,7 +121,7 @@ void sh4der_trail_mask(pvr_ptr_t mask, float z) {
 /* One column parity of the history, moved (dx, dy): the feed route's copy.
 
    Background. The "feed route" reads the picture already on screen (the front buffer) as a texture, so the previous frame is
-   available as history for 0 bytes of extra video memory. Read back as a texture through the PVR's 64-bit view of video
+   available as history with no extra video memory. Read back as a texture through the PVR's 64-bit view of video
    memory, the two 32-bit halves of each 64-bit word come out in the wrong order on alternate columns (see sh4der_trail.h).
    A naive copy would therefore have every other column swapped with its neighbour.
 
@@ -140,9 +141,9 @@ void sh4der_trail_mask(pvr_ptr_t mask, float z) {
 
    The quad is drawn as two halves of 320 pixels each (the loop over `half`) instead of one 640 wide quad: the screen x of a
    half is half x 320 plus its own 0 or 320 corner, and the second half samples one texel (1/1024) further down in v. v runs
-   0 to 960/1024 for the 480 screen rows (two texture rows per screen row). These last details come from the library's own
-   hardware measurements of the front buffer's layout; they cannot be derived from the code alone or checked on the host,
-   so treat them as measured constants, not as something this file proves. */
+   0 to 960/1024 for the 480 screen rows (two texture rows per screen row).
+   These last details describe how the front buffer is laid out on the hardware.
+   They cannot be derived from the code alone or checked on the host. */
 static void trail_copy_pass(const sh4der_trail_src_t *s, int odd, int dx, int dy, uint32_t argb, float z) {
     pvr_poly_cxt_t c;
     pvr_poly_hdr_t hdr;

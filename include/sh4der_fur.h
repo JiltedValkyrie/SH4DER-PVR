@@ -15,13 +15,12 @@
 
    STATIC LIGHT: the grey (sh4der_fur_grey) is made from the light and the normals once a frame; keep it while both stand
 
-   RECOMMENDED (nothing here is measured on a console; wiki/limits/header-recommended.md)
-   Start with: sh4der_fur_init's values, 16 shells of 0.25 m with a sway of 0.05 and an ambient of 0.3. The look is from the
-               prototype this was ported from; `root` 1 (no darkening at the skin) is its look, a lower root is ADVISED
-   Cost:       NOT MEASURED. ESTIMATE, a vertex a shell: three multiply-adds for the strand and one multiply, a shift and a
-               multiply for the colour; the transform and the divide are the caller's (ksma_pvr_project). A shell is one
-               translucent strip pass over the whole mesh, so the PVR's fill grows with the shells and the mesh's screen area
-   Status:     PROTOTYPE: host tested (test/fur_test.c); NOT RUN on a console
+   RECOMMENDED
+   Start with: sh4der_fur_init's values, 16 shells of 0.25 m with a sway of 0.05 and an ambient of 0.3. `root` 1
+               gives no darkening at the skin; a lower root darkens the roots.
+   Cost:       the transform and the divide are the caller's (ksma_pvr_project). Each shell is one translucent
+               pass over the whole mesh, so the PVR's fill grows with the number of shells and with the mesh's
+               area on screen.
    Do:         light the vertices once a frame (sh4der_fur_grey), not once a shell; put the droop in the matrix
                (sh4der_fur_droop is one translation a shell); draw the skin as an opaque pass and the shells after it
    Do not:     draw the skin shell with the fur texture and no opaque base (the ball is see-through between the hairs); turn
@@ -57,10 +56,10 @@
     that never turns, make it once and keep it; a moving light or a turning mesh makes it again every frame, a vertex a
     frame. See wiki/methods/static-lights.md.
 
-    No allocation, no globals. SH4ZAM through sh4der_core.h (saturate, lerp, divide, fused multiply-add, vectors). By hand:
+    No allocation, no globals. SH4ZAM through sh4der_core.h (saturate, lerp, divide, fused multiply-add, vectors). Written here:
     the integer hash and the colour byte packing, which SH4ZAM has no call for.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a furry look on a mesh from stacked, fading, textured copies of it.
     Typical use: an animal, a plush toy, a moss ball, a carpet.
     Use it for: anything soft and hairy that is small on screen; the cost is the PVR's fill, a pass a shell.
@@ -102,7 +101,7 @@ typedef struct {
     uint32_t dark;      /**< \brief Brightness multiplier in 1/256 (SH4DER_FUR_DARK_ONE is full): the root darkening. */
 } sh4der_fur_shell_t;
 
-/** \brief The prototype's look: 16 shells, 0.25 length, 0.05 sway, 0.3 ambient, no root darkening. */
+/** \brief The starting look: 16 shells, 0.25 length, 0.05 sway, 0.3 ambient, no root darkening. */
 static inline void sh4der_fur_init(sh4der_fur_params_t *p) {
     if (!p) return;
     p->length  = 0.25f;
@@ -160,7 +159,7 @@ static inline uint32_t sh4der_fur_argb(const sh4der_fur_shell_t *s, uint32_t gre
     return s->alpha | (((grey * s->dark) >> 8) * 0x010101u);
 }
 
-/** rief As sh4der_fur_argb with a coloured fur: `rgb` is 0xRRGGBB, the fur's own colour; the grey (light) and the shell's
+/** \brief As sh4der_fur_argb with a coloured fur: `rgb` is 0xRRGGBB, the fur's own colour; the grey (light) and the shell's
     root darkening scale it, so a patch of orange fur has darker roots and lighter tips the way a grey one does. */
 static inline uint32_t sh4der_fur_argb_rgb(const sh4der_fur_shell_t *s, uint32_t grey, uint32_t rgb) {
     const uint32_t k = grey * s->dark;                       /* at most 255 x 256 */
@@ -168,7 +167,7 @@ static inline uint32_t sh4der_fur_argb_rgb(const sh4der_fur_shell_t *s, uint32_t
     return s->alpha | (r << 16) | (g << 8) | b;
 }
 
-/** \brief hand: a 32-bit integer hash (a finaliser), the same on every machine. */
+/** \brief A 32-bit integer hash (a mixing function), the same on every machine. */
 static inline uint32_t sh4der_fur_hash_(uint32_t x) {
     x ^= x >> 16;
     x *= 0x85EBCA6Bu;
@@ -179,7 +178,7 @@ static inline uint32_t sh4der_fur_hash_(uint32_t x) {
 }
 
 /** \brief One texel of the hair texture, ARGB4444, for texel number `index` and a `seed`. `cover` is the share of texels that
-    are hairs, 0..100 (35 is the prototype's). A hair has alpha 8..15 of 15, a hole alpha 0; all texels carry a grey of 10..15
+    are hairs, 0..100 (35 is the value the guide uses). A hair has alpha 8..15 of 15, a hole alpha 0; all texels carry a grey of 10..15
     of 15. There is no layout in it: the noise is the same whether the array is read plain or twiddled. Returns 0 for a cover
     above 100. */
 static inline uint16_t sh4der_fur_texel(uint32_t index, uint32_t seed, uint32_t cover) {

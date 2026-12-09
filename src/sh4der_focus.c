@@ -1,7 +1,8 @@
 /* SH4DER-PVR: fake depth of field, KOS draw code
 
    sh4der_focus.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/focus.md
+   Maturity: wiki/features.md
    The effect: keeps one part of the picture sharp and lets the rest go soft,
      as a camera focused on a face does. The soft part is a small blurred copy
      of the frame.
@@ -33,6 +34,9 @@ int sh4der_focus_init(sh4der_focus_gpu_t *g) {
     cxt.gen.culling = PVR_CULLING_NONE;
     cxt.blend.src = PVR_BLEND_SRCALPHA;
     cxt.blend.dst = PVR_BLEND_INVSRCALPHA;
+    /* an overlay on the finished frame: drawn whatever is under it, no depth written, so it never ties with another layer */
+    cxt.depth.comparison = PVR_DEPTHCMP_ALWAYS;
+    cxt.depth.write = PVR_DEPTHWRITE_DISABLE;
     pvr_poly_compile(&g->hdr, &cxt);
     return 0;
 }

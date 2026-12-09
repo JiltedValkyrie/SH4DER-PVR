@@ -1,6 +1,8 @@
 /* Soft character shadows: the limb self-shadow and its column lists
 
    sh4dow_dc.c
+   Wiki page: wiki/effects/sh4dow.md
+   Maturity: wiki/features.md
    Copyright (C) 2026 Jilted Valkyrie
    See ../LICENSE.
 */

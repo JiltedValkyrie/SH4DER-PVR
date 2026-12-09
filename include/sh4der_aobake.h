@@ -20,16 +20,14 @@
 
    Measurements and recommended settings: wiki/effects/aobake.md
    Start with: SH4DER_AOBAKE_RAYS 64, SH4DER_AOBAKE_REACH 3.0f, SH4DER_AOBAKE_PUSH 0.02f (defaults only: each call takes its own)
-   Cost:       the load-time bake, once per scene. Per vertex: ESTIMATE, the rays times the occluders a ray tests; not measured
-   Status:     ADVISED for this copy (test/aobake_test.c checks the ray set).
+   Cost:       the bake runs at load, once per scene. Its time grows with the rays and with the occluders each ray tests.
    Do:         bake at load, once per scene, not per frame; pass the reach your scene needs
    Do not:     bake a moving occluder at run time; read the byte as physical light (it is a multiply on the ambient light)
    Static light: occlusion of the sky does not follow the sun: bake it once at load whatever the light does. The sun's own
                part (N.L, the shadow map) is made again when the light moves. A light fixed at build time avoids this (wiki/methods/static-lights.md)
-   Maturity:   ALPHA v0.5
 
    The bake, in one place. A point casts nrays cosine-weighted rays over its hemisphere (a Hammersley set, the same set
-   as tools/ao_bake_core.h to 1e-6: test/aobake_test.c), each from `push` metres off its surface, against the exact
+   as tools/ao_bake_core.h, which the host test checks), each from `push` metres off its surface, against the exact
    occluders (spheres, boxes, and optionally a ground plane). A hit at t inside `reach` takes 1 - t / reach of a ray;
    a ray that misses takes nothing; a start inside a sphere or a box is 0 (closed). byte = 255 (1 - sum / nrays).
 
@@ -52,7 +50,7 @@
         for a watchdog).
      4. Keep the bytes; multiply the ambient light by sh4der_aobake_open(byte, exaggerate) / 255-scaled value.
 
-   Version and maturity: wiki/features.md
+   Maturity:   wiki/features.md
 */
 
 /** \file    sh4der_aobake.h
@@ -92,7 +90,7 @@ typedef struct sh4der_aobake_occl {
     int ground; float ground_y;
 } sh4der_aobake_occl_t;
 
-/* The fixed ray set over the hemisphere of +y: cosine-weighted, Hammersley (the set of tools/ao_bake_core.h to 1e-6).
+/* The fixed ray set over the hemisphere of +y: cosine-weighted, Hammersley (the set of tools/ao_bake_core.h).
    dirs[k] is unit length with y >= 0 (ray k's direction in the local frame: x, then y the normal, then z). n rays. */
 static inline void sh4der_aobake_rays(float (*dirs)[3], unsigned n) {
     const float inv_n = sh4der_div_(1.0f, (float)n);

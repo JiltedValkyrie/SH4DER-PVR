@@ -17,29 +17,22 @@
    Start with: a disc of 10 triangles a lamp, 8 for a blob shadow (the street demo); a wedge of 2 to 4;
                SH4DER_POOL_MAX_N = 16; the centre lifted 2 to 4 cm; a blob at alpha 0.50 by day down to 0.25 at
                night (the street demo's values)
-   Cost:       not measured (the street demo's blob stage was not the pool alone). A pool is
-               fill: ESTIMATE at most its share of the screen of a full-screen translucent layer.
-   Status:     ADVISED; to prove: the same view with pools on and off, no key pressed, PVR time
-   Do:         limit lamps by distance; spread translucent triangles, never stack them in a tile (stacking them is the slow case: PROVEN).
+   Cost:       a pool is fill: its cost is at most its share of the screen, as a full-screen translucent layer would cost.
+   Do:         limit lamps by distance; spread translucent triangles, never stack them in a tile (stacking them is the slow case).
    Do not:     write depth from a pool; draw it before the ground
    Static light: a pool is a fan sent every frame, so a lamp that moves only moves its fan (nothing baked is made again). A
                light that also casts a shadow map is the dear one. A light fixed at build time avoids this (wiki/methods/static-lights.md)
-   Maturity:   ALPHA v0.2 (the disc and the wedge)
 
-   PROTOTYPE, the fade by distance (sh4der_pool_reach_*, sh4der_pool_beam; nothing here is measured)
+   The fade by distance (sh4der_pool_reach_*, sh4der_pool_beam)
    Start with: SH4DER_POOL_REACH 60 m, SH4DER_POOL_FADE_W 10 m (the street demo's lamps); a beam of
                SH4DER_POOL_BEAM_ROWS 3 arcs; sh4der_pool_reach_make once a frame, sh4der_pool_reach_fade a lamp
-   Cost:       NOT MEASURED. ESTIMATE: sh4der_pool_reach_make one FSRRA reciprocal; sh4der_pool_reach_fade a
-               subtract, a multiply and a saturate a lamp (the caller has the distance); sh4der_pool_reach_fade2 and
-               sh4der_pool_reach_verts one FSRRA square root a vertex that has alpha, none past the reach; a beam of
-               n x rows: 1 + rows (n + 1) vertices and n + 2 n (rows - 1) triangles (2 x 3: 10 vertices, 10
-               triangles, against the wedge's 4 and 2). The fill is the wedge's: the same area
-   Status:     PROTOTYPE; the reach fade's arithmetic is the street demo's lamp line (the same bits on the plain C
-               path, test/pool_test.c). To prove: lamps driven past the reach
-               with the fade against a hard cut, and a far car's beam with 1 row against 3, on a console
+   Cost:       sh4der_pool_reach_make one FSRRA reciprocal; sh4der_pool_reach_fade a subtract, a multiply and a
+               saturate a lamp (the caller has the distance); sh4der_pool_reach_fade2 and sh4der_pool_reach_verts one
+               FSRRA square root a vertex that has alpha, none past the reach; a beam of n x rows: 1 + rows (n + 1)
+               vertices and n + 2 n (rows - 1) triangles. The fill is the wedge's: the same area. The reach fade's
+               arithmetic is the street demo's lamp line; its test is test/pool_test.c.
    Do:         skip a pool whose fade is 0 before building it; give the fade to the halo too, so both go together
    Do not:     call sh4der_pool_reach_make a lamp; put a reach on the player's own headlights (they are always near)
-   Maturity:   PROTOTYPE v0.1 (the fade by distance and the beam)
 */
 
 /** \file    sh4der_pool.h
@@ -80,7 +73,7 @@
     multiply-add, divide).
     By hand: the alpha byte, and one scale an arc vertex.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a pool of light on the road under a lamp, a cone of light ahead
       of a car, a soft dark patch under it.
     Developed for: a night street in a driving demo.

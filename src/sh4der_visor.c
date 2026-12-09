@@ -1,7 +1,8 @@
 /* SH4DER-PVR: visor modes, KOS draw code
 
    sh4der_visor.c
-   Version and maturity: wiki/features.md
+   Wiki page: wiki/effects/visor.md
+   Maturity: wiki/features.md
    The effect: shows the world as through a device: green night vision, amber,
      or a heat picture, with grain and scanlines, fading in and out.
    Developed for: a first-person shooter.
@@ -41,11 +42,19 @@ static void visor_quad(float u0, float v0, float u1, float v1, uint32_t argb, fl
     }
 }
 
-/* Compile an untextured TR header with culling off. src and dst are the blend factors, as PVR_BLEND_* values. */
+/* The overlays all lie at one depth over the finished frame: each is drawn whatever is under it and writes no depth, so no
+   layer ties with the one before. */
+static void overlay_depth(pvr_poly_cxt_t *cxt) {
+    cxt->depth.comparison = PVR_DEPTHCMP_ALWAYS;
+    cxt->depth.write = PVR_DEPTHWRITE_DISABLE;
+}
+
+/* Compile an untextured TR overlay header with culling off. src and dst are the blend factors, as PVR_BLEND_* values. */
 static void compile_col(pvr_poly_hdr_t *hdr, int src, int dst) {
     pvr_poly_cxt_t cxt;
     pvr_poly_cxt_col(&cxt, PVR_LIST_TR_POLY);
     cxt.gen.culling = PVR_CULLING_NONE;
+    overlay_depth(&cxt);
     cxt.blend.src = (pvr_blend_mode_t)src;
     cxt.blend.dst = (pvr_blend_mode_t)dst;
     pvr_poly_compile(hdr, &cxt);
@@ -79,12 +88,14 @@ int sh4der_visor_init(sh4der_visor_gpu_t *g) {
     cxt.gen.culling = PVR_CULLING_NONE;
     cxt.blend.src = PVR_BLEND_ZERO;
     cxt.blend.dst = PVR_BLEND_DESTCOLOR;
+    overlay_depth(&cxt);
     pvr_poly_compile(&g->grain_hdr, &cxt);
     pvr_poly_cxt_txr(&cxt, PVR_LIST_TR_POLY, PVR_TXRFMT_RGB565 | PVR_TXRFMT_NONTWIDDLED, SH4DER_VISOR_SCAN_TEX, SH4DER_VISOR_SCAN_TEX,
                      g->scan_tex, PVR_FILTER_NONE);
     cxt.gen.culling = PVR_CULLING_NONE;
     cxt.blend.src = PVR_BLEND_ZERO;
     cxt.blend.dst = PVR_BLEND_DESTCOLOR;
+    overlay_depth(&cxt);
     pvr_poly_compile(&g->scan_hdr, &cxt);
     /* vignette: black with alpha, over the frame */
     compile_col(&g->vig_hdr, PVR_BLEND_SRCALPHA, PVR_BLEND_INVSRCALPHA);

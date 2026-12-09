@@ -22,7 +22,7 @@
    STATIC LIGHT: this names a light (its direction, each frame). A light that moves changes only this loop's input (the
    thickness bake does not follow it), but a visibility term from a shadow map is made again with the map. A light fixed at build time avoids this.
    wiki/methods/static-lights.md
-   Measurements and recommended settings: wiki/effects/sss.md
+   Wiki page:  wiki/effects/sss.md
 */
 
 /** \file    sh4der_sss.h
@@ -50,12 +50,12 @@
 
     Drawn: nothing by itself. Put the RGB in the PVR offset colour (the specular add of a
     textured header, pvr_poly_cxt_t gen.specular = 1) or add it to the vertex colour.
-    Cost: VRAM 0, AICA 0, RAM: the parameter block. CPU per vertex: two 3-term dots
-    (one with distortion 0), three exp (sh4der_sss_exp_: range reduction and a short series), about 12 FMAC / multiplies.
+    It needs no video or sound memory: its only state is the parameter block. Each vertex takes a few dot products and
+    exponentials (sh4der_sss_exp_, a range reduction and a short series).
 
     No allocation, no globals. SH4ZAM for all maths (sh4der_core helpers).
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: thin edges glow in the light's colour; as the path through the material grows,
       the channels with the larger absorption die out first (with a large red absorption the
       light turns blue-green, as in deep water).

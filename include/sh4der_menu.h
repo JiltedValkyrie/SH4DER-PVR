@@ -16,20 +16,19 @@
    headings, which rows are on screen, how far a long text is scrolled and where its bar sits, whether a button was
    tapped or held, and where the player was when the program comes back. They are here once, as plain C with no
    drawing, no pad read and no clock of its own: the caller hands over what the pad says and what time it is, and
-   draws what the state says. So a host test runs all of it (test/menu_test.c).
+   draws what the state says. The test in test/menu_test.c runs all of it on the host.
 
    Measurements and recommended settings: wiki/effects/menu.md
-   Cost:       RAM: a few bytes a row of a list (the caller's array), and the menu's state, a scroll, a hold and a repeat.
-               VRAM 0. No frame cost of its own: every call is a few compares; the scroll bar's place takes two integer divides,
-               once a redraw. NOT MEASURED on the SH-4.
+   Cost:       the menu uses the caller's rows, a small state of its own, and no video memory. Its calls are a
+               few compares each. The scroll bar's place takes two integer divides, so draw it when the screen
+               is redrawn, not every frame.
    Start with: SH4DER_MENU_HOLD_MS 2000, SH4DER_MENU_REPEAT_FIRST_MS 300, SH4DER_MENU_REPEAT_MS 80,
                SH4DER_MENU_STICK_DEAD 40 (README "Menu tuning")
-   Status:     PROTOTYPE v0.1: host tested (test/menu_test.c); the console NOT RUN
    Do:         build each tab's rows once; call sh4der_menu_keep after anything that moves a cursor; give the hold
                and the repeat the time in ms from one clock
    Do not:     put more than SH4DER_MENU_ROWS_MAX rows in a list or more than SH4DER_MENU_TABS_MAX tabs in a menu (the
                packed place has 9 bits a row and 2 for the tab); read a packed word that sh4der_menu_unpack refused
-   Maturity:   PROTOTYPE v0.1
+   Maturity:   wiki/features.md
 
    Where it is used:
      include/sh4der_suite.h          the hold of A on a test's last result page (suite_pager_step), the place in the mail
@@ -83,7 +82,7 @@ typedef struct sh4der_menu_pos {
     uint16_t cursor, first;
 } sh4der_menu_pos_t;
 
-/* A menu's state: the tab, a place a tab, the text's scroll. */
+/* A menu's state: the tab, the place of each tab, and the text's scroll. */
 typedef struct sh4der_menu {
     uint8_t tab, tabs;
     uint16_t scroll;

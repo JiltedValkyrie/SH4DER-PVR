@@ -11,22 +11,21 @@
    include/sh4der_ground.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   RECOMMENDED (no ledger row for this texture; wiki/effects/ground.md)
+   RECOMMENDED
    Start with: psm_ground_slabs once at load, the seed fixed, the base colour of your ground
-   Cost:       ESTIMATE: integer maths once at load; no time measured. Video memory: the texture, not twiddled.
-               No cost a frame: the texture is read like any other
-   Status:     ADVISED as a stand-in for a two-tone chequer; to prove: the same view with this texture against the
-               chequer, on a console, with the texture's cost read from the PVR
+   Cost:       the texture is the only video memory it uses, and it is not twiddled. Nothing is done a frame:
+               the texture is read like any other.
    Do:         make it at load into a RAM buffer, then upload it (pvr_txr_load or a twiddled copy); tile it, do not
                stretch it past the repeat
    Do not:     regenerate it each frame; use it for a surface that needs a real stone map (it has no normal or height)
-   Maturity:   PROTOTYPE v0.1 (host tested: test/ground_test.c; wiki/features.md has no row yet)
+   Wiki page:  wiki/effects/ground.md
+   Maturity:   wiki/features.md
 
    A 64 x 64 RGB565 texture (non-twiddled) of stone slabs laid in rows: each row its own height, each slab its own
    width and tone, the rows offset so no joint runs on, a dark joint and a light / dark edge a texel wide on each slab,
    and a small grain over all. It tiles both ways (the rows sum to 64, a row's slabs wrap round). Every value comes from
-   an integer hash of (row, slab) or (x, y), so the same seed gives the same texels on every machine. No float maths in
-   a hot loop: 4,096 texels once at load. The town's two-stone chequer is gone (ground_tex 1).
+   an integer hash of (row, slab) or (x, y), so the same seed gives the same texels on every machine. It uses integer
+   maths only, and fills all 64 x 64 texels once, at load.
 */
 
 #ifndef SH4DER_GROUND_H

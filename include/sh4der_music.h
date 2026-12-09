@@ -4,18 +4,25 @@
    include/sh4der_music.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   Measurements and recommended settings: wiki/effects/music.md
-   Version and maturity: wiki/features.md
-   Cost:       RAM: SH4DER_MUSIC_RING (128 KB) and a 32 KB bounce buffer; sound RAM: the stream's two 32 KB channel buffers;
-               two threads that mostly sleep. Disc: one 16 KB read a third of a second at 44.1 kHz. No cost in a frame.
-   Start with: SH4DER_MUSIC_VOLUME 180 (0 .. 255), SH4DER_MUSIC_READ 16384, tracks made by tools/music_adpcm.py.
-   Status:     The plain C parts (file header, the random first track, the track order, the ring) are host tested
-               (test/music_test.c). The stream, the threads and the sound driver are NOT RUN on a console.
-   Do:         call sh4der_music_start from a load tick (the disc is read there), sh4der_music_stop before a
-               program is started or the sound is used for anything else, and show sh4der_music_why somewhere a person
-               sees it when the music is off.
-   Do not:     read the disc from the stream's callback or from a frame (the player's reader thread owns every read), start
-               it on a vertex-DMA or any program that needs the AICA for something else, or mix tracks of different rates.
+   Wiki page:  wiki/effects/music.md (how to use it, settings, pitfalls)
+   Maturity:   wiki/features.md
+   Memory:     the read-ahead ring (SH4DER_MUSIC_RING) and a SH4DER_MUSIC_BOUNCE buffer in RAM; the stream's two channel
+               buffers in sound RAM; two threads that mostly sleep. Nothing runs in a frame.
+   Start with: SH4DER_MUSIC_VOLUME 180 (0 .. 255), SH4DER_MUSIC_READ 16384, tracks made by tools/music_adpcm.py; a switch
+               between sets of tracks: SH4DER_MUSIC_FADE_OUT_MS 1000, SH4DER_MUSIC_FADE_IN_MS 600.
+   Host test:  test/music_test.c (the file header, the random first track, the track order, the ring, the place heard).
+   Do:       call sh4der_music_start from a load tick (the disc is read there), sh4der_music_stop before a
+               program is started, sh4der_music_release instead when the program keeps the sound driver for its own
+               effects, and show music.why somewhere a person sees it when the music is off. sh4der_music_switch changes
+               to other tracks from a frame: its disc reads are the reader thread's.
+   Do not:     read the disc from the stream's callback or from a frame (the player's reader thread owns every read), or
+               mix tracks of different rates in one set. While the music plays, do not call snd_shutdown or
+               snd_stream_shutdown, and do not aim snd_sfx_play_chn at the stream's two channels (that call does not
+               check them).
+   Effects:    sound effects through KallistiOS's snd_sfx_load / snd_sfx_play may play beside the music. The stream takes
+               its two channels with snd_sfx_chn_alloc, and snd_sfx_play and snd_sfx_stop_all skip channels taken that
+               way. The stream holds 2 x 32,704 bytes of sound RAM; the rest of the 2 MB, less the driver, is free for
+               effects. One effect holds at most 65,534 samples (2.97 s at 22,050 Hz).
    Needs:      <kos.h> for the Dreamcast part (under _arch_dreamcast); tracks written by tools/music_adpcm.py.
 
    Why: a menu that loops its own music, with nothing in a frame to pay for it and no silent failure.
@@ -34,6 +41,24 @@
      sh4der_music_start(&music, paths, 3, sh4der_music_pick(seed, 3), SH4DER_MUSIC_VOLUME);   (a 0 return: music.why says why)
      ...
      sh4der_music_stop(&music);                                      (before a program is started)
+
+   THE SWITCH. sh4der_music_switch fades the music out, stops the stream, has the reader thread open the new tracks and
+   read ahead, starts the stream again and fades it in. The sound driver and the stream's channels stay. The stream starts
+   again on one sector of the track's own final silence, because KallistiOS starts a stream's channels at full volume and
+   the volume-0 command follows. To come back to the first set where it was, keep sh4der_music_where before the switch:
+
+     sh4der_music_where(&music, &track, &pos);                       (the place in the first set)
+     sh4der_music_switch(&music, game, 1, 0, 0, SH4DER_MUSIC_FADE_OUT_MS, SH4DER_MUSIC_FADE_IN_MS);
+     ...
+     sh4der_music_switch(&music, paths, 3, track, pos, SH4DER_MUSIC_FADE_OUT_MS, SH4DER_MUSIC_FADE_IN_MS);
+
+   THE PLACE HEARD. The stream takes the track from the ring in large pieces, so the ring alone says little about what is
+   playing. The stream's callback keeps a copy of the track order moved on by exactly the bytes it hands over, with the
+   time of the hand-over; sh4der_music_heard works out from that the byte being heard now. Use it for anything that
+   follows the music in a frame:
+
+     if (sh4der_music_heard(&music, &track, &pos))
+         sh4der_beat_at(&beat, sh4der_beat_ms(pos, music.rate), &at);   (sh4der_beat.h)
 */
 
 #ifndef SH4DER_MUSIC_H
@@ -51,6 +76,13 @@
 #ifndef SH4DER_MUSIC_VOLUME
 #define SH4DER_MUSIC_VOLUME  180
 #endif
+#ifndef SH4DER_MUSIC_FADE_OUT_MS
+#define SH4DER_MUSIC_FADE_OUT_MS 1000         /* a switch: the old tracks fall to silence over this many milliseconds */
+#endif
+#ifndef SH4DER_MUSIC_FADE_IN_MS
+#define SH4DER_MUSIC_FADE_IN_MS  600          /* a switch: the new tracks rise from silence over this many milliseconds */
+#endif
+#define SH4DER_MUSIC_PATH    64u              /* the longest track path a switch keeps, its final 0 included */
 
 /* ---- the track file's header ---------------------------------------------------------------- */
 
@@ -106,6 +138,7 @@ typedef struct sh4der_music_seq {
     unsigned track;                           /* the track the next byte comes from */
     uint32_t pos;                             /* the next byte of that track's data */
     uint32_t done;                            /* tracks finished since the start (a cycle is n of them) */
+    uint32_t lead;                            /* bytes of the lead-in still to give (sh4der_music_seq_lead) */
     uint32_t size[SH4DER_MUSIC_MAX];          /* each track's data bytes */
 } sh4der_music_seq_t;
 
@@ -138,6 +171,14 @@ static inline uint32_t sh4der_music_seq_take(sh4der_music_seq_t *s, uint32_t wan
     const uint32_t left = s->size[s->track] - s->pos;
     const uint32_t len = want < left ? want : left;
 
+    if (s->lead) {                            /* the lead-in: the current track's last sector, its place left as it is */
+        const uint32_t n = want < s->lead ? want : s->lead;
+
+        *track = s->track;
+        *at = s->size[s->track] - s->lead;
+        s->lead -= n;
+        return n;
+    }
     *track = s->track;
     *at = s->pos;
     s->pos += len;
@@ -149,14 +190,114 @@ static inline uint32_t sh4der_music_seq_take(sh4der_music_seq_t *s, uint32_t wan
     return len;
 }
 
+/** \brief Give one sector of the current track's own end before its next byte. A track file ends in digital silence (the
+    converter's tail), so a stream started on the order opens on silence: a switch uses it, because KallistiOS starts a
+    stream's channels at full volume and the volume-0 command follows. */
+static inline void sh4der_music_seq_lead(sh4der_music_seq_t *s) {
+    s->lead = SH4DER_MUSIC_SECTOR;
+}
+
+/* ---- fades and the switch's steps --------------------------------------------------------------- */
+
+/** \brief The level at `t` ms of a fade from `from` to `to` that lasts `len` ms: a smooth step (3x^2 - 2x^3), so the level
+    starts and ends without a jump in its rate. `to` once t reaches len, and at once when len is 0. Integers only. */
+static inline int sh4der_music_ease(int from, int to, uint32_t t, uint32_t len) {
+    uint64_t x, s;
+
+    if (len == 0u || t >= len) return to;
+    x = ((uint64_t)t << 16) / len;                       /* 0 .. 65535 */
+    s = (x * x * (3u * 65536u - 2u * x)) >> 32;         /* 0 .. 65536 */
+    return from + (int)((int64_t)(to - from) * (int64_t)s / 65536);
+}
+
+/* What the switch is doing. */
+enum {
+    SH4DER_MUSIC_STEADY = 0,                  /* playing at the volume */
+    SH4DER_MUSIC_FADING_OUT,                  /* the old tracks falling to silence */
+    SH4DER_MUSIC_LOADING,                     /* the stream stopped while the reader opens the new tracks and reads ahead */
+    SH4DER_MUSIC_FADING_IN                    /* the new tracks rising from silence */
+};
+/* What the player does after a step. */
+enum {
+    SH4DER_MUSIC_GO_NONE = 0,
+    SH4DER_MUSIC_GO_STOP,                     /* stop the stream (the level is 0) and have the reader load the new tracks */
+    SH4DER_MUSIC_GO_START                     /* start the stream again on the new tracks, at level 0 */
+};
+
+/* The volume over time and the switch's order of steps, apart from the sound driver so a host test can run it. Times are
+   milliseconds of a clock that only grows; the differences are unsigned, so the clock may wrap. */
+typedef struct sh4der_music_fader {
+    int phase;                                /* SH4DER_MUSIC_STEADY .. _FADING_IN */
+    int volume;                               /* the level to reach and keep, 0 .. 255 */
+    int level;                                /* the level the last step gave */
+    int from;                                 /* the level the fade out started from */
+    uint32_t t0, out_ms, in_ms;
+} sh4der_music_fader_t;
+
+/** \brief Playing at `volume`, or rising to it from 0 over ramp_ms when ramp_ms is above 0 (a resume). */
+static inline void sh4der_music_fader_init(sh4der_music_fader_t *f, int volume, uint32_t ramp_ms, uint32_t now) {
+    f->phase = ramp_ms ? SH4DER_MUSIC_FADING_IN : SH4DER_MUSIC_STEADY;
+    f->volume = volume;
+    f->level = ramp_ms ? 0 : volume;
+    f->from = 0;
+    f->t0 = now;
+    f->out_ms = 0u;
+    f->in_ms = ramp_ms;
+}
+
+/** \brief Start a switch at `now`: fade out over out_ms from the present level, then (after the load) fade in over in_ms.
+    0 when a switch is already fading out or loading. A switch during a fade in starts from the level reached: no jump. */
+static inline int sh4der_music_fader_begin(sh4der_music_fader_t *f, uint32_t now, uint32_t out_ms, uint32_t in_ms) {
+    if (f->phase == SH4DER_MUSIC_FADING_OUT || f->phase == SH4DER_MUSIC_LOADING) return 0;
+    f->from = f->level;
+    f->t0 = now;
+    f->out_ms = out_ms;
+    f->in_ms = in_ms;
+    f->phase = SH4DER_MUSIC_FADING_OUT;
+    return 1;
+}
+
+/** \brief One step at `now`: sets f->level and says what the player does (SH4DER_MUSIC_GO_*). `loaded` is 1 once the reader
+    has the new tracks read ahead. The stop comes once, at level 0, when the fade out has run its time; the start comes once,
+    at level 0, after the load. */
+static inline int sh4der_music_fader_step(sh4der_music_fader_t *f, uint32_t now, int loaded) {
+    const uint32_t t = now - f->t0;
+
+    switch (f->phase) {
+    case SH4DER_MUSIC_FADING_OUT:
+        f->level = sh4der_music_ease(f->from, 0, t, f->out_ms);
+        if (t < f->out_ms) return SH4DER_MUSIC_GO_NONE;
+        f->level = 0;
+        f->phase = SH4DER_MUSIC_LOADING;
+        return SH4DER_MUSIC_GO_STOP;
+    case SH4DER_MUSIC_LOADING:
+        f->level = 0;
+        if (!loaded) return SH4DER_MUSIC_GO_NONE;
+        f->t0 = now;
+        f->phase = f->in_ms ? SH4DER_MUSIC_FADING_IN : SH4DER_MUSIC_STEADY;
+        f->level = f->in_ms ? 0 : f->volume;
+        return SH4DER_MUSIC_GO_START;
+    case SH4DER_MUSIC_FADING_IN:
+        f->level = sh4der_music_ease(0, f->volume, t, f->in_ms);
+        if (t >= f->in_ms) f->phase = SH4DER_MUSIC_STEADY;
+        return SH4DER_MUSIC_GO_NONE;
+    default:
+        f->level = f->volume;
+        return SH4DER_MUSIC_GO_NONE;
+    }
+}
+
 /* ---- where the listener is -------------------------------------------------------------------- */
 
-/* Bytes the AICA's two channel buffers hold ahead of what is heard, taken as half of them (the buffers are 2 x 32 KB). */
-#define SH4DER_MUSIC_LAG     32768u
+/* KallistiOS's ADPCM stream buffer is 32,704 bytes a channel, in two halves. Each time the sound chip's play position
+   crosses into the other half, the stream asks for one half of both channels: SH4DER_MUSIC_GIVE bytes of track. Just
+   after it gets them, the chip holds SH4DER_MUSIC_CHIP bytes of track it has not played yet (both halves, both channels);
+   just before the next request it holds SH4DER_MUSIC_GIVE. A track file has one byte per stereo sample. */
+#define SH4DER_MUSIC_GIVE    32704u
+#define SH4DER_MUSIC_CHIP    65408u
 
-/** \brief The place `back` bytes before the order's read position: the track and the byte in it (a whole sector). The player
-    uses it with what is still in the ring and the AICA's buffer, so a resume starts a little before what was last heard. */
-static inline void sh4der_music_back(const sh4der_music_seq_t *s, uint32_t back, unsigned *track, uint32_t *pos) {
+/** \brief The place `back` bytes before the order's read position: the track and the byte in it, to the byte. */
+static inline void sh4der_music_back_exact(const sh4der_music_seq_t *s, uint32_t back, unsigned *track, uint32_t *pos) {
     unsigned t = s->track;
     uint32_t p = s->pos;
 
@@ -165,9 +306,55 @@ static inline void sh4der_music_back(const sh4der_music_seq_t *s, uint32_t back,
         t = (t + s->n - 1u) % s->n;
         p = s->size[t];
     }
-    p -= back;
     *track = t;
-    *pos = p & ~(SH4DER_MUSIC_SECTOR - 1u);
+    *pos = p - back;
+}
+
+/** \brief The same place rounded down to a whole sector, as sh4der_music_start_at and sh4der_music_switch take it. */
+static inline void sh4der_music_back(const sh4der_music_seq_t *s, uint32_t back, unsigned *track, uint32_t *pos) {
+    sh4der_music_back_exact(s, back, track, pos);
+    *pos &= ~(SH4DER_MUSIC_SECTOR - 1u);
+}
+
+/* What the listener hears: a copy of the track order moved on by exactly the bytes handed to the stream, how many bytes
+   that is, and the clock at the last hand-over. The stream's callback moves it on; the place heard is worked out from it
+   at any time: the order's place, less what the chip still holds (SH4DER_MUSIC_CHIP at the hand-over, then less by
+   `rate` bytes a second). */
+typedef struct sh4der_music_ear {
+    sh4der_music_seq_t seq;                   /* the order as the stream received it */
+    uint32_t given;                           /* bytes handed to the stream since it started, the lead-in included */
+    uint32_t lead;                            /* bytes of lead-in the stream started with (one sector after a switch, else 0) */
+    uint32_t at_ms;                           /* the clock at the last hand-over, ms */
+} sh4der_music_ear_t;
+
+/** \brief Start listening from the order as it stands, before its first byte is read (its lead-in included). */
+static inline void sh4der_music_ear_start(sh4der_music_ear_t *e, const sh4der_music_seq_t *s, uint32_t now_ms) {
+    e->seq = *s;
+    e->given = 0u;
+    e->lead = s->lead;
+    e->at_ms = now_ms;
+}
+
+/** \brief n bytes handed to the stream at now_ms: the copy of the order moves on by exactly n. */
+static inline void sh4der_music_ear_give(sh4der_music_ear_t *e, uint32_t n, uint32_t now_ms) {
+    uint32_t left = n, at;
+    unsigned t;
+
+    while (left) left -= sh4der_music_seq_take(&e->seq, left, &t, &at);
+    e->given = e->given + n < e->given ? UINT32_MAX : e->given + n;
+    e->at_ms = now_ms;
+}
+
+/** \brief The place heard at now_ms, for a stream that plays `rate` bytes of track a second: the track and the byte in it,
+    to the byte. 0 before the stream has started, and while it plays its lead-in. */
+static inline int sh4der_music_ear_place(const sh4der_music_ear_t *e, uint32_t now_ms, uint32_t rate, unsigned *track,
+                                         uint32_t *pos) {
+    uint64_t played = (uint64_t)(now_ms - e->at_ms) * rate / 1000u;
+    const uint32_t held = played >= SH4DER_MUSIC_CHIP ? 0u : SH4DER_MUSIC_CHIP - (uint32_t)played;
+
+    if (e->given < e->lead || e->given - e->lead < held) return 0;
+    sh4der_music_back_exact(&e->seq, held, track, pos);
+    return 1;
 }
 
 /* ---- the read-ahead ring --------------------------------------------------------------------- */
@@ -215,18 +402,29 @@ static inline int sh4der_music_ring_pop(sh4der_music_ring_t *r, uint8_t *dst, ui
 #include <dc/sound/sound.h>
 #include <dc/sound/stream.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 typedef struct sh4der_music {
     sh4der_music_ring_t ring;
     sh4der_music_seq_t seq;
+    sh4der_music_ear_t ear;                   /* the order as the stream received it: the place heard */
+    sh4der_music_fader_t fade;                /* the volume over time and the switch's steps */
     uint8_t *mem;                             /* the ring's bytes */
     uint8_t *bounce;                          /* what the stream's callback hands back: 32 KB, 32-byte aligned */
-    int volume, ramp_ms;                      /* the level to reach, and how long the rise from 0 takes (0: at once) */
+    int volume;                               /* the level to reach */
+    int level_set;                            /* the level last sent to the stream */
     int fd[SH4DER_MUSIC_MAX];
     unsigned n;
+    uint32_t rate;                            /* the open tracks' rate, Hz */
     snd_stream_hnd_t hnd;
     volatile int run, poll_live, read_live, on;
+    volatile int streaming;                   /* the stream is started (it is stopped while a switch loads) */
+    volatile int want_load, loaded, load_failed, stuck;
+    volatile int halt;                        /* a fade out with no new tracks (sh4der_music_fade_out) */
     int have_stream;                          /* snd_stream_alloc succeeded (a handle may be 0) */
+    char next[SH4DER_MUSIC_MAX][SH4DER_MUSIC_PATH];   /* a switch's tracks, kept until the reader opens them */
+    unsigned next_n, next_first;
+    uint32_t next_at;
     volatile uint32_t underruns, reads, read_fail;
     char why[160];                            /* "playing", or why there is no music */
 } sh4der_music_t;
@@ -243,6 +441,11 @@ static inline void *sh4der_music_cb_(snd_stream_hnd_t hnd, int req, int *recv) {
     *recv = 0;
     if (!m || !m->bounce || req <= 0 || (unsigned)req > SH4DER_MUSIC_BOUNCE || (req & 7)) return NULL;
     if (!sh4der_music_ring_pop(&m->ring, m->bounce, (uint32_t)req)) { m->underruns++; return NULL; }
+    {
+        const int old = irq_disable();        /* sh4der_music_heard copies the ear from the frame's thread */
+        sh4der_music_ear_give(&m->ear, (uint32_t)req, (uint32_t)timer_ms_gettime64());
+        irq_restore(old);
+    }
     *recv = req;
     return m->bounce;
 }
@@ -268,74 +471,22 @@ static inline int sh4der_music_read_(sh4der_music_t *m) {
     return 1;
 }
 
-static inline void *sh4der_music_reader_(void *arg) {
-    sh4der_music_t *m = arg;
+static inline void sh4der_music_close_(sh4der_music_t *m) {
+    unsigned i;
 
-    while (m->run) {
-        const int r = sh4der_music_read_(m);
-
-        if (r < 0) { m->read_fail++; snprintf(m->why, sizeof m->why, "music stopped: a disc read failed"); m->on = 0; break; }
-        if (r == 0) thd_sleep(20);
-    }
-    m->read_live = 0;
-    return NULL;
-}
-
-static inline void *sh4der_music_poller_(void *arg) {
-    sh4der_music_t *m = arg;
-
-    const uint64_t t0 = timer_ms_gettime64();
-
-    while (m->run) {
-        snd_stream_poll(m->hnd);
-        if (m->ramp_ms > 0) {                 /* a resume starts from silence: the decoder has no history, so it rises over ramp_ms */
-            const uint64_t dt = timer_ms_gettime64() - t0;
-
-            if (dt >= (uint64_t)m->ramp_ms) { snd_stream_volume(m->hnd, m->volume); m->ramp_ms = 0; }
-            else snd_stream_volume(m->hnd, (int)((uint64_t)m->volume * dt / (uint64_t)m->ramp_ms));
-        }
-        thd_sleep(10);
-    }
-    m->poll_live = 0;
-    return NULL;
-}
-
-/** \brief Stop the music and give the sound driver back (the AICA is shut down). Safe to call when it never started. */
-static inline void sh4der_music_stop(sh4der_music_t *m) {
-    unsigned i, waited = 0;
-
-    if (!m->have_stream && !m->run && !m->mem && !m->bounce) return;
-    m->run = 0;
-    while ((m->poll_live || m->read_live) && waited < 300u) { thd_sleep(10); waited++; }   /* a read on a real drive may take a while */
-    if (m->have_stream) { snd_stream_destroy(m->hnd); snd_stream_shutdown(); snd_shutdown(); }
-    for (i = 0; i < m->n; i++) if (m->fd[i] >= 0) fs_close(m->fd[i]);
-    if (!m->read_live && !m->poll_live) { free(m->mem); free(m->bounce); }    /* a thread still in a read keeps its buffers: leaked, not freed under it */
-    m->mem = NULL;
-    m->bounce = NULL;
-    m->have_stream = 0;
-    m->on = 0;
+    for (i = 0; i < SH4DER_MUSIC_MAX; i++) if (m->fd[i] >= 0) { fs_close(m->fd[i]); m->fd[i] = -1; }
     m->n = 0;
-    sh4der_music_cur_ = NULL;
 }
 
-/** \brief Where the music is: the track and the byte in it (a whole sector), for sh4der_music_start_at. 0 when it is not playing. */
-static inline int sh4der_music_where(const sh4der_music_t *m, unsigned *track, uint32_t *pos) {
-    if (!m->on || m->n == 0u) return 0;
-    sh4der_music_back(&m->seq, sh4der_music_ring_used(&m->ring) + SH4DER_MUSIC_LAG, track, pos);
-    return 1;
-}
-
-/** \brief Open the n track files, read ahead, start the stream and the two threads. Returns 1 when it plays; 0 when not,
-    with m->why saying why (the menu then stays silent). Reads the disc: call it from a load tick. */
-static inline int sh4der_music_start_at(sh4der_music_t *m, const char *const *paths, unsigned n, unsigned first, uint32_t at,
-                                        int volume, int ramp_ms) {
+/* Open the n track files (any open ones are closed first), check them, and set the order at byte `at` of track `first`.
+   1 when they can play; 0 with m->why saying why, and nothing left open. Reads the disc. */
+static inline int sh4der_music_open_(sh4der_music_t *m, const char *const *paths, unsigned n, unsigned first, uint32_t at) {
     static uint8_t head[SH4DER_MUSIC_SECTOR] __attribute__((aligned(32)));
     uint32_t size[SH4DER_MUSIC_MAX];
     sh4der_music_info_t info, ref = { 0, 0, 0 };
     unsigned i;
 
-    memset(m, 0, sizeof *m);
-    for (i = 0; i < SH4DER_MUSIC_MAX; i++) m->fd[i] = -1;
+    sh4der_music_close_(m);
     if (n == 0u || n > SH4DER_MUSIC_MAX) { snprintf(m->why, sizeof m->why, "music off: no tracks"); return 0; }
     m->n = n;
     for (i = 0; i < n; i++) {
@@ -354,8 +505,158 @@ static inline int sh4der_music_start_at(sh4der_music_t *m, const char *const *pa
     if (!sh4der_music_seq_init(&m->seq, n, size, first) || (at && !sh4der_music_seq_seek(&m->seq, first, at))) {
         snprintf(m->why, sizeof m->why, "music off: the track sizes or the place are not usable"); goto fail;
     }
+    m->rate = ref.rate;
+    return 1;
+fail:
+    sh4der_music_close_(m);
+    return 0;
+}
+
+/* A switch's load, in the reader thread while the stream is stopped (nothing reads the ring): the new tracks opened, the
+   ring emptied, one sector of silence first, then half the ring read ahead. */
+static inline void sh4der_music_load_(sh4der_music_t *m) {
+    const char *paths[SH4DER_MUSIC_MAX];
+    unsigned i;
+
+    for (i = 0; i < m->next_n; i++) paths[i] = m->next[i];
+    m->want_load = 0;
+    m->stuck = 0;
+    m->ring.head = m->ring.tail = 0u;
+    if (!sh4der_music_open_(m, paths, m->next_n, m->next_first, m->next_at)) { m->on = 0; m->load_failed = 1; return; }
+    sh4der_music_seq_lead(&m->seq);
+    sh4der_music_ear_start(&m->ear, &m->seq, (uint32_t)timer_ms_gettime64());   /* the stream is stopped: no callback runs */
+    while (sh4der_music_ring_used(&m->ring) < SH4DER_MUSIC_RING / 2u) {
+        if (sh4der_music_read_(m) != 1) {
+            snprintf(m->why, sizeof m->why, "music off: the first disc reads of the new tracks failed");
+            m->on = 0; m->load_failed = 1; return;
+        }
+    }
+    snprintf(m->why, sizeof m->why, "music playing, %u Hz, volume %d", (unsigned)m->rate, m->volume);
+    m->loaded = 1;
+}
+
+static inline void *sh4der_music_reader_(void *arg) {
+    sh4der_music_t *m = arg;
+
+    while (m->run) {
+        int r;
+
+        if (m->want_load) { sh4der_music_load_(m); continue; }
+        if (m->stuck || m->load_failed) { thd_sleep(20); continue; }
+        r = sh4der_music_read_(m);
+        if (r < 0) { m->read_fail++; snprintf(m->why, sizeof m->why, "music stopped: a disc read failed"); m->on = 0; m->stuck = 1; }
+        else if (r == 0) thd_sleep(20);
+    }
+    m->read_live = 0;
+    return NULL;
+}
+
+/* Every call on the stream is made here (or before the threads start, or after they end). */
+static inline void *sh4der_music_poller_(void *arg) {
+    sh4der_music_t *m = arg;
+
+    while (m->run) {
+        const uint32_t now = (uint32_t)timer_ms_gettime64();
+        int go, old;
+
+        if (m->streaming) snd_stream_poll(m->hnd);
+        old = irq_disable();                  /* sh4der_music_switch may begin a fade from another thread */
+        go = sh4der_music_fader_step(&m->fade, now, m->loaded);
+        irq_restore(old);
+        if (go == SH4DER_MUSIC_GO_STOP) {
+            snd_stream_volume(m->hnd, 0);
+            snd_stream_stop(m->hnd);          /* the stream's handle, its two channels and the driver stay */
+            m->streaming = 0;
+            m->level_set = 0;
+            m->loaded = 0;
+            if (!m->halt) m->want_load = 1;
+        } else if (go == SH4DER_MUSIC_GO_START) {
+            m->loaded = 0;
+            snd_stream_start_adpcm(m->hnd, m->rate, 1);
+            snd_stream_volume(m->hnd, m->fade.level);
+            m->level_set = m->fade.level;
+            m->streaming = 1;
+            m->on = 1;
+        } else if (m->streaming && m->fade.level != m->level_set) {
+            snd_stream_volume(m->hnd, m->fade.level);
+            m->level_set = m->fade.level;
+        }
+        thd_sleep(10);
+    }
+    m->poll_live = 0;
+    return NULL;
+}
+
+/* The threads told to end and waited for, the stream destroyed, the files closed; the sound driver shut down too when
+   `driver` is 1. */
+static inline void sh4der_music_end_(sh4der_music_t *m, int driver) {
+    unsigned waited = 0;
+
+    if (!m->have_stream && !m->run && !m->mem && !m->bounce) return;
+    m->run = 0;
+    while ((m->poll_live || m->read_live) && waited < 300u) { thd_sleep(10); waited++; }   /* a read on a real drive may take a while */
+    if (m->have_stream) {
+        snd_stream_destroy(m->hnd);
+        if (driver) { snd_stream_shutdown(); snd_shutdown(); }
+    }
+    sh4der_music_close_(m);
+    if (!m->read_live && !m->poll_live) { free(m->mem); free(m->bounce); }    /* a thread still in a read keeps its buffers: leaked, not freed under it */
+    m->mem = NULL;
+    m->bounce = NULL;
+    m->have_stream = 0;
+    m->streaming = 0;
+    m->on = 0;
+    sh4der_music_cur_ = NULL;
+}
+
+/** \brief Stop the music and give the sound driver back (the AICA is shut down, sound effects included). Use it before a
+    program is started. Safe to call when it never started. */
+static inline void sh4der_music_stop(sh4der_music_t *m) {
+    sh4der_music_end_(m, 1);
+}
+
+/** \brief Stop the music and keep the sound driver: the stream and its two channels are freed, and effects loaded with
+    snd_sfx_load stay loaded and playable. The program shuts the driver down itself (snd_shutdown) when it is done with
+    sound. Safe to call when it never started. */
+static inline void sh4der_music_release(sh4der_music_t *m) {
+    sh4der_music_end_(m, 0);
+}
+
+/** \brief The place being heard now: the track and the byte in its data, to the byte (one byte per stereo sample, so
+    pos / music.rate is the time in the track in seconds). For something that follows the music in a frame, such as a
+    beat (sh4der_beat.h). 0 when it is not playing, once a fade has stopped the stream, while a switch loads, and while
+    the stream plays its lead-in after a switch. Call it from a frame, not from the stream's callback. */
+static inline int sh4der_music_heard(const sh4der_music_t *m, unsigned *track, uint32_t *pos) {
+    sh4der_music_ear_t e;
+    int old;
+
+    if (!m->on || m->n == 0u || !m->streaming || m->fade.phase == SH4DER_MUSIC_LOADING) return 0;
+    old = irq_disable();                      /* the callback moves the ear on from the poller's thread */
+    e = m->ear;
+    irq_restore(old);
+    return sh4der_music_ear_place(&e, (uint32_t)timer_ms_gettime64(), m->rate, track, pos);
+}
+
+/** \brief Where the music is: the place heard (sh4der_music_heard) rounded down to a whole sector, for
+    sh4der_music_start_at or sh4der_music_switch. 0 when sh4der_music_heard gives 0. */
+static inline int sh4der_music_where(const sh4der_music_t *m, unsigned *track, uint32_t *pos) {
+    if (!sh4der_music_heard(m, track, pos)) return 0;
+    *pos &= ~(SH4DER_MUSIC_SECTOR - 1u);
+    return 1;
+}
+
+/** \brief Open the n track files, read ahead, start the stream and the two threads. Returns 1 when it plays; 0 when not,
+    with m->why saying why (the menu then stays silent). Reads the disc: call it from a load tick. */
+static inline int sh4der_music_start_at(sh4der_music_t *m, const char *const *paths, unsigned n, unsigned first, uint32_t at,
+                                        int volume, int ramp_ms) {
+    unsigned i;
+
+    memset(m, 0, sizeof *m);
+    for (i = 0; i < SH4DER_MUSIC_MAX; i++) m->fd[i] = -1;
+    if (!sh4der_music_open_(m, paths, n, first, at)) return 0;
+    sh4der_music_ear_start(&m->ear, &m->seq, (uint32_t)timer_ms_gettime64());
     m->volume = volume;
-    m->ramp_ms = ramp_ms;
+    sh4der_music_fader_init(&m->fade, volume, ramp_ms > 0 ? (uint32_t)ramp_ms : 0u, (uint32_t)timer_ms_gettime64());
     m->bounce = aligned_alloc(32, SH4DER_MUSIC_BOUNCE);
     m->mem = aligned_alloc(32, SH4DER_MUSIC_RING);
     if (!m->bounce || !m->mem || !sh4der_music_ring_init(&m->ring, m->mem, SH4DER_MUSIC_RING)) { snprintf(m->why, sizeof m->why, "music off: no RAM for the ring"); goto fail; }
@@ -372,19 +673,20 @@ static inline int sh4der_music_start_at(sh4der_music_t *m, const char *const *pa
     m->have_stream = 1;
     m->run = m->poll_live = m->read_live = 1;
     m->on = 1;
-    snd_stream_start_adpcm(m->hnd, ref.rate, 1);
-    snd_stream_volume(m->hnd, ramp_ms > 0 ? 0 : volume);
+    m->streaming = 1;
+    snd_stream_start_adpcm(m->hnd, m->rate, 1);
+    snd_stream_volume(m->hnd, m->fade.level);
+    m->level_set = m->fade.level;
     thd_create(1, sh4der_music_poller_, m);
     thd_create(1, sh4der_music_reader_, m);
-    snprintf(m->why, sizeof m->why, "music playing, %u Hz, volume %d", (unsigned)ref.rate, volume);
+    snprintf(m->why, sizeof m->why, "music playing, %u Hz, volume %d", (unsigned)m->rate, volume);
     return 1;
 fail:
-    for (i = 0; i < n; i++) if (m->fd[i] >= 0) { fs_close(m->fd[i]); m->fd[i] = -1; }
+    sh4der_music_close_(m);
     free(m->mem);
     free(m->bounce);
     m->mem = NULL;
     m->bounce = NULL;
-    m->n = 0;
     sh4der_music_cur_ = NULL;
     return 0;
 }
@@ -392,6 +694,70 @@ fail:
 /** \brief Start at the beginning of track `first`, at the full volume. */
 static inline int sh4der_music_start(sh4der_music_t *m, const char *const *paths, unsigned n, unsigned first, int volume) {
     return sh4der_music_start_at(m, paths, n, first, 0u, volume, 0);
+}
+
+/** \brief Change to other tracks while the music plays. It fades out over fade_out_ms, stops the stream, opens the n new
+    files and reads ahead (in the player's reader thread: no disc read in the caller), starts the stream at byte `at` of
+    track `first`, and fades in over fade_in_ms. The new tracks then loop in their own order. The sound driver, the stream's
+    handle and its two channels stay, so loaded effects keep playing. The new tracks may have another rate than the old ones.
+    Returns 1 when the switch begins; 0 when the music was never started, a switch is already fading out or loading, or the
+    arguments are not usable (n 0 or over SH4DER_MUSIC_MAX, first not under n, a path of SH4DER_MUSIC_PATH bytes or more).
+    `paths` is copied: it need not outlive the call. A switch whose files fail leaves the music silent with m->why saying
+    why; a later switch may try again. */
+static inline int sh4der_music_switch(sh4der_music_t *m, const char *const *paths, unsigned n, unsigned first, uint32_t at,
+                                      int fade_out_ms, int fade_in_ms) {
+    const uint32_t out = fade_out_ms > 0 ? (uint32_t)fade_out_ms : 0u, in = fade_in_ms > 0 ? (uint32_t)fade_in_ms : 0u;
+    unsigned i;
+    int ok, old;
+
+    if (!m->have_stream || !m->run || n == 0u || n > SH4DER_MUSIC_MAX || first >= n) return 0;
+    for (i = 0; i < n; i++) if (!paths[i] || strlen(paths[i]) >= SH4DER_MUSIC_PATH) return 0;
+    if (m->want_load || m->fade.phase == SH4DER_MUSIC_FADING_OUT ||
+        (m->fade.phase == SH4DER_MUSIC_LOADING && !m->load_failed && !m->halt)) return 0;
+    for (i = 0; i < n; i++) strcpy(m->next[i], paths[i]);
+    m->next_n = n;
+    m->next_first = first;
+    m->next_at = at;
+    old = irq_disable();
+    if (m->fade.phase == SH4DER_MUSIC_LOADING) {   /* stopped after a fade out, or the last switch's files failed: load these */
+        m->fade.in_ms = in;
+        m->load_failed = 0;
+        m->halt = 0;
+        m->want_load = 1;
+        ok = 1;
+    } else {
+        ok = sh4der_music_fader_begin(&m->fade, (uint32_t)timer_ms_gettime64(), out, in);
+    }
+    irq_restore(old);
+    return ok;
+}
+
+/** \brief 1 while a switch is fading out or loading (sh4der_music_where gives 0 then); 0 once the new tracks play, or when a
+    switch's files failed (m->why says why). */
+static inline int sh4der_music_switching(const sh4der_music_t *m) {
+    return m->have_stream && (m->fade.phase == SH4DER_MUSIC_FADING_OUT ||
+                              (m->fade.phase == SH4DER_MUSIC_LOADING && !m->load_failed && !m->halt));
+}
+
+/** \brief Fade the music out over fade_out_ms and stop the stream, with nothing after it: for a menu that hands over to
+    another program. Keep sh4der_music_where first if the music is to carry on later. Call sh4der_music_stop once
+    sh4der_music_silent gives 1 (a stop before that cuts the fade short). A later sh4der_music_switch starts other tracks
+    with a fade in. 0 when the music was never started, or a switch is already fading out or loading. */
+static inline int sh4der_music_fade_out(sh4der_music_t *m, int fade_out_ms) {
+    int ok, old;
+
+    if (!m->have_stream || !m->run || m->want_load) return 0;
+    old = irq_disable();
+    ok = sh4der_music_fader_begin(&m->fade, (uint32_t)timer_ms_gettime64(), fade_out_ms > 0 ? (uint32_t)fade_out_ms : 0u, 0u);
+    if (ok) m->halt = 1;
+    irq_restore(old);
+    return ok;
+}
+
+/** \brief 1 when nothing plays: the stream is stopped after a fade out or during a switch's load, or the music never
+    started. */
+static inline int sh4der_music_silent(const sh4der_music_t *m) {
+    return !m->have_stream || !m->streaming;
 }
 #endif /* _arch_dreamcast */
 

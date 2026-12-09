@@ -17,14 +17,11 @@
    Start with: a 256 x 128 target, and go down before anything else;
                SH4DER_PL4NAR_FOV_SCALE = 1.55 for a body (1 for a flat surface); SH4DER_PL4NAR_F0_PAINT = 0.06,
                SH4DER_PL4NAR_F0_GLASS = 0.10, SH4DER_PL4NAR_REACH = 18.0, SH4DER_PL4NAR_GROUND_KEEP = 0.55
-   Status:     ADVISED; to prove: the demo's size stages with no key pressed, PVR and SH-4 apart
-   Do:         look up only the reflecting body (the per-vertex cost is DERIVED); cut the mirror pass to its
-               own tiles (the cut is ADVISED here)
+   Do:         look up only the reflecting body; cut the mirror pass to its own tiles
    Do not:     allocate the target every frame; draw the layer before the opaque surface or write depth from it
    Static light: the reflected view draws the world a second time with the screen's light, so a light that moves makes every
                lit colour and shadow again for both views, the mirror's too. A light fixed at build time avoids this
                (wiki/methods/static-lights.md)
-   Maturity:   ALPHA v0.5
 */
 
 /** \file    sh4der_pl4nar.h
@@ -69,7 +66,7 @@
     Views. The four rows of screen x projection x view (x mirror) are filled in
     closed form (sh4der_pl4nar_viewproj_rows) and loaded with
     shz_xmtrx_load_rows_4x4; a vertex is one FTRV (shz_xmtrx_transform_vec4).
-    Keep that form: it is the one that ran right in the first client. XMTRX is
+    Keep that form; another arrangement of the rows needs its own check. XMTRX is
     shared state: the lookups need the view in it (sh4der_pl4nar_begin, or the
     _n calls, which load it themselves) and leave it there, so the caller's own
     matrix is gone afterwards. Between sh4der_pl4nar_begin and the last single
@@ -94,7 +91,7 @@
     equivalent): the four view rows and the mirror step are a few products each,
     marked "hand" below; the edge search of the split is compares.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: a car's paint and glass show the street going by; a wet road, a
       polished floor, a pool or a shop window shows the world upside down in it.
     Developed for: a driving demo, a street reflected on a car body.
@@ -159,8 +156,7 @@ typedef struct sh4der_pl4nar_material {
     uint32_t additive;    /**< \brief 1: source alpha / one (over paint). 0: source alpha / 1 - source alpha (glass, water). */
 } sh4der_pl4nar_material_t;
 
-/** \brief Starting materials. Paint and glass were judged on screen (host picture); the rest are physical F0 values
-    with untested gains. */
+/** \brief Starting materials. Each F0 is a physical value; the gains are starting points to tune by eye. */
 enum {
     SH4DER_PL4NAR_PAINT = 0,   /**< \brief Clear coat over paint: additive. */
     SH4DER_PL4NAR_GLASS,       /**< \brief A window on a body: blended. */

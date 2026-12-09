@@ -37,7 +37,7 @@
 
     No allocation, no globals; SH4ZAM maths; no call loads or reads XMTRX.
 
-    Version and maturity: wiki/features.md
+    Maturity: wiki/features.md
     The effect: none; the world the effects fall in drawn from the effects' own camera.
     Developed for: the weather cost run (demo/weather): the street and the house, cut where the eye stands in them.
     Use it for: a scene's own ground and walls next to the effect world's particles; a test walk driving that camera.

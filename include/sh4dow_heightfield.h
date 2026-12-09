@@ -9,13 +9,13 @@
    Directional sun visibility for a regularly spaced heightfield.
  * Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
  *
- * Measurements and recommended settings: wiki/effects/sh4dow.md
+ * Wiki page:  wiki/effects/sh4dow.md
  * Cost:       O(width x height) a sweep, no GPU memory; the caller holds the height and shadow fields and a scratch of
- *             2 * max(width, height) floats. Time on a console: NOT MEASURED (ESTIMATE only).
+ *             2 * max(width, height) floats.
  * Start with: the sun above the horizon (sun.y > 0), a feather a few cells wide, a bias of zero.
  * Do:         treat it as the shadow of a single-valued surface; read 0 as lit and 1 as blocked.
  * Do not:     use it for overhangs, off-grid occluders or the exact solar-disc penumbra: none of them are in it.
- * Maturity:   EXPERIMENTAL (its header and README say so).
+ * Maturity:   wiki/features.md
  * Separate from limb columns; no shadow-map render pass or GPU texture.
  */
 #ifndef SH4DOW_HEIGHTFIELD_H

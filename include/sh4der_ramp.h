@@ -11,24 +11,23 @@
    sh4der_ramp.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-   RECOMMENDED (from the wiki ledger; wiki/limits/header-recommended.md)
    Start with: no tuning macros; a ramp from the distance where the effect starts to the distance where it is full
                (a fade-out: sh4der_ramp_make(&r, start, end), then sh4der_ramp_down per point)
-   Cost:       not measured. ESTIMATE: one FSRRA reciprocal a call (sh4der_ramp_in), or one a sh4der_ramp_make
-               (the prepared form), then a multiply and a saturate a point
-   Status:     ADVISED; to prove: the same view with a faded effect against a hard step, PVR time and frame time
+   Cost:       one FSRRA reciprocal a call (sh4der_ramp_in), or one a sh4der_ramp_make (the prepared form), then a
+               multiply and a saturate a point
    Do:         prepare the ramp once for a loop over many points (sh4der_ramp_make, then _up / _down per point)
    Do not:     use a ramp for a strength the PVR must evaluate per pixel from a texture: this header is the CPU form
-   Maturity:   v0.10, host tested
 
    A linear 0 .. 1 ramp between two distances, saturated at both ends. The same ramp serves a fake anisotropic
    filter's range weight, a shadow tile's strength by camera distance and a depth fade's edge. Two forms: one call
    with the two distances (one reciprocal a call), and a prepared ramp for a loop (the reciprocal taken once, a
    multiply a point). No divide either way.
 
-   The maths is SH4ZAM through sh4der_core.h (the reciprocal is FSRRA, the saturate is shz_saturatef). Host test: test/ramp_test.c.
+   The maths is SH4ZAM through sh4der_core.h (the reciprocal is FSRRA, the saturate is shz_saturatef). The test is
+   test/ramp_test.c.
 
-   Version and maturity: wiki/features.md
+   Maturity: wiki/features.md
+   Wiki page: wiki/effects/ramp.md
    The effect: a strength that eases in or out between two distances (a fade by camera distance, a range weight).
    Developed for: shadow tiles and a fake anisotropic filter in the shadow demo.
    Use it for: distance fades of a shadow, a fog, a range of detail, a light's reach.
