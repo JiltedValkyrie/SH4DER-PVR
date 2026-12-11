@@ -272,6 +272,11 @@ int sh4der_pvrx_over(float z, const char *who) {
 #define SB_PDST     REG32(0xa05f7c18)
 #define SB_PDAPRO   REG32(0xa05f7c80)
 #define ISTNRM_PVR_DMA (1u << 11)
+/* SB_PDAPRO: the security code 0x6702 with the address range the console tests set
+   (bench_h1.c pd_start). Measured for the download only. */
+#define PDAPRO_TESTED 0x6702007fu
+#define PDDIR_TO_PVR 0u
+#define PDDIR_TO_RAM 1u
 #define EVT_PVR_DMA_END 0x000bu            /* the same bit as an event code: register 0, bit 11 */
 
 static volatile uint32_t dma_ended;
@@ -284,14 +289,18 @@ static void dma_evt(uint32_t code, void *data) {
 /* The order and the values of these writes (bench_h1.c pd_start). Do not change without re-measuring. */
 int sh4der_pvrx_vram_download_start(void *dst, pvr_ptr_t vram, uint32_t bytes, int area) {
     if (!vram || !sh4der_pvrx_dma_ok(dst, bytes)) return -1;
-    dcache_purge_range((uintptr_t)dst, bytes);
+    if (sh4der_pvrx_vram_download_busy())
+        return -1;   /* one channel: a running upload or download keeps it */
+    /* dst is whole 32-byte lines the copy overwrites: drop its cached lines, never write them back
+       (a purge would also link KallistiOS's 16 KB purge-all buffer). */
+    dcache_inval_range((uintptr_t)dst, bytes);
     SB_PDEN = 0;
     SB_ISTNRM = ISTNRM_PVR_DMA;
-    SB_PDAPRO = 0x6702007fu;
+    SB_PDAPRO = PDAPRO_TESTED;
     SB_PDSTAP = sh4der_pvrx_dma_src((uint32_t)(uintptr_t)vram, area);
     SB_PDSTAR = sh4der_pvrx_dma_dst((uint32_t)(uintptr_t)dst);
     SB_PDLEN = bytes;
-    SB_PDDIR = 1;
+    SB_PDDIR = PDDIR_TO_RAM;
     SB_PDTSEL = 0;
     SB_PDEN = 1;
     SB_PDST = 1;
@@ -328,6 +337,69 @@ int sh4der_pvrx_vram_download(void *dst, pvr_ptr_t vram, uint32_t bytes, int are
         ended = !sh4der_pvrx_vram_download_busy();
     }
     sh4der_pvrx_vram_download_end();
+    return ended ? 0 : -1;
+}
+
+/* ---- 2b. RAM to video memory by PVR-DMA --------------------------------------------------
+   The download's register sequence with SB_PDDIR 0 (system memory to the PVR). The source's
+   cache lines are written back first, so the channel reads what the CPU wrote.
+   NOT RUN on a console: wiki/effects/pvrx.md lists what to measure.
+   Replaces: the CPU copy (store queues) for a texture the CPU need not wait on.
+   Fallback: a refused or timed-out copy returns -1; the caller copies another way or
+   tries again later. */
+
+int sh4der_pvrx_vram_upload_busy(void) {
+    return sh4der_pvrx_vram_download_busy();
+}
+
+void sh4der_pvrx_vram_upload_end(void) {
+    sh4der_pvrx_vram_download_end();
+}
+
+int sh4der_pvrx_vram_upload_start(pvr_ptr_t vram, const void *src, uint32_t bytes, int area) {
+    if (!vram || !sh4der_pvrx_dma_ok(src, bytes))
+        return -1;
+    if (sh4der_pvrx_vram_upload_busy())
+        return -1;
+    dcache_wback_range((uintptr_t)src, bytes);
+    SB_PDEN = 0;
+    SB_ISTNRM = ISTNRM_PVR_DMA;
+    SB_PDAPRO = PDAPRO_TESTED;
+    SB_PDSTAP = sh4der_pvrx_dma_src((uint32_t)(uintptr_t)vram, area);
+    SB_PDSTAR = sh4der_pvrx_dma_dst((uint32_t)(uintptr_t)src);
+    SB_PDLEN = bytes;
+    SB_PDDIR = PDDIR_TO_PVR;
+    SB_PDTSEL = 0;
+    SB_PDEN = 1;
+    SB_PDST = 1;
+    return 0;
+}
+
+static void dma_irq_on(void) {
+    dma_ended = 0u;
+    asic_evt_set_handler(EVT_PVR_DMA_END, dma_evt, NULL);
+    asic_evt_enable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
+}
+
+static void dma_irq_off(void) {
+    asic_evt_disable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
+    asic_evt_remove_handler(EVT_PVR_DMA_END);
+}
+
+/* Ended by the interrupt, as the download's IRQ end: the busy bit is not read while the copy
+   runs. */
+int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int area,
+                            uint32_t timeout_us) {
+    if (!vram || !sh4der_pvrx_dma_ok(src, bytes) || sh4der_pvrx_vram_upload_busy())
+        return -1;
+    dma_irq_on();
+    sh4der_pvrx_vram_upload_start(vram, src, bytes, area);
+    const uint64_t t0 = timer_us_gettime64();
+    while (!dma_ended && timer_us_gettime64() - t0 < timeout_us)
+        ;
+    const int ended = dma_ended != 0u;
+    dma_irq_off();
+    sh4der_pvrx_vram_upload_end();
     return ended ? 0 : -1;
 }
 
