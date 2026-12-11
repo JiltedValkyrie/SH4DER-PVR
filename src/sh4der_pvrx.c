@@ -319,19 +319,42 @@ void sh4der_pvrx_vram_download_end(void) {
 /* The two ends of c4_spike.c t_dma. By interrupt: the handler goes on before the start and comes off after, as there.
    Polled: bench_h1.c t_pvrdma's loop, the busy bit read as fast as the timer allows (one test read it once in
    250 us or 1 ms, because reading it slows the copy; a client that wants that uses start / busy / end). */
-int sh4der_pvrx_vram_download(void *dst, pvr_ptr_t vram, uint32_t bytes, int area, int end_mode, uint32_t timeout_us) {
+/* The end interrupt for a blocking copy. The old end bit is cleared first, so a copy that
+   ended without its _end call cannot end the next one at once. */
+static void dma_irq_on(void) {
+    dma_ended = 0u;
+    SB_ISTNRM = ISTNRM_PVR_DMA;
+    asic_evt_set_handler(EVT_PVR_DMA_END, dma_evt, NULL);
+    asic_evt_enable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
+}
+
+static void dma_irq_off(void) {
+    asic_evt_disable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
+    asic_evt_remove_handler(EVT_PVR_DMA_END);
+}
+
+int sh4der_pvrx_vram_download(void *dst, pvr_ptr_t vram, uint32_t bytes, int area,
+                              int end_mode, uint32_t timeout_us) {
     const int irq = end_mode == SH4DER_PVRX_END_IRQ;
     uint64_t t0;
     int ended;
 
-    if (!vram || !sh4der_pvrx_dma_ok(dst, bytes)) return -1;
-    if (irq) { dma_ended = 0u; asic_evt_set_handler(EVT_PVR_DMA_END, dma_evt, NULL); asic_evt_enable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT); }
-    sh4der_pvrx_vram_download_start(dst, vram, bytes, area);
+    if (!vram || !sh4der_pvrx_dma_ok(dst, bytes))
+        return -1;
+    if (sh4der_pvrx_vram_download_busy())
+        return -1;   /* one channel: a running copy, either way, keeps it */
+    if (irq)
+        dma_irq_on();
+    if (sh4der_pvrx_vram_download_start(dst, vram, bytes, area) != 0) {
+        if (irq)
+            dma_irq_off();
+        return -1;
+    }
     t0 = timer_us_gettime64();
     if (irq) {
         while (!dma_ended && timer_us_gettime64() - t0 < timeout_us) { }
         ended = dma_ended != 0u;
-        asic_evt_disable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT); asic_evt_remove_handler(EVT_PVR_DMA_END);
+        dma_irq_off();
     } else {
         while (sh4der_pvrx_vram_download_busy() && timer_us_gettime64() - t0 < timeout_us) { }
         ended = !sh4der_pvrx_vram_download_busy();
@@ -375,17 +398,6 @@ int sh4der_pvrx_vram_upload_start(pvr_ptr_t vram, const void *src, uint32_t byte
     return 0;
 }
 
-static void dma_irq_on(void) {
-    dma_ended = 0u;
-    asic_evt_set_handler(EVT_PVR_DMA_END, dma_evt, NULL);
-    asic_evt_enable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
-}
-
-static void dma_irq_off(void) {
-    asic_evt_disable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
-    asic_evt_remove_handler(EVT_PVR_DMA_END);
-}
-
 /* Ended by the interrupt, as the download's IRQ end: the busy bit is not read while the copy
    runs. */
 int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int area,
@@ -393,7 +405,10 @@ int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int
     if (!vram || !sh4der_pvrx_dma_ok(src, bytes) || sh4der_pvrx_vram_upload_busy())
         return -1;
     dma_irq_on();
-    sh4der_pvrx_vram_upload_start(vram, src, bytes, area);
+    if (sh4der_pvrx_vram_upload_start(vram, src, bytes, area) != 0) {
+        dma_irq_off();
+        return -1;
+    }
     const uint64_t t0 = timer_us_gettime64();
     while (!dma_ended && timer_us_gettime64() - t0 < timeout_us)
         ;

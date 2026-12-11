@@ -38,6 +38,7 @@
     |---|---|---|
     | sh4der_pvrx_wait_render_done_poll | pvr_wait_render_done sleeps; it wakes on the scheduler tick, after the render is done | the same sleeping wait; the hook's handler wakes the sleeper at once |
     | sh4der_pvrx_vram_download | no call | PVR-DMA, video memory to RAM |
+    | sh4der_pvrx_vram_upload | pvr_txr_load / sq_cpy, a CPU copy | PVR-DMA, RAM to video memory |
     | sh4der_pvrx_ta_errors | hooks the TA's error events only under PVR_RENDER_DBG, and only logs | counts them after KallistiOS's handler, gives an overflow flag |
     | sh4der_pvrx_revision | no call | reads REVISION and SB_REVISION |
     | sh4der_pvrx_clip_set | PVR_CMD_USERCLIP is the client's to send | a dummy polygon, then the clip (Sega's bug list, CORE 18) |
@@ -88,7 +89,8 @@ extern "C" {
 /** \name Default tuning
     @{ */
 #define SH4DER_PVRX_WAIT_US       100000u   /**< \brief sh4der_pvrx_wait_ready_poll's timeout; the woken waits do not read it. */
-#define SH4DER_PVRX_DMA_US        200000u   /**< \brief A download gives up after this long (the benches' limit). */
+/** \brief A copy, either way, gives up after this long (the benches' limit). */
+#define SH4DER_PVRX_DMA_US        200000u
 #define SH4DER_PVRX_DMA_UNIT      32u       /**< \brief PVR-DMA moves 32-byte units: the destination's alignment and the length's step. */
 /** @} */
 
@@ -596,15 +598,16 @@ int sh4der_pvrx_vram_download_busy(void);
 void sh4der_pvrx_vram_download_end(void);
 
 /** \brief The whole copy: start, wait for the end (end_mode: SH4DER_PVRX_END_POLL or
-    _END_IRQ), end. 0 copied, -1 refused or timed out (the copy is stopped). */
+    _END_IRQ), end. 0 copied, -1 refused (also while a copy runs either way) or timed out
+    (the copy is stopped). */
 int sh4der_pvrx_vram_download(void *dst, pvr_ptr_t vram, uint32_t bytes, int area, int end_mode, uint32_t timeout_us);
 
 /** \brief Start a PVR-DMA copy of `bytes` from RAM at `src` to video memory at `vram`: the
-    download's channel run the other way. src: 32-byte aligned RAM, bytes a multiple of 32
+    download's channel runs the other way. src: 32-byte aligned RAM, bytes a multiple of 32
     (sh4der_pvrx_dma_ok). The data cache over src is written back first. 0 started, -1
     refused, also while a copy runs either way (one channel). Do not change src, and do not
     draw from that video memory, until the copy ended. The PVR must not be reading that
-    video memory while it is written. NOT RUN on a console. */
+    video memory while it is written. Not yet run on a console. */
 int sh4der_pvrx_vram_upload_start(pvr_ptr_t vram, const void *src, uint32_t bytes, int area);
 
 /** \brief 1 while a copy runs, upload or download (the channel's busy bit). Reading it
@@ -615,7 +618,7 @@ int sh4der_pvrx_vram_upload_busy(void);
 void sh4der_pvrx_vram_upload_end(void);
 
 /** \brief The whole upload, for a load: start, wait for the end by its interrupt, end.
-    0 copied, -1 refused or timed out (the copy is stopped). NOT RUN on a console. */
+    0 copied, -1 refused or timed out (the copy is stopped). Not yet run on a console. */
 int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int area,
                             uint32_t timeout_us);
 

@@ -23,7 +23,7 @@ Nothing shows on the screen. The layer is meant to save frame time for a program
 | The wait guard | `sh4der_pvrx_scene_begin`, `sh4der_pvrx_frame_check`, `sh4der_pvrx_frame_line`, `sh4der_pvrx_wait_misuse` | A wait for ready inside a scene is refused at once and counted; every wait is timed, and an overlay gets the frame's waits in one line |
 | The spinning ready wait | `sh4der_pvrx_wait_ready_poll` | The program checks the clock in a loop until the PVR takes a new scene, or a timeout passes |
 | Download | `sh4der_pvrx_vram_download` and its `_start`, `_busy`, `_end` parts | A copy of video memory into RAM, made by the PVR's DMA |
-| Upload | `sh4der_pvrx_vram_upload` and its `_start`, `_busy`, `_end` parts | A copy of RAM into video memory (a texture) by the same DMA, while the CPU does other work. NOT RUN on a console |
+| Upload | `sh4der_pvrx_vram_upload` and its `_start`, `_busy`, `_end` parts | A copy of RAM into video memory (a texture) by the same DMA, while the CPU does other work. Not yet run on a console |
 | Error counts | `sh4der_pvrx_ta_errors_hook`, `sh4der_pvrx_ta_errors`, `sh4der_pvrx_ta_since`, `sh4der_pvrx_ta_overflow` | Counts of the six tile accelerator error events, and a flag that says when memory ran out |
 | Revision | `sh4der_pvrx_revision`, `sh4der_pvrx_revision_name` | The Holly revision, read from two registers |
 | Clip | `sh4der_pvrx_clip_set`, `sh4der_pvrx_clip_tiles` | A change of the user clip inside an open list |
@@ -36,7 +36,8 @@ Get the waits right first. The wait that ends a frame stays KallistiOS's own sle
 2. **Begin every scene with `sh4der_pvrx_scene_begin()`, and end it with `sh4der_pvrx_scene_finish()`.** That covers the screen's scene and each render target's scene. Use them in place of `pvr_scene_begin()` and `pvr_scene_finish()`. A render target's scene begins with `sh4der_pvrx_scene_begin_rtt(txr, w, h, stride)` (compile `src/sh4der_pvrx.c` with `-DSH4DER_PVRX_HAVE_RTT` on a KallistiOS that has `pvr_scene_begin_rtt`), or with your own begin followed by `sh4der_pvrx_scene_begun()`. This layer does not see a scene that begins or ends with the plain calls. (Two optional link-time wraps, under Variants, make it see those too.)
 3. **Wait with `sh4der_pvrx_wait_idle()`, between scenes,** wherever the code now calls `pvr_wait_ready(); pvr_wait_render_done();`. It returns 0 when the wait is done, and -1 when a wait failed. Call it every frame, before a texture or a tile table is rewritten, before a render target is read, and before a shutdown. It returns at once when nothing is rendering. Inside an open scene it refuses: it returns `SH4DER_PVRX_WAIT_MISUSE` (-2) at once, without waiting, and counts it. A program built without `NDEBUG` also stops there, with a message on the debug log that names the wait.
 4. **Show the waits on an overlay, if you have one.** Once per frame, between scenes, call `sh4der_pvrx_frame_check(&f)` with a `sh4der_pvrx_frame_t f`. It needs no setup. It returns 1 when the frame had a refused wait, a wait that timed out, a wait longer than one frame, or a scene that ended where the layer could not see it. `sh4der_pvrx_frame_line(&f, line)` writes one line of it into a `char line[SH4DER_PVRX_LINE]`: "waits ok 0.4 of 16.7 ms" on a good frame (the time spent waiting, then the frame time), and "waits: 1 in a scene 0 timed out 1 slow" on a bad one.
-5. **Read a render target back.** Do this after its wait in step 3. Size the buffer with `sh4der_pvrx_dma_round(bytes)`, then call
+5. **Copy between video memory and RAM.** To read a render target back, first wait for it
+   as in step 3. Size the buffer with `sh4der_pvrx_dma_round(bytes)`, then call
 
        sh4der_pvrx_vram_download(dst, target, bytes, SH4DER_PVRX_AREA_64, SH4DER_PVRX_END_POLL, SH4DER_PVRX_DMA_US);
 
@@ -87,10 +88,10 @@ Only `sh4der_pvrx_wait_ready_poll` spins against its timeout. It uses processor 
 | `SH4DER_PVRX_WAIT_MISUSE` | `-2` | What `sh4der_pvrx_wait_idle` and `sh4der_pvrx_wait_ready_poll` return, at once, inside an open scene |
 | `SH4DER_PVRX_LINE` | `48u` | The size of the buffer `sh4der_pvrx_frame_line` fills, its closing 0 included |
 | `SH4DER_PVRX_STRICT` | `1` without `NDEBUG`, `0` with it | 1: a wait for ready inside a scene, or a scene that ended where the layer could not see it, writes a message on the debug log and stops the program. Read when `src/sh4der_pvrx.c` is compiled |
-| `SH4DER_PVRX_DMA_US` | `200000u` | How long a download waits before it gives up. Pass it as the `timeout_us` of `sh4der_pvrx_vram_download` |
+| `SH4DER_PVRX_DMA_US` | `200000u` | How long a download or an upload waits before it gives up. Pass it as the `timeout_us` of `sh4der_pvrx_vram_download` |
 | `SH4DER_PVRX_DMA_UNIT` | `32u` | The PVR's DMA copy moves whole 32-byte units. It sets the alignment of `dst` and the step of `bytes` |
-| `SH4DER_PVRX_AREA_64` / `_32` | `0` / `1` | Which video memory area a download reads through |
-| `SH4DER_PVRX_END_POLL` / `_IRQ` | `0` / `1` | How a download's end is seen: the busy bit, or the interrupt |
+| `SH4DER_PVRX_AREA_64` / `_32` | `0` / `1` | Which video memory area a download reads, or an upload writes, through |
+| `SH4DER_PVRX_END_POLL` / `_IRQ` | `0` / `1` | How a download's end is seen: the busy bit, or the interrupt. An upload always ends by the interrupt |
 | `SH4DER_PVRX_CMD_USERCLIP` | `0x20000000u` | The user clip command word, which `sh4der_pvrx_clip_cmd` writes |
 | `SH4DER_PVRX_TA_EVENTS` | `6` | The number of error events counted, in this order: ISP (a render filled the parameter cache of the ISP, the stage that decides which polygon is visible at each pixel; this is its sort cache, not the vertex buffer), strip (a render stopped because the strip buffer was switched), PARAM (the tile accelerator's parameters filled the vertex buffer), OPB (the object pointer blocks, the bins, filled up), input error (a strip of one or two vertices, or a record cut short) and input overflow (the input queue ran over). PARAM, OPB and input overflow are the out-of-room events that the overflow flag reads |
 
