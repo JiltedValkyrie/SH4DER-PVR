@@ -285,7 +285,8 @@ unsigned long sh4der_pvrx_wait_timeouts(void);
 
 /** \brief Start a PVR-DMA copy of `bytes` from video memory at `vram` to `dst`.
     dst: 32-byte aligned RAM, bytes a multiple of 32 (sh4der_pvrx_dma_ok). 0 started,
-    -1 refused. Do not read dst until the copy ended. The PVR must not be rendering into
+    -1 refused, also while a copy runs either way (one channel). Do not read dst until the
+    copy ended. The PVR must not be rendering into
     that video memory: wait for the render first. */
 int sh4der_pvrx_vram_download_start(void *dst, pvr_ptr_t vram, uint32_t bytes, int area);
 
@@ -298,6 +299,26 @@ void sh4der_pvrx_vram_download_end(void);
 /** \brief The whole copy: start, wait for the end (end_mode: SH4DER_PVRX_END_POLL or
     _END_IRQ), end. 0 copied, -1 refused or timed out (the copy is stopped). */
 int sh4der_pvrx_vram_download(void *dst, pvr_ptr_t vram, uint32_t bytes, int area, int end_mode, uint32_t timeout_us);
+
+/** \brief Start a PVR-DMA copy of `bytes` from RAM at `src` to video memory at `vram`: the
+    download's channel run the other way. src: 32-byte aligned RAM, bytes a multiple of 32
+    (sh4der_pvrx_dma_ok). The data cache over src is written back first. 0 started, -1
+    refused, also while a copy runs either way (one channel). Do not change src, and do not
+    draw from that video memory, until the copy ended. The PVR must not be reading that
+    video memory while it is written. NOT RUN on a console. */
+int sh4der_pvrx_vram_upload_start(pvr_ptr_t vram, const void *src, uint32_t bytes, int area);
+
+/** \brief 1 while a copy runs, upload or download (the channel's busy bit). Reading it
+    often slows the copy. */
+int sh4der_pvrx_vram_upload_busy(void);
+
+/** \brief Stop a copy that still runs, switch PVR-DMA off, clear its interrupt bit. */
+void sh4der_pvrx_vram_upload_end(void);
+
+/** \brief The whole upload, for a load: start, wait for the end by its interrupt, end.
+    0 copied, -1 refused or timed out (the copy is stopped). NOT RUN on a console. */
+int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int area,
+                            uint32_t timeout_us);
 
 /** \brief Count the TA's six error events (0x0200 to 0x0205), KallistiOS's handler for
     each kept and called after the count; on = 0 puts KallistiOS's back. OPT-IN: nothing
