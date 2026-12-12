@@ -207,7 +207,7 @@ int sh4der_dmaq_shutdown(void) {
     if (!on)
         return release_channel();
     sh4der_pvrx_scene_watch(NULL, NULL);
-    gate_shut();
+    gate_shut();                      /* waits for the running piece up to STALL_US, as a begin */
     old = irq_disable();
     sh4der_dmaq_drop(&q);
     if (sleepers)
