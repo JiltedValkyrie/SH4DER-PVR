@@ -34,6 +34,7 @@
 
 static sh4der_dmaq_t q;
 static int on;
+static int held;                  /* 1: the queue is off but still holds the channel */
 static int sleepers;              /* threads asleep in sh4der_dmaq_wait */
 
 static uint64_t now_us(void) {
@@ -97,12 +98,17 @@ static void settle_piece(void) {
 #endif
 }
 
-/* The PVR DMA's end. KallistiOS has cleared the status bit before this runs. */
+/* The PVR DMA's end. KallistiOS has cleared the status bit before this runs. A channel that
+   still reads busy gets no stop write: the piece is left for a begin to settle. */
 static void dmaq_evt(uint32_t code, void *data) {
     (void)code;
     (void)data;
     if (!q.piece)
         return;                   /* not a piece of ours */
+    if (sh4der_pvrx_vram_download_busy()) {
+        q.ends_busy++;
+        return;
+    }
     end_piece();
     kick();
     if (wake_if_empty())
@@ -165,11 +171,25 @@ static void gate_shut(void) {
     irq_restore(old);
 }
 
+/* Give the channel back once it reads idle. The stop write then clears the DMA's enable and
+   stops nothing. 1 given back (or not held), 0 still busy: the channel stays claimed. */
+static int release_channel(void) {
+    if (!held)
+        return 1;
+    if (sh4der_pvrx_vram_download_busy())
+        return 0;
+    sh4der_pvrx_vram_download_end();
+    sh4der_pvrx_dma_claim(0);
+    held = 0;
+    return 1;
+}
+
 int sh4der_dmaq_init(void) {
     if (on)
         return 1;
     if (sh4der_pvrx_vram_download_busy())
         return 0;
+    held = 0;
     sh4der_dmaq_reset(&q);
     sh4der_dmaq_gate(&q, !sh4der_pvrx_guard()->open);   /* inside a scene, it opens at the finish */
     sh4der_pvrx_dma_claim(1);
@@ -181,11 +201,11 @@ int sh4der_dmaq_init(void) {
     return 1;
 }
 
-void sh4der_dmaq_shutdown(void) {
+int sh4der_dmaq_shutdown(void) {
     irq_mask_t old;
 
     if (!on)
-        return;
+        return release_channel();
     sh4der_pvrx_scene_watch(NULL, NULL);
     gate_shut();
     old = irq_disable();
@@ -195,10 +215,9 @@ void sh4der_dmaq_shutdown(void) {
     irq_restore(old);
     asic_evt_disable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
     asic_evt_remove_handler(EVT_PVR_DMA_END);
-    if (!sh4der_pvrx_vram_download_busy())
-        sh4der_pvrx_vram_download_end();  /* busy only after a halt: no stop write then */
-    sh4der_pvrx_dma_claim(0);
     on = 0;
+    held = 1;
+    return release_channel();         /* busy only after a halt: no stop write then */
 }
 
 int sh4der_dmaq_push(const sh4der_dmaq_job_t *job) {

@@ -98,6 +98,8 @@ static const asset_t assets[] = {
 #define VERTEX_BUF   (1024u * 1024u)
 #define BAR_PX_US    50u                /* one pixel of a timing bar */
 #define FRAME_US     16667u
+#define RELEASE_US   1000000u           /* a release slower than this fails the round */
+#define RELEASE_CAP  10000000u          /* the round's end stops waiting for the channel here */
 #define STALL_FRAMES 600u               /* a round stops when no job has finished for this long */
 #define QUIET_FRAMES 120u               /* frames at the start that push no copies */
 #define RND_NS_MAX   1000000000u        /* a render time past 1 s is KallistiOS's "none yet" */
@@ -154,6 +156,8 @@ typedef struct {
     uint64_t pvr_ns_max;
     uint64_t round_us;
     uint32_t ended;            /* 1: every job finished */
+    uint32_t released;         /* 1: the queue gave the channel back within RELEASE_CAP */
+    uint32_t release_us;       /* how long the round's end waited for the channel */
     uint32_t wait_timeouts;
     uint32_t copy_frames;      /* frames after the quiet ones */
     sh4der_pvrx_ta_t ta_quiet; /* TA error events in the quiet frames */
@@ -401,6 +405,23 @@ static void pvr_start(void) {
     sh4der_pvrx_wait_hook(1);
 }
 
+/* Turns the queue off, asking again until the channel reads idle or RELEASE_CAP passes. Until
+   then a copy may still run, so the PVR stays up and no video memory is freed or reused.
+   Returns the wait in us; RELEASE_CAP or more means the channel was not given back. */
+static uint32_t release_queue(void) {
+    const uint64_t t0 = timer_us_gettime64();
+    uint64_t waited = 0u;
+
+    while (!sh4der_dmaq_shutdown()) {
+        if (waited >= RELEASE_CAP)
+            break;
+        sh4der_fault_beat(&crumbs);
+        thd_sleep(1);
+        waited = timer_us_gettime64() - t0;
+    }
+    return waited > 0xffffffffu ? 0xffffffffu : (uint32_t)waited;
+}
+
 static void pvr_stop(void) {
     sh4der_pvrx_wait_idle();
     sh4der_pvrx_ta_errors_hook(0);
@@ -570,7 +591,10 @@ static void run_round(uint32_t tests) {
     res.wait_timeouts = (uint32_t)sh4der_pvrx_wait_timeouts();
     res.q = *sh4der_dmaq_state();
     sh4der_fault_stage(&crumbs, "round end");
-    sh4der_dmaq_shutdown();
+    res.release_us = release_queue();
+    res.released = res.release_us < RELEASE_CAP;
+    if (!res.released)
+        return;                       /* a copy may still run: the PVR stays up, the slots kept */
     for (i = 0u; i < SLOTS; i++)
         pvr_mem_free(slot[i].vram);
     pvr_stop();
@@ -601,12 +625,22 @@ static void say_ta(const char *when, const sh4der_pvrx_ta_t *t, uint32_t scenes)
         t->n[SH4DER_PVRX_TA_ISP]);
 }
 
+/* The release line's verdict: in time, late, or never. */
+static const char *release_word(void) {
+    if (res.release_us < RELEASE_US)
+        return "yes";
+    if (res.released)
+        return "TOO LATE";
+    return "NO: the run stops";
+}
+
 static void report(void) {
     const sh4der_dmaq_t *q = &res.q;
     const int all_done = res.ended && res.init_ok && res.fill_ok && res.bad_push == 0u
                          && res.pushed == res.tests && q->copied == res.tests;
     const int gate_held = res.busy_in_scene == 0u && q->overdue == 0u && q->halted == 0u;
-    const int pass = all_done && gate_held && res.wrong_words == 0u && q->failed == 0u;
+    const int pass = all_done && gate_held && res.release_us < RELEASE_US && res.wrong_words == 0u
+                     && q->failed == 0u;
     const uint32_t pvr_frames = res.pvr_frames ? res.pvr_frames : 1u;
 
     pg_nlines = 0u;
@@ -625,6 +659,10 @@ static void report(void) {
     say("gate: channel busy inside a scene %u reads; pieces overdue %u (queue %s)",
         res.busy_in_scene, q->overdue, q->halted ? "HALTED" : "ran");
     say("ends found at a begin with no end interrupt taken: %u", q->ends_late);
+    say("end interrupts taken while the channel read busy: %u (each delays the next piece to the"
+        " next scene's begin or finish)", q->ends_busy);
+    say("channel given back at the round's end after %u ms: %s", res.release_us / 1000u,
+        release_word());
     say("downloads checked %u; ring full %u times", res.checked, res.full);
     say("up:   %u KB in %u ms, %u KB per ms", q->bytes_up / 1024u, q->us_up / 1000u,
         rate_kb_ms(q->bytes_up, q->us_up));
@@ -650,7 +688,7 @@ static void report(void) {
         for (a = 0u; a < N_ASSETS; a++)
             say("  %-20s %7u bytes", assets[a].name, assets[a].bytes);
     }
-    say("Start: run the round again");
+    say(res.released ? "Start: run the round again" : "Start is off: a copy may still be running");
     {
         pg_plot_t *p = pg_plot("PVR DMA rate, KB per ms", "direction", "KB per ms", 1);
 
@@ -684,7 +722,7 @@ int main(void) {
 
             sh4der_fault_beat(&crumbs);
             pages = pg_pages();
-            if ((now & CONT_START) && !(prev & CONT_START))
+            if (res.released && (now & CONT_START) && !(prev & CONT_START))
                 break;
             if (suite_page(now, &page, pages))
                 redraw = 1;

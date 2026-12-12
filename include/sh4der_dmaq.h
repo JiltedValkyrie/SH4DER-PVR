@@ -45,7 +45,8 @@
     Use (Dreamcast):
       pvr_init(...);  sh4der_pvrx_wait_hook(1);  sh4der_dmaq_init();
       each frame, between scenes: push jobs; the frame's scenes begin and end through pvrx
-      at exit: sh4der_dmaq_shutdown();  sh4der_pvrx_wait_hook(0);  pvr_shutdown();
+      at exit: sh4der_dmaq_shutdown() until it returns 1;  sh4der_pvrx_wait_hook(0);
+               pvr_shutdown();  (0: a copy may still run, so do not shut the PVR down yet)
 
     The low-level calls (sh4der_pvrx_vram_download_start, _busy, _end, and the upload's) stay
     in sh4der_pvrx.h; the queue drives them. While the queue is on, pvrx refuses its blocking
@@ -151,6 +152,7 @@ typedef struct SHZ_ALIGNAS(8) sh4der_dmaq {
     uint32_t begin_wait_us;   /**< \brief microseconds those begins waited */
     uint32_t begin_wait_max;  /**< \brief the longest of those waits */
     uint32_t ends_late;       /**< \brief pieces a begin found ended with no end interrupt taken */
+    uint32_t ends_busy;       /**< \brief end interrupts taken while the channel still read busy */
     uint32_t begins_unseen;   /**< \brief finishes that found the gate open: a begin unseen */
 } sh4der_dmaq_t;
 
@@ -321,10 +323,15 @@ static inline void sh4der_dmaq_halt(sh4der_dmaq_t *q) {
     sh4der_pvrx_wait_hook(1), between scenes. 1 on; 0 refused (a copy is running). */
 int sh4der_dmaq_init(void);
 
-/** \brief Turn the queue off: the running piece is waited for (up to SH4DER_DMAQ_STALL_US),
-    every job left fails, and the interrupt and the channel go back. Call between scenes,
-    before sh4der_pvrx_wait_hook(0) and pvr_shutdown. */
-void sh4der_dmaq_shutdown(void);
+/** \brief Turn the queue off: the running piece is waited for (up to SH4DER_DMAQ_STALL_US,
+    as at a scene's begin), every job left fails, and the interrupt goes back. A running copy
+    is never stopped. Call between scenes, before sh4der_pvrx_wait_hook(0) and pvr_shutdown.
+    1: the channel reads idle and is given back. 0: a copy may still be running (the piece was
+    overdue, or the queue had halted). The channel then stays claimed, so pvrx's blocking
+    copies keep refusing, and the RAM and video memory of the jobs pushed must not be freed or
+    reused yet, and pvr_shutdown must not be called. Call it again later: each call reads the
+    channel and gives it back once idle. sh4der_dmaq_init also takes it back once idle. */
+int sh4der_dmaq_shutdown(void);
 
 /** \brief Add a job. Its ticket (0 or more), SH4DER_DMAQ_FULL, SH4DER_DMAQ_BAD or
     SH4DER_DMAQ_OFF (not on, or halted). Between scenes it starts at once when the channel is
