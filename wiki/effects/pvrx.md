@@ -105,7 +105,7 @@ Only `sh4der_pvrx_wait_ready_poll` spins against its timeout. It uses processor 
 - **Wait for the render before you read or rewrite memory the PVR uses.** That memory is a texture, a render target or a tile table (the table the PVR reads to find each screen tile's list). `sh4der_pvrx_wait_idle()` does the wait. A shutdown needs it too.
 - **A download needs 32-byte aligned RAM and a whole number of 32-byte units.** Round the buffer with `sh4der_pvrx_dma_round`. The PVR must not be rendering into the video memory you read.
 - **Do not read `dst` while a copy runs.** Reading the busy bit often slows the copy down.
-- **Uploads and downloads share one channel.** A start is refused while a copy runs either way, so one part of the program should own the queue of copies.
+- **Uploads and downloads share one channel.** A start is refused while a copy runs either way, so one part of the program should own the queue of copies. In a game that copies while it draws, that owner is the [PVR DMA Transfer Queue](dmaq.md): it starts copies only between a scene's finish and the next begin, and while it is on, `sh4der_pvrx_vram_download` and `sh4der_pvrx_vram_upload` refuse with -1.
 - **The upload has not run on a console yet.** Check its speed (bytes a millisecond) and that every byte arrives before you rely on it; the address range register (SB_PDAPRO) holds the value tested for the download.
 - **KallistiOS only logs the error events, and only in its debug build.** When a buffer overflows, KallistiOS does not discard anything, and it sets no flag. The counts in this layer are the only record. An overflow loses the last thing sent in that frame.
 - **The error counts are opt-in, and go on after `pvr_init`.** Turn them off again before shutdown.

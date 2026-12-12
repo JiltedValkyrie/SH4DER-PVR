@@ -503,21 +503,21 @@ int sh4der_pvrx_scene_finish(void);
 void sh4der_pvrx_scene_noted(void);
 int sh4der_pvrx_wrapped(void);
 
-/** rief pvr_scene_begin, seen by the wait guard: a scene is open until sh4der_pvrx_scene_finish (or the finish wrap)
+/** \brief pvr_scene_begin, seen by the wait guard: a scene is open until sh4der_pvrx_scene_finish (or the finish wrap)
     ends it. Use it for every screen scene, or link the begin wrap below. */
 void sh4der_pvrx_scene_begin(void);
 
 #ifdef SH4DER_PVRX_HAVE_RTT
-/** rief pvr_scene_begin_rtt, seen by the wait guard (on a KallistiOS that has it: compile with
+/** \brief pvr_scene_begin_rtt, seen by the wait guard (on a KallistiOS that has it: compile with
     -DSH4DER_PVRX_HAVE_RTT). KallistiOS's result: 0 begun, -1 refused (then no scene is open). */
 int sh4der_pvrx_scene_begin_rtt(pvr_ptr_t txr, uint32_t render_w, uint32_t render_h, uint32_t stride_px);
 #endif
 
-/** rief Tell the wait guard a scene has begun, after a begin of your own (pvr_scene_begin_txr, or a begin this file
+/** \brief Tell the wait guard a scene has begun, after a begin of your own (pvr_scene_begin_txr, or a begin this file
     does not wrap). Does nothing when the begin wrap is linked: the wrap has seen it already. */
 void sh4der_pvrx_scene_begun(void);
 
-/** rief OPTIONAL link-time wrap of the scene begins, so a plain pvr_scene_begin is seen by the guard too.
+/** \brief OPTIONAL link-time wrap of the scene begins, so a plain pvr_scene_begin is seen by the guard too.
     Compile src/sh4der_pvrx_wrap_begin.c into the program and link with
     -Wl,--wrap=pvr_scene_begin,--wrap=pvr_scene_begin_txr (and --wrap=pvr_scene_begin_rtt, with the file compiled with
     -DSH4DER_PVRX_HAVE_RTT, on a KallistiOS that has it). Link the finish wrap with it, or end every scene through
@@ -527,17 +527,22 @@ void sh4der_pvrx_scene_begun(void);
 void sh4der_pvrx_scene_begin_noted(void);
 int sh4der_pvrx_begin_wrapped(void);
 
-/** rief Wait until the PVR takes a new scene, spinning on pvr_check_ready.
+/** \brief Call `begun` after every scene begin pvrx sees, and `finished` after every scene
+    finish it sees (either may be NULL; NULL, NULL stops the watch). One watcher at a time:
+    the DMA queue (sh4der_dmaq.h) opens and closes its gate here. */
+void sh4der_pvrx_scene_watch(void (*begun)(void), void (*finished)(void));
+
+/** \brief Wait until the PVR takes a new scene, spinning on pvr_check_ready.
     0 ready, -1 timed out (counted). SH4DER_PVRX_WAIT_MISUSE at once, with no wait, inside an open scene (counted; with
     SH4DER_PVRX_STRICT 1 the program stops with a message): finish the scene first. */
 int sh4der_pvrx_wait_ready_poll(uint32_t timeout_us);
 
-/** rief Wait for the render of the last finished scene: KallistiOS's pvr_wait_render_done and its result, hooked or
+/** \brief Wait for the render of the last finished scene: KallistiOS's pvr_wait_render_done and its result, hooked or
     not. With the hook on, the sleeper is woken at once by the render-done handler. 0 done, -1 failed. timeout_us is
     not used by this wait. Allowed inside an open scene: it waits for the scene before. */
 int sh4der_pvrx_wait_render_done_poll(uint32_t timeout_us);
 
-/** rief The whole "no render is reading or writing now" wait in one call: KallistiOS's pvr_wait_ready, then its
+/** \brief The whole "no render is reading or writing now" wait in one call: KallistiOS's pvr_wait_ready, then its
     pvr_wait_render_done (a second call returns at once when no render is busy). Use it where code calls
     pvr_wait_ready() + pvr_wait_render_done() (before a texture or tile-table rewrite, before a render target, before a
     level unload or shutdown) and as the wait of a program that waits every frame, always between scenes. With the
@@ -547,19 +552,19 @@ int sh4der_pvrx_wait_render_done_poll(uint32_t timeout_us);
     sh4der_pvrx_wait_ready_poll. The client ends its scenes through sh4der_pvrx_scene_finish or the wrap. */
 int sh4der_pvrx_wait_idle(void);
 
-/** rief Waits through pvrx that failed or timed out since the hook. */
+/** \brief Waits through pvrx that failed or timed out since the hook. */
 unsigned long sh4der_pvrx_wait_timeouts(void);
 
-/** rief Waits for ready refused inside an open scene since the program started. 0 in a program that is right. */
+/** \brief Waits for ready refused inside an open scene since the program started. 0 in a program that is right. */
 unsigned long sh4der_pvrx_wait_misuse(void);
 
-/** rief The frame check for an overlay: what happened to pvrx's waits since the last call (the first call gives a
+/** \brief The frame check for an overlay: what happened to pvrx's waits since the last call (the first call gives a
     frame time of 0), from the program's one guard. No setup: call it once per frame, between scenes. Returns 1 when
     the frame had a refusal, a timeout, a slow wait or a scene ended where the guard could not see it. Draw the result
     with sh4der_pvrx_frame_line, or read the fields. */
 int sh4der_pvrx_frame_check(sh4der_pvrx_frame_t *f);
 
-/** rief The program's guard, to read its totals. */
+/** \brief The program's guard, to read its totals. */
 const sh4der_pvrx_guard_t *sh4der_pvrx_guard(void);
 
 /** \brief Compile the one header a picture is cleared with: untextured, for `list` (PVR_LIST_OP_POLY or
@@ -621,6 +626,11 @@ void sh4der_pvrx_vram_upload_end(void);
     0 copied, -1 refused or timed out (the copy is stopped). Not yet run on a console. */
 int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int area,
                             uint32_t timeout_us);
+
+/** \brief 1: the DMA queue (sh4der_dmaq.h) owns the channel and its end interrupt, and the
+    blocking copies (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload) refuse with -1;
+    0 gives the channel back. The queue calls it; a program does not. */
+void sh4der_pvrx_dma_claim(int on);
 
 /** \brief Count the TA's six error events (0x0200 to 0x0205), KallistiOS's handler for
     each kept and called after the count; on = 0 puts KallistiOS's back. OPT-IN: nothing

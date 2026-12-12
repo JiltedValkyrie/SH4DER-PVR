@@ -79,6 +79,7 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [Paving texture [ground]](ground.md) | A paving slab texture made at load from a seed number: 64 x 64 pixels, 16-bit colour, and it repeats without a seam both ways |
 | [Planar Reflection](pl4nar.md) | Reflections in a flat surface such as a wet road: the world is drawn mirrored into a small render target, then laid over the surface |
 | [Puddles](puddle.md) | Wet patches that fill in the rain and dry after, with rings where drops land |
+| [PVR DMA Transfer Queue](dmaq.md) | One queue that owns the PVR's DMA channel: textures move between RAM and video memory in the background, only between a scene's finish and the next scene's begin |
 | [PVR Extensions](pvrx.md) | Extras on top of KallistiOS's graphics driver: a wait for the end of a render that wakes up at once, a copy from video memory to RAM by DMA, counts of the tile accelerator's errors, the graphics chip's revision number, and a change of the clip rectangle |
 | [QR test page [qrpage]](qrpage.md) | A page of QR codes with known contents, shown on a result page and read back from a photograph to check the screen |
 | [Rain Splashes](splash.md) | Little crowns of water where rain lands, from the emitter's own drops and a few extra |

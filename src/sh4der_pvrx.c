@@ -81,10 +81,20 @@ static void guard_report(const char *what) {
 #endif
 }
 
+static void (*watch_begun)(void);       /* the scene watch: the DMA queue's gate */
+static void (*watch_finished)(void);
+
+void sh4der_pvrx_scene_watch(void (*begun)(void), void (*finished)(void)) {
+    watch_begun = begun;
+    watch_finished = finished;
+}
+
 static void guard_begin(void) {
     if (!sh4der_pvrx_guard_begin(&guard))
         guard_report("a scene began while the one before was still open: it was ended with a plain pvr_scene_finish. "
                      "End every scene through sh4der_pvrx_scene_finish, or link src/sh4der_pvrx_wrap.c");
+    if (watch_begun)
+        watch_begun();
 }
 
 /* 1 when a wait for ready may go on; 0 inside an open scene (counted and reported). */
@@ -96,6 +106,8 @@ static int guard_ready(const char *which) {
 
 static void guard_finish(void) {
     sh4der_pvrx_guard_finish(&guard);
+    if (watch_finished)
+        watch_finished();
 }
 
 /* The wrap's count: every pvr_scene_finish in the program, plain or ours, comes here after the real one. */
@@ -280,6 +292,11 @@ int sh4der_pvrx_over(float z, const char *who) {
 #define EVT_PVR_DMA_END 0x000bu            /* the same bit as an event code: register 0, bit 11 */
 
 static volatile uint32_t dma_ended;
+static int dma_claimed;                    /* 1 while the DMA queue owns the channel and its interrupt */
+
+void sh4der_pvrx_dma_claim(int on) {
+    dma_claimed = on != 0;
+}
 
 static void dma_evt(uint32_t code, void *data) {
     (void)code; (void)data;
@@ -341,8 +358,8 @@ int sh4der_pvrx_vram_download(void *dst, pvr_ptr_t vram, uint32_t bytes, int are
 
     if (!vram || !sh4der_pvrx_dma_ok(dst, bytes))
         return -1;
-    if (sh4der_pvrx_vram_download_busy())
-        return -1;   /* one channel: a running copy, either way, keeps it */
+    if (dma_claimed || sh4der_pvrx_vram_download_busy())
+        return -1;   /* one channel: the queue, or a running copy either way, keeps it */
     if (irq)
         dma_irq_on();
     if (sh4der_pvrx_vram_download_start(dst, vram, bytes, area) != 0) {
@@ -402,7 +419,7 @@ int sh4der_pvrx_vram_upload_start(pvr_ptr_t vram, const void *src, uint32_t byte
    runs. */
 int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int area,
                             uint32_t timeout_us) {
-    if (!vram || !sh4der_pvrx_dma_ok(src, bytes) || sh4der_pvrx_vram_upload_busy())
+    if (!vram || !sh4der_pvrx_dma_ok(src, bytes) || dma_claimed || sh4der_pvrx_vram_upload_busy())
         return -1;
     dma_irq_on();
     if (sh4der_pvrx_vram_upload_start(vram, src, bytes, area) != 0) {

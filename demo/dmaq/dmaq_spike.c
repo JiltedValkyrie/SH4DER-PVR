@@ -1,0 +1,702 @@
+/* SH4DER-PVR: the PVR DMA queue spike. Real textures from this repository swapped in and out of
+   video memory through the queue (include/sh4der_dmaq.h): one round of 1500 copies that ends on
+   a result page.
+
+   demo/dmaq/dmaq_spike.c (build: demo/dmaq/build.py; textures: demo/dmaq/tools/dq_assets.py)
+   Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
+   Needs: SH4ZAM, KOSMOS Maths, KallistiOS.
+
+   What it does. Four places in video memory (slots) each hold one texture. A swap is what a
+   game does when the player changes weapon: the old texture is copied back to RAM (a download)
+   and the next one is copied into the same place (an upload), two jobs in the queue. Every
+   download is compared word for word with the texture that was uploaded there before, so every
+   copy in both directions is checked. A round is its number of copies: four uploads that fill
+   the slots, swaps, and a last download of every slot.
+
+   Where in the frame. Half the swaps are pushed between scenes (the queue starts them at once),
+   half inside the scene just before its finish (they start the moment the scene is handed off).
+   Every frame also sends a heavy grid of vertices through the store queues, so the queue's gate
+   is what keeps the copies away from the vertex sends. A slot is not drawn while its swap runs.
+   The first QUIET_FRAMES frames push no copies, so the TA's error counts of the load alone can
+   be told from those while copies run.
+
+   On screen: the four slots as they are in video memory, a square under each (green: its last
+   check was right; red: wrong bytes; grey: swapping), the round's progress along the top, and
+   three bars at the bottom: the SH-4's time, the PVR's render time and the DMA's busy time in
+   the last frame (one pixel is 0.05 ms; the white tick is 16.7 ms). B hides the bars.
+   The result page: A and B turn pages; Start runs the round again. */
+
+#include <kos.h>
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <sh4zam/shz_sh4zam.h>
+
+#define SH4DER_FAULT_IMPL
+#include "sh4der_fault.h"
+#include "sh4der_suite.h"
+#include "sh4der_pvrx.h"
+#include "sh4der_dmaq.h"
+#include "sh4der_sqsend.h"
+
+KOS_INIT_FLAGS(INIT_DEFAULT);
+
+#ifndef DQ_TAG
+#define DQ_TAG dmaq
+#endif
+#define DQ_STR_(x) #x
+#define DQ_STR(x)  DQ_STR_(x)
+
+#define PG_PREFIX "dmaq"
+#define PG_LINES_MAX 120u
+#include "sh4der_page.h"
+#define say pg_say
+
+/* ---- the textures: real pictures from the repository (dq_assets.py) ---- */
+
+extern const uint16_t ph_title_art[640u * 480u];
+extern const uint16_t pd_title_art[640u * 480u];
+extern const uint16_t dq_tex_bio[640u * 480u];
+extern const uint16_t dq_tex_box512[512u * 512u];
+extern const uint16_t dq_tex_box256[256u * 256u];
+extern const uint16_t dq_tex_icon128[128u * 128u];
+
+enum {
+    FMT_STRIDE,       /* 640 x 480 RGB565, rows of 640: the stride register */
+    FMT_LINEAR,       /* square RGB565, row after row */
+    FMT_TWIDDLED      /* square RGB565, twiddled */
+};
+
+typedef struct {
+    const char *name;
+    const uint16_t *texels;
+    uint32_t bytes;
+    uint32_t side;    /* the square's side, or 0 for a stride picture */
+    uint32_t fmt;
+} asset_t;
+
+static const asset_t assets[] = {
+    { "PVR HACKS TITLE", ph_title_art, 614400u, 0u, FMT_STRIDE },
+    { "PAPER DANCERS TITLE", pd_title_art, 614400u, 0u, FMT_STRIDE },
+    { "BIO INVADERS TITLE", dq_tex_bio, 614400u, 0u, FMT_STRIDE },
+    { "BOX ART 512", dq_tex_box512, 524288u, 512u, FMT_LINEAR },
+    { "BOX ART PVR 256", dq_tex_box256, 131072u, 256u, FMT_TWIDDLED },
+    { "ICON 128", dq_tex_icon128, 32768u, 128u, FMT_LINEAR },
+};
+#define N_ASSETS (sizeof assets / sizeof assets[0])
+
+/* ---- the round and the layout ---- */
+
+#define ROUND_TESTS  1500u              /* copies in the round */
+
+#define SLOTS        4u
+#define SLOT_BYTES   614400u            /* the largest texture */
+#define SLOT_W       280.0f
+#define SLOT_H       200.0f
+#define LOAD_ROWS    48u                /* the vertex grid every frame sends: 48 strips */
+#define LOAD_COLS    128u               /* of 256 vertices: 12,288 vertices, 384 KB */
+#define VERTEX_BUF   (1024u * 1024u)
+#define BAR_PX_US    50u                /* one pixel of a timing bar */
+#define FRAME_US     16667u
+#define STALL_FRAMES 600u               /* a round stops when no job has finished for this long */
+#define QUIET_FRAMES 120u               /* frames at the start that push no copies */
+#define RND_NS_MAX   1000000000u        /* a render time past 1 s is KallistiOS's "none yet" */
+#define Z_LOAD       0.01f
+#define Z_SLOT       0.5f
+#define Z_BAR        0.9f
+
+static const float slot_x[SLOTS] = { 30.0f, 330.0f, 30.0f, 330.0f };
+static const float slot_y[SLOTS] = { 32.0f, 32.0f, 248.0f, 248.0f };
+
+enum {
+    SQ_GREY,
+    SQ_GREEN,
+    SQ_RED
+};
+
+typedef struct {
+    pvr_ptr_t vram;
+    uint32_t cur;              /* the asset in the slot */
+    uint32_t next;             /* the asset a running swap brings */
+    int swapping;
+    int last;                  /* the swap is the slot's last download, with no upload */
+    uint32_t square;
+    volatile int32_t done_down;
+    volatile int32_t done_up;
+    pvr_poly_hdr_t hdr[N_ASSETS];
+} slot_t;
+
+static uint8_t down_buf[SLOTS][SLOT_BYTES] __attribute__((aligned(32)));
+static slot_t slot[SLOTS];
+static ksma_sqsend_rec_t load_row[LOAD_ROWS + 1u][LOAD_COLS] __attribute__((aligned(32)));
+static pvr_poly_hdr_t hdr_col;
+static sh4der_fault_crumbs_t crumbs;
+
+/* ---- one round's figures ---- */
+
+typedef struct {
+    uint32_t tests;
+    uint32_t pushed;           /* jobs pushed */
+    uint32_t pushed_in_scene;  /* of them, pushed inside the scene just before its finish */
+    uint32_t checked;          /* downloads compared */
+    uint32_t wrong_words;      /* 32-bit words that differed */
+    uint32_t wrong_jobs;       /* downloads with any wrong word */
+    uint32_t full;             /* pushes refused because the ring was full */
+    uint32_t bad_push;         /* pushes refused as a wrong job or with the queue off */
+    uint32_t init_ok;          /* 1: the queue started */
+    uint32_t fill_ok;          /* 1: the first fill of the four slots finished */
+    uint32_t busy_in_scene;    /* reads of the channel inside a scene that found a copy running */
+    uint32_t pvr_frames;       /* frames with a render time */
+    uint32_t stalled;          /* 1: the round stopped because no job finished for STALL_FRAMES */
+    uint32_t frames;
+    uint32_t frame_max_us;
+    uint64_t pvr_ns_sum;
+    uint64_t pvr_ns_max;
+    uint64_t round_us;
+    uint32_t ended;            /* 1: every job finished */
+    uint32_t wait_timeouts;
+    uint32_t copy_frames;      /* frames after the quiet ones */
+    sh4der_pvrx_ta_t ta_quiet; /* TA error events in the quiet frames */
+    sh4der_pvrx_ta_t ta_copy;  /* TA error events while copies ran */
+    sh4der_dmaq_t q;           /* the queue's counts at the end */
+} result_t;
+
+static result_t res;
+static float progress_px;      /* progress bar pixels per copy, set once per round */
+_Static_assert(sizeof(result_t) % 8u == 0u, "shz_memset8 clears whole 8-byte words");
+
+/* ---- drawing ---- */
+
+static void rec(ksma_sqsend_rec_t *r, float x, float y, float z, float u, float v, uint32_t argb) {
+    r->flags = PVR_CMD_VERTEX;
+    r->x = x;
+    r->y = y;
+    r->z = z;
+    r->u = u;
+    r->v = v;
+    r->argb = argb;
+    r->oargb = 0u;
+}
+
+/* One quad as a two-column strip; the guard drops one with no screen area (both of its
+   triangles have the same area, so one test does). */
+static uint32_t quad(uint32_t sq, float x0, float y0, float x1, float y1, float z,
+                     float u1, float v1, uint32_t argb) {
+    ksma_sqsend_rec_t top[2] __attribute__((aligned(32)));
+    ksma_sqsend_rec_t bot[2] __attribute__((aligned(32)));
+
+    if (!sh4der_tri_area_px_ok(x0, y0, x0, y1, x1, y0, SH4DER_GUARD_MIN_AREA2_PX))
+        return sq;
+    rec(&top[0], x0, y0, z, 0.0f, 0.0f, argb);
+    rec(&top[1], x1, y0, z, u1, 0.0f, argb);
+    rec(&bot[0], x0, y1, z, 0.0f, v1, argb);
+    rec(&bot[1], x1, y1, z, u1, v1, argb);
+    return sh4der_sqsend_ground(sq, top, bot, 2u);
+}
+
+/* A flat bar from x0, w pixels wide. */
+static uint32_t bar(uint32_t sq, float x0, float y0, float w, float y1, uint32_t argb) {
+    return quad(sq, x0, y0, x0 + w, y1, Z_BAR, 0.0f, 0.0f, argb);
+}
+
+/* The vertex grid, built once: a dim floor of thin triangles over the whole screen. */
+static void load_build(void) {
+    unsigned r;
+    unsigned c;
+
+    for (r = 0u; r <= LOAD_ROWS; r++)
+        for (c = 0u; c < LOAD_COLS; c++) {
+            const uint32_t shade = 0x18u + ((r + c) & 7u);
+            const uint32_t argb = 0xff000000u | (shade << 16) | (shade << 8) | (shade + 0x10u);
+
+            rec(&load_row[r][c], (float)c * (640.0f / (float)(LOAD_COLS - 1u)),
+                (float)r * (480.0f / (float)LOAD_ROWS), Z_LOAD, 0.0f, 0.0f, argb);
+        }
+}
+
+static void hdr_compile_col(void) {
+    pvr_poly_cxt_t cxt;
+
+    pvr_poly_cxt_col(&cxt, PVR_LIST_OP_POLY);
+    cxt.gen.culling = PVR_CULLING_NONE;
+    pvr_poly_compile(&hdr_col, &cxt);
+    assert(sh4der_poly_hdr_ok((const uint32_t *)(const void *)&hdr_col));
+}
+
+static void hdr_compile_slot(slot_t *s) {
+    unsigned a;
+
+    for (a = 0u; a < N_ASSETS; a++) {
+        const asset_t *t = &assets[a];
+        pvr_poly_cxt_t cxt;
+        uint32_t fmt = PVR_TXRFMT_RGB565;
+        int w = (int)t->side;
+        int h = (int)t->side;
+
+        if (t->fmt == FMT_STRIDE) {
+            fmt |= PVR_TXRFMT_NONTWIDDLED | PVR_TXRFMT_X32_STRIDE;
+            w = 1024;
+            h = 512;
+        } else if (t->fmt == FMT_LINEAR) {
+            fmt |= PVR_TXRFMT_NONTWIDDLED;
+        } else {
+            fmt |= PVR_TXRFMT_TWIDDLED;
+        }
+        pvr_poly_cxt_txr(&cxt, PVR_LIST_OP_POLY, (int)fmt, w, h, s->vram, PVR_FILTER_BILINEAR);
+        cxt.gen.culling = PVR_CULLING_NONE;
+        pvr_poly_compile(&s->hdr[a], &cxt);
+        assert(sh4der_poly_hdr_ok((const uint32_t *)(const void *)&s->hdr[a]));
+    }
+}
+
+static uint32_t square_argb(uint32_t sq) {
+    if (sq == SQ_GREEN)
+        return 0xff20d040u;
+    if (sq == SQ_RED)
+        return 0xffff2020u;
+    return 0xff606060u;
+}
+
+static void draw(uint32_t done, uint32_t sh4_us, uint32_t pvr_us, uint32_t dma_us, int bars) {
+    const float progress = progress_px * (float)done;
+    uint32_t sq;
+    unsigned r;
+    unsigned i;
+
+    pvr_list_begin(PVR_LIST_OP_POLY);
+    sq = sh4der_sqsend_begin();
+    sq = sh4der_sqsend_hdr(sq, &hdr_col);
+    for (r = 0u; r < LOAD_ROWS; r++)
+        sq = sh4der_sqsend_ground(sq, load_row[r], load_row[r + 1u], LOAD_COLS);
+    sq = bar(sq, 20.0f, 12.0f, progress, 22.0f, 0xff30a0ffu);
+    for (i = 0u; i < SLOTS; i++) {
+        const float x = slot_x[i];
+        const float y = slot_y[i] + SLOT_H + 4.0f;
+
+        sq = bar(sq, x, y, 24.0f, y + 8.0f, square_argb(slot[i].square));
+    }
+    if (bars) {
+        const float tick = (float)(FRAME_US / BAR_PX_US);
+
+        sq = bar(sq, 20.0f, 458.0f, (float)(sh4_us / BAR_PX_US), 462.0f, 0xffffffffu);
+        sq = bar(sq, 20.0f, 464.0f, (float)(pvr_us / BAR_PX_US), 468.0f, 0xff00e0ffu);
+        sq = bar(sq, 20.0f, 470.0f, (float)(dma_us / BAR_PX_US), 474.0f, 0xffffd000u);
+        sq = bar(sq, 20.0f + tick, 456.0f, 2.0f, 476.0f, 0xffffffffu);
+    }
+    for (i = 0u; i < SLOTS; i++) {
+        const slot_t *s = &slot[i];
+        const asset_t *t = &assets[s->cur];
+        const float u1 = t->fmt == FMT_STRIDE ? 640.0f / 1024.0f : 1.0f;
+        const float v1 = t->fmt == FMT_STRIDE ? 480.0f / 512.0f : 1.0f;
+
+        if (s->swapping)
+            continue;
+        sq = sh4der_sqsend_hdr(sq, &s->hdr[s->cur]);
+        sq = quad(sq, slot_x[i], slot_y[i], slot_x[i] + SLOT_W, slot_y[i] + SLOT_H, Z_SLOT,
+                  u1, v1, 0xffffffffu);
+    }
+    sh4der_sqsend_end(sq);
+    pvr_list_finish();
+}
+
+/* ---- the copies ---- */
+
+static uint32_t wrong_words(const uint8_t *got, const uint16_t *want, uint32_t bytes) {
+    const uint32_t *g = (const uint32_t *)(const void *)got;
+    const uint32_t *w = (const uint32_t *)(const void *)want;
+    const uint32_t n = bytes / 4u;
+    uint32_t bad = 0u;
+    uint32_t i;
+
+    for (i = 0u; i < n; i++)
+        bad += g[i] != w[i];
+    return bad;
+}
+
+static sh4der_dmaq_job_t job(uint32_t dir, const slot_t *s, const void *ram, uint32_t bytes,
+                             volatile int32_t *done) {
+    sh4der_dmaq_job_t j;
+
+    j.dir = dir;
+    j.vram = (uint32_t)(uintptr_t)s->vram;
+    j.ram = (void *)(uintptr_t)ram;
+    j.bytes = bytes;
+    j.area = SH4DER_PVRX_AREA_64;
+    j.done = done;
+    j.cb = NULL;
+    j.arg = NULL;
+    return j;
+}
+
+static int push(const sh4der_dmaq_job_t *j, int in_scene) {
+    const int t = sh4der_dmaq_push(j);
+
+    if (t == SH4DER_DMAQ_FULL) {
+        res.full++;
+        return 0;
+    }
+    if (t < 0) {
+        res.bad_push++;
+        return 0;
+    }
+    res.pushed++;
+    res.pushed_in_scene += in_scene != 0;
+    return 1;
+}
+
+/* Start slot i's next swap: the download, then (unless it is the slot's last) the upload. */
+static void swap_push(uint32_t i, int in_scene) {
+    slot_t *s = &slot[i];
+    const asset_t *old = &assets[s->cur];
+    const asset_t *neu = &assets[s->next];
+    sh4der_dmaq_job_t dn = job(SH4DER_DMAQ_DOWN, s, down_buf[i], old->bytes, &s->done_down);
+    sh4der_dmaq_job_t up = job(SH4DER_DMAQ_UP, s, neu->texels, neu->bytes, &s->done_up);
+
+    s->done_down = 0;            /* a refused push leaves the slot waiting, never "finished" */
+    s->done_up = 0;
+    if (!push(&dn, in_scene))
+        return;
+    if (s->last)
+        s->done_up = 1;
+    else
+        push(&up, in_scene);
+}
+
+static uint32_t next_asset(uint32_t i, uint32_t cur, uint32_t n) {
+    return (cur + 1u + (i + n) % (N_ASSETS - 1u)) % N_ASSETS;
+}
+
+/* A slot whose swap has ended: check the download, take the new texture. */
+static void swap_check(slot_t *s, uint32_t i) {
+    const asset_t *old = &assets[s->cur];
+    uint32_t bad = 0u;
+
+    if (s->done_down == 1)
+        bad = wrong_words(down_buf[i], old->texels, old->bytes);
+    else
+        bad = old->bytes / 4u;
+    res.checked++;
+    res.wrong_words += bad;
+    res.wrong_jobs += bad != 0u;
+    s->square = bad || s->done_up != 1 ? SQ_RED : SQ_GREEN;
+    s->cur = s->next;
+    s->swapping = 0;
+}
+
+/* ---- one round ---- */
+
+static void pvr_start(void) {
+    pvr_init_params_t p = pvr_default_params;
+
+    p.opb_sizes[PVR_LIST_OP_POLY] = PVR_BINSIZE_32;
+    p.opb_sizes[PVR_LIST_OP_MOD] = PVR_BINSIZE_0;
+    p.opb_sizes[PVR_LIST_TR_POLY] = PVR_BINSIZE_0;
+    p.opb_sizes[PVR_LIST_TR_MOD] = PVR_BINSIZE_0;
+    p.opb_sizes[PVR_LIST_PT_POLY] = PVR_BINSIZE_0;
+    p.vertex_buf_size = VERTEX_BUF;
+    p.dma_enabled = 0;
+    pvr_init(&p);
+    pvr_set_bg_color(0.05f, 0.05f, 0.08f);
+    pvr_txr_set_stride(640);
+    sh4der_pvrx_wait_hook(1);
+}
+
+static void pvr_stop(void) {
+    sh4der_pvrx_wait_idle();
+    sh4der_pvrx_ta_errors_hook(0);
+    sh4der_pvrx_wait_hook(0);
+    pvr_shutdown();
+}
+
+/* Pushes this frame's swaps: the even swaps between scenes, the odd ones inside the scene. */
+static uint32_t plan_swaps(uint32_t swaps_left, uint32_t *swap_n, uint8_t in_scene[SLOTS]) {
+    uint32_t room = SH4DER_DMAQ_SLOTS - sh4der_dmaq_pending();
+    uint32_t i;
+
+    for (i = 0u; i < SLOTS; i++) {
+        slot_t *s = &slot[i];
+
+        in_scene[i] = 0u;
+        if (s->swapping || room < 2u)
+            continue;
+        if (swaps_left == 0u && s->last)
+            continue;
+        s->last = swaps_left == 0u;
+        s->next = s->last ? s->cur : next_asset(i, s->cur, *swap_n);
+        s->swapping = 1;
+        room -= 2u;
+        in_scene[i] = (uint8_t)(1u + (*swap_n & 1u));
+        if (swaps_left)
+            swaps_left--;
+        (*swap_n)++;
+    }
+    return swaps_left;
+}
+
+static void push_planned(const uint8_t in_scene[SLOTS], uint8_t which) {
+    uint32_t i;
+
+    for (i = 0u; i < SLOTS; i++)
+        if (in_scene[i] == which)
+            swap_push(i, which == 2u);
+}
+
+static int all_last_done(void) {
+    uint32_t i;
+
+    for (i = 0u; i < SLOTS; i++)
+        if (!slot[i].last || slot[i].swapping)
+            return 0;
+    return 1;
+}
+
+static void run_round(uint32_t tests) {
+    uint32_t swaps_left = (tests - 2u * SLOTS) / 2u;
+    uint32_t swap_n = 0u;
+    uint32_t sh4_us = 0u;
+    uint32_t pvr_us = 0u;
+    uint32_t dma_us = 0u;
+    uint32_t dma_mark = 0u;
+    uint32_t finished_mark = 0u;
+    uint32_t still = 0u;
+    uint64_t t_round;
+    uint64_t t_frame;
+    int bars = 1;
+    uint32_t prev_buttons = 0u;
+    uint8_t in_scene[SLOTS];
+    sh4der_pvrx_ta_t ta0;
+    sh4der_pvrx_ta_t taq;
+    sh4der_pvrx_ta_t ta1;
+    pvr_stats_t st;
+    uint32_t i;
+
+    sh4der_fault_stage(&crumbs, "round init");
+    shz_memset8(&res, 0u, sizeof res);
+    res.tests = tests;
+    progress_px = shz_divf(600.0f, (float)tests);
+    pvr_start();
+    hdr_compile_col();
+    for (i = 0u; i < SLOTS; i++) {
+        slot[i].vram = pvr_mem_malloc(SLOT_BYTES);
+        slot[i].cur = i;
+        slot[i].swapping = 1;
+        slot[i].last = 0;
+        slot[i].square = SQ_GREY;
+        hdr_compile_slot(&slot[i]);
+    }
+    res.init_ok = (uint32_t)sh4der_dmaq_init();
+    for (i = 0u; i < SLOTS; i++) {
+        sh4der_dmaq_job_t up = job(SH4DER_DMAQ_UP, &slot[i], assets[i].texels, assets[i].bytes,
+                                   &slot[i].done_up);
+
+        slot[i].done_up = 0;
+        push(&up, 0);
+    }
+    res.fill_ok = sh4der_dmaq_wait(SH4DER_PVRX_DMA_US * 4u) == 0;
+    for (i = 0u; i < SLOTS; i++) {
+        slot[i].swapping = 0;
+        slot[i].square = slot[i].done_up == 1 ? SQ_GREY : SQ_RED;
+    }
+    sh4der_pvrx_ta_errors_hook(1);           /* after the load, as sh4der_pvrx.h asks */
+    sh4der_pvrx_ta_errors(&ta0);
+    taq = ta0;
+    sh4der_fault_stage(&crumbs, "round frames");
+    t_round = timer_us_gettime64();
+    for (res.frames = 0u;; res.frames++) {
+        maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
+        cont_state_t *pad = dev ? (cont_state_t *)maple_dev_status(dev) : NULL;
+        const uint32_t buttons = pad ? pad->buttons : 0u;
+        uint32_t us;
+
+        if ((buttons & CONT_B) && !(prev_buttons & CONT_B))
+            bars = !bars;
+        prev_buttons = buttons;
+        sh4der_pvrx_wait_idle();
+        t_frame = timer_us_gettime64();
+        pvr_get_stats(&st);
+        if (st.rnd_last_time > 0u && st.rnd_last_time < RND_NS_MAX) {
+            pvr_us = (uint32_t)(st.rnd_last_time / 1000u);
+            res.pvr_frames++;
+            res.pvr_ns_sum += st.rnd_last_time;
+            if (st.rnd_last_time > res.pvr_ns_max)
+                res.pvr_ns_max = st.rnd_last_time;
+        }
+        if (res.frames == QUIET_FRAMES)
+            sh4der_pvrx_ta_errors(&taq);
+        {
+            const sh4der_dmaq_t *q = sh4der_dmaq_state();
+            const uint32_t busy = q->us_up + q->us_down;
+            const uint32_t finished = q->copied + q->failed;
+
+            dma_us = busy - dma_mark;
+            dma_mark = busy;
+            if (finished != finished_mark) {
+                finished_mark = finished;
+                still = 0u;
+            } else if (++still >= STALL_FRAMES) {
+                res.stalled = 1u;
+                break;
+            }
+        }
+        for (i = 0u; i < SLOTS; i++)
+            if (slot[i].swapping && slot[i].done_down && slot[i].done_up)
+                swap_check(&slot[i], i);
+        if (all_last_done())
+            break;
+        for (i = 0u; i < SLOTS; i++)
+            in_scene[i] = 0u;
+        if (res.frames >= QUIET_FRAMES)
+            swaps_left = plan_swaps(swaps_left, &swap_n, in_scene);
+        push_planned(in_scene, 1u);
+        sh4der_pvrx_scene_begin();
+        res.busy_in_scene += (uint32_t)sh4der_pvrx_vram_download_busy();
+        draw(res.pushed, sh4_us, pvr_us, dma_us, bars);
+        res.busy_in_scene += (uint32_t)sh4der_pvrx_vram_download_busy();
+        push_planned(in_scene, 2u);
+        sh4der_pvrx_scene_finish();
+        us = (uint32_t)(timer_us_gettime64() - t_frame);
+        sh4_us = us;
+        if (us > res.frame_max_us)
+            res.frame_max_us = us;
+        sh4der_fault_beat(&crumbs);
+    }
+    res.round_us = timer_us_gettime64() - t_round;
+    res.ended = all_last_done();
+    sh4der_pvrx_wait_idle();
+    sh4der_pvrx_ta_errors(&ta1);
+    sh4der_pvrx_ta_since(&taq, &ta0, &res.ta_quiet);
+    sh4der_pvrx_ta_since(&ta1, &taq, &res.ta_copy);
+    res.copy_frames = res.frames > QUIET_FRAMES ? res.frames - QUIET_FRAMES : 0u;
+    res.wait_timeouts = (uint32_t)sh4der_pvrx_wait_timeouts();
+    res.q = *sh4der_dmaq_state();
+    sh4der_fault_stage(&crumbs, "round end");
+    sh4der_dmaq_shutdown();
+    for (i = 0u; i < SLOTS; i++)
+        pvr_mem_free(slot[i].vram);
+    pvr_stop();
+}
+
+/* ---- the result page ---- */
+
+static uint32_t rate_kb_ms(uint32_t bytes, uint32_t us) {
+    return us ? (uint32_t)((uint64_t)bytes * 1000u / 1024u / us) : 0u;
+}
+
+/* 1 when the TA really ran out of room in `scenes` scenes: the vertex buffer or the input
+   queue, or more bin pool events than the one per two scenes that KallistiOS's buffer switch
+   raises with nothing lost (wiki/effects/pvrx.md, pitfalls). */
+static int ta_ran_out(const sh4der_pvrx_ta_t *t, uint32_t scenes) {
+    const uint32_t switch_events = scenes / 2u + scenes / 16u + 2u;
+
+    if (t->n[SH4DER_PVRX_TA_PARAM] != 0u || t->n[SH4DER_PVRX_TA_INPUT_OVERFLOW] != 0u)
+        return 1;
+    return t->n[SH4DER_PVRX_TA_OPB] > switch_events;
+}
+
+static void say_ta(const char *when, const sh4der_pvrx_ta_t *t, uint32_t scenes) {
+    say("TA %s, %u scenes: ran out of room %s", when, scenes, ta_ran_out(t, scenes) ? "YES" : "no");
+    say("  vertex buffer %u, bin pool %u, input queue %u, input error %u, sort cache %u",
+        t->n[SH4DER_PVRX_TA_PARAM], t->n[SH4DER_PVRX_TA_OPB],
+        t->n[SH4DER_PVRX_TA_INPUT_OVERFLOW], t->n[SH4DER_PVRX_TA_INPUT_ERR],
+        t->n[SH4DER_PVRX_TA_ISP]);
+}
+
+static void report(void) {
+    const sh4der_dmaq_t *q = &res.q;
+    const int all_done = res.ended && res.init_ok && res.fill_ok && res.bad_push == 0u
+                         && res.pushed == res.tests && q->copied == res.tests;
+    const int gate_held = res.busy_in_scene == 0u && q->overdue == 0u && q->halted == 0u;
+    const int pass = all_done && gate_held && res.wrong_words == 0u && q->failed == 0u;
+    const uint32_t pvr_frames = res.pvr_frames ? res.pvr_frames : 1u;
+
+    pg_nlines = 0u;
+    pg_nplots = 0u;
+    say("PVR DMA QUEUE: %u COPIES", res.tests);
+    say("build %s   SH4DER-PVR by Jilted Valkyrie (2026)", DQ_STR(DQ_TAG));
+    say("%s: %u copies checked wrong, %u wrong words, %u jobs failed",
+        pass ? "PASS" : "FAIL", res.wrong_jobs, res.wrong_words, q->failed);
+    say("every copy done: %s (pushed %u, copied %u, of %u)", all_done ? "yes" : "NO",
+        res.pushed, q->copied, res.tests);
+    say("queue started %s; first fill %s; pushes refused as wrong %u",
+        res.init_ok ? "yes" : "NO", res.fill_ok ? "finished" : "DID NOT FINISH", res.bad_push);
+    say("round %s; pushed inside the scene, before its finish: %u",
+        res.ended ? "ended" : res.stalled ? "STOPPED: no job finished for 10 s" : "STOPPED",
+        res.pushed_in_scene);
+    say("gate: channel busy inside a scene %u reads; pieces overdue %u (queue %s)",
+        res.busy_in_scene, q->overdue, q->halted ? "HALTED" : "ran");
+    say("ends: taken while the channel read busy %u; found ended at a begin %u",
+        q->ends_busy, q->ends_late);
+    say("downloads checked %u; ring full %u times", res.checked, res.full);
+    say("up:   %u KB in %u ms, %u KB per ms", q->bytes_up / 1024u, q->us_up / 1000u,
+        rate_kb_ms(q->bytes_up, q->us_up));
+    say("down: %u KB in %u ms, %u KB per ms", q->bytes_down / 1024u, q->us_down / 1000u,
+        rate_kb_ms(q->bytes_down, q->us_down));
+    say("pieces %u of up to %u KB; refused %u", q->pieces,
+        (unsigned)(SH4DER_DMAQ_CHUNK / 1024u), q->refused);
+    say("scene begins that waited for a piece: %u, %u us in all, longest %u us",
+        q->begin_waits, q->begin_wait_us, q->begin_wait_max);
+    say("frames %u in %u ms; longest SH-4 frame %u us", res.frames,
+        (unsigned)(res.round_us / 1000u), res.frame_max_us);
+    say("PVR render: mean %u us, longest %u us, over %u frames",
+        (unsigned)(res.pvr_ns_sum / pvr_frames / 1000u), (unsigned)(res.pvr_ns_max / 1000u),
+        res.pvr_frames);
+    say("vertices per frame %u (store queues)", LOAD_ROWS * LOAD_COLS * 2u);
+    say_ta("before any copy", &res.ta_quiet, QUIET_FRAMES);
+    say_ta("while copying", &res.ta_copy, res.copy_frames);
+    say("PVR waits that failed or timed out: %u", res.wait_timeouts);
+    say("textures (real, from the repository):");
+    {
+        uint32_t a;
+
+        for (a = 0u; a < N_ASSETS; a++)
+            say("  %-20s %7u bytes", assets[a].name, assets[a].bytes);
+    }
+    say("Start: run the round again");
+    {
+        pg_plot_t *p = pg_plot("PVR DMA rate, KB per ms", "direction", "KB per ms", 1);
+
+        pg_series(p, "this round");
+        pg_cat(p, "up");
+        pg_point(p, 0.0f, (float)rate_kb_ms(q->bytes_up, q->us_up));
+        pg_cat(p, "down");
+        pg_point(p, 1.0f, (float)rate_kb_ms(q->bytes_down, q->us_down));
+    }
+}
+
+int main(void) {
+    suite_init();
+    sh4der_fault_init(&crumbs);
+    load_build();
+    for (;;) {
+        unsigned page = 0u;
+        unsigned pages;
+        uint32_t prev = 0u;
+        int redraw = 1;
+
+        run_round(ROUND_TESTS);
+        vid_set_mode(DM_640x480, PM_RGB565);
+        pg_init();
+        report();
+        sh4der_fault_stage(&crumbs, "result page");
+        for (;;) {
+            maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
+            cont_state_t *pad = dev ? (cont_state_t *)maple_dev_status(dev) : NULL;
+            const uint32_t now = pad ? pad->buttons : 0u;
+
+            sh4der_fault_beat(&crumbs);
+            pages = pg_pages();
+            if ((now & CONT_START) && !(prev & CONT_START))
+                break;
+            if (suite_page(now, &page, pages))
+                redraw = 1;
+            if (redraw) {
+                pg_draw(page % pages, "PVR DMA QUEUE",
+                        suite_keys_text("A/B pages, Start: run again"));
+                redraw = 0;
+            }
+            prev = now;
+            thd_sleep(16);
+        }
+    }
+    return 0;
+}

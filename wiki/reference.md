@@ -2605,6 +2605,20 @@ The clear guard: every picture is cleared through `sh4der_pvrx_clear`. A picture
 | SH4DER_PVRX_CLEAR_Z | 0.001 | The depth (1/w) of the quad `sh4der_pvrx_clear` clears a picture with: in front of KallistiOS's background plane, behind every shape |
 | SH4DER_PVRX_OVER_Z | 0.01 | The least depth (1/w) of a shape drawn over a clear; a build without NDEBUG stops on a shallower one |
 
+## The PVR DMA transfer queue
+
+`include/sh4der_dmaq.h` and `src/sh4der_dmaq.c`; `test/dmaq_test.c` tests the queue on a host, and `demo/dmaq/` is its console spike. The queue owns the PVR's DMA channel: a game pushes jobs (a copy up into video memory or down to RAM), and the queue moves them in pieces, only between a scene's finish and the next scene's begin, so no copy runs beside a vertex send. The DMA's end interrupt starts each next piece. wiki/effects/dmaq.md has the calls in order and the pitfalls.
+
+### Dmaq tuning
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| SH4DER_DMAQ_SLOTS | 16 | Jobs the ring holds (32 bytes each); a power of two |
+| SH4DER_DMAQ_CHUNK | 8192 | Bytes one start moves at most, in whole 32-byte units; a scene's begin waits for at most one piece |
+| SH4DER_DMAQ_STALL_US | 50000 | A piece still running this long after its start is overdue: the queue halts and fails its jobs; a running copy is never stopped |
+| SH4DER_DMAQ_VRAM_BYTES | 8388608 | Video memory size: a job must end inside it |
+| SH4DER_DMAQ_UNIT | 32 | Alignment and length step of every copy |
+
 ## The waitrun ending (a timed run that ends on a results page)
 
 `include/sh4der_waitrun.h`; `test/waitrun_test.c` tests the statistics on the host. A program that runs for ever (a live demo) started from the test suite's menu calls `sh4der_waitrun_frame` once a frame; after the time is up `sh4der_waitrun_show` shuts the PVR down and shows a text page (mean, best, worst, frames over 20 ms, wait mode, timeouts) and two graphs of the run. It runs the program once, in the woken wait (the pvrx hook). A live scene cannot be replayed from its start for a second mode, so the sleep-against-wake comparison is `demo/psm/waitpoll`, which draws identical frames in each mode. PROTOTYPE: the pages are NOT RUN on a console.

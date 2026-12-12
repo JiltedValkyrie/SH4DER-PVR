@@ -51,6 +51,13 @@ This guide is about safety and speed more than about pictures. Most of the parts
 **Starting settings:** `SH4DER_PVRX_WAIT_US` 100000u is the timeout of the ready wait. `SH4DER_PVRX_DMA_US` 200000u is how long a download runs before it gives up.
 **Read more:** [header](../../include/sh4der_pvrx.h), [effect page](../effects/pvrx.md).
 
+### PVR DMA transfer queue [dmaq]
+
+**What it looks like:** nothing on screen. Textures move between RAM and video memory while the game runs, for example a weapon's textures on a weapon change, without the CPU copying them.
+**Use it when:** your game swaps textures in or out of video memory as it plays, and you want no copy running while vertices are sent.
+**Try this first:** after `pvr_init` and `sh4der_pvrx_wait_hook(1)`, call `sh4der_dmaq_init()`. Begin and end every scene through `sh4der_pvrx_scene_begin` and `sh4der_pvrx_scene_finish`. For a swap, push a download of the old texture, then an upload of the new one into the same place, with `sh4der_dmaq_push`, and draw the texture again once the upload's done flag reads 1. Settings to start with: `SH4DER_DMAQ_CHUNK` 8192u (bytes per piece; a scene's begin waits for at most one piece) and `SH4DER_DMAQ_STALL_US` 50000u (a piece still running this long halts the queue).
+**Read more:** [header](../../include/sh4der_dmaq.h), [effect page](../effects/dmaq.md).
+
 ### Divide by interpolation [quaddiv]
 
 **What it looks like:** nothing on screen by itself. A few hundred divides come back from the graphics chip as numbers, for example the screen places of a floor grid's corners.
