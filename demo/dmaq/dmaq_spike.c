@@ -624,8 +624,7 @@ static void report(void) {
         res.pushed_in_scene);
     say("gate: channel busy inside a scene %u reads; pieces overdue %u (queue %s)",
         res.busy_in_scene, q->overdue, q->halted ? "HALTED" : "ran");
-    say("ends: taken while the channel read busy %u; found ended at a begin %u",
-        q->ends_busy, q->ends_late);
+    say("ends found at a begin with no end interrupt taken: %u", q->ends_late);
     say("downloads checked %u; ring full %u times", res.checked, res.full);
     say("up:   %u KB in %u ms, %u KB per ms", q->bytes_up / 1024u, q->us_up / 1000u,
         rate_kb_ms(q->bytes_up, q->us_up));

@@ -30,6 +30,7 @@
 #define EVT_PVR_DMA_END 0x000bu   /* ISTNRM bit 11, the PVR DMA's end; KallistiOS has no name */
 #define WAIT_MS_MIN     1u        /* genwait reads a timeout of 0 as no timeout */
 #define IDLE_TRUST_US   20u       /* an idle channel means a piece ended once it is this old */
+#define BUSY_READ_US    50u       /* a begin reads the busy bit this often; a read slows the copy */
 
 static sh4der_dmaq_t q;
 static int on;
@@ -102,10 +103,6 @@ static void dmaq_evt(uint32_t code, void *data) {
     (void)data;
     if (!q.piece)
         return;                   /* not a piece of ours */
-    if (sh4der_pvrx_vram_download_busy()) {
-        q.ends_busy++;            /* the busy bit lags the end: the begin or the wait ends it */
-        return;
-    }
     end_piece();
     kick();
     if (wake_if_empty())
@@ -135,10 +132,12 @@ static void gate_open(void) {
 /* A scene began: shut the gate and wait for the running piece to end, so no copy runs while
    the program sends vertices. With the gate shut no piece starts, so the running one's start
    time stays put while this reads it. The wait ends when the end interrupt clears the piece,
-   when the channel reads idle, or at SH4DER_DMAQ_STALL_US, when the queue halts. */
+   when the channel reads idle (read every BUSY_READ_US), or at SH4DER_DMAQ_STALL_US, when the
+   queue halts. */
 static void gate_shut(void) {
     irq_mask_t old = irq_disable();
     uint64_t t0;
+    uint64_t next_read;
     uint64_t waited;
 
     sh4der_dmaq_gate(&q, 0);
@@ -146,11 +145,17 @@ static void gate_shut(void) {
     if (!piece_running())
         return;
     t0 = now_us();
+    next_read = t0;
     while (piece_running()) {
         const uint64_t now = now_us();
 
-        if (now - q.piece_us > SH4DER_DMAQ_STALL_US || piece_idle(now))
+        if (now - q.piece_us > SH4DER_DMAQ_STALL_US)
             break;
+        if (now < next_read)
+            continue;
+        if (piece_idle(now))
+            break;
+        next_read = now + BUSY_READ_US;
     }
     old = irq_disable();
     settle_piece();

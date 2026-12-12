@@ -41,7 +41,7 @@ Get the waits right first. The wait that ends a frame stays KallistiOS's own sle
 
        sh4der_pvrx_vram_download(dst, target, bytes, SH4DER_PVRX_AREA_64, SH4DER_PVRX_END_POLL, SH4DER_PVRX_DMA_US);
 
-   `dst` must be 32-byte aligned RAM, and `bytes` must be a multiple of 32. The call returns 0 when the copy is done, and -1 when it is refused or times out. A copy that times out is stopped.
+   `dst` must be 32-byte aligned RAM, and `bytes` must be a multiple of 32. The call returns 0 when the copy is done, and -1 when it is refused or times out. A copy that times out is told to stop, but the hardware cannot be relied on to halt it at once, so do not reuse the buffer or that video memory straight after a timeout.
    To do other work while the copy runs, call `sh4der_pvrx_vram_download_start(dst, target, bytes, area)`, do your work, call `sh4der_pvrx_vram_download_busy()` now and then (reading it often slows the copy), and then call `sh4der_pvrx_vram_download_end()`. Do not read `dst` until the copy has ended.
 
    **Write a texture into video memory** the same way, the other direction:

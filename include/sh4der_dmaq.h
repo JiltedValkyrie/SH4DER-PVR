@@ -150,7 +150,6 @@ typedef struct SHZ_ALIGNAS(8) sh4der_dmaq {
     uint32_t begin_waits;     /**< \brief scene begins that found a piece running */
     uint32_t begin_wait_us;   /**< \brief microseconds those begins waited */
     uint32_t begin_wait_max;  /**< \brief the longest of those waits */
-    uint32_t ends_busy;       /**< \brief end interrupts that came while the channel read busy */
     uint32_t ends_late;       /**< \brief pieces a begin found ended with no end interrupt taken */
     uint32_t begins_unseen;   /**< \brief finishes that found the gate open: a begin unseen */
 } sh4der_dmaq_t;

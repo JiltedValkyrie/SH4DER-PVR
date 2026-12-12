@@ -599,12 +599,13 @@ int sh4der_pvrx_vram_download_start(void *dst, pvr_ptr_t vram, uint32_t bytes, i
 /** \brief 1 while the copy runs (the busy bit). Reading it often slows the copy. */
 int sh4der_pvrx_vram_download_busy(void);
 
-/** \brief Stop a copy that still runs, switch PVR-DMA off, clear its interrupt bit. */
+/** \brief Tell a copy that still runs to stop (the hardware may not halt it at once), switch
+    PVR-DMA off, clear its interrupt bit. */
 void sh4der_pvrx_vram_download_end(void);
 
 /** \brief The whole copy: start, wait for the end (end_mode: SH4DER_PVRX_END_POLL or
     _END_IRQ), end. 0 copied, -1 refused (also while a copy runs either way) or timed out
-    (the copy is stopped). */
+    (the copy is told to stop but may run on: do not reuse dst at once). */
 int sh4der_pvrx_vram_download(void *dst, pvr_ptr_t vram, uint32_t bytes, int area, int end_mode, uint32_t timeout_us);
 
 /** \brief Start a PVR-DMA copy of `bytes` from RAM at `src` to video memory at `vram`: the
@@ -619,11 +620,13 @@ int sh4der_pvrx_vram_upload_start(pvr_ptr_t vram, const void *src, uint32_t byte
     often slows the copy. */
 int sh4der_pvrx_vram_upload_busy(void);
 
-/** \brief Stop a copy that still runs, switch PVR-DMA off, clear its interrupt bit. */
+/** \brief Tell a copy that still runs to stop (the hardware may not halt it at once), switch
+    PVR-DMA off, clear its interrupt bit. */
 void sh4der_pvrx_vram_upload_end(void);
 
 /** \brief The whole upload, for a load: start, wait for the end by its interrupt, end.
-    0 copied, -1 refused or timed out (the copy is stopped). Not yet run on a console. */
+    0 copied, -1 refused or timed out (the copy is told to stop but may run on: do not
+    reuse src or that video memory at once). Not yet run on a console. */
 int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int area,
                             uint32_t timeout_us);
 
