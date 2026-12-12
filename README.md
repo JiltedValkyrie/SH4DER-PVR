@@ -4,7 +4,9 @@ Shadow maps, normal maps, reflections and screen effects for the Sega Dreamcast,
 
 ![A skateboarder whose arms and body shadow themselves, from a shadow map the SH-4 draws in RAM](wiki/images/psm-self-shadow.png)
 
-The Dreamcast's graphics chip (the PVR) cannot store depth in a texture or run a pixel shader. SH4DER-PVR splits the work instead. The SH-4 (the CPU) does what a shader would: it draws a 16-bit depth map in RAM, compares each vertex against it, and lights vertices. The PVR does what it is good at: blended layers, small render targets and the fog table. The picture above is a real-time shadow map with self-shadowing, which the PVR cannot do on its own.
+The Dreamcast's graphics chip (the PVR) has no pixel shader and no depth compare against a texture. SH4DER-PVR splits the work instead. The SH-4 (the CPU) does what a shader would: it draws a 16-bit depth map in RAM, compares each vertex against it, and lights vertices. The PVR does what it is good at: blended layers, small render targets and the fog table. The picture above is that route: a real-time shadow map in which a body shadows itself.
+
+The PVR can also compare depth itself, per pixel, by turning its bump unit into a comparator, with the receiving surfaces cut into bands of equal depth. It works on a console, with some banding, at a higher cost; the [compare chain](wiki/shadows/bump-compare-chain.md) page has the method and measurements.
 
 | | | |
 | --- | --- | --- |
