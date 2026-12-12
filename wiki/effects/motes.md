@@ -2,7 +2,7 @@
 title: "Dust and Embers"
 tags: [effect, motes, particles]
 updated: 2026-12-06
-sources: [include/sh4der_motes.h, src/sh4der_motes.c, README.md "The motes effect"]
+sources: [include/sh4der_motes.h, src/sh4der_motes.c, wiki/reference.md "The motes effect"]
 ---
 # Dust and Embers
 

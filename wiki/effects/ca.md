@@ -2,7 +2,7 @@
 title: "Chromatic Aberration"
 tags: [effect, ca, post, render-target]
 updated: 2026-12-06
-sources: [include/sh4der_ca.h, src/sh4der_ca.c, README.md "The frame texture and chromatic aberration"]
+sources: [include/sh4der_ca.h, src/sh4der_ca.c, wiki/reference.md "The frame texture and chromatic aberration"]
 ---
 # Chromatic Aberration
 

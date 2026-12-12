@@ -2,7 +2,7 @@
 title: "Film Negatives: the Picture Inverted by One Polygon's Blend"
 tags: [effect, negative, film-negatives, blend, post, routine]
 updated: 2026-12-07
-sources: [include/sh4der_negative.h, test/negative_test.c, demo/pvrhacks/ph_neg.h, demo/pvrhacks/ph_s7.c, README.md "The negative effect", wiki/research/film-negatives.md]
+sources: [include/sh4der_negative.h, test/negative_test.c, demo/pvrhacks/ph_neg.h, demo/pvrhacks/ph_s7.c, wiki/reference.md "The negative effect", wiki/research/film-negatives.md]
 ---
 # Film Negatives: the Picture Inverted by One Polygon's Blend
 

@@ -2,7 +2,7 @@
 title: "PVR lighting: a model's faces lit without the SH-4"
 tags: [effect, bumplit, light, flat-shading, render-target, routine]
 updated: 2026-12-07
-sources: [include/sh4der_bumplit.h, test/bumplit_test.c, demo/pvrhacks/ph_blocks.h, demo/pvrhacks/ph_s3.c, README.md "The bumplit effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_bumplit.h, test/bumplit_test.c, demo/pvrhacks/ph_blocks.h, demo/pvrhacks/ph_s3.c, wiki/reference.md "The bumplit effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # PVR lighting: a model's faces lit without the SH-4
 

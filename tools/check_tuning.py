@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check README.md's tuning tables against the SH4DER_* macros of include/sh4der_*.h.
+"""Check the tuning tables (wiki/reference.md, README.md) against the SH4DER_* macros of include/sh4der_*.h.
 
 A macro counts when its #define has a numeric default: a number, or an expression of numbers
 and other SH4DER_* macros (it is worked out). Include guards, macros with arguments and
@@ -239,14 +239,21 @@ def header_values(raw):
     return values, left_out
 
 
-def read_tables(readme):
-    """[(name, cell, line)] for every table row that starts with one SH4DER_* name."""
+TABLE_FILES = ("README.md", "wiki/reference.md")
+
+
+def read_tables(root):
+    """[(name, cell, "file:line")] for every table row that starts with one SH4DER_* name."""
     rows = []
-    with open(readme, encoding="utf-8", errors="replace") as f:
-        for n, line in enumerate(f, 1):
-            m = ROW.match(line)
-            if m:
-                rows.append((m.group(1), m.group(2).strip(), n))
+    for rel in TABLE_FILES:
+        path = os.path.join(root, rel)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for n, line in enumerate(f, 1):
+                m = ROW.match(line)
+                if m:
+                    rows.append((m.group(1), m.group(2).strip(), "%s:%d" % (rel, n)))
     return rows
 
 
@@ -268,25 +275,25 @@ def check(root, exempt=None, strict=False):
         exempt = [n for _, names in EXEMPT for n in names.split()]
     raw, enums = read_headers(root)
     values, left_out = header_values(raw)
-    rows = read_tables(os.path.join(root, "README.md"))
+    rows = read_tables(root)
     differs, stale, unreadable, unchecked = [], [], [], []
     named = set()
     for name, cell, line in rows:
         named.add(name)
         if name not in values:
             if name in enums or name in raw:        # a table of kinds, or a macro that is not a number
-                unchecked.append("README.md:%d  %s  (%s)" % (line, name, "an enumerator" if name in enums else "not a number"))
+                unchecked.append("%s  %s  (%s)" % (line, name, "an enumerator" if name in enums else "not a number"))
                 continue
-            stale.append("README.md:%d  %s  (value %s)" % (line, name, cell))
+            stale.append("%s  %s  (value %s)" % (line, name, cell))
             continue
         got = evaluate(cell.replace("`", ""), lambda n: values[n][0][0] if n in values else None)
         if got is None:
-            unreadable.append("README.md:%d  %s  value cell '%s'  (header: %s)"
+            unreadable.append("%s  %s  value cell '%s'  (header: %s)"
                               % (line, name, cell, show(values[name][0][0])))
             continue
         if not any(same(got, v) for v, _, _ in values[name]):
             v, rel, at = values[name][0]
-            differs.append("README.md:%d  %s  README %s, header %s  (%s:%d)" % (line, name, cell, show(v), rel, at))
+            differs.append("%s  %s  README %s, header %s  (%s:%d)" % (line, name, cell, show(v), rel, at))
     gone = ["%s  (no header defines it as a number: take it off EXEMPT)" % n for n in exempt if n not in values]
     missing = {}
     for name in values:

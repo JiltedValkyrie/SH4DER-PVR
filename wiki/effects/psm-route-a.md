@@ -2,7 +2,7 @@
 title: "Shadow Maps: Drawn by the PVR"
 tags: [effect, shadow, psm, psm_a, pvr, render-target, tilecut, pvrx]
 updated: 2026-12-06
-sources: [include/sh4der_psm_a.h, src/sh4der_psm_a.c, include/sh4der_psm_pvr.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, README.md "The psm route A pass", README.md "Psm route A tuning", demo/psm/routea/routea_spike.c]
+sources: [include/sh4der_psm_a.h, src/sh4der_psm_a.c, include/sh4der_psm_pvr.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, wiki/reference.md "The psm route A pass", wiki/reference.md "Psm route A tuning", demo/psm/routea/routea_spike.c]
 ---
 # Shadow Maps: Drawn by the PVR
 

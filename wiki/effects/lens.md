@@ -2,7 +2,7 @@
 title: "Vignette, Film Grain and Flash"
 tags: [effect, lens, post]
 updated: 2026-12-06
-sources: [include/sh4der_lens.h, src/sh4der_lens.c, README.md "The lens effect", README.md "Lens tuning"]
+sources: [include/sh4der_lens.h, src/sh4der_lens.c, wiki/reference.md "The lens effect", wiki/reference.md "Lens tuning"]
 ---
 # Vignette, Film Grain and Flash
 

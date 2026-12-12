@@ -2,7 +2,7 @@
 title: "Cost sweep [costsweep]: an effect's own PVR time at each setting"
 tags: [effect, costsweep, routine, test, benchmark]
 updated: 2026-12-06
-sources: [include/sh4der_costsweep.h, test/costsweep_test.c, README.md "The costsweep helper"]
+sources: [include/sh4der_costsweep.h, test/costsweep_test.c, wiki/reference.md "The costsweep helper"]
 ---
 # Cost sweep [costsweep]: an effect's own PVR time at each setting
 

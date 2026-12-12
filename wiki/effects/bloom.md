@@ -2,7 +2,7 @@
 title: "Mesh Bloom"
 tags: [effect, bloom, glow, halo]
 updated: 2026-12-06
-sources: [include/sh4der_bloom.h, src/sh4der_bloom.c, README.md "The bloom effect"]
+sources: [include/sh4der_bloom.h, src/sh4der_bloom.c, wiki/reference.md "The bloom effect"]
 ---
 # Mesh Bloom
 

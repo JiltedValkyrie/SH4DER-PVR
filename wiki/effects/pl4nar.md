@@ -2,7 +2,7 @@
 title: "Planar Reflection"
 tags: [effect, pl4nar, reflection]
 updated: 2026-12-06
-sources: [include/sh4der_pl4nar.h, src/sh4der_pl4nar.c, README.md "The pl4nar effect", AGENTS.md "Call order: pl4nar", AGENTS.md "pl4nar in an engine that has no normals", demo/pl4nar/AGENT_WORKFLOW.md, tools/pl4nar_normals.py]
+sources: [include/sh4der_pl4nar.h, src/sh4der_pl4nar.c, wiki/reference.md "The pl4nar effect", AGENTS.md "Call order: pl4nar", AGENTS.md "pl4nar in an engine that has no normals", demo/pl4nar/AGENT_WORKFLOW.md, tools/pl4nar_normals.py]
 ---
 # Planar Reflection
 

@@ -2,7 +2,7 @@
 title: "Crash and hang screen [fault]: the fault catcher"
 tags: [effect, debug, fault]
 updated: 2026-12-06
-sources: [include/sh4der_fault.h, test/fault_test.c, wiki/methods/fault-catcher.md, README.md "The fault catcher"]
+sources: [include/sh4der_fault.h, test/fault_test.c, wiki/methods/fault-catcher.md, wiki/reference.md "The fault catcher"]
 ---
 # Crash and hang screen [fault]: the fault catcher
 

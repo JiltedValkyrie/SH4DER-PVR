@@ -2,7 +2,7 @@
 title: "Light Rings: Waves Moved by One Number per Polygon"
 tags: [effect, ripple, light-rings, bump, texture, routine]
 updated: 2026-12-07
-sources: [include/sh4der_ripple.h, test/ripple_test.c, demo/pvrhacks/ph_rain.h, demo/pvrhacks/ph_s6.c, README.md "The ripple effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_ripple.h, test/ripple_test.c, demo/pvrhacks/ph_rain.h, demo/pvrhacks/ph_s6.c, wiki/reference.md "The ripple effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # Light Rings: Waves Moved by One Number per Polygon
 

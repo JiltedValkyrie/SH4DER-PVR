@@ -23,7 +23,7 @@ Reported, each with file:line:
             a return the function does not give; out: return not after the last arg
   CHOICE    a choice arg or out (of a node or an event) with no choice: line, a choice: line for no choice arg or
             out, or a C name that no header's enum holds
-  TUNE      a tune: (or an arg's tune MACRO) that no header defines, or that has no row in README.md
+  TUNE      a tune: (or an arg's tune MACRO) that no header defines, or that has no row in README.md or wiki/reference.md
   ID        a missing id, or an id used twice (node and event ids are one set)
   EVENT     an event block with no read:, a read call declared in no header, an out: return, or an out that is not a
             pointer parameter of the read call
@@ -184,7 +184,7 @@ def check_text(files, readme, exists):
         if macro not in defines:
             out.append(("TUNE", rel, line, "%s is defined in no header" % macro))
         elif macro not in rows:
-            out.append(("TUNE", rel, line, "%s has no row in README.md" % macro))
+            out.append(("TUNE", rel, line, "%s has no row in README.md or wiki/reference.md" % macro))
 
     def id_ok(rel, at, ident):
         if not ident or not ident[0]:
@@ -508,8 +508,11 @@ def check(root):
     for path in sorted(glob.glob(os.path.join(root, "include", "*.h"))):
         with open(path, encoding="utf-8", errors="replace") as f:
             files.append(("include/" + os.path.basename(path), f.read()))
-    with open(os.path.join(root, "README.md"), encoding="utf-8", errors="replace") as f:
-        readme = f.read()
+    readme = ""
+    for rel in ("README.md", "wiki/reference.md"):
+        if os.path.exists(os.path.join(root, rel)):
+            with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as f:
+                readme += f.read()
     out, blocks = check_text(files, readme, lambda p: os.path.exists(os.path.join(root, p)))
     for code, rel, line, msg in out:
         print("%-6s %s:%d: %s" % (code, rel, line, msg))

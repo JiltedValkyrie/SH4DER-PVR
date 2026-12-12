@@ -2,7 +2,7 @@
 title: "UV Distortion"
 tags: [effect, uvwarp]
 updated: 2026-12-06
-sources: [include/sh4der_uvwarp.h, README.md "The uvwarp effect (per-vertex texture offset)", test/uvwarp_test.c]
+sources: [include/sh4der_uvwarp.h, wiki/reference.md "The uvwarp effect (per-vertex texture offset)", test/uvwarp_test.c]
 ---
 # UV Distortion
 

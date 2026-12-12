@@ -2,7 +2,7 @@
 title: "Baked Ambient Occlusion: Boxes, Spheres and Ground"
 tags: [effect, ao, bake, load, host]
 updated: 2026-12-06
-sources: [include/sh4der_aobake.h, test/aobake_test.c, tools/ao_bake_core.h, test/ao_bake_test.c, demo/pl4nar/tools/map_ao.c, README.md "The aobake effect"]
+sources: [include/sh4der_aobake.h, test/aobake_test.c, tools/ao_bake_core.h, test/ao_bake_test.c, demo/pl4nar/tools/map_ao.c, wiki/reference.md "The aobake effect"]
 ---
 # Baked Ambient Occlusion: Boxes, Spheres and Ground
 

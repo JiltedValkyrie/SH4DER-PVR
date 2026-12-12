@@ -2,7 +2,7 @@
 title: "Rising Lights"
 tags: [effect, rise]
 updated: 2026-12-06
-sources: [include/sh4der_rise.h, test/rise_test.c, README.md effect table, README.md "The rise effect", README.md "Rise tuning", demo/matchlight/matchlight.c]
+sources: [include/sh4der_rise.h, test/rise_test.c, README.md effect table, wiki/reference.md "The rise effect", wiki/reference.md "Rise tuning", demo/matchlight/matchlight.c]
 ---
 # Rising Lights
 

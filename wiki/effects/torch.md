@@ -2,7 +2,7 @@
 title: "Flashlight"
 tags: [effect, torch, post]
 updated: 2026-12-06
-sources: [include/sh4der_torch.h, src/sh4der_torch.c, include/sh4der_guard.h, README.md "The torch effect", README.md "Torch tuning", demo/main.c, demo/torchwalk_ab.c, test/torch_test.c]
+sources: [include/sh4der_torch.h, src/sh4der_torch.c, include/sh4der_guard.h, wiki/reference.md "The torch effect", wiki/reference.md "Torch tuning", demo/main.c, demo/torchwalk_ab.c, test/torch_test.c]
 ---
 # Flashlight
 

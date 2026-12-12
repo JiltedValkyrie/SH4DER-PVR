@@ -2,7 +2,7 @@
 title: "Blade Glow"
 tags: [effect, blade, glow, vertex-colour]
 updated: 2026-12-06
-sources: [include/sh4der_blade.h, src/sh4der_blade.c, README.md "The blade effect", 'AGENTS.md "Call order: blade"']
+sources: [include/sh4der_blade.h, src/sh4der_blade.c, wiki/reference.md "The blade effect", 'AGENTS.md "Call order: blade"']
 ---
 # Blade Glow
 

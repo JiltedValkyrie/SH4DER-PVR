@@ -2,7 +2,7 @@
 title: "Menu logic [menu]: a list with headings, tabs, a scrolled text, tap or hold"
 tags: [effect, routine, menu, list, scroll, input, suite]
 updated: 2026-12-06
-sources: [include/sh4der_menu.h, test/menu_test.c, include/sh4der_suite.h, test/suite_test.c, demo/psm/suite/suite_view.h, README.md "Menu tuning"]
+sources: [include/sh4der_menu.h, test/menu_test.c, include/sh4der_suite.h, test/suite_test.c, demo/psm/suite/suite_view.h, wiki/reference.md "Menu tuning"]
 ---
 # Menu logic [menu]: a list with headings, tabs, a scrolled text, tap or hold
 

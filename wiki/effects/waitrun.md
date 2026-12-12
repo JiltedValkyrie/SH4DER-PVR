@@ -2,7 +2,7 @@
 title: "Timed run [waitrun]: how a live demo ends on a results page"
 tags: [effect, waitrun, suite, test, pages]
 updated: 2026-12-06
-sources: [include/sh4der_waitrun.h, include/sh4der_suite.h, include/sh4der_pvrx.h, README.md "The waitrun ending", demo/ocean.c, demo/cloudvolume.c]
+sources: [include/sh4der_waitrun.h, include/sh4der_suite.h, include/sh4der_pvrx.h, wiki/reference.md "The waitrun ending", demo/ocean.c, demo/cloudvolume.c]
 ---
 # Timed run [waitrun]: how a live demo ends on a results page
 

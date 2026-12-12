@@ -2,7 +2,7 @@
 title: "Depth of Field by Mip Bias"
 tags: [effect, focus, dofmip, camera, texture, mip]
 updated: 2026-12-06
-sources: [include/sh4der_dofmip.h, test/dofmip_test.c, include/sh4der_fakeaf.h, README.md "The dofmip effect"]
+sources: [include/sh4der_dofmip.h, test/dofmip_test.c, include/sh4der_fakeaf.h, wiki/reference.md "The dofmip effect"]
 ---
 # Depth of Field by Mip Bias
 

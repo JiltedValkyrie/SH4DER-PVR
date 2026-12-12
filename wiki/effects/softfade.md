@@ -2,7 +2,7 @@
 title: "Soft Light Edges"
 tags: [effect, softfade, light]
 updated: 2026-12-06
-sources: [include/sh4der_softfade.h, test/softfade_test.c, README.md "The softfade effect", README.md "Softfade tuning", demo/psm/ao/ao4_lamp.h]
+sources: [include/sh4der_softfade.h, test/softfade_test.c, wiki/reference.md "The softfade effect", wiki/reference.md "Softfade tuning", demo/psm/ao/ao4_lamp.h]
 ---
 # Soft Light Edges
 

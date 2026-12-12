@@ -2,7 +2,7 @@
 title: "X-Ray Silhouettes Behind Cover"
 tags: [effect, xray, depth, opaque, routine]
 updated: 2026-12-07
-sources: [include/sh4der_xray.h, test/xray_test.c, demo/pvrhacks/ph_scene.h, README.md "The xray effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_xray.h, test/xray_test.c, demo/pvrhacks/ph_scene.h, wiki/reference.md "The xray effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # X-Ray Silhouettes Behind Cover
 

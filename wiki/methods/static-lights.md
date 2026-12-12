@@ -2,7 +2,7 @@
 title: "Static lights: keep your sun and lamps still"
 tags: [method, shadows, light, psm]
 updated: 2026-12-06
-sources: [wiki/methods/small-world.md, README.md "The shadow demo's kept caster map (route B)", demo/psm/psm_scene.h (psm_frame_b_keep, PSM_KEEP_CAST), include/sh4der_psm_a.h, AGENTS.md]
+sources: [wiki/methods/small-world.md, wiki/reference.md "The shadow demo's kept caster map (route B)", demo/psm/psm_scene.h (psm_frame_b_keep, PSM_KEEP_CAST), include/sh4der_psm_a.h, AGENTS.md]
 ---
 # Static lights: keep your sun and lamps still
 

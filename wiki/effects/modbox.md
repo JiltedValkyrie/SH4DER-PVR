@@ -2,7 +2,7 @@
 title: "Modifier Volumes: Closed Shapes That Mark the Pixels Inside Them"
 tags: [effect, modbox, modifier-volumes, shadow-puppets, mask, routine]
 updated: 2026-12-07
-sources: [include/sh4der_modbox.h, test/modbox_test.c, demo/pvrhacks/ph_box.h, demo/pvrhacks/ph_s11.c, README.md "The modbox effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_modbox.h, test/modbox_test.c, demo/pvrhacks/ph_box.h, demo/pvrhacks/ph_s11.c, wiki/reference.md "The modbox effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # Modifier Volumes: Closed Shapes That Mark the Pixels Inside Them
 

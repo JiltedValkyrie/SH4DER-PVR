@@ -2,7 +2,7 @@
 title: "Curved World"
 tags: [effect, curve, horizon, planet, ground, routine]
 updated: 2026-12-08
-sources: [include/sh4der_curve.h, test/curve_test.c, README.md "The curve helper"]
+sources: [include/sh4der_curve.h, test/curve_test.c, wiki/reference.md "The curve helper"]
 ---
 # Curved World
 

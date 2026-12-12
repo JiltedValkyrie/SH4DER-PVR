@@ -2,7 +2,7 @@
 title: "Skateboard run [skate]: a rider's tricks as a function of the clock"
 tags: [effect, skate, character, animation, routine]
 updated: 2026-12-06
-sources: [include/sh4der_skate.h, test/skate_test.c, demo/skater/skater_scene.h, README.md "The skate effect", AGENTS.md "Files"]
+sources: [include/sh4der_skate.h, test/skate_test.c, demo/skater/skater_scene.h, wiki/reference.md "The skate effect", AGENTS.md "Files"]
 ---
 # Skateboard run [skate]: a rider's tricks as a function of the clock
 

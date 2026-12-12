@@ -2,7 +2,7 @@
 title: "VHS Playback"
 tags: [effect, vhs, tape, timebase, film, frame-texture, title-screen]
 updated: 2026-12-08
-sources: [include/sh4der_vhs.h, include/sh4der_timebase.h, include/sh4der_film.h, include/sh4der_ca.h, src/sh4der_ca.c, README.md "The vhs effect", README.md "Vhs tuning", test/vhs_test.c, demo/pvrhacks/pvrhacks.c, demo/pvrhacks/tools/title_art.py]
+sources: [include/sh4der_vhs.h, include/sh4der_timebase.h, include/sh4der_film.h, include/sh4der_ca.h, src/sh4der_ca.c, wiki/reference.md "The vhs effect", wiki/reference.md "Vhs tuning", test/vhs_test.c, demo/pvrhacks/pvrhacks.c, demo/pvrhacks/tools/title_art.py]
 ---
 # VHS Playback
 

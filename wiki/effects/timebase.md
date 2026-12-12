@@ -2,7 +2,7 @@
 title: "Tape Wobble"
 tags: [effect, timebase, tape, frame-texture]
 updated: 2026-12-06
-sources: [include/sh4der_timebase.h, include/sh4der_ca.h, src/sh4der_ca.c, README.md "The timebase effect", README.md "Timebase tuning", README.md "The frame texture and chromatic aberration", test/timebase_test.c]
+sources: [include/sh4der_timebase.h, include/sh4der_ca.h, src/sh4der_ca.c, wiki/reference.md "The timebase effect", wiki/reference.md "Timebase tuning", wiki/reference.md "The frame texture and chromatic aberration", test/timebase_test.c]
 ---
 # Tape Wobble
 

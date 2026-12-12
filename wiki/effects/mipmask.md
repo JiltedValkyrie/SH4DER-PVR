@@ -2,7 +2,7 @@
 title: "Mip-Level Masks and 2-D Curves: Ground That Changes with Distance, Beams Shaped by a Table"
 tags: [effect, mipmask, mip-levels, 2d-curve, ground, beam, texture, routine]
 updated: 2026-12-08
-sources: [include/sh4der_mipmask.h, test/mipmask_test.c, demo/pvrhacks/ph_mip.h, demo/pvrhacks/ph_s10.c, README.md "The mipmask effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_mipmask.h, test/mipmask_test.c, demo/pvrhacks/ph_mip.h, demo/pvrhacks/ph_s10.c, wiki/reference.md "The mipmask effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # Mip-Level Masks and 2-D Curves: Ground That Changes with Distance, Beams Shaped by a Table
 

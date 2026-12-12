@@ -2,7 +2,7 @@
 title: "High scores [hiscore]: a score table saved on the memory card"
 tags: [effect, routine, hiscore, memory card, save, game]
 updated: 2026-12-08
-sources: [include/sh4der_hiscore.h, src/sh4der_hiscore.c, test/hiscore_test.c, README.md "Hiscore tuning"]
+sources: [include/sh4der_hiscore.h, src/sh4der_hiscore.c, test/hiscore_test.c, wiki/reference.md "Hiscore tuning"]
 ---
 # High scores [hiscore]: a score table saved on the memory card
 

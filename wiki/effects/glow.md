@@ -2,7 +2,7 @@
 title: "Bloom and God Rays"
 tags: [effect, glow, post]
 updated: 2026-12-06
-sources: [include/sh4der_glow.h, src/sh4der_glow.c, README.md "The glow effect", README.md "Glow tuning"]
+sources: [include/sh4der_glow.h, src/sh4der_glow.c, wiki/reference.md "The glow effect", wiki/reference.md "Glow tuning"]
 ---
 # Bloom and God Rays
 

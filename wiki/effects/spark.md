@@ -2,7 +2,7 @@
 title: "Sparks and Tracers"
 tags: [effect, spark, particles]
 updated: 2026-12-06
-sources: [include/sh4der_spark.h, src/sh4der_spark.c, test/spark_test.c, demo/matchlight/matchlight.c, README.md "The spark effect", README.md "Spark tuning", 'AGENTS.md "Call order: spark"']
+sources: [include/sh4der_spark.h, src/sh4der_spark.c, test/spark_test.c, demo/matchlight/matchlight.c, wiki/reference.md "The spark effect", wiki/reference.md "Spark tuning", 'AGENTS.md "Call order: spark"']
 ---
 # Sparks and Tracers
 

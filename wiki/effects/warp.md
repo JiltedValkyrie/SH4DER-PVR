@@ -2,7 +2,7 @@
 title: "Screen Distortion"
 tags: [effect, warp, post]
 updated: 2026-12-06
-sources: [include/sh4der_warp.h, src/sh4der_warp.c, README.md "The warp effect", README.md "Warp tuning"]
+sources: [include/sh4der_warp.h, src/sh4der_warp.c, wiki/reference.md "The warp effect", wiki/reference.md "Warp tuning"]
 ---
 # Screen Distortion
 

@@ -2,7 +2,7 @@
 title: "Water"
 tags: [effect, water]
 updated: 2026-12-06
-sources: [include/sh4der_water.h, include/sh4der_sss.h, README.md "The water effect", demo/ocean.c, demo/ocean_scene.h]
+sources: [include/sh4der_water.h, include/sh4der_sss.h, wiki/reference.md "The water effect", demo/ocean.c, demo/ocean_scene.h]
 ---
 # Water
 

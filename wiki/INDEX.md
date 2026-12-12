@@ -16,6 +16,7 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 - [README.md](README.md) | SH4DER-PVR wiki | start | 2026-12-06 | what this wiki holds, how to read a page, and where to start.
 - [STRUCTURE.md](STRUCTURE.md) | Wiki structure | meta | 2026-11-26 | how the wiki is laid out and kept: the tree, the page template, the ledger row, the status legend, the rules.
 - [features.md](features.md) | Features | features, index, start | 2026-12-06 | every visual effect by category, with its header, label and version
+- [reference.md](reference.md) | Reference | reference, effect, tuning | 2026-12-11 | every call and tuning table, the tests, the demos and the rules a caller must keep; moved here from the README.
 - [glossary.md](glossary.md) | Glossary | glossary | 2026-12-06 | what the words on these pages mean.
 - [open-questions.md](open-questions.md) | Open questions | open | 2026-11-29 | everything this project does not know yet, in the order we would settle it, and the test that would settle each. IDs AICA-003 to VID-011 (31 rows).
 

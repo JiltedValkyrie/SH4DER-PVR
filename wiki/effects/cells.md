@@ -2,7 +2,7 @@
 title: "Voronoi Cells from the Depth Test"
 tags: [effect, cells, voronoi, fog, render-target, routine]
 updated: 2026-12-07
-sources: [include/sh4der_cells.h, test/cells_test.c, demo/pvrhacks/ph_cells.h, demo/pvrhacks/ph_s4.c, README.md "The cells effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_cells.h, test/cells_test.c, demo/pvrhacks/ph_cells.h, demo/pvrhacks/ph_s4.c, wiki/reference.md "The cells effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # Voronoi Cells from the Depth Test
 

@@ -2,7 +2,7 @@
 title: "Ambient Occlusion: Crease and Screen-Space"
 tags: [effect, ao, crease, screen]
 updated: 2026-12-06
-sources: [include/sh4der_ao.h, README.md "The ao effect"]
+sources: [include/sh4der_ao.h, wiki/reference.md "The ao effect"]
 ---
 # Ambient Occlusion: Crease and Screen-Space
 

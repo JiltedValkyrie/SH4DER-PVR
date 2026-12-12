@@ -2,7 +2,7 @@
 title: "Procedural Paving Texture"
 tags: [effect, texture, procedural, load, tiling]
 updated: 2026-12-06
-sources: [include/sh4der_ground.h, test/ground_test.c, demo/psm/psm_dc.c, README.md "The ground texture (paving slabs)"]
+sources: [include/sh4der_ground.h, test/ground_test.c, demo/psm/psm_dc.c, wiki/reference.md "The ground texture (paving slabs)"]
 ---
 # Procedural Paving Texture
 

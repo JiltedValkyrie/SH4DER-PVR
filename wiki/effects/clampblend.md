@@ -2,7 +2,7 @@
 title: "Colour Clamp and Screen Blend: a Floor and a Ceiling on Every Pixel"
 tags: [effect, clampblend, colour-clamp, screen-blend, blend, grade, glow, routine]
 updated: 2026-12-07
-sources: [include/sh4der_clampblend.h, test/clampblend_test.c, demo/pvrhacks/ph_clamp.h, demo/pvrhacks/ph_s9.c, README.md "The clampblend effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_clampblend.h, test/clampblend_test.c, demo/pvrhacks/ph_clamp.h, demo/pvrhacks/ph_s9.c, wiki/reference.md "The clampblend effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # Colour Clamp and Screen Blend: a Floor and a Ceiling on Every Pixel
 

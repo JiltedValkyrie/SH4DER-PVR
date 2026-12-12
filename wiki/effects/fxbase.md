@@ -2,7 +2,7 @@
 title: "Effect World"
 tags: [effect, fxbase, particles, weather, wind]
 updated: 2026-12-06
-sources: [include/sh4der_fxbase.h, test/fxbase_test.c, test/fx_harness.h, tools/check_nodes.py, README.md "The fx base"]
+sources: [include/sh4der_fxbase.h, test/fxbase_test.c, test/fx_harness.h, tools/check_nodes.py, wiki/reference.md "The fx base"]
 ---
 # Effect World
 

@@ -2,7 +2,7 @@
 title: "Bullet and Rocket Impacts"
 tags: [effect, impact, particles, explosion, routine]
 updated: 2026-12-06
-sources: [include/sh4der_impact.h, include/sh4der_impact_rocket.h, src/sh4der_impact.c, test/impact_test.c, include/sh4der_shake.h, include/sh4der_spark.h, README.md "The impact effect"]
+sources: [include/sh4der_impact.h, include/sh4der_impact_rocket.h, src/sh4der_impact.c, test/impact_test.c, include/sh4der_shake.h, include/sh4der_spark.h, wiki/reference.md "The impact effect"]
 ---
 # Bullet and Rocket Impacts
 

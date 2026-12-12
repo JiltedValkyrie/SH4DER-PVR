@@ -2,7 +2,7 @@
 title: "Eye Adaptation and Colour Grading"
 tags: [effect, look, post]
 updated: 2026-12-06
-sources: [include/sh4der_look.h, README.md "The look effect", README.md "Look tuning", README.md "Recommended settings"]
+sources: [include/sh4der_look.h, wiki/reference.md "The look effect", wiki/reference.md "Look tuning", wiki/reference.md "Recommended settings"]
 ---
 # Eye Adaptation and Colour Grading
 

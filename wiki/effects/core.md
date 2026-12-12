@@ -2,7 +2,7 @@
 title: "Core"
 tags: [effect, core]
 updated: 2026-12-06
-sources: [include/sh4der_core.h, src/sh4der_core.c, README.md "The core (shared parts)", README.md "Shared tuning"]
+sources: [include/sh4der_core.h, src/sh4der_core.c, wiki/reference.md "The core (shared parts)", wiki/reference.md "Shared tuning"]
 ---
 # Core
 

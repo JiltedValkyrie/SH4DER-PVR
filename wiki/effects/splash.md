@@ -2,7 +2,7 @@
 title: "Rain Splashes"
 tags: [effect, splash, particles, weather]
 updated: 2026-12-06
-sources: [include/sh4der_splash.h, src/sh4der_splash.c, include/sh4der_fxbase.h, include/sh4der_emit.h, test/splash_test.c, demo/weather/weather.c, README.md "The splash effect", README.md "Splash tuning"]
+sources: [include/sh4der_splash.h, src/sh4der_splash.c, include/sh4der_fxbase.h, include/sh4der_emit.h, test/splash_test.c, demo/weather/weather.c, wiki/reference.md "The splash effect", wiki/reference.md "Splash tuning"]
 ---
 # Rain Splashes
 

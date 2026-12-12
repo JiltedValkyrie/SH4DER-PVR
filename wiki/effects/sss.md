@@ -2,7 +2,7 @@
 title: "Subsurface Scattering"
 tags: [effect, sss]
 updated: 2026-12-06
-sources: [include/sh4der_sss.h, include/sh4der_water.h, demo/ocean_scene.h, test/sss_test.c, README.md "The sss effect", 'AGENTS.md "Call order: sss (transmission)"']
+sources: [include/sh4der_sss.h, include/sh4der_water.h, demo/ocean_scene.h, test/sss_test.c, wiki/reference.md "The sss effect", 'AGENTS.md "Call order: sss (transmission)"']
 ---
 # Subsurface Scattering
 

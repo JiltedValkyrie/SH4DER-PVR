@@ -2,7 +2,7 @@
 title: "Block characters (boxfig)"
 tags: [effect, boxfig, character, routine]
 updated: 2026-12-06
-sources: [include/sh4der_boxfig.h, test/boxfig_test.c, demo/skater/skater_scene.h, README.md "The boxfig effect"]
+sources: [include/sh4der_boxfig.h, test/boxfig_test.c, demo/skater/skater_scene.h, wiki/reference.md "The boxfig effect"]
 ---
 # Block characters (boxfig)
 

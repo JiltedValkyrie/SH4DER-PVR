@@ -2,7 +2,7 @@
 title: "Distance Fade"
 tags: [effect, distfade, shadow, routine]
 updated: 2026-12-06
-sources: [include/sh4der_distfade.h, include/sh4der_ramp.h, test/distfade_test.c, README.md "The distfade effect", AGENTS.md "Files"]
+sources: [include/sh4der_distfade.h, include/sh4der_ramp.h, test/distfade_test.c, wiki/reference.md "The distfade effect", AGENTS.md "Files"]
 ---
 # Distance Fade
 

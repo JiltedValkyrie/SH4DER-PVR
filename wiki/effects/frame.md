@@ -2,7 +2,7 @@
 title: "Frame Readback"
 tags: [effect, frame, post]
 updated: 2026-12-06
-sources: [include/sh4der_frame.h, src/sh4der_frame.c, README.md "The frame read"]
+sources: [include/sh4der_frame.h, src/sh4der_frame.c, wiki/reference.md "The frame read"]
 ---
 # Frame Readback
 

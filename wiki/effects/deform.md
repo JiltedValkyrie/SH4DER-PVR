@@ -2,7 +2,7 @@
 title: "Deformable Ground"
 tags: [effect, deform, ground, snow, mud]
 updated: 2026-12-06
-sources: [include/sh4der_deform.h, test/deform_test.c, README.md "The deform effect (ground that keeps a dent)"]
+sources: [include/sh4der_deform.h, test/deform_test.c, wiki/reference.md "The deform effect (ground that keeps a dent)"]
 ---
 # Deformable Ground
 

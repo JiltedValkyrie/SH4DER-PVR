@@ -2,7 +2,7 @@
 title: "Divide by Interpolation: Many Divides Worked Out by the Texture Unit"
 tags: [effect, quaddiv, divide, perspective, render-target, read-back, routine]
 updated: 2026-12-08
-sources: [include/sh4der_quaddiv.h, test/quaddiv_test.c, demo/pvrhacks/ph_div.h, demo/pvrhacks/ph_s12.c, README.md "The quaddiv routine", wiki/research/pvr-fixed-function-hacks.md, wiki/research/pvr-vertex-work.md]
+sources: [include/sh4der_quaddiv.h, test/quaddiv_test.c, demo/pvrhacks/ph_div.h, demo/pvrhacks/ph_s12.c, wiki/reference.md "The quaddiv routine", wiki/research/pvr-fixed-function-hacks.md, wiki/research/pvr-vertex-work.md]
 ---
 # Divide by Interpolation: Many Divides Worked Out by the Texture Unit
 

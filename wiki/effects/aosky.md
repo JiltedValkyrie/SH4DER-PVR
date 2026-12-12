@@ -2,7 +2,7 @@
 title: "Sky Ambient Occlusion"
 tags: [effect, ao, psm, pvr, shadow]
 updated: 2026-12-06
-sources: [include/sh4der_aosky.h, test/aosky_test.c, README.md "The aosky effect", README.md "Aosky tuning"]
+sources: [include/sh4der_aosky.h, test/aosky_test.c, wiki/reference.md "The aosky effect", wiki/reference.md "Aosky tuning"]
 ---
 # Sky Ambient Occlusion
 

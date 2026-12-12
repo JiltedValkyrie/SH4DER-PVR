@@ -2,7 +2,7 @@
 title: "Depth of Field"
 tags: [effect, focus, post]
 updated: 2026-12-06
-sources: [include/sh4der_focus.h, src/sh4der_focus.c, README.md "The focus effect"]
+sources: [include/sh4der_focus.h, src/sh4der_focus.c, wiki/reference.md "The focus effect"]
 ---
 # Depth of Field
 

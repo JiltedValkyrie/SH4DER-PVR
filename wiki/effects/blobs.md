@@ -2,7 +2,7 @@
 title: "Metaballs: Blobs Joined by an Alpha Threshold"
 tags: [effect, blobs, metaballs, blend, render-target, routine]
 updated: 2026-12-07
-sources: [include/sh4der_blobs.h, test/blobs_test.c, demo/pvrhacks/ph_lava.h, demo/pvrhacks/ph_s5.c, README.md "The blobs effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_blobs.h, test/blobs_test.c, demo/pvrhacks/ph_lava.h, demo/pvrhacks/ph_s5.c, wiki/reference.md "The blobs effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # Metaballs: Blobs Joined by an Alpha Threshold
 

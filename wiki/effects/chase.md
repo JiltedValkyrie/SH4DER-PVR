@@ -2,7 +2,7 @@
 title: "Cat-and-mouse chase (chase)"
 tags: [effect, chase, camera, routine]
 updated: 2026-12-06
-sources: [include/sh4der_chase.h, include/sh4der_critter.h, test/chase_test.c, demo/fur/catmouse_shots.h, README.md "The chase helper"]
+sources: [include/sh4der_chase.h, include/sh4der_critter.h, test/chase_test.c, demo/fur/catmouse_shots.h, wiki/reference.md "The chase helper"]
 ---
 # Cat-and-mouse chase (chase)
 

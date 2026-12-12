@@ -2,7 +2,7 @@
 title: "Fake Anisotropic Filtering"
 tags: [effect, filter, texture, mip, bias, floor]
 updated: 2026-12-06
-sources: [include/sh4der_fakeaf.h, test/fakeaf_test.c, demo/psm/fakeaf.h, README.md "The fakeaf effect"]
+sources: [include/sh4der_fakeaf.h, test/fakeaf_test.c, demo/psm/fakeaf.h, wiki/reference.md "The fakeaf effect"]
 ---
 # Fake Anisotropic Filtering
 

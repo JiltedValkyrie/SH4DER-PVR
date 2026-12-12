@@ -2,7 +2,7 @@
 title: "Heat Haze"
 tags: [effect, hexheat, heat-haze, render-target, screen-to-world]
 updated: 2026-12-06
-sources: [include/sh4der_hexheat.h, test/hexheat_test.c, README.md "The hexheat effect", demo/pl4nar/src/heat_hex.h, demo/pl4nar/src/demo.c, demo/pl4nar/host/heat_hex_test.c]
+sources: [include/sh4der_hexheat.h, test/hexheat_test.c, wiki/reference.md "The hexheat effect", demo/pl4nar/src/heat_hex.h, demo/pl4nar/src/demo.c, demo/pl4nar/host/heat_hex_test.c]
 ---
 # Heat Haze
 

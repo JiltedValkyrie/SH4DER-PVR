@@ -2,7 +2,7 @@
 title: "Shadow Shafts"
 tags: [effect, shafts, post]
 updated: 2026-12-06
-sources: [include/sh4der_shafts.h, src/sh4der_shafts.c, test/shafts_test.c, README.md "The shadow shafts", README.md "Shafts tuning", demo/main.c]
+sources: [include/sh4der_shafts.h, src/sh4der_shafts.c, test/shafts_test.c, wiki/reference.md "The shadow shafts", wiki/reference.md "Shafts tuning", demo/main.c]
 ---
 # Shadow Shafts
 

@@ -2,7 +2,7 @@
 title: "Ambient Occlusion Contrast Curve"
 tags: [effect, aolook, ao, routine]
 updated: 2026-12-06
-sources: [include/sh4der_aolook.h, test/aolook_test.c, README.md "The aolook helper"]
+sources: [include/sh4der_aolook.h, test/aolook_test.c, wiki/reference.md "The aolook helper"]
 ---
 # Ambient Occlusion Contrast Curve
 

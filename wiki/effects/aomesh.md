@@ -2,7 +2,7 @@
 title: "Baked Ambient Occlusion: Triangle Mesh"
 tags: [effect, ao, bake, mesh, load]
 updated: 2026-12-06
-sources: [include/sh4der_aomesh.h, test/aomesh_test.c, demo/psm/psm_ao.h, README.md "The aomesh effect"]
+sources: [include/sh4der_aomesh.h, test/aomesh_test.c, demo/psm/psm_ao.h, wiki/reference.md "The aomesh effect"]
 ---
 # Baked Ambient Occlusion: Triangle Mesh
 

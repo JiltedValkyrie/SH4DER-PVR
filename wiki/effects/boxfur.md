@@ -2,7 +2,7 @@
 title: "Fur on a block animal (boxfur)"
 tags: [effect, boxfur, fur, character, routine]
 updated: 2026-12-06
-sources: [include/sh4der_boxfur.h, include/sh4der_critter.h, include/sh4der_fur.h, test/boxfur_test.c, demo/fur/catmouse.c, README.md "The boxfur effect"]
+sources: [include/sh4der_boxfur.h, include/sh4der_critter.h, include/sh4der_fur.h, test/boxfur_test.c, demo/fur/catmouse.c, wiki/reference.md "The boxfur effect"]
 ---
 # Fur on a block animal (boxfur)
 

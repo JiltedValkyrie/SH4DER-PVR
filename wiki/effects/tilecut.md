@@ -2,7 +2,7 @@
 title: "Tile-Cut Render Pass"
 tags: [effect, tilecut, pvr, render-target]
 updated: 2026-12-06
-sources: [include/sh4der_tilecut.h, src/sh4der_psm_a.c, test/tilecut_test.c, README.md "The tilecut pass (a render target through its own tiles)", README.md "Tilecut tuning", README.md "The psm route A pass", AGENTS.md Files]
+sources: [include/sh4der_tilecut.h, src/sh4der_psm_a.c, test/tilecut_test.c, wiki/reference.md "The tilecut pass (a render target through its own tiles)", wiki/reference.md "Tilecut tuning", wiki/reference.md "The psm route A pass", AGENTS.md Files]
 ---
 # Tile-Cut Render Pass
 

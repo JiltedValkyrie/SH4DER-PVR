@@ -2,7 +2,7 @@
 title: "Rumble [rumble]: buzz the rumble pack"
 tags: [routine, rumble, controller, game]
 updated: 2026-12-08
-sources: [include/sh4der_rumble.h, src/sh4der_rumble.c, README.md "The rumble helper"]
+sources: [include/sh4der_rumble.h, src/sh4der_rumble.c, wiki/reference.md "The rumble helper"]
 ---
 # Rumble [rumble]: buzz the rumble pack
 

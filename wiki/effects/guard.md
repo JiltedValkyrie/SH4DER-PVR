@@ -2,7 +2,7 @@
 title: "Submission Guards"
 tags: [effect, guard, hardware]
 updated: 2026-12-06
-sources: [include/sh4der_guard.h, README.md "Real hardware notes", README.md "Guard tuning"]
+sources: [include/sh4der_guard.h, wiki/reference.md "Real hardware notes", wiki/reference.md "Guard tuning"]
 ---
 # Submission Guards
 

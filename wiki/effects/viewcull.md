@@ -2,7 +2,7 @@
 title: "Frustum Culling"
 tags: [effect, viewcull, routine, camera]
 updated: 2026-12-06
-sources: [include/sh4der_viewcull.h, include/sh4der_fxbase.h, demo/psm/psm_scene.h, README.md "The viewcull helper", README.md "Viewcull tuning"]
+sources: [include/sh4der_viewcull.h, include/sh4der_fxbase.h, demo/psm/psm_scene.h, wiki/reference.md "The viewcull helper", wiki/reference.md "Viewcull tuning"]
 ---
 # Frustum Culling
 

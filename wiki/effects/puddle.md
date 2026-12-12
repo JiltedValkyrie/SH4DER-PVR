@@ -2,7 +2,7 @@
 title: "Puddles"
 tags: [effect, puddle, weather]
 updated: 2026-12-06
-sources: [include/sh4der_puddle.h, src/sh4der_puddle.c, include/sh4der_splash.h, include/sh4der_fxbase.h, include/sh4der_emit.h, test/puddle_test.c, test/fx_harness.h, README.md "The puddle effect"]
+sources: [include/sh4der_puddle.h, src/sh4der_puddle.c, include/sh4der_splash.h, include/sh4der_fxbase.h, include/sh4der_emit.h, test/puddle_test.c, test/fx_harness.h, wiki/reference.md "The puddle effect"]
 ---
 # Puddles
 

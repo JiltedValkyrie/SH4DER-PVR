@@ -2,7 +2,7 @@
 title: "Split screen [split]: a movable divider for a left and a right half, and how to add it"
 tags: [effect, split, clip, divider]
 updated: 2026-12-06
-sources: [include/sh4der_split.h, test/split_test.c, include/sh4der_pvrx.h, README.md "The split screen divider", README.md "Split tuning"]
+sources: [include/sh4der_split.h, test/split_test.c, include/sh4der_pvrx.h, wiki/reference.md "The split screen divider", wiki/reference.md "Split tuning"]
 ---
 # Split screen [split]: a movable divider for a left and a right half, and how to add it
 

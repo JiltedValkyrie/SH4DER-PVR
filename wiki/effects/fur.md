@@ -2,7 +2,7 @@
 title: "Shell Fur"
 tags: [effect, fur, surface, routine]
 updated: 2026-12-06
-sources: [include/sh4der_fur.h, include/sh4der_core.h, test/fur_test.c, demo/fur/fur.c, README.md "The fur effect"]
+sources: [include/sh4der_fur.h, include/sh4der_core.h, test/fur_test.c, demo/fur/fur.c, wiki/reference.md "The fur effect"]
 ---
 # Shell Fur
 

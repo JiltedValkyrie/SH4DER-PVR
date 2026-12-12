@@ -2,7 +2,7 @@
 title: "Test camera walk (campath)"
 tags: [effect, campath, routine, test, camera]
 updated: 2026-12-06
-sources: [include/sh4der_campath.h, test/campath_test.c, README.md "The campath helper"]
+sources: [include/sh4der_campath.h, test/campath_test.c, wiki/reference.md "The campath helper"]
 ---
 # Test camera walk (campath)
 

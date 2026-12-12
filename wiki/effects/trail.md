@@ -2,7 +2,7 @@
 title: "Motion Blur"
 tags: [effect, trail, post]
 updated: 2026-12-06
-sources: [include/sh4der_trail.h, src/sh4der_trail.c, README.md "The trail effect", README.md "Trail tuning", test/trail_test.c]
+sources: [include/sh4der_trail.h, src/sh4der_trail.c, wiki/reference.md "The trail effect", wiki/reference.md "Trail tuning", test/trail_test.c]
 ---
 # Motion Blur
 

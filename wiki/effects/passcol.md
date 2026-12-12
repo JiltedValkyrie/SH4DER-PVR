@@ -2,7 +2,7 @@
 title: "Pass colours"
 tags: [helper, passcol, debugging, pass-colours, read-back, core]
 updated: 2026-12-07
-sources: [include/sh4der_passcol.h, test/passcol_test.c, README.md "The passcol helper", wiki/research/film-negatives.md]
+sources: [include/sh4der_passcol.h, test/passcol_test.c, wiki/reference.md "The passcol helper", wiki/research/film-negatives.md]
 ---
 # Pass colours
 

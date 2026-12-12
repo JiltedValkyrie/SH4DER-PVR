@@ -2,7 +2,7 @@
 title: "Effect label line [fxlabel]: what a screen says it draws"
 tags: [effect, label, page, live view, credits]
 updated: 2026-12-06
-sources: [include/sh4der_fxlabel.h, test/fxlabel_test.c, demo/psm/test/fx_tables_test.c, demo/psm/ao/ao_fx.h, demo/psm/hero/hero_fx.h, demo/pl4nar/src/pl4nar_fx.h, README.md "The effect labels"]
+sources: [include/sh4der_fxlabel.h, test/fxlabel_test.c, demo/psm/test/fx_tables_test.c, demo/psm/ao/ao_fx.h, demo/psm/hero/hero_fx.h, demo/pl4nar/src/pl4nar_fx.h, wiki/reference.md "The effect labels"]
 ---
 # Effect label line [fxlabel]: what a screen says it draws
 

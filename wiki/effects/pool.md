@@ -2,7 +2,7 @@
 title: "Light Pools and Blob Shadows"
 tags: [effect, pool, shadow, light]
 updated: 2026-12-06
-sources: [include/sh4der_pool.h, include/sh4der_ramp.h, test/pool_test.c, README.md "The pool effect", AGENTS.md "Call order: pool"]
+sources: [include/sh4der_pool.h, include/sh4der_ramp.h, test/pool_test.c, wiki/reference.md "The pool effect", AGENTS.md "Call order: pool"]
 ---
 # Light Pools and Blob Shadows
 

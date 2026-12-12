@@ -2,7 +2,7 @@
 title: "Normal Mapping"
 tags: [effect, normalmap]
 updated: 2026-12-06
-sources: [include/sh4der_normalmap.h, README.md "The normal map effect", AGENTS.md "Call order: normal map (highlight power 2)", demo/torchwalk_ab.c]
+sources: [include/sh4der_normalmap.h, wiki/reference.md "The normal map effect", AGENTS.md "Call order: normal map (highlight power 2)", demo/torchwalk_ab.c]
 ---
 # Normal Mapping
 

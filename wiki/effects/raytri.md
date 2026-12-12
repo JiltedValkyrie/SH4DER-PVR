@@ -2,7 +2,7 @@
 title: "Ray-Triangle Intersection"
 tags: [effect, routine, ray, triangle, bake, ao]
 updated: 2026-12-06
-sources: [include/sh4der_raytri.h, test/raytri_test.c, include/sh4der_aomesh.h, demo/psm/bench/ray_kernels.h, README.md "The raytri effect", AGENTS.md]
+sources: [include/sh4der_raytri.h, test/raytri_test.c, include/sh4der_aomesh.h, demo/psm/bench/ray_kernels.h, wiki/reference.md "The raytri effect", AGENTS.md]
 ---
 # Ray-Triangle Intersection
 

@@ -2,7 +2,7 @@
 title: "page (result pages for console tests)"
 tags: [effect, page, text, graph, result]
 updated: 2026-12-06
-sources: [include/sh4der_page.h, test/page_test.c, tools/page_crc.py, README.md "The page kit (result pages)", demo/psm/psm_page.h (forward)]
+sources: [include/sh4der_page.h, test/page_test.c, tools/page_crc.py, wiki/reference.md "The page kit (result pages)", demo/psm/psm_page.h (forward)]
 ---
 # page: result pages for console tests
 

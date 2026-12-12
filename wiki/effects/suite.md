@@ -2,7 +2,7 @@
 title: "Test disc menu [suite]: a menu and a way back for many tests on one disc, and how to add one"
 tags: [effect, suite, disc, menu, arch_exec, return]
 updated: 2026-12-06
-sources: [include/sh4der_suite.h, test/suite_test.c, demo/psm/suite/build.py, demo/psm/suite/suite_menu.c, README.md "The suite (chaining programs on one disc)", README.md "Menu tuning"]
+sources: [include/sh4der_suite.h, test/suite_test.c, demo/psm/suite/build.py, demo/psm/suite/suite_menu.c, wiki/reference.md "The suite (chaining programs on one disc)", wiki/reference.md "Menu tuning"]
 ---
 # Test disc menu [suite]: a menu and a way back for many tests on one disc, and how to add one
 

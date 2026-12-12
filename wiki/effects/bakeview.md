@@ -2,7 +2,7 @@
 title: "Turning objects from pre-drawn views (baked views)"
 tags: [effect, bakeview, texture, render-target, routine]
 updated: 2026-12-07
-sources: [include/sh4der_bakeview.h, test/bakeview_test.c, demo/pvrhacks/ph_craft.h, demo/pvrhacks/ph_s2.c, README.md "The bakeview effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_bakeview.h, test/bakeview_test.c, demo/pvrhacks/ph_craft.h, demo/pvrhacks/ph_s2.c, wiki/reference.md "The bakeview effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # Turning objects from pre-drawn views (baked views)
 

@@ -2,7 +2,7 @@
 title: "Fog Table Curves: Haze by Any Curve, Light Shafts That Fade, and a Vertex-Fog Flash"
 tags: [effect, fogcurve, fog, fog-table, fog-mode-2, vertex-fog, haze, light-shaft, flash, routine]
 updated: 2026-12-07
-sources: [include/sh4der_fogcurve.h, test/fogcurve_test.c, demo/pvrhacks/ph_fog.h, demo/pvrhacks/ph_s8.c, README.md "The fogcurve effect", wiki/research/pvr-fixed-function-hacks.md]
+sources: [include/sh4der_fogcurve.h, test/fogcurve_test.c, demo/pvrhacks/ph_fog.h, demo/pvrhacks/ph_s8.c, wiki/reference.md "The fogcurve effect", wiki/research/pvr-fixed-function-hacks.md]
 ---
 # Fog Table Curves: Haze by Any Curve, Light Shafts That Fade, and a Vertex-Fog Flash
 

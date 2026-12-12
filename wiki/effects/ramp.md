@@ -2,7 +2,7 @@
 title: "Distance Ramp"
 tags: [effect, ramp]
 updated: 2026-12-06
-sources: [include/sh4der_ramp.h, test/ramp_test.c, README.md "The ramp helper", AGENTS.md "Files"]
+sources: [include/sh4der_ramp.h, test/ramp_test.c, wiki/reference.md "The ramp helper", AGENTS.md "Files"]
 ---
 # Distance Ramp
 

@@ -2,7 +2,7 @@
 title: "Effect World Camera"
 tags: [effect, fxcam, routine, camera, weather]
 updated: 2026-12-06
-sources: [include/sh4der_fxcam.h, test/fxcam_test.c, README.md "The fxcam helper", demo/weather/weather_scene.h]
+sources: [include/sh4der_fxcam.h, test/fxcam_test.c, wiki/reference.md "The fxcam helper", demo/weather/weather_scene.h]
 ---
 # Effect World Camera
 

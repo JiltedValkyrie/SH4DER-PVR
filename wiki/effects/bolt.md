@@ -2,7 +2,7 @@
 title: "Lightning"
 tags: [effect, bolt, particles, lightning]
 updated: 2026-12-06
-sources: [include/sh4der_bolt.h, src/sh4der_bolt.c, include/sh4der_spark.h, README.md "The bolt effect"]
+sources: [include/sh4der_bolt.h, src/sh4der_bolt.c, include/sh4der_spark.h, wiki/reference.md "The bolt effect"]
 ---
 # Lightning
 

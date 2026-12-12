@@ -2,7 +2,7 @@
 title: "Names: what each module actually is"
 tags: [effects, names, index]
 updated: 2026-12-08
-sources: [include/, src/, test/, README.md "Effects", AGENTS.md "Files"]
+sources: [include/, src/, test/, wiki/reference.md "Effects", AGENTS.md "Files"]
 ---
 # Names: what each module actually is
 

@@ -2,7 +2,7 @@
 title: "Small world [world bound]: draw only what is inside the walls"
 tags: [method, psm, ground, camera]
 updated: 2026-12-06
-sources: [demo/psm/psm_scene.h (PSM_WORLD_BOUND, psm_bound_rows_, psm_bound_cells_), demo/psm/tools/bake_square.py (--closed), demo/psm/psm_town.h (PSM_TOWN_CLOSED), demo/psm/psm_dc.c (PSM_WORLD_DEFAULT), demo/psm/psm_viewcost.h, demo/psm/test/psm_bound_test.c, demo/psm/turncost/build.py, Makefile (SQUARE=closed), README.md "The shadow demo's small world (the closed square)", README.md "The shadow demo's ground size"]
+sources: [demo/psm/psm_scene.h (PSM_WORLD_BOUND, psm_bound_rows_, psm_bound_cells_), demo/psm/tools/bake_square.py (--closed), demo/psm/psm_town.h (PSM_TOWN_CLOSED), demo/psm/psm_dc.c (PSM_WORLD_DEFAULT), demo/psm/psm_viewcost.h, demo/psm/test/psm_bound_test.c, demo/psm/turncost/build.py, Makefile (SQUARE=closed), wiki/reference.md "The shadow demo's small world (the closed square)", wiki/reference.md "The shadow demo's ground size"]
 ---
 # Small world [world bound]: draw only what is inside the walls
 

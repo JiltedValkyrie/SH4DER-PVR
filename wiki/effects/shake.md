@@ -2,7 +2,7 @@
 title: "Camera Shake"
 tags: [effect, shake, camera, routine]
 updated: 2026-12-06
-sources: [include/sh4der_shake.h, include/sh4der_impact.h, test/shake_test.c, README.md "The shake effect", AGENTS.md "Files"]
+sources: [include/sh4der_shake.h, include/sh4der_impact.h, test/shake_test.c, wiki/reference.md "The shake effect", AGENTS.md "Files"]
 ---
 # Camera Shake
 

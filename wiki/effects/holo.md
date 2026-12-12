@@ -2,7 +2,7 @@
 title: "Hologram Inner Light"
 tags: [effect, holo]
 updated: 2026-12-06
-sources: [include/sh4der_holo.h, src/sh4der_holo.c, include/sh4der_core.h (the breath tracker, the glint), src/sh4der_core.c (the glint's code), README.md "The holo effect"]
+sources: [include/sh4der_holo.h, src/sh4der_holo.c, include/sh4der_core.h (the breath tracker, the glint), src/sh4der_core.c (the glint's code), wiki/reference.md "The holo effect"]
 ---
 # Hologram Inner Light
 

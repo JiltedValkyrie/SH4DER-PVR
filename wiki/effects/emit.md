@@ -2,7 +2,7 @@
 title: "Particle Emitter"
 tags: [effect, emit, particles, weather]
 updated: 2026-12-06
-sources: [include/sh4der_emit.h, src/sh4der_emit.c, test/emit_test.c, test/fx_harness.h, README.md "The emit effect"]
+sources: [include/sh4der_emit.h, src/sh4der_emit.c, test/emit_test.c, test/fx_harness.h, wiki/reference.md "The emit effect"]
 ---
 # Particle Emitter
 
