@@ -1,7 +1,7 @@
 ---
 title: "Features"
 tags: [features, index, start]
-updated: 2026-12-08
+updated: 2026-12-13
 sources: [wiki/hardware/ledger-pvr.md, wiki/hardware/ledger-sh4.md, wiki/hardware/ledger-bus-dma.md, wiki/hardware/ledger-video.md, wiki/effects/README.md, README.md effect table, wiki/effects/*.md, AGENTS.md Files, third_party/kosmaths/README.md]
 ---
 # Features
@@ -136,6 +136,7 @@ Shared code the effects are built on.
 | [shadow maps: placement](effects/psm.md)<br>`sh4der_psm.h` | Shadow map placement: where a uniform or perspective shadow map covers what the camera sees | v1.00 |
 | [PVR-DMA download](effects/pvrx.md)<br>`sh4der_pvrx.h` | Video memory back to RAM by Holly's own DMA | v0.50 |
 | [pvrx](effects/pvrx.md)<br>`sh4der_pvrx.h` | A layer over KallistiOS's PVR driver: polled waits, PVR-DMA download, TA error counts, Holly revision, user clip with its dummy | v0.50 |
+| [PVR DMA transfer queue](effects/dmaq.md)<br>`sh4der_dmaq.h` | Copies textures between RAM and video memory in the background, through the PVR's direct memory access (DMA): one copy at a time, and only between scenes, so no copy runs while vertices are sent | v0.50 |
 | [raytri](effects/raytri.md)<br>`sh4der_raytri.h` | A ray against a triangle: one kernel for the mesh bake and the ray bench | v0.50 |
 | [tile cut](effects/tilecut.md)<br>`sh4der_tilecut.h` | A render pass through a tile table cut to the tiles drawn | v0.50 |
 | user clip<br>`sh4der_pvrx.h` | The screen split by the PVR's user tile clip, as the suite's split code does it (Room shading, four ways, the lamp, the street demo's split); not the library's pvrx clip change, which stays PROTOTYPE | BETA | v0.50 |

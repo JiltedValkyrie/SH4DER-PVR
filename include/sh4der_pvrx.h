@@ -613,7 +613,7 @@ int sh4der_pvrx_vram_download(void *dst, pvr_ptr_t vram, uint32_t bytes, int are
     (sh4der_pvrx_dma_ok). The data cache over src is written back first. 0 started, -1
     refused, also while a copy runs either way (one channel). Do not change src, and do not
     draw from that video memory, until the copy ended. The PVR must not be reading that
-    video memory while it is written. Not yet run on a console. */
+    video memory while it is written. */
 int sh4der_pvrx_vram_upload_start(pvr_ptr_t vram, const void *src, uint32_t bytes, int area);
 
 /** \brief 1 while a copy runs, upload or download (the channel's busy bit). Reading it
@@ -626,7 +626,7 @@ void sh4der_pvrx_vram_upload_end(void);
 
 /** \brief The whole upload, for a load: start, wait for the end by its interrupt, end.
     0 copied, -1 refused or timed out (the copy is told to stop but may run on: do not
-    reuse src or that video memory at once). Not yet run on a console. */
+    reuse src or that video memory at once). */
 int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int area,
                             uint32_t timeout_us);
 

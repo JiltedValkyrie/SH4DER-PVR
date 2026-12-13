@@ -383,7 +383,7 @@ int sh4der_pvrx_vram_download(void *dst, pvr_ptr_t vram, uint32_t bytes, int are
 /* ---- 2b. RAM to video memory by PVR-DMA --------------------------------------------------
    The download's register sequence with SB_PDDIR 0 (system memory to the PVR). The source's
    cache lines are written back first, so the channel reads what the CPU wrote.
-   NOT RUN on a console: wiki/effects/pvrx.md lists what to measure.
+   Figures: the hardware ledger (wiki/hardware/).
    Replaces: the CPU copy (store queues) for a texture the CPU need not wait on.
    Fallback: a refused or timed-out copy returns -1; the caller copies another way or
    tries again later. */
