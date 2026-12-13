@@ -24,13 +24,18 @@
       copies (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload).
     - SH4DER_DMAQ_CH3: channel 3 of the SH-4's DMA controller (DMAC), with its end interrupt
       (DMTE3). A game that uses it must not use channel 3 itself (KallistiOS's own drivers do
-      not). The queue never touches channel 0, which PVR-DMA, the GD-ROM and Holly's other
-      DMAs use, nor channel 1 or channel 2 (the tile accelerator's). By default it carries a
-      byte budget per gap (below), which keeps the render's time close to a frame with no
-      copies; PVR-DMA has no budget by default. The first gap after init has no budget: it
-      starts at the first scene hand-off.
-    On channel 3 the queue reads DMAOR and halts on an address error at once. On PVR-DMA an
-    address error shows only as an overdue piece, so the queue halts later, after
+      not). The queue never touches channel 0, 1 or 2. A channel 3 queue uses
+      SH4DER_DMAQ_CH3_BUDGET (32 KB per gap between scenes) by default: it holds each frame's
+      copies down so frames stay short, and leaves the copy rate as it was (BUS-072). PVR-DMA
+      has no budget by default. The first gap after init has no budget: it starts at the
+      first scene hand-off.
+    Which channel does what (wiki/hardware/ledger-bus-dma.md, BUS-074): PVR-DMA, the GD-ROM's
+    G1 DMA and G2 DMA run through DMAC channel 0 in DDT mode; KallistiOS's pvr_dma_transfer,
+    which KallistiOS also calls PVR DMA, is a different copier on channel 2 (the tile
+    accelerator path); KallistiOS's SCI driver uses channel 1; channel 3 is free.
+    An address error flag in DMAOR stops all four channels, channel 0's disc reads included
+    (BUS-075). On channel 3 the queue reads DMAOR, clears the flag and halts at once. On
+    PVR-DMA an address error shows only as an overdue piece, so the queue halts later, after
     SH4DER_DMAQ_STALL_US.
 
     How it works:
@@ -59,12 +64,15 @@
     - When a job is done the queue writes 1 into its done flag and calls its callback; a job
       that failed gets -1. Loading code that needs every copy finished calls sh4der_dmaq_wait,
       which sleeps until the queue is empty: nobody polls a register.
+    - Free or reuse a video memory block, or a job's RAM, only after every copy into or out of
+      it is done: its done flag reads 1, or sh4der_dmaq_wait returned 0. A flag of -1 does
+      not free it: after a halt the copy may still run.
     - sh4der_dmaq_pause shuts the gate outside the scenes too, and sh4der_dmaq_resume opens it
-      again. Bracket every GD-ROM read (and any other G1 DMA) with them, as a safety rule: a
-      disc read hung while the queue was copying on channel 0, which PVR-DMA uses
-      (wiki/hardware/ledger-bus-dma.md, BUS-060). Never run pvrx's blocking copies
-      (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload) during a GD-ROM read either: they
-      use PVR-DMA on channel 0. Pauses nest; a scene's finish does not open a paused gate.
+      again. Bracket every GD-ROM read (and any other G1 DMA) with them, whichever channel the
+      queue uses: a copy beside a disc read can hang the read (BUS-060). Pauses nest, each
+      pause that returned 1 needs its own resume, and a scene's finish does not open a paused
+      gate. While paused, do not run pvrx's blocking copies (sh4der_pvrx_vram_download,
+      sh4der_pvrx_vram_upload): they use PVR-DMA on channel 0, beside the disc read.
 
     Use (Dreamcast):
       pvr_init(...);  sh4der_pvrx_wait_hook(1);  sh4der_dmaq_init();
