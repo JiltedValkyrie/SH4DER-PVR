@@ -54,9 +54,9 @@
       is never stopped.
     - A budget (SH4DER_DMAQ_CH3_BUDGET on channel 3, 0 on PVR-DMA, or sh4der_dmaq_budget for
       either) caps the bytes started between one hand-off and the next begin; the last piece
-      is cut to fit. Copies run while the PVR renders and take memory bus time from it, so a
-      budget trades copy speed for render time. 0 is no limit. sh4der_dmaq_wait lifts the
-      budget until the next hand-off.
+      is cut to fit. Copies run while the PVR renders; a smaller budget moves fewer bytes per
+      frame (effect on frame time: wiki/hardware/ledger-bus-dma.md, BUS-072). 0 is no limit. sh4der_dmaq_wait
+      lifts the budget until the next hand-off.
     - A piece still running SH4DER_DMAQ_STALL_US after its start is overdue. The queue then
       turns itself off (halted): every job left fails with -1, pushes return
       SH4DER_DMAQ_OFF, and the program carries on. sh4der_dmaq_shutdown and sh4der_dmaq_init
@@ -132,8 +132,8 @@ extern "C" {
 /** \brief The other channel init_on takes: channel 3 of the SH-4's DMA controller. */
 #define SH4DER_DMAQ_CH3       1u
 /** \brief Bytes channel 3's queue may start between one scene's hand-off and the next scene's
-    begin; whole 32-byte units, 0: no limit. A smaller budget keeps each frame's copies
-    short, so they take less memory bus time from the render, and moves fewer bytes per frame.
+    begin; whole 32-byte units, 0: no limit. A smaller budget moves fewer bytes per frame;
+    its effect on frame time: ledger BUS-072.
     PVR-DMA's queue has no budget unless sh4der_dmaq_budget gives it one. */
 #define SH4DER_DMAQ_CH3_BUDGET 32768u
 /** \brief Video memory size: a job must end inside it. */
