@@ -1,7 +1,7 @@
 /* SH4DER-PVR: a network loader for test builds, so a new program can be sent without a reset.
    tools/netload/sh4der_netload.h, tools/netload/sh4der_netload.c
    Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
-   Needs: KallistiOS (its BBA network).
+   Needs: KallistiOS (its BBA network), SH4ZAM (link shz_mem_sh4.s).
    Runs on KallistiOS (the KallistiOS licence, see its own LICENSE). Nothing of KallistiOS is
    copied or changed.
    Wiki: wiki/methods/network-test-kit.md

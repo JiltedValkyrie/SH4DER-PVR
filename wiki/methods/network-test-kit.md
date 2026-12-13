@@ -68,6 +68,7 @@ The PC tools need Pillow and check themselves with `--self-test`:
 
 ## Pitfalls
 
+- The kit copies with SH4ZAM's `shz_memcpy` and `shz_memmove`. A program that builds `sh4der_netload.c` must also link SH4ZAM's `shz_mem_sh4.s`, or the link fails.
 - A screenshot stops the program for as long as the copy and the send take, so take it outside anything being timed.
 - UDP can lose packets. A lost part of a shot comes out black, and `netload.py` says how many parts were lost.
 - A firewall on the PC that blocks UDP coming in to Python stops lines and UDP shots from reaching `netload.py`, while dcload's own console still works. Shots written as files through dcload avoid this.
