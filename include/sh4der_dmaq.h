@@ -55,7 +55,7 @@
     - A budget (SH4DER_DMAQ_CH3_BUDGET on channel 3, 0 on PVR-DMA, or sh4der_dmaq_budget for
       either) caps the bytes started between one hand-off and the next begin; the last piece
       is cut to fit. Copies run while the PVR renders; a smaller budget moves fewer bytes per
-      frame (effect on frame time: wiki/hardware/ledger-bus-dma.md, BUS-072). 0 is no limit. sh4der_dmaq_wait
+      frame (effect on frame time: ledger BUS-072). 0 is no limit. sh4der_dmaq_wait
       lifts the budget until the next hand-off.
     - A piece still running SH4DER_DMAQ_STALL_US after its start is overdue. The queue then
       turns itself off (halted): every job left fails with -1, pushes return
