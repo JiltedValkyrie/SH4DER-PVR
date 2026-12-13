@@ -41,6 +41,11 @@
     - When a job is done the queue writes 1 into its done flag and calls its callback; a job
       that failed gets -1. Loading code that needs every copy finished calls sh4der_dmaq_wait,
       which sleeps until the queue is empty: nobody polls a register.
+    - sh4der_dmaq_pause shuts the gate outside the scenes too, and sh4der_dmaq_resume opens it
+      again. Bracket every GD-ROM read (and any other G1 DMA) with them, and never run pvrx's
+      blocking copies (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload) during one: a disc
+      read hung while the queue was copying (wiki/hardware/ledger-bus-dma.md, BUS-060). Pauses
+      nest; a scene's finish does not open a paused gate.
 
     Use (Dreamcast):
       pvr_init(...);  sh4der_pvrx_wait_hook(1);  sh4der_dmaq_init();
@@ -103,7 +108,7 @@ extern "C" {
 #define SH4DER_DMAQ_FULL      (-1)      /**< \brief Push: the ring is full; push again later. */
 #define SH4DER_DMAQ_BAD       (-2)      /**< \brief Push: the job is wrong (sh4der_dmaq_job_ok). */
 #define SH4DER_DMAQ_OFF       (-3)      /**< \brief Push or wait: the queue is not on, or halted. */
-#define SH4DER_DMAQ_MISUSE    (-4)      /**< \brief Wait: called inside an open scene. */
+#define SH4DER_DMAQ_MISUSE    (-4)      /**< \brief Wait: in a scene or paused; resume: none. */
 
 #define SH4DER_DMAQ_TICKET_MASK 0x7fffffffu
 
@@ -137,7 +142,9 @@ typedef struct SHZ_ALIGNAS(8) sh4der_dmaq {
     uint32_t offset;          /**< \brief bytes of the oldest job already moved */
     uint32_t piece;           /**< \brief bytes of the running piece; 0 when none runs */
     uint32_t halted;          /**< \brief 1: a piece was overdue; nothing starts until reset */
-    uint32_t gate;            /**< \brief 1: pieces may start (no scene is open) */
+    uint32_t gate;            /**< \brief 1: pieces may start (no scene open, not paused) */
+    uint32_t scene_open;      /**< \brief 1: a scene has begun and not yet been handed off */
+    uint32_t pauses;          /**< \brief pauses not yet resumed; the gate is shut while > 0 */
     uint64_t piece_us;        /**< \brief the clock when the running piece started */
     uint32_t copied;          /**< \brief jobs copied */
     uint32_t failed;          /**< \brief jobs failed */
@@ -158,7 +165,7 @@ typedef struct SHZ_ALIGNAS(8) sh4der_dmaq {
 
 _Static_assert(sizeof(sh4der_dmaq_t) % 8u == 0u, "the queue is cleared in 8-byte steps");
 
-/** \brief Empty the queue, zero the counts, open the gate. */
+/** \brief Empty the queue, zero the counts and the pauses, open the gate. */
 static inline void sh4der_dmaq_reset(sh4der_dmaq_t *q) {
     shz_memset8(q, 0u, sizeof *q);
     q->gate = 1u;
@@ -210,9 +217,33 @@ static inline int sh4der_dmaq_ticket_done(const sh4der_dmaq_t *q, int ticket) {
     return d != 0u && d < 0x40000000u;
 }
 
-/** \brief Open (1) or close (0) the gate. */
+/** \brief The gate from its two causes: open only with no scene open and no pause. */
+static inline void sh4der_dmaq_gate_update_(sh4der_dmaq_t *q) {
+    q->gate = q->scene_open == 0u && q->pauses == 0u;
+}
+
+/** \brief A scene was handed off (1) or has begun (0). The gate opens at a hand-off only when
+    the queue is not paused. */
 static inline void sh4der_dmaq_gate(sh4der_dmaq_t *q, int open) {
-    q->gate = open != 0;
+    q->scene_open = open == 0;
+    sh4der_dmaq_gate_update_(q);
+}
+
+/** \brief One more pause: the gate shuts until every pause is resumed. */
+static inline void sh4der_dmaq_pause_count(sh4der_dmaq_t *q) {
+    q->pauses++;
+    sh4der_dmaq_gate_update_(q);
+}
+
+/** \brief One pause resumed. 1 when the gate opened now; 0 when it stays shut (another pause
+    holds it, or a scene is open: it then opens at the scene's hand-off); SH4DER_DMAQ_MISUSE
+    when the queue was not paused (nothing changes). */
+static inline int sh4der_dmaq_resume_count(sh4der_dmaq_t *q) {
+    if (q->pauses == 0u)
+        return SH4DER_DMAQ_MISUSE;
+    q->pauses--;
+    sh4der_dmaq_gate_update_(q);
+    return (int)q->gate;
 }
 
 /** \brief The next piece to start, into `out`: 1 when one should start now (the queue is
@@ -346,9 +377,26 @@ unsigned sh4der_dmaq_pending(void);
 int sh4der_dmaq_done(int ticket);
 
 /** \brief Sleep until the queue is empty: for loading code, between scenes. 0 empty, -1 timed
-    out, SH4DER_DMAQ_MISUSE at once inside an open scene (the gate is shut, nothing would
-    move), SH4DER_DMAQ_OFF when the queue is not on or has halted. */
+    out, SH4DER_DMAQ_MISUSE at once inside an open scene or while paused (the gate is shut,
+    nothing would move), SH4DER_DMAQ_OFF when the queue is not on or has halted. */
 int sh4der_dmaq_wait(uint32_t timeout_us);
+
+/** \brief Shut the gate for a GD-ROM read (or any other G1 DMA), which runs through the same
+    SH-4 DMA channel as the queue's copies. Waits for the running piece, up to
+    SH4DER_DMAQ_STALL_US as at a scene's begin; a running copy is never stopped.
+    1: paused, and the channel reads idle. Start the read, then call sh4der_dmaq_resume once.
+    0: not paused (the count is undone), because a copy may still run on the channel (a piece
+    was overdue and the queue halted, or a copy was started outside the queue). Do not start
+    the read and do not call resume; call sh4der_dmaq_pause again later until it returns 1.
+    Pauses nest: each 1 needs its own resume. Pushes are still taken and wait. Works with the
+    queue off too; the count is kept across sh4der_dmaq_init. Call it outside interrupts,
+    between scenes or inside one. */
+int sh4der_dmaq_pause(void);
+
+/** \brief Resume one pause. When it was the last and no scene is open, the gate opens and the
+    next piece starts; inside a scene it opens at the scene's hand-off. 1 opened now, 0 still
+    shut, SH4DER_DMAQ_MISUSE when not paused. */
+int sh4der_dmaq_resume(void);
 
 /** \brief The queue and its counts, to read. */
 const sh4der_dmaq_t *sh4der_dmaq_state(void);

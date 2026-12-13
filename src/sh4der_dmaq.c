@@ -17,8 +17,9 @@
 
 /* The queue itself is the inline part of include/sh4der_dmaq.h. This file gives it the
    PVR DMA's end interrupt, the gate (opened at every scene finish pvrx sees, shut at every
-   begin) and a sleeping wait. Every change to the queue is made with interrupts off, so the
-   interrupt handler and the program never change it at the same time. No maths here.
+   begin and while paused for a GD-ROM read) and a sleeping wait. Every change to the queue
+   is made with interrupts off, so the interrupt handler and the program never change it at
+   the same time. No maths here.
    Compiles to nothing off the Dreamcast. */
 
 #ifdef _arch_dreamcast
@@ -115,12 +116,12 @@ static void dmaq_evt(uint32_t code, void *data) {
         thd_schedule(true);       /* genwait does not reschedule: run the sleeper now */
 }
 
-/* A scene was handed off: open the gate, settle an overdue piece, start the next. A gate
-   already open means a scene began where pvrx could not see it. */
+/* A scene was handed off: open the gate (unless paused), settle an overdue piece, start the
+   next. No scene open means a scene began where pvrx could not see it. */
 static void gate_open(void) {
     const irq_mask_t old = irq_disable();
 
-    if (q.gate) {
+    if (!q.scene_open) {
         q.begins_unseen++;
 #if SH4DER_PVRX_STRICT
         dbglog(DBG_ERROR, "dmaq: a scene finished whose begin pvrx did not see: copies may have "
@@ -135,21 +136,16 @@ static void gate_open(void) {
     irq_restore(old);
 }
 
-/* A scene began: shut the gate and wait for the running piece to end, so no copy runs while
-   the program sends vertices. With the gate shut no piece starts, so the running one's start
-   time stays put while this reads it. The wait ends when the end interrupt clears the piece,
-   when the channel reads idle (read every BUSY_READ_US), or at SH4DER_DMAQ_STALL_US, when the
-   queue halts. */
-static void gate_shut(void) {
-    irq_mask_t old = irq_disable();
+/* With the gate shut, wait for the running piece to end. No piece starts, so the running
+   one's start time stays put while this reads it. The wait ends when the end interrupt clears
+   the piece, when the channel reads idle (read every BUSY_READ_US), or at
+   SH4DER_DMAQ_STALL_US, when the queue halts. Returns the wait in us. */
+static uint32_t drain_piece(void) {
+    irq_mask_t old;
     uint64_t t0;
     uint64_t next_read;
     uint64_t waited;
 
-    sh4der_dmaq_gate(&q, 0);
-    irq_restore(old);
-    if (!piece_running())
-        return;
     t0 = now_us();
     next_read = t0;
     while (piece_running()) {
@@ -166,8 +162,24 @@ static void gate_shut(void) {
     old = irq_disable();
     settle_piece();
     waited = now_us() - t0;
-    sh4der_dmaq_begin_waited(&q, waited > 0xffffffffu ? 0xffffffffu : (uint32_t)waited);
     wake_if_empty();
+    irq_restore(old);
+    return waited > 0xffffffffu ? 0xffffffffu : (uint32_t)waited;
+}
+
+/* A scene began: shut the gate and wait for the running piece, so no copy runs while the
+   program sends vertices. */
+static void gate_shut(void) {
+    irq_mask_t old = irq_disable();
+    uint32_t waited;
+
+    sh4der_dmaq_gate(&q, 0);
+    irq_restore(old);
+    if (!piece_running())
+        return;
+    waited = drain_piece();
+    old = irq_disable();
+    sh4der_dmaq_begin_waited(&q, waited);
     irq_restore(old);
 }
 
@@ -185,12 +197,16 @@ static int release_channel(void) {
 }
 
 int sh4der_dmaq_init(void) {
+    uint32_t pauses;
+
     if (on)
         return 1;
     if (sh4der_pvrx_vram_download_busy())
         return 0;
     held = 0;
+    pauses = q.pauses;                /* a pause made with the queue off still holds */
     sh4der_dmaq_reset(&q);
+    q.pauses = pauses;
     sh4der_dmaq_gate(&q, !sh4der_pvrx_guard()->open);   /* inside a scene, it opens at the finish */
     sh4der_pvrx_dma_claim(1);
     sh4der_pvrx_vram_download_end();
@@ -282,6 +298,35 @@ int sh4der_dmaq_wait(uint32_t timeout_us) {
     }
     if (q.halted)
         r = SH4DER_DMAQ_OFF;
+    irq_restore(old);
+    return r;
+}
+
+int sh4der_dmaq_pause(void) {
+    irq_mask_t old = irq_disable();
+
+    sh4der_dmaq_pause_count(&q);
+    irq_restore(old);
+    if (on && piece_running())
+        (void)drain_piece();
+    if (!piece_running() && !sh4der_pvrx_vram_download_busy())
+        return 1;
+    old = irq_disable();
+    (void)sh4der_dmaq_resume_count(&q);   /* not paused: the caller tries again later */
+    irq_restore(old);
+    return 0;
+}
+
+int sh4der_dmaq_resume(void) {
+    const irq_mask_t old = irq_disable();
+    const int r = sh4der_dmaq_resume_count(&q);
+
+    if (r == 1 && on) {
+        if (sh4der_dmaq_stalled(&q, now_us()))
+            settle_piece();
+        kick();
+        wake_if_empty();
+    }
     irq_restore(old);
     return r;
 }

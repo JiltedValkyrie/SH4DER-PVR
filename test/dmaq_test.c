@@ -10,8 +10,9 @@
    shut or beside a running one, that jobs finish in the order pushed, and that every swap (a
    download, then an upload into the same place) leaves the right bytes on both sides. A short
    check walks a job that is not a whole number of pieces through a piece that ends with the
-   gate shut, a refused start and its callback, then halts the queue on an overdue piece. The
-   Dreamcast side (the interrupt, the registers) is not run here.
+   gate shut, a refused start and its callback, then halts the queue on an overdue piece.
+   Another walks the pauses for a GD-ROM read through scenes and resumes. The Dreamcast side
+   (the interrupt, the registers) is not run here.
 */
 
 #include <stdio.h>
@@ -248,8 +249,53 @@ static int piece_checks(void) {
     return 0;
 }
 
+/* Pauses for a GD-ROM read: they nest, a scene's hand-off does not open a paused gate, a
+   resume inside a scene leaves it shut until the hand-off, pushes are taken and wait, and a
+   resume with no pause is refused. */
+static int pause_checks(void) {
+    static sh4der_dmaq_t q;
+    sh4der_dmaq_job_t j = job_of(SH4DER_DMAQ_UP, 0u, src[0], 64u);
+    sh4der_dmaq_piece_t p;
+
+    sh4der_dmaq_reset(&q);
+    if (sh4der_dmaq_resume_count(&q) != SH4DER_DMAQ_MISUSE || !q.gate)
+        return fail("a resume with no pause was taken");
+    sh4der_dmaq_pause_count(&q);
+    sh4der_dmaq_pause_count(&q);
+    if (q.gate || q.pauses != 2u)
+        return fail("two pauses did not shut the gate");
+    if (sh4der_dmaq_push_job(&q, &j) < 0)
+        return fail("a push while paused was refused");
+    if (sh4der_dmaq_next(&q, 0u, &p))
+        return fail("a piece started while paused");
+    sh4der_dmaq_gate(&q, 0);
+    sh4der_dmaq_gate(&q, 1);
+    if (q.gate || sh4der_dmaq_next(&q, 1u, &p))
+        return fail("a scene's hand-off opened a paused gate");
+    if (sh4der_dmaq_resume_count(&q) != 0 || q.gate)
+        return fail("the first of two resumes opened the gate");
+    sh4der_dmaq_gate(&q, 0);
+    if (sh4der_dmaq_resume_count(&q) != 0 || q.gate || q.pauses != 0u)
+        return fail("a resume inside a scene opened the gate");
+    if (sh4der_dmaq_next(&q, 2u, &p))
+        return fail("a piece started inside a scene after the resume");
+    sh4der_dmaq_gate(&q, 1);
+    if (!q.gate || !sh4der_dmaq_next(&q, 3u, &p))
+        return fail("the hand-off after the last resume did not start the waiting job");
+    if (!sh4der_dmaq_ended(&q, 4u) || sh4der_dmaq_count(&q) != 0u)
+        return fail("the job did not finish after the pause");
+    sh4der_dmaq_pause_count(&q);
+    if (sh4der_dmaq_resume_count(&q) != 1 || !q.gate)
+        return fail("a resume between scenes did not open the gate");
+    sh4der_dmaq_pause_count(&q);
+    sh4der_dmaq_reset(&q);
+    if (q.pauses != 0u || !q.gate)
+        return fail("a reset kept a pause");
+    return 0;
+}
+
 int main(void) {
-    if (job_checks() || ring_checks() || piece_checks() || swap_run())
+    if (job_checks() || ring_checks() || piece_checks() || pause_checks() || swap_run())
         return 1;
     printf("dmaq_test: ok\n");
     return 0;
