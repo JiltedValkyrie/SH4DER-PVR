@@ -1,6 +1,6 @@
 # PVR DMA queue spike
 
-A console test of the [PVR DMA Transfer Queue](../../wiki/effects/dmaq.md). Real textures from this repository are swapped in and out of video memory through the queue, the way a game swaps a weapon's textures. Every copy, in both directions, is checked byte for byte.
+A console test of the [PVR DMA Transfer Queue](../../wiki/effects/dmaq.md). Real textures from this repository are swapped in and out of video memory through the queue, the way a game swaps a weapon's textures. The queue copies on channel 3 of the SH-4's DMA controller, up and down, and the result page says so. Every copy, in both directions, is checked word for word.
 
 ## The textures
 
@@ -17,9 +17,21 @@ All of them come from this repository, at their real sizes. `tools/dq_assets.py`
 
 ## What it does
 
-Four places in video memory (slots) each hold one texture. A swap copies a slot's texture down to RAM and the next texture up into the same place. Half the swaps are pushed between scenes and half inside the scene just before its finish, so they start the moment the scene is handed off. Each frame also sends 12,288 vertices through the store queues. The round is 1,500 copies: four uploads that fill the slots, the swaps, and a last download of every slot. The first 120 frames push no copies, so the result page can show the tile accelerator's error counts for the vertex load alone and for the time copies run.
+Four places in video memory (slots) each hold one texture. A swap copies a slot's texture down to RAM and the next texture up into the same place. Half the swaps are pushed between scenes and half inside the scene just before its finish, so they start the moment the scene is handed off. Each frame also sends 12,288 vertices through the store queues. A round is a number of copies: four uploads that fill the slots, the swaps, and a last download of every slot. The first 120 frames of each round push no copies, so the result page can show the frame times, render times and the tile accelerator's error counts for the vertex load alone, next to those while copies run.
 
-The program boots into the round. When it ends, its result page appears. Start on the result page runs the round again. A and B turn the pages.
+## The budget sweep
+
+The program runs three rounds in one boot, one per byte budget: the bytes the queue may start between a scene's hand-off and the next scene's begin (`sh4der_dmaq_budget`). A smaller budget moves fewer bytes per frame, so its round has fewer copies, and the rounds with a budget all run about the same number of frames:
+
+| Budget per gap | Copies in the round |
+|---|---|
+| 8 KB | 64 |
+| 32 KB | 256 |
+| no limit | 512 |
+
+The result page starts with two lines per round: whether its checks passed, the copy rate up and down, the frame period (mean and longest, from one return of the ready wait to the next) while copying and in the quiet frames, and the PVR's mean render time in both. Each round's full checks follow, then two graphs: the copy rate and the mean frame period for each budget.
+
+The program boots into the sweep. When it ends, its result page appears. Start on the result page runs the sweep again. A and B turn the pages.
 
 | On screen | What it shows |
 |---|---|

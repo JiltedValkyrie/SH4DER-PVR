@@ -1,22 +1,27 @@
 /* SH4DER-PVR: the DMA channel spike. Real textures from this repository copied between RAM and
-   video memory three ways, timed, and checked word for word: one boot round that ends on a
+   video memory four ways, timed, and checked word for word: one boot round that ends on a
    result page.
 
    demo/dmach/dmach_spike.c (build: demo/dmach/build.py; textures: demo/dmaq/tools/dq_assets.py)
    Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
    Needs: SH4ZAM, KOSMOS Maths, KallistiOS.
 
-   The three ways:
-     PVR-DMA   the graphics chip's own DMA (SH4DER-PVR's pvrx calls), what the DMA queue uses.
+   The four ways:
+     PVR-DMA   the graphics chip's own DMA (SH4DER-PVR's pvrx calls).
      CH1, CH3  the SH-4's own DMA controller (DMAC), channels 1 and 3, driven from its registers:
                auto request, 32-byte units, source and destination addresses counting up. Cycle
                steal (the channel gives the bus back after every 32 bytes) unless a row says burst
                (it keeps the bus until the piece ends).
-   Every way reaches video memory through the 64-bit area at physical 0x04000000 plus the
-   texture's offset: the window pvr_mem_malloc's pointers (0xa4000000 + offset) map to.
-   Channel 2 is the tile accelerator's and is never touched. Channel 0 is touched only through
-   the pvrx calls. DMAOR is only read, unless a piece leaves an address error in it: then the
-   value read at the start is written back, so the other channels run again.
+     TAWIN     DMAC channel 2 into the tile accelerator's texture window (0x11000000, the 64-bit
+               path), through KallistiOS's pvr_txr_load_dma. Uploads only: the window cannot be
+               read, so these rows have no downloads.
+   PVR-DMA and channels 1 and 3 reach video memory through the 64-bit area at physical
+   0x04000000 plus the texture's offset: the window pvr_mem_malloc's pointers (0xa4000000 +
+   offset) map to. Channel 2 is KallistiOS's TA DMA; the vertices here go through the store
+   queues, so it is idle, and the TAWIN rows use it only between scenes. Its registers and its
+   end-interrupt handler are put back after the round. Channel 0 is touched only through the
+   pvrx calls. DMAOR is only read, unless a piece leaves an address error in it: then the value
+   read at the start is written back, so the other channels run again.
 
    A row copies all six textures in one direction in pieces of one size, and times each piece
    from the moment it was started to its end. Its rate is the bytes over the sum of those
@@ -53,6 +58,13 @@
 #include "sh4der_sqsend.h"
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
+
+/* NETRUN=1 (build.py --netrun): the result goes out as text through printf, which dcload
+   sends back to the host, and main returns after it, so the console drops back to dcload.
+   0, the default, for a disc: the result page waits for its buttons. */
+#ifndef NETRUN
+#define NETRUN 0
+#endif
 
 #ifndef DQ_TAG
 #define DQ_TAG dmach
@@ -118,11 +130,12 @@ static const asset_t assets[] = {
 
 enum {
     CH_1,
+    CH_2,
     CH_3,
     N_CH
 };
 
-static const uint32_t ch_number[N_CH] = { 1u, 3u };
+static const uint32_t ch_number[N_CH] = { 1u, 2u, 3u };
 
 typedef struct {
     uint32_t sar;
@@ -216,6 +229,20 @@ static void pvr_end_evt(uint32_t code, void *data) {
     pvr_ended = 1u;
 }
 
+/* ---- the TA window copy's end, from pvr_dma's callback (in its interrupt) ---- */
+
+#define TA_DONE_US     10000u          /* pvr_dma_ready read after the callback */
+
+static volatile uint32_t ta_ended;
+static volatile uint64_t ta_end_at;
+static irq_cb_t dmte2_saved;           /* channel 2's end-interrupt handler before the round */
+
+static void ta_end_cb(void *data) {
+    (void)data;
+    ta_end_at = timer_us_gettime64();
+    ta_ended = 1u;
+}
+
 /* ---- the cases and the rows ---- */
 
 #define CHECK_PIECE    32768u          /* the PVR-DMA copies that fill and read back */
@@ -237,6 +264,7 @@ enum {
     WAY_PVR,
     WAY_CH1,
     WAY_CH3,
+    WAY_TA,                            /* channel 2 into the TA's texture window */
     WAY_BOTH                           /* CH1 and PVR-DMA at the same time */
 };
 
@@ -263,11 +291,13 @@ static const case_t cases[] = {
     { "PVR none", WAY_PVR, LOAD_NONE, 0u },
     { "CH1 none", WAY_CH1, LOAD_NONE, 0u },
     { "CH3 none", WAY_CH3, LOAD_NONE, 0u },
+    { "TAWIN none", WAY_TA, LOAD_NONE, 1u },
     { "CH1 burst", WAY_CH1, LOAD_NONE, 1u },
     { "CH1+PVR", WAY_BOTH, LOAD_NONE, 0u },
     { "PVR verts", WAY_PVR, LOAD_VERTS, 0u },
     { "CH1 verts", WAY_CH1, LOAD_VERTS, 0u },
     { "CH3 verts", WAY_CH3, LOAD_VERTS, 0u },
+    { "TAWIN verts", WAY_TA, LOAD_VERTS, 1u },
     { "CH1 OVERLAP", WAY_CH1, LOAD_OVERLAP, 0u },
     { "CH3 OVERLAP", WAY_CH3, LOAD_OVERLAP, 0u },
 };
@@ -280,6 +310,9 @@ static const uint32_t piece_sizes[] = { 8192u, 32768u };
 typedef struct {
     uint32_t ran;                      /* 1: the row ran to its end */
     uint32_t skipped;                  /* 1: its channel was in use or stopped earlier */
+    uint32_t no_read;                  /* 1: a TAWIN download: the window cannot be read */
+    uint32_t block_us;                 /* TAWIN: the SH-4's time inside the start calls */
+    uint32_t pad;                      /* keeps the struct whole 8-byte words */
     uint32_t bytes;                    /* both ways together in a CH1+PVR row */
     uint32_t us;                       /* the pieces' times, start to end, added up */
     uint32_t us_ch;                    /* CH1+PVR: channel 1's own times */
@@ -292,7 +325,6 @@ typedef struct {
     uint32_t end_busy;                 /* PVR-DMA end interrupts taken while it read busy */
     uint32_t busy_in_scene;            /* reads inside a scene that found a copy running */
     uint32_t frames;
-    uint32_t pad;                      /* keeps the struct whole 8-byte words */
     sh4der_pvrx_ta_t ta;               /* the TA's error events during the row */
 } row_t;
 
@@ -307,7 +339,7 @@ typedef struct {
     uint32_t dmaor_rewrites;
     uint32_t stuck;                    /* 1: a PVR-DMA copy never ended: the run stopped */
     uint32_t quiet_frames;
-    uint32_t pad;                      /* keeps the struct whole 8-byte words */
+    uint32_t dmte2_back;               /* 1: channel 2's end-interrupt handler put back */
     sh4der_pvrx_ta_t ta_quiet;
 } result_t;
 
@@ -336,7 +368,8 @@ static uint32_t row_index(uint32_t c, uint32_t s, uint32_t d) {
 enum {
     LANE_PVR,
     LANE_CH1,
-    LANE_CH3
+    LANE_CH3,
+    LANE_TA
 };
 
 typedef struct {
@@ -347,10 +380,20 @@ typedef struct {
     int ended;
     uint64_t start_us;                 /* read as the start call returns */
     uint64_t end_us;
+    uint64_t call_us;                  /* TAWIN: read as the start call returns */
 } lane_t;
 
+/* The lane's channel, as an index into ch_number. */
+static uint32_t lane_chi(const lane_t *ln) {
+    if (ln->kind == LANE_CH1)
+        return CH_1;
+    if (ln->kind == LANE_TA)
+        return CH_2;
+    return CH_3;
+}
+
 static uint32_t lane_ch(const lane_t *ln) {
-    return ln->kind == LANE_CH1 ? ch_number[CH_1] : ch_number[CH_3];
+    return ch_number[lane_chi(ln)];
 }
 
 static int lane_start(lane_t *ln, uint32_t dir, uint32_t off, const void *src, uint32_t n) {
@@ -366,6 +409,16 @@ static int lane_start(lane_t *ln, uint32_t dir, uint32_t off, const void *src, u
         else
             rc = sh4der_pvrx_vram_download_start(dst, vram, n, SH4DER_PVRX_AREA_64);
         ln->start_us = timer_us_gettime64();
+        return rc;
+    }
+    if (ln->kind == LANE_TA) {
+        /* pvr_dma writes the range back again inside the call: lines already clean. The
+           clock is read before the call, as for a channel, since the copy runs in burst. */
+        dcache_wback_range((uintptr_t)src, n);
+        ta_ended = 0u;
+        ln->start_us = timer_us_gettime64();
+        rc = pvr_txr_load_dma(src, vram, n, false, ta_end_cb, NULL);
+        ln->call_us = timer_us_gettime64();
         return rc;
     }
     /* A channel's time starts before its start: a burst holds the SH-4 until the copy is all
@@ -389,6 +442,10 @@ static int lane_poll(lane_t *ln) {
         if (!pvr_ended)
             return 0;
         ln->end_us = pvr_end_at;
+    } else if (ln->kind == LANE_TA) {
+        if (!ta_ended)
+            return 0;
+        ln->end_us = ta_end_at;
     } else {
         if (!ch_ended(lane_ch(ln)))
             return 0;
@@ -401,6 +458,8 @@ static int lane_poll(lane_t *ln) {
 static int lane_busy(const lane_t *ln) {
     if (ln->kind == LANE_PVR)
         return sh4der_pvrx_vram_download_busy();
+    if (ln->kind == LANE_TA)
+        return !pvr_dma_ready();
     return ch_running(lane_ch(ln));
 }
 
@@ -411,6 +470,25 @@ static int dmaor_settle(void) {
     dmaor_write(res.dmaor_start);
     res.dmaor_rewrites++;
     return 1;
+}
+
+/* After a TA window piece's callback: pvr_dma must read ready again, and DMAOR is checked.
+   Channel 2 is left as pvr_dma leaves it; its registers go back after the round. */
+static void ta_finish(row_t *r) {
+    const uint64_t t0 = timer_us_gettime64();
+
+    while (!pvr_dma_ready()) {
+        if (timer_us_gettime64() - t0 > TA_DONE_US)
+            break;
+    }
+    if (!pvr_dma_ready()) {
+        res.stuck = 1u;
+        return;
+    }
+    if (dmaor_settle()) {
+        r->addr_errors++;
+        ch_bad[CH_2] = 1u;
+    }
 }
 
 /* After an ended piece: PVR-DMA switched off once its busy bit clears; a channel turned off and
@@ -432,10 +510,14 @@ static void lane_finish(lane_t *ln, row_t *r) {
         sh4der_pvrx_vram_download_end();
         return;
     }
+    if (ln->kind == LANE_TA) {
+        ta_finish(r);
+        return;
+    }
     ch_stop(lane_ch(ln));
     if (dmaor_settle()) {
         r->addr_errors++;
-        ch_bad[ln->kind == LANE_CH1 ? CH_1 : CH_3] = 1u;
+        ch_bad[lane_chi(ln)] = 1u;
     }
 }
 
@@ -450,8 +532,16 @@ static void lane_abort(lane_t *ln, row_t *r) {
             sh4der_pvrx_vram_download_end();
         return;
     }
+    if (ln->kind == LANE_TA) {
+        if (!pvr_dma_ready())
+            res.stuck = 1u;            /* the TA window copy is never stopped either */
+        ch_bad[CH_2] = 1u;
+        if (dmaor_settle())
+            r->addr_errors++;
+        return;
+    }
     ch_stop(lane_ch(ln));
-    ch_bad[ln->kind == LANE_CH1 ? CH_1 : CH_3] = 1u;
+    ch_bad[lane_chi(ln)] = 1u;
     if (dmaor_settle())
         r->addr_errors++;
 }
@@ -637,6 +727,8 @@ static int piece_poll(run_t *u) {
             u->r->us_ch += (uint32_t)(ln->end_us - ln->start_us);
     }
     u->r->us += (uint32_t)(last - u->t0);
+    if (u->lane[0].kind == LANE_TA)
+        u->r->block_us += (uint32_t)(u->lane[0].call_us - u->lane[0].start_us);
     u->r->bytes += n * u->lanes;
     u->r->pieces++;
     u->off += n;
@@ -833,6 +925,8 @@ static int case_skipped(const case_t *c) {
         return 0;
     if (c->way == WAY_CH3)
         return (int)(res.in_use[CH_3] | ch_bad[CH_3]);
+    if (c->way == WAY_TA)
+        return (int)(res.in_use[CH_2] | ch_bad[CH_2]);
     return (int)(res.in_use[CH_1] | ch_bad[CH_1]);
 }
 
@@ -844,6 +938,7 @@ static void lane_set(lane_t *ln, uint32_t kind, uint32_t burst, pvr_ptr_t slot, 
     ln->ended = 0;
     ln->start_us = 0u;
     ln->end_us = 0u;
+    ln->call_us = 0u;
 }
 
 static void run_row(uint32_t c, uint32_t s, uint32_t d, float progress) {
@@ -853,6 +948,10 @@ static void run_row(uint32_t c, uint32_t s, uint32_t d, float progress) {
     sh4der_pvrx_ta_t ta1;
     run_t u __attribute__((aligned(8)));
 
+    if (k->way == WAY_TA && d == DIR_DOWN) {
+        r->no_read = 1u;
+        return;
+    }
     if (case_skipped(k)) {
         r->skipped = 1u;
         return;
@@ -867,6 +966,8 @@ static void run_row(uint32_t c, uint32_t s, uint32_t d, float progress) {
         lane_set(&u.lane[0], LANE_PVR, 0u, slot_a, buf_a);
     else if (k->way == WAY_CH3)
         lane_set(&u.lane[0], LANE_CH3, k->burst, slot_a, buf_a);
+    else if (k->way == WAY_TA)
+        lane_set(&u.lane[0], LANE_TA, k->burst, slot_a, buf_a);
     else
         lane_set(&u.lane[0], LANE_CH1, k->burst, slot_a, buf_a);
     if (k->way == WAY_BOTH) {
@@ -902,11 +1003,16 @@ static void dmac_save(void) {
     }
     if (!(res.dmaor_start & DMAOR_DME) || (res.dmaor_start & DMAOR_STOPPED)) {
         res.in_use[CH_1] = 1u;
+        res.in_use[CH_2] = 1u;
         res.in_use[CH_3] = 1u;
     }
+    dmte2_saved = irq_get_handler(EXC_DMAC_DMTE2);
 }
 
+/* The channels and channel 2's end-interrupt handler put back. Channel 2 is left alone while a
+   TA window copy may still run: its line on the page then reads not restored. */
 static void dmac_restore(void) {
+    const int ta_running = !pvr_dma_ready();
     uint32_t i;
 
     for (i = 0u; i < N_CH; i++) {
@@ -914,8 +1020,14 @@ static void dmac_restore(void) {
 
         if (res.in_use[i])
             continue;
+        if (i == CH_2 && ta_running)
+            continue;
         res.written_chcr[i] = ch_restore(ch, &res.saved[i]);
         res.after[i] = ch_save(ch);
+    }
+    if (!res.in_use[CH_2] && !ta_running) {
+        irq_set_handler(EXC_DMAC_DMTE2, dmte2_saved.hdl, dmte2_saved.data);
+        res.dmte2_back = 1u;
     }
     res.dmaor_end = dmaor_read();
 }
@@ -983,6 +1095,11 @@ static uint32_t rate10(uint32_t bytes, uint32_t us) {
     return us ? (uint32_t)((uint64_t)bytes * 10000u / 1024u / us) : 0u;
 }
 
+/* The rate in tenths of a MB (1,000,000 bytes) per s: bytes per us. */
+static uint32_t mbs10(uint32_t bytes, uint32_t us) {
+    return us ? (uint32_t)((uint64_t)bytes * 10u / us) : 0u;
+}
+
 /* 1 when the TA really ran out of room in `scenes` scenes: the vertex buffer or the input
    queue, or more bin pool events than the one per two scenes that KallistiOS's buffer switch
    raises with nothing lost (wiki/effects/pvrx.md, pitfalls). */
@@ -1008,15 +1125,23 @@ static void say_row(uint32_t c, uint32_t s, uint32_t d) {
     const case_t *k = &cases[c];
     const row_t *r = &res.row[row_index(c, s, d)];
     const uint32_t x = rate10(r->bytes, r->us);
+    const uint32_t m = mbs10(r->bytes, r->us);
     const char *dir = d == DIR_UP ? "up" : "dn";
 
+    if (r->no_read) {
+        say("%-11s %s %s  none: the TA window cannot be read", k->name, dir, size_word(s));
+        return;
+    }
     if (r->skipped) {
         say("%-11s %s %s  skipped", k->name, dir, size_word(s));
         return;
     }
-    say("%-11s %s %s %4u.%u %6u %4u %3s%s", k->name, dir, size_word(s), x / 10u, x % 10u,
-        r->wrong_words, r->busy_in_scene, ta_word(k, r),
+    say("%-11s %s %s %4u.%u %4u.%u %6u %4u %3s%s", k->name, dir, size_word(s), x / 10u,
+        x % 10u, m / 10u, m % 10u, r->wrong_words, r->busy_in_scene, ta_word(k, r),
         r->ran ? "" : r->timeouts ? " TIMEOUT" : r->addr_errors ? " ADDR ERR" : " CUT");
+    if (k->way == WAY_TA)
+        say("  SH-4 held inside the start calls: %u us of the pieces' %u us", r->block_us,
+            r->us);
 }
 
 static void say_ta(const char *when, const sh4der_pvrx_ta_t *t, uint32_t scenes) {
@@ -1115,28 +1240,34 @@ static void report(void) {
 
     for (i = 0u; i < N_ROWS; i++) {
         ran += res.row[i].ran;
-        skipped += res.row[i].skipped;
+        skipped += res.row[i].skipped + res.row[i].no_read;
     }
     pass = bad == 0u && ran + skipped == N_ROWS && !res.stuck;
     pg_nlines = 0u;
     pg_nplots = 0u;
-    say("DMA CHANNELS 1 AND 3 AGAINST PVR-DMA");
+    say("DMA CHANNELS 1, 2 AND 3 AGAINST PVR-DMA");
     say("build %s   SH4DER-PVR by Jilted Valkyrie (2026)", DQ_STR(DQ_TAG));
     say("%s: %u wrong words in %u textures checked", pass ? "PASS" : "FAIL", bad,
         total_checked());
     say("rows ran %u, skipped %u, of %u%s", ran, skipped, (unsigned)N_ROWS,
-        res.stuck ? "; STOPPED: a PVR-DMA copy never ended" : "");
-    say("video memory window: physical 0x04000000 + offset (the 64-bit area) for all three");
-    say("DMAC: auto request, 32-byte units, cycle steal unless burst; ch2 never touched");
+        res.stuck ? "; STOPPED: a copy never ended" : "");
+    say("video memory: 64-bit area, physical 0x04000000 + offset, for PVR, CH1, CH3");
+    say("TAWIN: ch2 by pvr_txr_load_dma into the TA window 0x11000000 + offset,");
+    say("  64-bit path, burst, between scenes only; uploads only, read back by PVR-DMA");
+    say("CH1, CH3: auto request, 32-byte units, cycle steal unless burst");
     say("DMAOR %08x at start, %08x at end, written back %u times", res.dmaor_start,
         res.dmaor_end, res.dmaor_rewrites);
     say_channel(CH_1);
+    say_channel(CH_2);
     say_channel(CH_3);
-    say("rate: bytes over the pieces' start-to-end times, KB per ms");
+    say("ch2 end-interrupt handler put back: %s", res.in_use[CH_2] ? "not touched"
+        : res.dmte2_back ? "yes" : "NO: a TA window copy may still run");
+    say("rate: bytes over the pieces' start-to-end times;");
+    say("  KB per ms (1024 bytes) and MB per s (1,000,000 bytes): 1 KB/ms = 1.024 MB/s");
     say("busy: reads inside a scene that found a copy running");
     say("OVERLAP rows are NOT the rule: copies run while vertices are sent;");
     say("  they may hang the console, so they run last");
-    say("way        dir piece  rate  wrong busy  TA");
+    say("way        dir pce  KB/ms   MB/s  wrong busy  TA");
     for (c = 0u; c < N_CASES; c++)
         for (s = 0u; s < N_SIZES; s++)
             for (d = 0u; d < N_DIR; d++)
@@ -1191,6 +1322,10 @@ int main(void) {
         vid_set_mode(DM_640x480, PM_RGB565);
         pg_init();
         report();
+#if NETRUN
+        pg_print();
+        return 0;
+#endif
         sh4der_fault_stage(&crumbs, "result page");
         for (;;) {
             maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);

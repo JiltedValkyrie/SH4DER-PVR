@@ -6,14 +6,14 @@ sources: [include/sh4der_dmaq.h, src/sh4der_dmaq.c, include/sh4der_pvrx.h, src/s
 ---
 # PVR DMA Transfer Queue
 
-**What you will learn:** how to move textures between RAM and video memory while a game runs, through one queue that owns the PVR's DMA channel, and which calls to make in what order.
+**What you will learn:** how to move textures between RAM and video memory while a game runs, through one queue that owns a DMA channel, which channel to pick, and which calls to make in what order.
 **For:** a programmer whose game swaps graphics in and out of video memory as it plays: weapon textures on a weapon change, HUD pictures, streamed art.
 
-> **In plain words.** The PVR's DMA (direct memory access) is a copier inside Holly, the Dreamcast's graphics and system chip. It moves bytes between RAM and video memory while the CPU does other work. It has one channel, so only one copy runs at a time. A copy that runs while the CPU is sending vertices to the tile accelerator (through the store queues) is suspected of hanging the console. This queue is the one part of the program that starts copies. It starts them only after a scene has been handed to the PVR, and it lets each scene begin only once the copy that is running has ended, so a copy never runs beside a vertex send.
+> **In plain words.** DMA (direct memory access) is a copier that moves bytes between RAM and video memory while the CPU does other work. The queue uses one of two copiers, in both directions, and runs one copy at a time: the PVR's own DMA (the default), or channel 3 of the SH-4's DMA controller (the DMAC). A copy that runs while the CPU is sending vertices to the tile accelerator (through the store queues) is suspected of hanging the console. This queue is the one part of the program that starts copies. It starts them only after a scene has been handed to the PVR, and it lets each scene begin only once the copy that is running has ended, so a copy never runs beside a vertex send.
 
 ## What it does
 
-Nothing shows on the screen. The game pushes jobs into a ring of 16 (`SH4DER_DMAQ_SLOTS`). Each job is one copy, up into video memory or down to RAM. The queue runs the jobs in the order they were pushed. It moves each job in pieces of at most 8 KB (`SH4DER_DMAQ_CHUNK`). The DMA's end interrupt marks each piece done and starts the next. When a job is done, the queue writes 1 into the job's done flag and calls its callback. A failed job gets -1.
+Nothing shows on the screen. The game pushes jobs into a ring of 16 (`SH4DER_DMAQ_SLOTS`). Each job is one copy, up into video memory or down to RAM. The queue runs the jobs in the order they were pushed. It moves each job in pieces of at most 8 KB (`SH4DER_DMAQ_CHUNK`). The channel's end interrupt marks each piece done and starts the next, one piece at a time in either direction. When a job is done, the queue writes 1 into the job's done flag and calls its callback. A failed job gets -1.
 
 The gate decides when a piece may start:
 
@@ -25,13 +25,24 @@ The gate decides when a piece may start:
 | `sh4der_dmaq_pause()` | Shuts, and stays shut through scene finishes | The running piece is waited for, as at a scene's begin. Pushes are still taken and wait |
 | `sh4der_dmaq_resume()` after the last pause | Opens, or at the next finish if a scene is open | The waiting jobs start |
 
+A budget can cap the copying in each gap between scenes: the bytes the queue may start from one scene's hand-off to the next scene's begin (`SH4DER_DMAQ_CH3_BUDGET` for channel 3, none for the PVR's DMA, or `sh4der_dmaq_budget()` while the program runs). The piece that reaches the budget is cut to fit, and nothing more starts until the next hand-off. The copies run while the PVR renders the scene, and they take memory bus time from that render, so the budget trades copy speed for render time: a smaller budget keeps each frame's render closer to its time with no copies, and moves fewer bytes per frame. 0 means no limit. `sh4der_dmaq_wait()` lifts the budget until the next hand-off, so a loading screen that draws no scene still empties the queue.
+
 A piece still running 50 ms after its start (`SH4DER_DMAQ_STALL_US`) is overdue, and something is wrong with the channel. The queue then halts: every job left fails with -1, pushes return `SH4DER_DMAQ_OFF`, and the program carries on without it. `sh4der_dmaq_shutdown()` and `sh4der_dmaq_init()` turn it on again once the channel is idle.
 
 A weapon swap is two jobs: copy the old weapon's textures down to RAM, which frees their space, then copy the new weapon's textures up into that space. The download has finished before the upload starts, because the jobs run in order.
 
+## Which channel
+
+| Channel | Call | Copy speed | Frame cost |
+|---|---|---|---|
+| The PVR's own DMA | `sh4der_dmaq_init()` | The slower of the two for uploads | No budget by default |
+| DMAC channel 3 | `sh4der_dmaq_init_on(SH4DER_DMAQ_CH3)` | About twice the PVR's DMA for uploads, the same for downloads | A budget of 32 KB per gap (`SH4DER_DMAQ_CH3_BUDGET`) by default, which keeps the frame as short as with no copies |
+
+Use the PVR's DMA unless you need the faster uploads. Figures are in the [hardware ledger](../hardware/ledger-bus-dma.md) (BUS-061, BUS-068, BUS-072).
+
 ## How to add it
 
-1. **After `pvr_init`,** call `sh4der_pvrx_wait_hook(1);`, then `sh4der_dmaq_init();`. It returns 1 when the queue is on. From then on the queue owns the DMA channel, and the blocking copies `sh4der_pvrx_vram_download` and `sh4der_pvrx_vram_upload` refuse with -1.
+1. **After `pvr_init`,** call `sh4der_pvrx_wait_hook(1);`, then `sh4der_dmaq_init();` for the PVR's own DMA, or `sh4der_dmaq_init_on(SH4DER_DMAQ_CH3);` for channel 3 (see "Which channel" below). It returns 1 when the queue is on. From then on the queue owns its channel and the channel's end interrupt; with the PVR's DMA, pvrx refuses its blocking copies (`sh4der_pvrx_vram_download`, `sh4der_pvrx_vram_upload`). It returns 0 when the channel is already running a copy that is not the queue's, or, for channel 3, when the DMA controller is stopped.
 2. **Begin every scene with `sh4der_pvrx_scene_begin()`** and end it with `sh4der_pvrx_scene_finish()`, or link both of pvrx's wraps (see [PVR Extensions](pvrx.md)). The gate sees only the scenes pvrx sees.
 3. **Push a job** when you need a copy:
 
@@ -60,7 +71,7 @@ A weapon swap is two jobs: copy the old weapon's textures down to RAM, which fre
        sh4der_dmaq_resume();
 
    The pause waits for the running piece, at most 50 ms. It returns 1 when the queue is paused and the channel is idle: start the read, then resume once. It returns 0 when a copy may still be running (the queue has halted on an overdue piece, or something else started a copy). The pause is then undone: do not start the read and do not resume, but call `sh4der_dmaq_pause()` again later. Give the retries a limit: after a halt the channel can stay busy, and a loader that waits without one hangs. Pauses nest: two pauses that returned 1 need two resumes. A resume returns 1 when the gate opened, 0 when it stays shut (another pause, or a scene is open: the gate then opens at that scene's finish), and `SH4DER_DMAQ_MISUSE` with no pause to resume. The pause also works while the queue is off, and still holds after `sh4der_dmaq_init()`.
-7. **At exit,** between scenes: call `sh4der_dmaq_shutdown()` until it returns 1, then `sh4der_pvrx_wait_hook(0);`, then `pvr_shutdown();`. Every job still waiting fails with -1. The shutdown waits for the running piece to end, at most 50 ms as at a scene's begin, and never stops a copy. It returns 1 when the channel is idle and given back. It returns 0 when a copy may still be running: the channel then stays claimed, and you must not free or reuse the RAM or video memory of the jobs you pushed, and you must not call `pvr_shutdown()`. Call `sh4der_dmaq_shutdown()` again later; it gives the channel back once it reads idle.
+7. **At exit,** between scenes: call `sh4der_dmaq_shutdown()` until it returns 1, then `sh4der_pvrx_wait_hook(0);`, then `pvr_shutdown();`. Every job still waiting fails with -1. The shutdown waits for the running piece to end, at most 50 ms as at a scene's begin, and never stops a copy. It returns 1 when the channel is idle and given back: for channel 3, its registers as `sh4der_dmaq_init_on()` found them, with its enable bit off, and KallistiOS's handler for its end interrupt; for the PVR's DMA, pvrx's blocking copies allowed again. It returns 0 when a copy may still be running: the channel then stays held, and you must not free or reuse the RAM or video memory of the jobs you pushed, and you must not call `pvr_shutdown()`. Call `sh4der_dmaq_shutdown()` again later; it gives the channel back once it reads idle.
 
 `sh4der_dmaq_state()` gives the queue's counts for an overlay: jobs copied and failed, bytes and busy time each way, pieces overdue and whether the queue has halted, and how often and how long scene begins waited.
 
@@ -71,10 +82,11 @@ A weapon swap is two jobs: copy the old weapon's textures down to RAM, which fre
 | `SH4DER_DMAQ_SLOTS` | `16u` | Jobs the ring holds, 32 bytes each |
 | `SH4DER_DMAQ_CHUNK` | `8192u` | Bytes one start moves at most, in whole 32-byte units. A smaller piece shortens the wait at a scene's begin and costs more interrupts |
 | `SH4DER_DMAQ_STALL_US` | `50000u` | A piece still running this long after its start is overdue: the queue halts and fails its jobs |
+| `SH4DER_DMAQ_CH3_BUDGET` | `32768u` | Bytes a channel 3 queue may start in each gap between scenes, in whole 32-byte units; 0 is no limit. The PVR's DMA queue has no budget unless `sh4der_dmaq_budget(bytes)` gives it one; that call also overrides this value at any time, and the value is kept across `sh4der_dmaq_init_on()`. A smaller budget costs the render less and copies more slowly; 32 KB and 8 KB kept the frame at one 60 Hz frame and left the copy rate unchanged (BUS-072) |
 
 ## Pitfalls
 
-- **A copy beside a GD-ROM read can hang the read.** A disc read hung while the queue was copying ([BUS-060](../hardware/ledger-bus-dma.md)). The suspected cause is that the GD-ROM's DMA (G1) and the PVR's DMA both run through channel 0 of the SH-4's DMA controller; that is not yet shown. During a load no scene runs, so the gate stays open and the queue's pieces follow each other right beside the disc read. Bracket every GD-ROM read, and any other G1 DMA, with `sh4der_dmaq_pause()` and `sh4der_dmaq_resume()`. The same goes for pvrx's blocking copies (`sh4der_pvrx_vram_download`, `sh4der_pvrx_vram_upload`): never run one while a GD-ROM read is under way.
+- **Keep copies away from GD-ROM reads.** A disc read hung while the queue was copying on the PVR's DMA, which runs through DMAC channel 0 together with the GD-ROM's DMA (G1) ([BUS-060](../hardware/ledger-bus-dma.md)). Bracket every GD-ROM read, and any other G1 DMA, with `sh4der_dmaq_pause()` and `sh4der_dmaq_resume()`, whichever channel the queue uses. pvrx's blocking copies use the PVR's DMA on channel 0: never run one while a GD-ROM read is under way.
 - **`sh4der_dmaq_wait` returns `SH4DER_DMAQ_MISUSE` while paused.** Nothing would move, so it does not sleep. Resume first.
 - **A scene that pvrx does not see leaves the gate open.** A plain `pvr_scene_begin` without the begin wrap lets copies run while that scene's vertices are sent. Begin every scene through pvrx, or link the wrap.
 - **A texture pushed during a scene is not there for that scene.** Copies start only at the finish. Draw a stand-in until the done flag reads 1.
@@ -82,10 +94,12 @@ A weapon swap is two jobs: copy the old weapon's textures down to RAM, which fre
 - **Do not touch a job's RAM until its done flag is set.** The queue writes the cache back over an upload's RAM and drops the cache over a download's RAM at each piece's start.
 - **KallistiOS's vertex DMA mode is not kept apart.** With `dma_enabled` in `pvr_init`, KallistiOS sends the vertex buffer to the tile accelerator by another DMA after the finish, while the queue's copies run.
 - **The callback runs inside the interrupt.** Keep it short. It may push a job.
-- **A running copy cannot be stopped reliably.** Writing 0 to the PVR DMA's enable cannot be relied on to halt a copy already under way at once: the copy may run on for a while. The queue never tries. A scene's begin always waits for the running piece to end; keep `SH4DER_DMAQ_CHUNK` small enough that this wait is short.
-- **An end interrupt that finds the channel still busy is ignored.** The queue writes nothing to the channel then, and the piece stays running in its books until the next scene's begin or finish finds the channel idle. The next piece waits for that, up to one frame. The state counts these ends in `ends_busy`.
-- **One owner.** Nothing else may start a PVR DMA copy while the queue is on. The queue ignores an end it did not start, and counts a start the channel refused.
-- **The low-level starts are not refused.** While the queue is on, pvrx refuses only its blocking copies. `sh4der_pvrx_vram_download_start` and `sh4der_pvrx_vram_upload_start` still work, because the queue calls them itself. A program that calls them takes the channel from under the queue.
+- **A budget slows copies that run beside scenes.** With a budget, a job of N bytes takes at least N divided by the budget frames. Push big loads behind a loading screen and call `sh4der_dmaq_wait()`, which lifts the budget.
+- **A running copy is never stopped.** A scene's begin always waits for the running piece to end; keep `SH4DER_DMAQ_CHUNK` small enough that this wait is short.
+- **One owner of channel 3.** With `SH4DER_DMAQ_CH3`, a game must not use DMAC channel 3 itself (KallistiOS's own drivers do not). The queue never touches channels 0, 1 and 2, and writes DMAOR only to clear an address error, with the value it read at init.
+- **An address error halts a channel 3 queue.** A piece that leaves an address error in DMAOR stops every DMAC channel. The queue writes DMAOR back, so the other channels run again, and halts as for an overdue piece; the state counts it in `addr_errors`.
+- **Use the 64-bit area.** Jobs address video memory through `SH4DER_PVRX_AREA_64` (0x04000000 + offset), the window that `pvr_mem_malloc`'s pointers map to.
+- **With channel 3, pvrx's PVR-DMA copies are not refused.** They run on channel 0, beside the queue's channel. Do not point one at video memory or RAM that a queued job still uses. With the PVR's DMA, pvrx's blocking copies refuse while the queue is on, and you must not call the low-level starts (`sh4der_pvrx_vram_download_start`, `sh4der_pvrx_vram_upload_start`) yourself.
 - **Other writes into video memory are not gated.** `pvr_txr_load`, `sq_cpy` or a CPU loop that writes video memory between scenes runs beside the queue's copy. The gate keeps copies away from vertex sends only. Move those writes into the queue as upload jobs.
 
 ## Related

@@ -10,15 +10,28 @@
 */
 
 /** \file    sh4der_dmaq.h
-    \brief   One queue that owns the PVR's DMA channel and moves textures between RAM and video
+    \brief   One queue that owns a DMA channel and moves textures between RAM and video
              memory in the background, only while no scene is being sent.
 
     A game swaps graphics in and out of video memory while it runs: a weapon's textures are
-    copied back to RAM to free their space, and the next weapon's are copied in. Both copies
-    go through the PVR's own DMA (direct memory access: Holly copies the bytes while the CPU
-    does other work). The DMA has one channel, and a copy that runs while the CPU sends
-    vertices to the tile accelerator through the store queues is suspected of hanging the
-    console. This queue is the one owner of the channel and keeps the two apart.
+    copied back to RAM to free their space, and the next weapon's are copied in. Both copies,
+    up and down, go through one DMA channel (direct memory access: the channel copies the
+    bytes while the CPU does other work). A copy that runs while the CPU sends vertices to the
+    tile accelerator through the store queues is suspected of hanging the console. This queue
+    is the one owner of its channel and keeps the two apart. The channel is chosen at init:
+    - SH4DER_DMAQ_PVR (the default): the PVR's own DMA (PVR-DMA), the one pvrx's copies use,
+      with its end interrupt from the ASIC. While the queue is on, pvrx refuses its blocking
+      copies (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload).
+    - SH4DER_DMAQ_CH3: channel 3 of the SH-4's DMA controller (DMAC), with its end interrupt
+      (DMTE3). A game that uses it must not use channel 3 itself (KallistiOS's own drivers do
+      not). The queue never touches channel 0, which PVR-DMA, the GD-ROM and Holly's other
+      DMAs use, nor channel 1 or channel 2 (the tile accelerator's). By default it carries a
+      byte budget per gap (below), which keeps the render's time close to a frame with no
+      copies; PVR-DMA has no budget by default. The first gap after init has no budget: it
+      starts at the first scene hand-off.
+    On channel 3 the queue reads DMAOR and halts on an address error at once. On PVR-DMA an
+    address error shows only as an overdue piece, so the queue halts later, after
+    SH4DER_DMAQ_STALL_US.
 
     How it works:
     - The game pushes jobs (sh4der_dmaq_push). A job is one copy: a direction (up, RAM to
@@ -29,11 +42,16 @@
     - Copies start only while the gate is open: from the moment a scene is handed off through
       sh4der_pvrx_scene_finish (or the finish wrap) until the next scene begins through
       sh4der_pvrx_scene_begin (or the begin wrap). No copy starts while vertices are sent.
-    - A job is moved in pieces of at most SH4DER_DMAQ_CHUNK bytes. The DMA's end interrupt
-      takes each piece as done and starts the next while the gate is open. When a scene
-      begins, the begin waits for the piece that is running (at most one piece) before the
-      program sends its first vertex. A running copy is never stopped: writing the DMA's
-      enable to 0 cannot be relied on to halt a copy already under way at once.
+    - A job is moved in pieces of at most SH4DER_DMAQ_CHUNK bytes, one piece at a time in
+      either direction. The channel's end interrupt takes each piece as done and starts the
+      next while the gate is open. When a scene begins, the begin waits for the piece that
+      is running (at most one piece) before the program sends its first vertex. A running copy
+      is never stopped.
+    - A budget (SH4DER_DMAQ_CH3_BUDGET on channel 3, 0 on PVR-DMA, or sh4der_dmaq_budget for
+      either) caps the bytes started between one hand-off and the next begin; the last piece
+      is cut to fit. Copies run while the PVR renders and take memory bus time from it, so a
+      budget trades copy speed for render time. 0 is no limit. sh4der_dmaq_wait lifts the
+      budget until the next hand-off.
     - A piece still running SH4DER_DMAQ_STALL_US after its start is overdue. The queue then
       turns itself off (halted): every job left fails with -1, pushes return
       SH4DER_DMAQ_OFF, and the program carries on. sh4der_dmaq_shutdown and sh4der_dmaq_init
@@ -42,22 +60,27 @@
       that failed gets -1. Loading code that needs every copy finished calls sh4der_dmaq_wait,
       which sleeps until the queue is empty: nobody polls a register.
     - sh4der_dmaq_pause shuts the gate outside the scenes too, and sh4der_dmaq_resume opens it
-      again. Bracket every GD-ROM read (and any other G1 DMA) with them, and never run pvrx's
-      blocking copies (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload) during one: a disc
-      read hung while the queue was copying (wiki/hardware/ledger-bus-dma.md, BUS-060). Pauses
-      nest; a scene's finish does not open a paused gate.
+      again. Bracket every GD-ROM read (and any other G1 DMA) with them, as a safety rule: a
+      disc read hung while the queue was copying on channel 0, which PVR-DMA uses
+      (wiki/hardware/ledger-bus-dma.md, BUS-060). Never run pvrx's blocking copies
+      (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload) during a GD-ROM read either: they
+      use PVR-DMA on channel 0. Pauses nest; a scene's finish does not open a paused gate.
 
     Use (Dreamcast):
       pvr_init(...);  sh4der_pvrx_wait_hook(1);  sh4der_dmaq_init();
+        (or sh4der_dmaq_init_on(SH4DER_DMAQ_CH3) for channel 3)
       each frame, between scenes: push jobs; the frame's scenes begin and end through pvrx
       at exit: sh4der_dmaq_shutdown() until it returns 1;  sh4der_pvrx_wait_hook(0);
                pvr_shutdown();  (0: a copy may still run, so do not shut the PVR down yet)
 
-    The low-level calls (sh4der_pvrx_vram_download_start, _busy, _end, and the upload's) stay
-    in sh4der_pvrx.h; the queue drives them. While the queue is on, pvrx refuses its blocking
-    copies (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload). The low-level starts are not
-    refused, because the queue itself calls them: a program that calls them while the queue is
-    on takes the channel from under it. Do not.
+    On channel 3 the queue reaches video memory at the same physical addresses as PVR-DMA
+    (sh4der_pvrx_dma_src: 0x04000000 + offset for SH4DER_PVRX_AREA_64, 0x05000000 + offset for
+    _AREA_32). pvrx's PVR-DMA copies (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload and
+    their start calls) are not refused while a channel 3 queue is on, and run on channel 0
+    beside it; do not point one at video memory or RAM that a queued job still uses. On
+    PVR-DMA the low-level starts (sh4der_pvrx_vram_download_start and the upload's) are not
+    refused either, because the queue calls them: a program that calls them while the queue
+    is on takes the channel from under it. Do not.
 
     The inline part below is the queue itself in plain C, with no KallistiOS in it: the
     clock is passed in, and the hardware is told what to do by the return values.
@@ -96,11 +119,23 @@ extern "C" {
 /** \brief A piece still running this many microseconds after it started is overdue: the
     queue turns itself off and fails its jobs. A copy that is running is never stopped. */
 #define SH4DER_DMAQ_STALL_US  50000u
+/** \brief The channel an init without a choice uses: PVR-DMA, the PVR's own DMA. */
+#define SH4DER_DMAQ_PVR       0u
+/** \brief The other channel init_on takes: channel 3 of the SH-4's DMA controller. */
+#define SH4DER_DMAQ_CH3       1u
+/** \brief Bytes channel 3's queue may start between one scene's hand-off and the next scene's
+    begin; whole 32-byte units, 0: no limit. A smaller budget keeps each frame's copies
+    short, so they take less memory bus time from the render, and moves fewer bytes per frame.
+    PVR-DMA's queue has no budget unless sh4der_dmaq_budget gives it one. */
+#define SH4DER_DMAQ_CH3_BUDGET 32768u
 /** \brief Video memory size: a job must end inside it. */
 #define SH4DER_DMAQ_VRAM_BYTES 0x00800000u
 /** @} */
 
 #define SH4DER_DMAQ_UNIT      32u       /**< \brief Alignment and length step of every copy. */
+
+_Static_assert(SH4DER_DMAQ_CH3_BUDGET % SH4DER_DMAQ_UNIT == 0u,
+               "the budget is whole 32-byte units");
 
 #define SH4DER_DMAQ_UP        0u        /**< \brief RAM to video memory. */
 #define SH4DER_DMAQ_DOWN      1u        /**< \brief Video memory to RAM. */
@@ -161,17 +196,44 @@ typedef struct SHZ_ALIGNAS(8) sh4der_dmaq {
     uint32_t ends_late;       /**< \brief pieces a begin found ended with no end interrupt taken */
     uint32_t ends_busy;       /**< \brief end interrupts taken while the channel still read busy */
     uint32_t begins_unseen;   /**< \brief finishes that found the gate open: a begin unseen */
+    uint32_t addr_errors;     /**< \brief pieces stopped by an address error in DMAOR */
+    uint32_t gap_budget;      /**< \brief bytes per gap between scenes; 0: no limit */
+    uint32_t gap_bytes;       /**< \brief bytes started in this gap */
+    uint32_t gap_limited;     /**< \brief 1: the budget holds in this gap */
+    uint32_t gaps_full;       /**< \brief gaps that used their whole budget */
 } sh4der_dmaq_t;
 
 _Static_assert(sizeof(sh4der_dmaq_t) % 8u == 0u, "the queue is cleared in 8-byte steps");
 
-/** \brief Empty the queue, zero the counts and the pauses, open the gate. */
+/** \brief Empty the queue, zero the counts and the pauses, open the gate. The budget is 0, no
+    limit; it holds from the first scene hand-off on once set. */
 static inline void sh4der_dmaq_reset(sh4der_dmaq_t *q) {
     shz_memset8(q, 0u, sizeof *q);
     q->gate = 1u;
 }
 
-/** \brief 1 when the PVR DMA can do this job: a known direction, video memory and RAM both
+/** \brief A scene was handed off: a new gap starts, with the whole budget. */
+static inline void sh4der_dmaq_gap_begin(sh4der_dmaq_t *q) {
+    q->gap_bytes = 0u;
+    q->gap_limited = 1u;
+}
+
+/** \brief The budget is lifted until the next hand-off: a program that waits for every copy
+    is loading, and may draw no scene until they are done. */
+static inline void sh4der_dmaq_gap_lift(sh4der_dmaq_t *q) {
+    q->gap_limited = 0u;
+}
+
+/** \brief Bytes the next piece may move under the budget; 0: none in this gap. */
+static inline uint32_t sh4der_dmaq_gap_left(const sh4der_dmaq_t *q) {
+    if (!q->gap_limited || q->gap_budget == 0u)
+        return SH4DER_DMAQ_CHUNK;
+    if (q->gap_bytes >= q->gap_budget)
+        return 0u;
+    return q->gap_budget - q->gap_bytes;
+}
+
+/** \brief 1 when the queue can do this job: a known direction, video memory and RAM both
     non-zero and 32-byte aligned, a length of whole 32-byte units that is not 0, and the copy
     ends inside video memory. Nothing is read. */
 static inline int sh4der_dmaq_job_ok(const sh4der_dmaq_job_t *j) {
@@ -250,10 +312,13 @@ static inline int sh4der_dmaq_resume_count(sh4der_dmaq_t *q) {
     not halted, the gate is open, no piece runs, a job waits); it then counts as running from
     `now_us`. 0: start nothing. */
 static inline int sh4der_dmaq_next(sh4der_dmaq_t *q, uint64_t now_us, sh4der_dmaq_piece_t *out) {
+    const uint32_t room = sh4der_dmaq_gap_left(q);
     const sh4der_dmaq_job_t *j;
     uint32_t left;
 
     if (q->halted || !q->gate || q->piece != 0u || sh4der_dmaq_count(q) == 0u)
+        return 0;
+    if (room == 0u)
         return 0;
     j = &q->job[q->finished & (SH4DER_DMAQ_SLOTS - 1u)];
     left = j->bytes - q->offset;
@@ -261,7 +326,12 @@ static inline int sh4der_dmaq_next(sh4der_dmaq_t *q, uint64_t now_us, sh4der_dma
     out->vram = j->vram + q->offset;
     out->ram = (uint8_t *)j->ram + q->offset;
     out->bytes = left < SH4DER_DMAQ_CHUNK ? left : SH4DER_DMAQ_CHUNK;
+    if (out->bytes > room)
+        out->bytes = room;
     out->area = j->area;
+    q->gap_bytes += out->bytes;
+    if (q->gap_limited && q->gap_budget != 0u && q->gap_bytes >= q->gap_budget)
+        q->gaps_full++;
     q->piece = out->bytes;
     q->piece_us = now_us;
     return 1;
@@ -345,23 +415,47 @@ static inline void sh4der_dmaq_halt(sh4der_dmaq_t *q) {
     sh4der_dmaq_drop(q);
 }
 
+/** \brief The running piece was stopped by an address error: the queue turns itself off as
+    after an overdue piece. Every job left fails, and nothing starts again until
+    sh4der_dmaq_reset. */
+static inline void sh4der_dmaq_addr_error(sh4der_dmaq_t *q) {
+    q->addr_errors++;
+    q->halted = 1u;
+    sh4der_dmaq_drop(q);
+}
+
 /* ---- the Dreamcast side (src/sh4der_dmaq.c) ------------------------------------------- */
 
 #ifdef _arch_dreamcast
 
-/** \brief Turn the queue on: it takes the PVR DMA's end interrupt and the channel, and opens
-    and closes its gate at every scene pvrx sees end and begin. Call after pvr_init and
-    sh4der_pvrx_wait_hook(1), between scenes. 1 on; 0 refused (a copy is running). */
+/** \brief Turn the queue on with the channel `channel`: SH4DER_DMAQ_PVR or SH4DER_DMAQ_CH3.
+    PVR-DMA: it takes the PVR DMA's end interrupt and the channel, and pvrx refuses its
+    blocking copies from now on. Channel 3: it saves the channel's registers and
+    KallistiOS's handler for its end interrupt (EXC_DMAC_DMTE3) and puts its own handler in;
+    its budget per gap is SH4DER_DMAQ_CH3_BUDGET unless sh4der_dmaq_budget chose one. Either
+    way it opens and closes its gate at every scene pvrx sees end and begin. Call after
+    pvr_init and sh4der_pvrx_wait_hook(1), between scenes. 1 on (also when it is already on
+    with this channel); 0 refused: the channel holds a copy that is not the queue's, the
+    DMAC is off or stopped (DMAOR, channel 3), the queue is on with the other channel, or an
+    earlier shutdown has not given its channel back yet. */
+int sh4der_dmaq_init_on(uint32_t channel);
+
+/** \brief sh4der_dmaq_init_on(SH4DER_DMAQ_PVR). */
 int sh4der_dmaq_init(void);
 
+/** \brief The channel in use, held or last used: SH4DER_DMAQ_PVR or SH4DER_DMAQ_CH3. */
+int sh4der_dmaq_channel(void);
+
 /** \brief Turn the queue off: the running piece is waited for (up to SH4DER_DMAQ_STALL_US,
-    as at a scene's begin), every job left fails, and the interrupt goes back. A running copy
-    is never stopped. Call between scenes, before sh4der_pvrx_wait_hook(0) and pvr_shutdown.
+    as at a scene's begin), every job left fails, and the channel is given back: PVR-DMA's
+    interrupt goes back and pvrx's blocking copies are allowed again; channel 3 gets back its
+    registers as init found them (its enable bit off) and KallistiOS's end handler. A running
+    copy is never stopped. Call between scenes, before sh4der_pvrx_wait_hook(0) and pvr_shutdown.
     1: the channel reads idle and is given back. 0: a copy may still be running (the piece was
-    overdue, or the queue had halted). The channel then stays claimed, so pvrx's blocking
-    copies keep refusing, and the RAM and video memory of the jobs pushed must not be freed or
-    reused yet, and pvr_shutdown must not be called. Call it again later: each call reads the
-    channel and gives it back once idle. sh4der_dmaq_init also takes it back once idle. */
+    overdue, or the queue had halted). The channel then stays held, the RAM and video memory of
+    the jobs pushed must not be freed or reused yet, and pvr_shutdown must not be called. Call
+    it again later: each call reads the channel and gives it back once idle. sh4der_dmaq_init
+    also gives it back once idle, then takes it again. */
 int sh4der_dmaq_shutdown(void);
 
 /** \brief Add a job. Its ticket (0 or more), SH4DER_DMAQ_FULL, SH4DER_DMAQ_BAD or
@@ -373,21 +467,28 @@ int sh4der_dmaq_push(const sh4der_dmaq_job_t *job);
 /** \brief Jobs pushed and not yet finished. */
 unsigned sh4der_dmaq_pending(void);
 
+/** \brief 1 while the queue's channel holds a copy that has not ended. For a check that no
+    copy runs inside a scene. On channel 3 it is an on-chip read that does not slow the
+    copy; on PVR-DMA it reads the DMA's busy register, which does. */
+int sh4der_dmaq_channel_busy(void);
+
 /** \brief 1 when the job with this ticket has finished (its flag says how). */
 int sh4der_dmaq_done(int ticket);
 
-/** \brief Sleep until the queue is empty: for loading code, between scenes. 0 empty, -1 timed
-    out, SH4DER_DMAQ_MISUSE at once inside an open scene or while paused (the gate is shut,
-    nothing would move), SH4DER_DMAQ_OFF when the queue is not on or has halted. */
+/** \brief Sleep until the queue is empty: for loading code, between scenes. The budget is
+    lifted until the next scene's hand-off, so a loading screen that draws no scene still
+    empties the queue. 0 empty, -1 timed out, SH4DER_DMAQ_MISUSE at once inside an open
+    scene or while paused (the gate is shut, nothing would move), SH4DER_DMAQ_OFF when the
+    queue is not on or has halted. */
 int sh4der_dmaq_wait(uint32_t timeout_us);
 
-/** \brief Shut the gate for a GD-ROM read (or any other G1 DMA), which runs through the same
-    SH-4 DMA channel as the queue's copies. Waits for the running piece, up to
+/** \brief Shut the gate for a GD-ROM read (or any other G1 DMA): a safety rule, so no copy of
+    the queue's runs beside a disc read. Waits for the running piece, up to
     SH4DER_DMAQ_STALL_US as at a scene's begin; a running copy is never stopped.
     1: paused, and the channel reads idle. Start the read, then call sh4der_dmaq_resume once.
     0: not paused (the count is undone), because a copy may still run on the channel (a piece
-    was overdue and the queue halted, or a copy was started outside the queue). Do not start
-    the read and do not call resume; call sh4der_dmaq_pause again later until it returns 1.
+    was overdue and the queue halted, or a copy that is not the queue's). Do not start the
+    read and do not call resume; call sh4der_dmaq_pause again later until it returns 1.
     Pauses nest: each 1 needs its own resume. Pushes are still taken and wait. Works with the
     queue off too; the count is kept across sh4der_dmaq_init. Call it outside interrupts,
     between scenes or inside one. */
@@ -400,6 +501,12 @@ int sh4der_dmaq_resume(void);
 
 /** \brief The queue and its counts, to read. */
 const sh4der_dmaq_t *sh4der_dmaq_state(void);
+
+/** \brief Set the bytes the queue may start between a scene's hand-off and the next begin
+    (rounded down to 32-byte units); 0: no limit. It applies at once and is kept across
+    sh4der_dmaq_init_on and overrides the channel's default (SH4DER_DMAQ_CH3_BUDGET on
+    channel 3, none on PVR-DMA). Call it outside interrupts. */
+void sh4der_dmaq_budget(uint32_t bytes);
 
 #endif /* _arch_dreamcast */
 

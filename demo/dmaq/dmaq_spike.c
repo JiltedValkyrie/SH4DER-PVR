@@ -1,6 +1,6 @@
 /* SH4DER-PVR: the PVR DMA queue spike. Real textures from this repository swapped in and out of
-   video memory through the queue (include/sh4der_dmaq.h): one round of 1500 copies that ends on
-   a result page.
+   video memory through the queue (include/sh4der_dmaq.h), once per byte budget: three rounds
+   in one boot that end on a result page.
 
    demo/dmaq/dmaq_spike.c (build: demo/dmaq/build.py; textures: demo/dmaq/tools/dq_assets.py)
    Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
@@ -11,20 +11,26 @@
    and the next one is copied into the same place (an upload), two jobs in the queue. Every
    download is compared word for word with the texture that was uploaded there before, so every
    copy in both directions is checked. A round is its number of copies: four uploads that fill
-   the slots, swaps, and a last download of every slot.
+   the slots, swaps, and a last download of every slot. The queue copies on channel 3 of the
+   SH-4's DMA controller, in both directions.
 
    Where in the frame. Half the swaps are pushed between scenes (the queue starts them at once),
    half inside the scene just before its finish (they start the moment the scene is handed off).
    Every frame also sends a heavy grid of vertices through the store queues, so the queue's gate
    is what keeps the copies away from the vertex sends. A slot is not drawn while its swap runs.
-   The first QUIET_FRAMES frames push no copies, so the TA's error counts of the load alone can
-   be told from those while copies run.
+   The first QUIET_FRAMES frames of each round push no copies, so the frame times, render
+   times and TA error counts of the load alone can be told from those while copies run.
+
+   The sweep. Each round sets the queue's budget (sh4der_dmaq_budget): the bytes it may start
+   between a scene's hand-off and the next begin. The rounds run at 8 KB and 32 KB and with
+   no limit. A smaller budget moves fewer bytes per frame, so its round has fewer copies
+   (row_tests), and the rounds with a budget all run about the same number of frames.
 
    On screen: the four slots as they are in video memory, a square under each (green: its last
    check was right; red: wrong bytes; grey: swapping), the round's progress along the top, and
    three bars at the bottom: the SH-4's time, the PVR's render time and the DMA's busy time in
    the last frame (one pixel is 0.05 ms; the white tick is 16.7 ms). B hides the bars.
-   The result page: A and B turn pages; Start runs the round again. */
+   The result page: A and B turn pages; Start runs the sweep again. */
 
 #include <kos.h>
 #include <assert.h>
@@ -41,6 +47,13 @@
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
 
+/* NETRUN=1 (build.py --netrun): the result goes out as text through printf, which dcload
+   sends back to the host, and main returns after it, so the console drops back to dcload.
+   0, the default, for a disc: the result page waits for its buttons. */
+#ifndef NETRUN
+#define NETRUN 0
+#endif
+
 #ifndef DQ_TAG
 #define DQ_TAG dmaq
 #endif
@@ -48,7 +61,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define DQ_STR(x)  DQ_STR_(x)
 
 #define PG_PREFIX "dmaq"
-#define PG_LINES_MAX 120u
+#define PG_LINES_MAX 240u
 #include "sh4der_page.h"
 #define say pg_say
 
@@ -87,7 +100,12 @@ static const asset_t assets[] = {
 
 /* ---- the round and the layout ---- */
 
-#define ROUND_TESTS  1500u              /* copies in the round */
+#define N_BUDGETS    3u
+
+/* The budgets swept, one row each (0: no limit), and each row's copies: fewer at a small
+   budget, so every row moves its copies in about a minute. A row's count is even. */
+static const uint32_t budgets[N_BUDGETS] = { 8192u, 32768u, 0u };
+static const uint32_t row_tests[N_BUDGETS] = { 64u, 256u, 512u };
 
 #define SLOTS        4u
 #define SLOT_BYTES   614400u            /* the largest texture */
@@ -136,6 +154,17 @@ static sh4der_fault_crumbs_t crumbs;
 
 /* ---- one round's figures ---- */
 
+/* Frame times for one kind of frame. A frame's period runs from one return of the ready wait
+   to the next; its SH-4 time from that return to the scene's finish. */
+typedef struct {
+    uint32_t periods;
+    uint32_t period_max_us;
+    uint64_t period_sum_us;
+    uint32_t sh4_max_us;
+    uint32_t renders;
+    uint64_t render_ns_sum;
+} frames_t;
+
 typedef struct {
     uint32_t tests;
     uint32_t pushed;           /* jobs pushed */
@@ -160,12 +189,19 @@ typedef struct {
     uint32_t release_us;       /* how long the round's end waited for the channel */
     uint32_t wait_timeouts;
     uint32_t copy_frames;      /* frames after the quiet ones */
+    uint32_t budget;           /* bytes per gap between scenes; 0: no limit */
+    uint32_t pad;              /* keeps the struct whole 8-byte words */
+    frames_t quiet;            /* the quiet frames: no copies */
+    frames_t copying;          /* the frames after them, while copies run */
     sh4der_pvrx_ta_t ta_quiet; /* TA error events in the quiet frames */
     sh4der_pvrx_ta_t ta_copy;  /* TA error events while copies ran */
     sh4der_dmaq_t q;           /* the queue's counts at the end */
 } result_t;
 
 static result_t res;
+static result_t rows[N_BUDGETS];
+static uint32_t rows_run;
+static int rows_released;     /* 0: a row could not give the channel back */
 static float progress_px;      /* progress bar pixels per copy, set once per round */
 _Static_assert(sizeof(result_t) % 8u == 0u, "shz_memset8 clears whole 8-byte words");
 
@@ -471,7 +507,30 @@ static int all_last_done(void) {
     return 1;
 }
 
-static void run_round(uint32_t tests) {
+/* The frame that ended before frame `f`: quiet or copying. */
+static frames_t *frames_before(uint32_t f) {
+    return f <= QUIET_FRAMES ? &res.quiet : &res.copying;
+}
+
+/* At the ready wait's return for frame `f`: the last frame's period and render. */
+static void frame_times(uint32_t f, uint64_t t_frame, uint64_t t_prev, const pvr_stats_t *st) {
+    frames_t *k = frames_before(f);
+    const uint64_t period = t_frame - t_prev;
+
+    if (f == 0u)
+        return;
+    k->periods++;
+    k->period_sum_us += period;
+    if (period > k->period_max_us)
+        k->period_max_us = (uint32_t)period;
+    if (st->rnd_last_time > 0u && st->rnd_last_time < RND_NS_MAX) {
+        k->renders++;
+        k->render_ns_sum += st->rnd_last_time;
+    }
+}
+
+/* One round of `tests` copies with a budget of `budget` bytes per gap between scenes. */
+static void run_round(uint32_t tests, uint32_t budget) {
     uint32_t swaps_left = (tests - 2u * SLOTS) / 2u;
     uint32_t swap_n = 0u;
     uint32_t sh4_us = 0u;
@@ -481,7 +540,8 @@ static void run_round(uint32_t tests) {
     uint32_t finished_mark = 0u;
     uint32_t still = 0u;
     uint64_t t_round;
-    uint64_t t_frame;
+    uint64_t t_frame = 0u;
+    uint64_t t_prev;
     int bars = 1;
     uint32_t prev_buttons = 0u;
     uint8_t in_scene[SLOTS];
@@ -494,7 +554,9 @@ static void run_round(uint32_t tests) {
     sh4der_fault_stage(&crumbs, "round init");
     shz_memset8(&res, 0u, sizeof res);
     res.tests = tests;
+    res.budget = budget;
     progress_px = shz_divf(600.0f, (float)tests);
+    sh4der_dmaq_budget(budget);
     pvr_start();
     hdr_compile_col();
     for (i = 0u; i < SLOTS; i++) {
@@ -505,7 +567,7 @@ static void run_round(uint32_t tests) {
         slot[i].square = SQ_GREY;
         hdr_compile_slot(&slot[i]);
     }
-    res.init_ok = (uint32_t)sh4der_dmaq_init();
+    res.init_ok = (uint32_t)sh4der_dmaq_init_on(SH4DER_DMAQ_CH3);
     for (i = 0u; i < SLOTS; i++) {
         sh4der_dmaq_job_t up = job(SH4DER_DMAQ_UP, &slot[i], assets[i].texels, assets[i].bytes,
                                    &slot[i].done_up);
@@ -533,8 +595,10 @@ static void run_round(uint32_t tests) {
             bars = !bars;
         prev_buttons = buttons;
         sh4der_pvrx_wait_idle();
+        t_prev = t_frame;
         t_frame = timer_us_gettime64();
         pvr_get_stats(&st);
+        frame_times(res.frames, t_frame, t_prev, &st);
         if (st.rnd_last_time > 0u && st.rnd_last_time < RND_NS_MAX) {
             pvr_us = (uint32_t)(st.rnd_last_time / 1000u);
             res.pvr_frames++;
@@ -570,15 +634,17 @@ static void run_round(uint32_t tests) {
             swaps_left = plan_swaps(swaps_left, &swap_n, in_scene);
         push_planned(in_scene, 1u);
         sh4der_pvrx_scene_begin();
-        res.busy_in_scene += (uint32_t)sh4der_pvrx_vram_download_busy();
+        res.busy_in_scene += (uint32_t)sh4der_dmaq_channel_busy();
         draw(res.pushed, sh4_us, pvr_us, dma_us, bars);
-        res.busy_in_scene += (uint32_t)sh4der_pvrx_vram_download_busy();
+        res.busy_in_scene += (uint32_t)sh4der_dmaq_channel_busy();
         push_planned(in_scene, 2u);
         sh4der_pvrx_scene_finish();
         us = (uint32_t)(timer_us_gettime64() - t_frame);
         sh4_us = us;
         if (us > res.frame_max_us)
             res.frame_max_us = us;
+        if (us > frames_before(res.frames + 1u)->sh4_max_us)
+            frames_before(res.frames + 1u)->sh4_max_us = us;
         sh4der_fault_beat(&crumbs);
     }
     res.round_us = timer_us_gettime64() - t_round;
@@ -626,77 +692,174 @@ static void say_ta(const char *when, const sh4der_pvrx_ta_t *t, uint32_t scenes)
 }
 
 /* The release line's verdict: in time, late, or never. */
-static const char *release_word(void) {
-    if (res.release_us < RELEASE_US)
+static const char *release_word(const result_t *r) {
+    if (r->release_us < RELEASE_US)
         return "yes";
-    if (res.released)
+    if (r->released)
         return "TOO LATE";
     return "NO: the run stops";
 }
 
-static void report(void) {
-    const sh4der_dmaq_t *q = &res.q;
-    const int all_done = res.ended && res.init_ok && res.fill_ok && res.bad_push == 0u
-                         && res.pushed == res.tests && q->copied == res.tests;
-    const int gate_held = res.busy_in_scene == 0u && q->overdue == 0u && q->halted == 0u;
-    const int pass = all_done && gate_held && res.release_us < RELEASE_US && res.wrong_words == 0u
-                     && q->failed == 0u;
-    const uint32_t pvr_frames = res.pvr_frames ? res.pvr_frames : 1u;
+/* 1 when the row's checks all held, as the one-round page has always judged them. */
+static int row_pass(const result_t *r) {
+    const sh4der_dmaq_t *q = &r->q;
+    const int all_done = r->ended && r->init_ok && r->fill_ok && r->bad_push == 0u
+                         && r->pushed == r->tests && q->copied == r->tests;
+    const int gate_held = r->busy_in_scene == 0u && q->overdue == 0u && q->halted == 0u;
 
+    return all_done && gate_held && r->release_us < RELEASE_US && r->wrong_words == 0u
+           && q->failed == 0u;
+}
+
+static void budget_word(char *out, size_t n, uint32_t budget) {
+    if (budget == 0u)
+        snprintf(out, n, "no limit");
+    else
+        snprintf(out, n, "%u KB", (unsigned)(budget / 1024u));
+}
+
+/* Tenths of a ms in a mean of microseconds. */
+static uint32_t mean10(uint64_t sum_us, uint32_t n) {
+    return n ? (uint32_t)(sum_us / 100u / n) : 0u;
+}
+
+static void say_ms10(const char *what, uint32_t x) {
+    say("%s %u.%u ms", what, x / 10u, x % 10u);
+}
+
+/* The two summary lines of one row. */
+static void say_summary(const result_t *r) {
+    const sh4der_dmaq_t *q = &r->q;
+    const uint32_t cm = mean10(r->copying.period_sum_us, r->copying.periods);
+    const uint32_t cx = r->copying.period_max_us / 100u;
+    const uint32_t qm = mean10(r->quiet.period_sum_us, r->quiet.periods);
+    const uint32_t qx = r->quiet.period_max_us / 100u;
+    const uint32_t rc = mean10(r->copying.render_ns_sum / 1000u, r->copying.renders);
+    const uint32_t rq = mean10(r->quiet.render_ns_sum / 1000u, r->quiet.renders);
+    char b[16];
+
+    budget_word(b, sizeof b, r->budget);
+    say("%-8s %4u copies %s: up %u, down %u KB/ms", b, r->tests, row_pass(r) ? "PASS" : "FAIL",
+        rate_kb_ms(q->bytes_up, q->us_up), rate_kb_ms(q->bytes_down, q->us_down));
+    say("  frame %u.%u/%u.%u ms, quiet %u.%u/%u.%u; render %u.%u, quiet %u.%u", cm / 10u,
+        cm % 10u, cx / 10u, cx % 10u, qm / 10u, qm % 10u, qx / 10u, qx % 10u, rc / 10u,
+        rc % 10u, rq / 10u, rq % 10u);
+}
+
+/* Every check of one row. */
+static void say_row(const result_t *r) {
+    const sh4der_dmaq_t *q = &r->q;
+    char b[16];
+    char when[40];
+
+    budget_word(b, sizeof b, r->budget);
+    say("BUDGET %s PER GAP: %u COPIES, %s", b, r->tests, row_pass(r) ? "PASS" : "FAIL");
+    say("%u copies checked wrong, %u wrong words, %u jobs failed", r->wrong_jobs,
+        r->wrong_words, q->failed);
+    say("every copy done: %s (pushed %u, copied %u)", r->ended ? "yes" : "NO", r->pushed,
+        q->copied);
+    say("queue started %s; first fill %s; pushes refused as wrong %u",
+        r->init_ok ? "yes" : "NO", r->fill_ok ? "finished" : "DID NOT FINISH", r->bad_push);
+    say("round %s; pushed inside the scene, before its finish: %u",
+        r->ended ? "ended" : r->stalled ? "STOPPED: no job finished for 10 s" : "STOPPED",
+        r->pushed_in_scene);
+    say("gate: channel busy inside a scene %u reads; pieces overdue %u (queue %s)",
+        r->busy_in_scene, q->overdue, q->halted ? "HALTED" : "ran");
+    say("gaps that used the whole budget %u; address errors %u", q->gaps_full,
+        q->addr_errors);
+    say("channel given back after %u ms: %s", r->release_us / 1000u, release_word(r));
+    say("ring full %u times; pieces %u; refused %u", r->full, q->pieces, q->refused);
+    say("scene begins that waited for a piece: %u, longest %u us", q->begin_waits,
+        q->begin_wait_max);
+    say("copying: %u frames, longest SH-4 frame %u us", r->copying.periods,
+        r->copying.sh4_max_us);
+    say_ms10("  frame period mean", mean10(r->copying.period_sum_us, r->copying.periods));
+    say_ms10("  frame period longest", r->copying.period_max_us / 100u);
+    say_ms10("  PVR render mean", mean10(r->copying.render_ns_sum / 1000u, r->copying.renders));
+    say("quiet: %u frames, longest SH-4 frame %u us", r->quiet.periods, r->quiet.sh4_max_us);
+    say_ms10("  frame period mean", mean10(r->quiet.period_sum_us, r->quiet.periods));
+    say_ms10("  frame period longest", r->quiet.period_max_us / 100u);
+    say_ms10("  PVR render mean", mean10(r->quiet.render_ns_sum / 1000u, r->quiet.renders));
+    snprintf(when, sizeof when, "%s, while copying", b);
+    say_ta(when, &r->ta_copy, r->copy_frames);
+    say("PVR waits that failed or timed out: %u", r->wait_timeouts);
+}
+
+static void plot_rows(void) {
+    pg_plot_t *rate = pg_plot("DMAC channel 3 rate per budget", "budget", "KB per ms", 1);
+    pg_plot_t *frame = pg_plot("Frame period mean per budget", "budget", "ms", 1);
+    uint32_t k;
+
+    pg_series(rate, "up");
+    for (k = 0u; k < N_BUDGETS; k++) {
+        char b[12];
+
+        budget_word(b, sizeof b, rows[k].budget);
+        pg_cat(rate, b);
+        pg_cat(frame, b);
+        pg_point(rate, (float)k, (float)rate_kb_ms(rows[k].q.bytes_up, rows[k].q.us_up));
+    }
+    pg_series(rate, "down");
+    for (k = 0u; k < N_BUDGETS; k++)
+        pg_point(rate, (float)k, (float)rate_kb_ms(rows[k].q.bytes_down, rows[k].q.us_down));
+    pg_series(frame, "copying");
+    for (k = 0u; k < N_BUDGETS; k++)
+        pg_point(frame, (float)k, (float)mean10(rows[k].copying.period_sum_us,
+                                                rows[k].copying.periods) * 0.1f);
+    pg_series(frame, "quiet");
+    for (k = 0u; k < N_BUDGETS; k++)
+        pg_point(frame, (float)k, (float)mean10(rows[k].quiet.period_sum_us,
+                                                rows[k].quiet.periods) * 0.1f);
+}
+
+static void report(void) {
+    uint32_t k;
+    int pass = 1;
+
+    for (k = 0u; k < rows_run; k++)
+        pass &= row_pass(&rows[k]);
+    pass &= rows_run == N_BUDGETS;
     pg_nlines = 0u;
     pg_nplots = 0u;
-    say("PVR DMA QUEUE: %u COPIES", res.tests);
+    say("DMA QUEUE: BYTE BUDGET PER GAP, %u ROWS", (unsigned)N_BUDGETS);
     say("build %s   SH4DER-PVR by Jilted Valkyrie (2026)", DQ_STR(DQ_TAG));
-    say("%s: %u copies checked wrong, %u wrong words, %u jobs failed",
-        pass ? "PASS" : "FAIL", res.wrong_jobs, res.wrong_words, q->failed);
-    say("every copy done: %s (pushed %u, copied %u, of %u)", all_done ? "yes" : "NO",
-        res.pushed, q->copied, res.tests);
-    say("queue started %s; first fill %s; pushes refused as wrong %u",
-        res.init_ok ? "yes" : "NO", res.fill_ok ? "finished" : "DID NOT FINISH", res.bad_push);
-    say("round %s; pushed inside the scene, before its finish: %u",
-        res.ended ? "ended" : res.stalled ? "STOPPED: no job finished for 10 s" : "STOPPED",
-        res.pushed_in_scene);
-    say("gate: channel busy inside a scene %u reads; pieces overdue %u (queue %s)",
-        res.busy_in_scene, q->overdue, q->halted ? "HALTED" : "ran");
-    say("ends found at a begin with no end interrupt taken: %u", q->ends_late);
-    say("end interrupts taken while the channel read busy: %u (each delays the next piece to the"
-        " next scene's begin or finish)", q->ends_busy);
-    say("channel given back at the round's end after %u ms: %s", res.release_us / 1000u,
-        release_word());
-    say("downloads checked %u; ring full %u times", res.checked, res.full);
-    say("up:   %u KB in %u ms, %u KB per ms", q->bytes_up / 1024u, q->us_up / 1000u,
-        rate_kb_ms(q->bytes_up, q->us_up));
-    say("down: %u KB in %u ms, %u KB per ms", q->bytes_down / 1024u, q->us_down / 1000u,
-        rate_kb_ms(q->bytes_down, q->us_down));
-    say("pieces %u of up to %u KB; refused %u", q->pieces,
-        (unsigned)(SH4DER_DMAQ_CHUNK / 1024u), q->refused);
-    say("scene begins that waited for a piece: %u, %u us in all, longest %u us",
-        q->begin_waits, q->begin_wait_us, q->begin_wait_max);
-    say("frames %u in %u ms; longest SH-4 frame %u us", res.frames,
-        (unsigned)(res.round_us / 1000u), res.frame_max_us);
-    say("PVR render: mean %u us, longest %u us, over %u frames",
-        (unsigned)(res.pvr_ns_sum / pvr_frames / 1000u), (unsigned)(res.pvr_ns_max / 1000u),
-        res.pvr_frames);
+    say("%s: %u of %u rows ran", pass ? "PASS" : "FAIL", rows_run, (unsigned)N_BUDGETS);
+    say("channel: SH-4 DMAC channel 3, up and down; pieces up to %u KB",
+        (unsigned)(SH4DER_DMAQ_CHUNK / 1024u));
+    say("gap: from a scene's hand-off to the next begin; the budget caps the");
+    say("  bytes started in it. Each row: %u quiet frames, then the copies;", QUIET_FRAMES);
+    say("  fewer copies at a small budget, so every row runs about a minute");
+    say("frame: period mean/longest; render: PVR render mean (copying, quiet)");
     say("vertices per frame %u (store queues)", LOAD_ROWS * LOAD_COLS * 2u);
-    say_ta("before any copy", &res.ta_quiet, QUIET_FRAMES);
-    say_ta("while copying", &res.ta_copy, res.copy_frames);
-    say("PVR waits that failed or timed out: %u", res.wait_timeouts);
+    for (k = 0u; k < rows_run; k++)
+        say_summary(&rows[k]);
+    for (k = 0u; k < rows_run; k++)
+        say_row(&rows[k]);
+    if (rows_run)
+        say_ta("before any copy, first row", &rows[0].ta_quiet, QUIET_FRAMES);
     say("textures (real, from the repository):");
-    {
-        uint32_t a;
+    for (k = 0u; k < N_ASSETS; k++)
+        say("  %-20s %7u bytes", assets[k].name, assets[k].bytes);
+    say(rows_released ? "Start: run the sweep again" : "Start is off: a copy may still be running");
+    if (rows_run == N_BUDGETS)
+        plot_rows();
+}
 
-        for (a = 0u; a < N_ASSETS; a++)
-            say("  %-20s %7u bytes", assets[a].name, assets[a].bytes);
-    }
-    say(res.released ? "Start: run the round again" : "Start is off: a copy may still be running");
-    {
-        pg_plot_t *p = pg_plot("PVR DMA rate, KB per ms", "direction", "KB per ms", 1);
+/* The sweep: every budget in turn. It stops after a row that could not give the channel
+   back, since a copy may still run. */
+static void run_sweep(void) {
+    uint32_t k;
 
-        pg_series(p, "this round");
-        pg_cat(p, "up");
-        pg_point(p, 0.0f, (float)rate_kb_ms(q->bytes_up, q->us_up));
-        pg_cat(p, "down");
-        pg_point(p, 1.0f, (float)rate_kb_ms(q->bytes_down, q->us_down));
+    rows_run = 0u;
+    rows_released = 1;
+    for (k = 0u; k < N_BUDGETS; k++) {
+        run_round(row_tests[k], budgets[k]);
+        shz_memcpy(&rows[k], &res, sizeof res);
+        rows_run++;
+        if (!res.released) {
+            rows_released = 0;
+            return;
+        }
     }
 }
 
@@ -710,10 +873,14 @@ int main(void) {
         uint32_t prev = 0u;
         int redraw = 1;
 
-        run_round(ROUND_TESTS);
+        run_sweep();
         vid_set_mode(DM_640x480, PM_RGB565);
         pg_init();
         report();
+#if NETRUN
+        pg_print();
+        return 0;
+#endif
         sh4der_fault_stage(&crumbs, "result page");
         for (;;) {
             maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
@@ -722,12 +889,12 @@ int main(void) {
 
             sh4der_fault_beat(&crumbs);
             pages = pg_pages();
-            if (res.released && (now & CONT_START) && !(prev & CONT_START))
+            if (rows_released && (now & CONT_START) && !(prev & CONT_START))
                 break;
             if (suite_page(now, &page, pages))
                 redraw = 1;
             if (redraw) {
-                pg_draw(page % pages, "PVR DMA QUEUE",
+                pg_draw(page % pages, "DMA QUEUE, BUDGET SWEEP",
                         suite_keys_text("A/B pages, Start: run again"));
                 redraw = 0;
             }

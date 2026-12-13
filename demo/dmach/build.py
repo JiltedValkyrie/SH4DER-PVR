@@ -87,6 +87,8 @@ def main():
     ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "kosmaths"))
     ap.add_argument("--art-python", default=sys.executable, help="the Python with Pillow and numpy")
     ap.add_argument("--host-only", action="store_true")
+    ap.add_argument("--netrun", action="store_true",
+                    help="print the result as text and return to dcload; not for a disc")
     a = ap.parse_args()
 
     out = os.path.abspath(a.out)
@@ -118,6 +120,7 @@ def main():
 
     lib = os.path.join(a.sh4zam, "build", "libsh4zam.a")
     flags = ["-O2", "-Wall", "-Wextra", "-Werror", "-std=gnu11", "-DDQ_TAG=" + a.tag,
+             "-DNETRUN=%d" % int(a.netrun),
              "-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(a.sh4zam, "include"),
              "-I" + os.path.join(a.kosmaths, "include")]
     srcs = [SPIKE, os.path.join(ROOT, "src", "sh4der_pvrx.c")]

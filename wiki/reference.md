@@ -2616,6 +2616,9 @@ The clear guard: every picture is cleared through `sh4der_pvrx_clear`. A picture
 | SH4DER_DMAQ_SLOTS | 16 | Jobs the ring holds (32 bytes each); a power of two |
 | SH4DER_DMAQ_CHUNK | 8192 | Bytes one start moves at most, in whole 32-byte units; a scene's begin waits for at most one piece |
 | SH4DER_DMAQ_STALL_US | 50000 | A piece still running this long after its start is overdue: the queue halts and fails its jobs; a running copy is never stopped |
+| SH4DER_DMAQ_PVR | 0 | Channel for `sh4der_dmaq_init_on`: the PVR's own DMA, the default |
+| SH4DER_DMAQ_CH3 | 1 | Channel for `sh4der_dmaq_init_on`: channel 3 of the SH-4's DMA controller |
+| SH4DER_DMAQ_CH3_BUDGET | 32768 | Bytes a channel 3 queue may start in each gap between scenes (whole 32-byte units); 0 is no limit; sh4der_dmaq_budget changes it while the program runs |
 | SH4DER_DMAQ_VRAM_BYTES | 8388608 | Video memory size: a job must end inside it |
 | SH4DER_DMAQ_UNIT | 32 | Alignment and length step of every copy |
 
@@ -2794,6 +2797,7 @@ Not for: drawing (the caller's), or a list of more than 511 rows.
 | SH4DER_FAULT_HANG_VBLANKS | 120 | Vblanks with no heartbeat before HANG (2 s at 60 Hz) |
 | SH4DER_FAULT_TRACE_MAX | 12 | Return addresses kept from the stack |
 | SH4DER_FAULT_STAGE_LEN | 12 | Stage name length, 11 kept |
+| SH4DER_FAULT_EXIT_SCREEN | 0 | 1 shows the EXIT screen when the program returns from main; 0 (the default under a NETRUN=1 build) shows nothing and lets KallistiOS's exit go back to a loader such as dcload |
 
 `SH4DER_FAULT_VSYNC` is a register bit, on `tools/check_tuning.py`'s exempt list.
 

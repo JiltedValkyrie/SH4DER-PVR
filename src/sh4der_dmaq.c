@@ -15,11 +15,15 @@
    copied or changed.
 */
 
-/* The queue itself is the inline part of include/sh4der_dmaq.h. This file gives it the
-   PVR DMA's end interrupt, the gate (opened at every scene finish pvrx sees, shut at every
-   begin and while paused for a GD-ROM read) and a sleeping wait. Every change to the queue
-   is made with interrupts off, so the interrupt handler and the program never change it at
-   the same time. No maths here.
+/* The queue itself is the inline part of include/sh4der_dmaq.h. This file gives it its
+   channel, chosen at init: the PVR's own DMA (PVR-DMA, through pvrx, with its end interrupt
+   from the ASIC), or channel 3 of the SH-4's DMA controller (DMAC, with its end interrupt
+   DMTE3), in both directions either way. It also gives the gate (opened at every scene
+   finish pvrx sees, shut at every begin and while paused for a GD-ROM read) and a sleeping
+   wait. Every change to the queue is made with interrupts off, so the interrupt handler and
+   the program never change it at the same time. On channel 3, channels 0, 1 and 2 are never
+   touched, and DMAOR is only read unless a piece leaves an address error in it: then the
+   value read at init is written back, so the other channels run again. No maths here.
    Compiles to nothing off the Dreamcast. */
 
 #ifdef _arch_dreamcast
@@ -31,12 +35,143 @@
 #define EVT_PVR_DMA_END 0x000bu   /* ISTNRM bit 11, the PVR DMA's end; KallistiOS has no name */
 #define WAIT_MS_MIN     1u        /* genwait reads a timeout of 0 as no timeout */
 #define IDLE_TRUST_US   20u       /* an idle channel means a piece ended once it is this old */
-#define BUSY_READ_US    50u       /* a begin reads the busy bit this often; a read slows the copy */
+#define BUSY_READ_US    50u       /* a begin reads the channel this often while it waits */
+
+/* ---- channel 3 of the SH-4's DMA controller ---- */
+
+#define CH3_SAR        0xffa00030u
+#define CH3_DAR        0xffa00034u
+#define CH3_TCR        0xffa00038u
+#define CH3_CHCR       0xffa0003cu
+#define DMAC_DMAOR     0xffa00040u
+#define CHCR_DE        (1u << 0)       /* the channel is enabled */
+#define CHCR_TE        (1u << 1)       /* the transfer ended */
+#define CHCR_IE        (1u << 2)       /* its end raises DMTE3 */
+#define CHCR_TS_32B    (4u << 4)       /* 32-byte units */
+#define CHCR_RS_AUTO   (4u << 8)       /* auto request, memory to memory */
+#define CHCR_SM_INC    (1u << 12)
+#define CHCR_DM_INC    (1u << 14)
+/* Cycle steal (the channel gives the bus back after every 32 bytes), counting up both ways. */
+#define CHCR_COPY      (CHCR_DM_INC | CHCR_SM_INC | CHCR_RS_AUTO | CHCR_TS_32B | CHCR_IE \
+                        | CHCR_DE)
+#define DMAOR_DME      (1u << 0)       /* every channel on */
+#define DMAOR_NMIF     (1u << 1)       /* an NMI stopped the channels */
+#define DMAOR_AE       (1u << 2)       /* an address error stopped the channels */
+#define DMAOR_STOPPED  (DMAOR_NMIF | DMAOR_AE)
+#define PHYS_MASK      0x1fffffffu
+
+typedef struct {
+    uint32_t sar;
+    uint32_t dar;
+    uint32_t tcr;
+    uint32_t chcr;
+} ch3_regs_t;
 
 static sh4der_dmaq_t q;
 static int on;
-static int held;                  /* 1: the queue is off but still holds the channel */
+static uint32_t way = SH4DER_DMAQ_PVR;   /* the channel in use, or held, or last used */
+static int held;                  /* 1: the queue is off but still holds its channel */
 static int sleepers;              /* threads asleep in sh4der_dmaq_wait */
+static int budget_set;            /* 1: sh4der_dmaq_budget chose the budget */
+static uint32_t budget;           /* the budget sh4der_dmaq_budget chose; kept across init */
+static ch3_regs_t ch3_saved;      /* channel 3 as init found it */
+static irq_cb_t dmte3_saved;      /* KallistiOS's DMTE3 handler as init found it */
+static uint32_t dmaor_saved;      /* DMAOR as init found it, with no stop flag */
+
+static volatile uint32_t *reg(uint32_t addr) {
+    return (volatile uint32_t *)(uintptr_t)addr;
+}
+
+/* 1 while channel 3 holds a copy that has not ended. A read of an on-chip register: it
+   does not slow the copy. */
+static int ch3_busy(void) {
+    return (*reg(CH3_CHCR) & (CHCR_DE | CHCR_TE)) == CHCR_DE;
+}
+
+/* Turns an idle channel off and clears its end flag (and with it DMTE3). The read first lets
+   the write of 0 clear the flag. Never called while a copy runs. */
+static void ch3_clear(void) {
+    (void)*reg(CH3_CHCR);
+    *reg(CH3_CHCR) = 0u;
+}
+
+static ch3_regs_t ch3_read(void) {
+    ch3_regs_t r;
+
+    r.sar = *reg(CH3_SAR);
+    r.dar = *reg(CH3_DAR);
+    r.tcr = *reg(CH3_TCR);
+    r.chcr = *reg(CH3_CHCR);
+    return r;
+}
+
+/* Writes the saved registers back, its enable bit off: with the end flag cleared, a saved
+   enable would start a copy. */
+static void ch3_restore(void) {
+    ch3_clear();
+    *reg(CH3_SAR) = ch3_saved.sar;
+    *reg(CH3_DAR) = ch3_saved.dar;
+    *reg(CH3_TCR) = ch3_saved.tcr;
+    *reg(CH3_CHCR) = ch3_saved.chcr & ~(CHCR_DE | CHCR_TE);
+}
+
+/* 1 when DMAOR lets channel 3 run: every channel on and no stop flag. */
+static int dmaor_ok(uint32_t v) {
+    return (v & DMAOR_DME) != 0u && (v & DMAOR_STOPPED) == 0u;
+}
+
+/* ---- the channel in use ---- */
+
+/* 1 while the channel holds a copy that has not ended. */
+static int chan_busy(void) {
+    if (way == SH4DER_DMAQ_CH3)
+        return ch3_busy();
+    return sh4der_pvrx_vram_download_busy();
+}
+
+/* Turns an idle channel off. */
+static void chan_end(void) {
+    if (way == SH4DER_DMAQ_CH3)
+        ch3_clear();
+    else
+        sh4der_pvrx_vram_download_end();
+}
+
+/* Starts one piece on channel 3. An upload's RAM is written back from the cache first, so
+   the channel reads what the CPU wrote; a download's RAM has its cache lines dropped, so the
+   CPU reads what the channel wrote. 0 started, -1 refused (the channel is busy). */
+static int ch3_start(const sh4der_dmaq_piece_t *p) {
+    const uint32_t vram = sh4der_pvrx_dma_src(p->vram, (int)p->area);
+    const uint32_t ram = (uint32_t)(uintptr_t)p->ram & PHYS_MASK;
+
+    if (ch3_busy())
+        return -1;
+    ch3_clear();
+    if (p->dir == SH4DER_DMAQ_UP) {
+        dcache_wback_range((uintptr_t)p->ram, p->bytes);
+        *reg(CH3_SAR) = ram;
+        *reg(CH3_DAR) = vram;
+    } else {
+        dcache_inval_range((uintptr_t)p->ram, p->bytes);
+        *reg(CH3_SAR) = vram;
+        *reg(CH3_DAR) = ram;
+    }
+    *reg(CH3_TCR) = p->bytes / SH4DER_DMAQ_UNIT;
+    *reg(CH3_CHCR) = CHCR_COPY;
+    return 0;
+}
+
+/* Starts one piece on the channel in use; pvrx's starts do the same cache steps. 0 started,
+   -1 refused. */
+static int start_piece(const sh4der_dmaq_piece_t *p) {
+    if (way == SH4DER_DMAQ_CH3)
+        return ch3_start(p);
+    if (p->dir == SH4DER_DMAQ_UP)
+        return sh4der_pvrx_vram_upload_start((pvr_ptr_t)p->vram, p->ram, p->bytes, (int)p->area);
+    return sh4der_pvrx_vram_download_start(p->ram, (pvr_ptr_t)p->vram, p->bytes, (int)p->area);
+}
+
+/* ---- the queue ---- */
 
 static uint64_t now_us(void) {
     return timer_us_gettime64();
@@ -45,12 +180,6 @@ static uint64_t now_us(void) {
 /* 1 while a piece runs, read fresh each time (the interrupt clears it). */
 static uint32_t piece_running(void) {
     return *(volatile uint32_t *)&q.piece;
-}
-
-static int start_piece(const sh4der_dmaq_piece_t *p) {
-    if (p->dir == SH4DER_DMAQ_UP)
-        return sh4der_pvrx_vram_upload_start((pvr_ptr_t)p->vram, p->ram, p->bytes, (int)p->area);
-    return sh4der_pvrx_vram_download_start(p->ram, (pvr_ptr_t)p->vram, p->bytes, (int)p->area);
 }
 
 /* Start the next piece when the gate is open and the channel free. Interrupts off. */
@@ -73,21 +202,30 @@ static int wake_if_empty(void) {
 
 /* The running piece's end: the channel off, the piece counted. Interrupts off. */
 static void end_piece(void) {
-    sh4der_pvrx_vram_download_end();
+    chan_end();
     sh4der_dmaq_ended(&q, now_us());
 }
 
-/* 1 when the running piece is old enough to trust the channel's busy bit, and it reads idle:
+/* 1 when the running piece is old enough to trust the channel's state, and it reads idle:
    the copy has ended, its interrupt not yet taken (or lost). */
 static int piece_idle(uint64_t now) {
-    return now - q.piece_us >= IDLE_TRUST_US && !sh4der_pvrx_vram_download_busy();
+    return now - q.piece_us >= IDLE_TRUST_US && !chan_busy();
 }
 
-/* A piece that is still set after a wait: ended when the channel reads idle, otherwise
-   overdue, and the queue halts. A running copy is never stopped. Interrupts off. */
+/* A piece that is still set after a wait. On channel 3 an address error stops the channel
+   without its end flag: DMAOR is written back so the other channels run again, the channel
+   (already stopped) is cleared, and the queue halts. Otherwise the piece has ended when the
+   channel reads idle, and is overdue when it does not: the queue halts. A running copy is
+   never stopped. Interrupts off. */
 static void settle_piece(void) {
     if (!q.piece)
         return;
+    if (way == SH4DER_DMAQ_CH3 && (*reg(DMAC_DMAOR) & DMAOR_STOPPED)) {
+        *reg(DMAC_DMAOR) = dmaor_saved;
+        ch3_clear();
+        sh4der_dmaq_addr_error(&q);
+        return;
+    }
     if (piece_idle(now_us())) {
         q.ends_late++;
         end_piece();
@@ -99,9 +237,17 @@ static void settle_piece(void) {
 #endif
 }
 
+/* A piece's end taken: count it, start the next, wake a sleeper. Interrupts off. */
+static void piece_done(void) {
+    end_piece();
+    kick();
+    if (wake_if_empty())
+        thd_schedule(true);       /* genwait does not reschedule: run the sleeper now */
+}
+
 /* The PVR DMA's end. KallistiOS has cleared the status bit before this runs. A channel that
    still reads busy gets no stop write: the piece is left for a begin to settle. */
-static void dmaq_evt(uint32_t code, void *data) {
+static void pvr_evt(uint32_t code, void *data) {
     (void)code;
     (void)data;
     if (!q.piece)
@@ -110,14 +256,26 @@ static void dmaq_evt(uint32_t code, void *data) {
         q.ends_busy++;
         return;
     }
-    end_piece();
-    kick();
-    if (wake_if_empty())
-        thd_schedule(true);       /* genwait does not reschedule: run the sleeper now */
+    piece_done();
 }
 
-/* A scene was handed off: open the gate (unless paused), settle an overdue piece, start the
-   next. No scene open means a scene began where pvrx could not see it. */
+/* Channel 3's end (DMTE3). The end flag raised it, so the copy has ended; clearing the flag
+   takes the interrupt down, also for an end that is not a piece of ours. */
+static void dmte3_evt(irq_t code, irq_context_t *context, void *data) {
+    (void)code;
+    (void)context;
+    (void)data;
+    if (!q.piece) {
+        if (!ch3_busy())
+            ch3_clear();
+        return;
+    }
+    piece_done();
+}
+
+/* A scene was handed off: open the gate (unless paused), start a new gap with the whole
+   budget, settle an overdue piece, start the next. No scene open means a scene began where
+   pvrx could not see it. */
 static void gate_open(void) {
     const irq_mask_t old = irq_disable();
 
@@ -129,6 +287,7 @@ static void gate_open(void) {
 #endif
     }
     sh4der_dmaq_gate(&q, 1);
+    sh4der_dmaq_gap_begin(&q);
     if (sh4der_dmaq_stalled(&q, now_us()))
         settle_piece();
     kick();
@@ -183,38 +342,93 @@ static void gate_shut(void) {
     irq_restore(old);
 }
 
-/* Give the channel back once it reads idle. The stop write then clears the DMA's enable and
-   stops nothing. 1 given back (or not held), 0 still busy: the channel stays claimed. */
+/* Give the channel back once it reads idle. PVR-DMA: the stop write then clears the DMA's
+   enable and stops nothing, and pvrx's blocking copies are allowed again. Channel 3: its
+   registers as init found them, and KallistiOS's DMTE3 handler. 1 given back (or not held),
+   0 still busy: the channel stays held. */
 static int release_channel(void) {
+    irq_mask_t old;
+
     if (!held)
         return 1;
+    if (chan_busy())
+        return 0;
+    old = irq_disable();
+    if (way == SH4DER_DMAQ_CH3) {
+        ch3_restore();
+        irq_set_handler(EXC_DMAC_DMTE3, dmte3_saved.hdl, dmte3_saved.data);
+    } else {
+        sh4der_pvrx_vram_download_end();
+        sh4der_pvrx_dma_claim(0);
+    }
+    held = 0;
+    irq_restore(old);
+    return 1;
+}
+
+/* Takes channel 3 and its end interrupt. 0 refused: someone else's copy runs on it, or the
+   DMA controller is off or stopped. */
+static int take_ch3(void) {
+    const uint32_t dmaor = *reg(DMAC_DMAOR);
+    irq_mask_t old;
+
+    if (ch3_busy() || !dmaor_ok(dmaor))
+        return 0;
+    old = irq_disable();
+    dmaor_saved = dmaor;
+    ch3_saved = ch3_read();
+    dmte3_saved = irq_get_handler(EXC_DMAC_DMTE3);
+    ch3_clear();
+    irq_set_handler(EXC_DMAC_DMTE3, dmte3_evt, NULL);
+    irq_restore(old);
+    return 1;
+}
+
+/* Takes PVR-DMA and its end interrupt; pvrx's blocking copies refuse from now on. 0 refused:
+   a copy is running. */
+static int take_pvr(void) {
     if (sh4der_pvrx_vram_download_busy())
         return 0;
+    sh4der_pvrx_dma_claim(1);
     sh4der_pvrx_vram_download_end();
-    sh4der_pvrx_dma_claim(0);
-    held = 0;
+    asic_evt_set_handler(EVT_PVR_DMA_END, pvr_evt, NULL);
+    asic_evt_enable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
+    return 1;
+}
+
+int sh4der_dmaq_init_on(uint32_t channel) {
+    const uint32_t previous = way;
+    uint32_t pauses;
+    int took;
+
+    if (on)
+        return channel == way;
+    if (channel != SH4DER_DMAQ_PVR && channel != SH4DER_DMAQ_CH3)
+        return 0;
+    if (!release_channel())
+        return 0;                 /* an earlier shutdown has not given its channel back yet */
+    way = channel;                /* take_ch3 and take_pvr read it through chan_busy */
+    took = way == SH4DER_DMAQ_CH3 ? take_ch3() : take_pvr();
+    if (!took) {
+        way = previous;
+        return 0;
+    }
+    held = 1;
+    pauses = q.pauses;            /* a pause made with the queue off still holds */
+    sh4der_dmaq_reset(&q);
+    q.pauses = pauses;
+    if (budget_set)
+        q.gap_budget = budget;
+    else
+        q.gap_budget = way == SH4DER_DMAQ_CH3 ? SH4DER_DMAQ_CH3_BUDGET : 0u;
+    sh4der_dmaq_gate(&q, !sh4der_pvrx_guard()->open);   /* inside a scene, it opens at the finish */
+    sh4der_pvrx_scene_watch(gate_shut, gate_open);
+    on = 1;
     return 1;
 }
 
 int sh4der_dmaq_init(void) {
-    uint32_t pauses;
-
-    if (on)
-        return 1;
-    if (sh4der_pvrx_vram_download_busy())
-        return 0;
-    held = 0;
-    pauses = q.pauses;                /* a pause made with the queue off still holds */
-    sh4der_dmaq_reset(&q);
-    q.pauses = pauses;
-    sh4der_dmaq_gate(&q, !sh4der_pvrx_guard()->open);   /* inside a scene, it opens at the finish */
-    sh4der_pvrx_dma_claim(1);
-    sh4der_pvrx_vram_download_end();
-    asic_evt_set_handler(EVT_PVR_DMA_END, dmaq_evt, NULL);
-    asic_evt_enable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
-    sh4der_pvrx_scene_watch(gate_shut, gate_open);
-    on = 1;
-    return 1;
+    return sh4der_dmaq_init_on(SH4DER_DMAQ_PVR);
 }
 
 int sh4der_dmaq_shutdown(void) {
@@ -229,11 +443,20 @@ int sh4der_dmaq_shutdown(void) {
     if (sleepers)
         genwait_wake_all(&q);
     irq_restore(old);
-    asic_evt_disable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
-    asic_evt_remove_handler(EVT_PVR_DMA_END);
+    if (way == SH4DER_DMAQ_PVR) {
+        asic_evt_disable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
+        asic_evt_remove_handler(EVT_PVR_DMA_END);
+    }
     on = 0;
-    held = 1;
-    return release_channel();         /* busy only after a halt: no stop write then */
+    return release_channel();         /* busy only after a halt: no write to the channel then */
+}
+
+int sh4der_dmaq_channel(void) {
+    return (int)way;
+}
+
+int sh4der_dmaq_channel_busy(void) {
+    return chan_busy();
 }
 
 int sh4der_dmaq_push(const sh4der_dmaq_job_t *job) {
@@ -278,6 +501,8 @@ int sh4der_dmaq_wait(uint32_t timeout_us) {
         irq_restore(old);
         return SH4DER_DMAQ_MISUSE;
     }
+    sh4der_dmaq_gap_lift(&q);     /* loading: every copy, with no budget, until the next scene */
+    kick();
     while (sh4der_dmaq_count(&q) != 0u) {
         const uint64_t spent = now_us() - t0;
         uint32_t ms;
@@ -309,7 +534,7 @@ int sh4der_dmaq_pause(void) {
     irq_restore(old);
     if (on && piece_running())
         (void)drain_piece();
-    if (!piece_running() && !sh4der_pvrx_vram_download_busy())
+    if (!piece_running() && !chan_busy())
         return 1;
     old = irq_disable();
     (void)sh4der_dmaq_resume_count(&q);   /* not paused: the caller tries again later */
@@ -333,6 +558,17 @@ int sh4der_dmaq_resume(void) {
 
 const sh4der_dmaq_t *sh4der_dmaq_state(void) {
     return &q;
+}
+
+void sh4der_dmaq_budget(uint32_t bytes) {
+    const irq_mask_t old = irq_disable();
+
+    budget = bytes & ~(SH4DER_DMAQ_UNIT - 1u);
+    budget_set = 1;
+    q.gap_budget = budget;
+    if (on)
+        kick();                   /* a larger budget may let a piece start now */
+    irq_restore(old);
 }
 
 #endif /* _arch_dreamcast */

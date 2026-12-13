@@ -91,6 +91,17 @@
 #define SH4DER_FAULT_TRACE_MAX 12u            /* return addresses kept from the stack */
 #define SH4DER_FAULT_STAGE_LEN 12u
 
+/* 1: a return from main shows the *** EXIT *** screen and stops there. 0: it shows nothing and the watchdog is
+   removed, so KallistiOS's exit goes on and hands the console back to a loader such as dcload. A build with
+   NETRUN=1 (a spike run over the network) gets 0. */
+#ifndef SH4DER_FAULT_EXIT_SCREEN
+#if defined(NETRUN) && NETRUN
+#define SH4DER_FAULT_EXIT_SCREEN 0
+#else
+#define SH4DER_FAULT_EXIT_SCREEN 1
+#endif
+#endif
+
 /* ---- breadcrumbs ---------------------------------------------------------------- */
 
 /* What the program was doing, kept up to date as the frame goes. Plain values only: nothing in here is followed by
@@ -422,6 +433,7 @@ static sh4der_fault_watch_t sh4der_fault_watch_;
 static kthread_t *sh4der_fault_main_;
 static int sh4der_fault_interlace_;
 static volatile int sh4der_fault_shown_;
+static int sh4der_fault_vblank_id_ = -1;            /* the watchdog's vblank handler, removed on a quiet exit */
 static sh4der_fault_report_t sh4der_fault_rep_;
 static char sh4der_fault_ln_[SH4DER_FAULT_ROWS][SH4DER_FAULT_COLS + 1u];
 
@@ -574,6 +586,11 @@ static void sh4der_fault_exit_(void) {
 
     if (sh4der_fault_shown_) return;
     sh4der_fault_shown_ = 1;
+    if (!SH4DER_FAULT_EXIT_SCREEN) {
+        if (sh4der_fault_vblank_id_ >= 0) vblank_handler_remove(sh4der_fault_vblank_id_);
+        sh4der_fault_vblank_id_ = -1;
+        return;                                    /* the exit goes on, back to the loader */
+    }
     memset(r, 0, sizeof *r);
     r->kind = SH4DER_FAULT_EXIT;
     sh4der_fault_text_(r, 0u, "the program returned from main or called exit", NULL, 0, 0);
@@ -592,7 +609,9 @@ int sh4der_fault_init(sh4der_fault_crumbs_t *crumbs) {
     sh4der_fault_shown_ = 0;
     bad |= irq_set_handler(EXC_UNHANDLED_EXC, sh4der_fault_exception_, NULL) < 0;
     bad |= irq_set_handler(EXC_DOUBLE_FAULT, sh4der_fault_exception_, (void *)1) < 0;
-    bad |= vblank_handler_add(sh4der_fault_vblank_, NULL) < 0;
+    if (sh4der_fault_vblank_id_ >= 0) vblank_handler_remove(sh4der_fault_vblank_id_);   /* a second init */
+    sh4der_fault_vblank_id_ = vblank_handler_add(sh4der_fault_vblank_, NULL);
+    bad |= sh4der_fault_vblank_id_ < 0;
     assert_set_handler(sh4der_fault_assert_);
     bad |= atexit(sh4der_fault_exit_) != 0;
     return bad ? -1 : 0;

@@ -11,8 +11,10 @@
    download, then an upload into the same place) leaves the right bytes on both sides. A short
    check walks a job that is not a whole number of pieces through a piece that ends with the
    gate shut, a refused start and its callback, then halts the queue on an overdue piece.
-   Another walks the pauses for a GD-ROM read through scenes and resumes. The Dreamcast side
-   (the interrupt, the registers) is not run here.
+   Another walks the pauses for a GD-ROM read through scenes and resumes, and another stops
+   the queue on an address error, and another walks the byte budget per gap between scenes.
+   The Dreamcast side (channel 3's registers and its end
+   interrupt) is not run here.
 */
 
 #include <stdio.h>
@@ -294,8 +296,86 @@ static int pause_checks(void) {
     return 0;
 }
 
+/* A piece stopped by an address error: the queue halts, its jobs fail, and nothing more
+   starts or is pushed until a reset. */
+static int addr_error_checks(void) {
+    static sh4der_dmaq_t q;
+    volatile int32_t d[2] = { 5, 5 };
+    sh4der_dmaq_job_t j = job_of(SH4DER_DMAQ_DOWN, 0u, back[0], 64u);
+    sh4der_dmaq_piece_t p;
+
+    sh4der_dmaq_reset(&q);
+    j.done = &d[0];
+    if (sh4der_dmaq_push_job(&q, &j) < 0)
+        return fail("the first job was refused");
+    j.done = &d[1];
+    if (sh4der_dmaq_push_job(&q, &j) < 0)
+        return fail("the second job was refused");
+    if (!sh4der_dmaq_next(&q, 0u, &p))
+        return fail("the first piece did not start");
+    sh4der_dmaq_addr_error(&q);
+    if (d[0] != -1 || d[1] != -1 || q.failed != 2u || q.addr_errors != 1u || q.overdue != 0u)
+        return fail("an address error did not fail the jobs, or was counted as overdue");
+    if (q.piece != 0u || !q.halted || sh4der_dmaq_next(&q, 1u, &p))
+        return fail("a piece ran on after an address error");
+    if (sh4der_dmaq_push_job(&q, &j) != SH4DER_DMAQ_OFF)
+        return fail("a queue stopped by an address error took a job");
+    sh4der_dmaq_reset(&q);
+    if (q.addr_errors != 0u || sh4der_dmaq_push_job(&q, &j) < 0)
+        return fail("a reset did not turn the queue on again");
+    return 0;
+}
+
+/* Starts one piece and ends it at once. The piece's bytes, or 0 when none started. */
+static uint32_t one_piece(sh4der_dmaq_t *q) {
+    sh4der_dmaq_piece_t p;
+
+    if (!sh4der_dmaq_next(q, 0u, &p))
+        return 0u;
+    (void)sh4der_dmaq_ended(q, 1u);
+    return p.bytes;
+}
+
+/* The budget per gap: none before the first hand-off, the last piece cut to fit, nothing
+   more once spent, a new budget at each hand-off, and none after a lift. */
+static int budget_checks(void) {
+    static sh4der_dmaq_t q;
+    const uint32_t budget = 2u * SH4DER_DMAQ_CHUNK + 3584u;
+    const sh4der_dmaq_job_t j = job_of(SH4DER_DMAQ_UP, 0u, src[0], BANK_BYTES);
+
+    sh4der_dmaq_reset(&q);
+    q.gap_budget = budget + 7u;   /* a caller's odd value, rounded down as the call does */
+    q.gap_budget &= ~(SH4DER_DMAQ_UNIT - 1u);
+    if (q.gap_budget != budget || sh4der_dmaq_push_job(&q, &j) < 0)
+        return fail("the budget's setup failed");
+    if (one_piece(&q) != SH4DER_DMAQ_CHUNK)
+        return fail("the budget held before the first hand-off");
+    sh4der_dmaq_gap_begin(&q);
+    if (one_piece(&q) != SH4DER_DMAQ_CHUNK || one_piece(&q) != SH4DER_DMAQ_CHUNK)
+        return fail("a gap's first pieces were cut");
+    if (one_piece(&q) != 3584u || q.gaps_full != 1u)
+        return fail("the last piece was not cut to the budget, or the full gap not counted");
+    if (one_piece(&q) != 0u)
+        return fail("a piece started after the budget was spent");
+    sh4der_dmaq_gap_begin(&q);
+    if (one_piece(&q) != SH4DER_DMAQ_CHUNK)
+        return fail("a new gap did not get a new budget");
+    sh4der_dmaq_gap_begin(&q);
+    q.gap_bytes = budget;
+    sh4der_dmaq_gap_lift(&q);
+    if (one_piece(&q) != SH4DER_DMAQ_CHUNK)
+        return fail("a lifted budget still held");
+    sh4der_dmaq_gap_begin(&q);
+    q.gap_budget = 0u;
+    q.gap_bytes = budget;
+    if (one_piece(&q) != SH4DER_DMAQ_CHUNK)
+        return fail("a budget of 0 held");
+    return 0;
+}
+
 int main(void) {
-    if (job_checks() || ring_checks() || piece_checks() || pause_checks() || swap_run())
+    if (job_checks() || ring_checks() || piece_checks() || pause_checks()
+        || addr_error_checks() || budget_checks() || swap_run())
         return 1;
     printf("dmaq_test: ok\n");
     return 0;

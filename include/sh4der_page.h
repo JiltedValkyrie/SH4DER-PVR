@@ -234,6 +234,31 @@ static inline void pg_cat(pg_plot_t *p, const char *name) {
     if (p->ncat < PG_CATS) snprintf(p->cat[p->ncat++], sizeof p->cat[0], "%s", name);
 }
 
+/* The whole result as plain text through printf, for a run over dcload: every line, then
+   each graph's points (a bar graph's points by group name). Call it once, after the page is
+   built. */
+static inline void pg_print(void) {
+    unsigned i, p, s, k;
+
+    for (i = 0; i < pg_nlines; i++) printf("%s\n", pg_lines[i]);
+    for (p = 0; p < pg_nplots; p++) {
+        const pg_plot_t *g = &pg_plots[p];
+
+        printf("graph: %s (%s against %s)\n", g->title, g->ylabel, g->xlabel);
+        for (s = 0; s < g->nseries; s++) {
+            printf("  %s:", g->sname[s]);
+            for (k = 0; k < g->n[s]; k++) {
+                const unsigned c = (unsigned)g->x[s][k];
+
+                if (g->bars && c < g->ncat) printf(" %s=%.1f", g->cat[c], (double)g->y[s][k]);
+                else printf(" %.2f=%.1f", (double)g->x[s][k], (double)g->y[s][k]);
+            }
+            printf("\n");
+        }
+    }
+    fflush(stdout);
+}
+
 static void pg_rect(int x0, int y0, int x1, int y1, uint16_t c) {
     int x, y;
 
