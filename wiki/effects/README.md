@@ -66,6 +66,7 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [Hologram Inner Light](holo.md) | An inner light in a translucent body that follows its breathing |
 | [Light Pools and Blob Shadows](pool.md) | Pools of light under lamps and soft blob shadows under cars, drawn as fans of triangles that fade at the edge |
 | [Light Rings: Waves Moved by One Number per Polygon](ripple.md) | Rings of light that run across a surface (rain rings, a scan ring, a turning spiral) from one fixed texture and one number per polygon, drawn by the PVR |
+| [Large Triangle Split](tri-split.md) | Cuts one large triangle into smaller ones that cover the same area, so the PVR can sort them into tiles in another way (a helper) |
 | [Lightning [bolt]](bolt.md) | Branching lightning strands that are redrawn in a new shape a few times a second |
 | [Menu logic [menu]](menu.md) | The rules of a menu with no drawing: a list with headings the cursor skips, tabs, scrolling text, and a button that must be held |
 | [Menu music [music]](music.md) | Tracks streamed from the disc, looping |

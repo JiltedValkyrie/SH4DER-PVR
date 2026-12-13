@@ -133,6 +133,7 @@ Shared code the effects are built on.
 | [fxbase](effects/fxbase.md)<br>`sh4der_fxbase.h` | The shared base of the effect emitters: wet and dry boxes with soft edges, a particle field fixed to the world, the game's wind and gusts as inputs, a clock that wraps without a jump, and a walk over the ground contacts of the field (`sh4der_fxbase.h`). Draws nothing | v0.10 |
 | [fxcam](effects/fxcam.md)<br>`sh4der_fxcam.h` | The effect world's camera shared with a scene's own ground and walls: a walk's yaw turned into the world's, the world's camera at a walk's pose, the chase kit's camera from it, and a world quad cut at a near depth as one strip of 3 to 5 records (`sh4der_fxcam.h`). A helper: draws nothing | v0.10 |
 | [guard](effects/guard.md)<br>`sh4der_guard.h` | Drops zero-area triangles and never-compiled headers | v0.50 |
+| [Large triangle split](effects/tri-split.md)<br>`sh4der_tri_split.h` | Cuts one large triangle into n by n smaller ones that cover the same area and keep its winding, so the PVR can sort them into tiles in another way | v0.10 |
 | [shadow maps: placement](effects/psm.md)<br>`sh4der_psm.h` | Shadow map placement: where a uniform or perspective shadow map covers what the camera sees | v1.00 |
 | [PVR-DMA download](effects/pvrx.md)<br>`sh4der_pvrx.h` | Video memory back to RAM by Holly's own DMA | v0.50 |
 | [pvrx](effects/pvrx.md)<br>`sh4der_pvrx.h` | A layer over KallistiOS's PVR driver: polled waits, PVR-DMA download, TA error counts, Holly revision, user clip with its dummy | v0.50 |
