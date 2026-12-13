@@ -1,0 +1,58 @@
+# DMA channel spike
+
+A console test that copies textures between RAM and video memory three ways and compares their speed: the graphics chip's own DMA (PVR-DMA, what the [PVR DMA Transfer Queue](../../wiki/effects/dmaq.md) uses), and channels 1 and 3 of the SH-4's own DMA controller (the DMAC). Every copy is checked word for word. It answers one question: is either DMAC channel faster than PVR-DMA for texture swaps, alone, beside a frame's vertices, or together with PVR-DMA?
+
+## The textures
+
+The same six textures as the [PVR DMA queue spike](../dmaq/README.md), at their real sizes, written as C arrays at build time by `demo/dmaq/tools/dq_assets.py`: three 640 x 480 title pictures (614,400 bytes each), box art at 512 x 512 and 256 x 256, and a 128 x 128 icon.
+
+## The three ways of copying
+
+| Way | What drives it | Video memory address it uses |
+|---|---|---|
+| PVR-DMA | SH4DER-PVR's pvrx calls (`sh4der_pvrx_vram_upload_start`, `_download_start`), the end taken from its interrupt | The 64-bit area, `0x04000000` + the texture's offset (`SH4DER_PVRX_AREA_64`) |
+| CH1, CH3 | The DMAC's registers, written by the spike: auto request, 32-byte units, both addresses counting up, the end read from the channel's end flag | The same window, as an SH-4 physical address: `0x04000000` + offset. `pvr_mem_malloc` hands out `0xa4000000` + offset, which maps there |
+
+The DMAC channels run in cycle steal mode: the channel hands the bus back after every 32 bytes. The "CH1 burst" rows run channel 1 in burst mode, where it keeps the bus until the piece ends.
+
+Channel 2 belongs to the tile accelerator and is never touched. Channel 0 is touched only through the pvrx calls. At the start of a round the spike saves the four registers of channels 1 and 3 (source, destination, count and control), and at the end it writes them back and reads them again. A channel that holds a running copy at the start is left alone and its rows are skipped. DMAOR, the register shared by all four channels, is only read. If a piece leaves an address error flag in it, the value read at the start is written back so the other channels run again, and that channel's later rows are skipped.
+
+## What a row does
+
+A row copies all six textures in one direction, in pieces of 8 KB or 32 KB. Each piece is timed from the moment it was started to its end, and the row's rate is its bytes over the sum of those times, in KB per ms.
+
+Every copy is checked so that a copy which did nothing shows as wrong:
+
+- Before an upload, video memory is filled with a marker pattern. After it, PVR-DMA reads the texture back and it is compared word for word (32-bit words) with the original.
+- Before a download, PVR-DMA puts the texture in video memory and the RAM buffer is filled with the marker. After it, the buffer is compared.
+
+These filling and reading-back copies are not timed.
+
+| Load | What runs beside the copies |
+|---|---|
+| none | Nothing: no scenes, no vertices |
+| verts | One scene per frame with 12,288 vertices sent through the store queues. Copies start only after the scene's finish, while the PVR renders it, for up to 8 ms per frame, and end before the next scene begins |
+| OVERLAP | **Not the rule, and it may hang the console.** This is the case the DMA queue exists to prevent, so these rows run last. Copies start inside the scene and run while the vertices are sent. The channel is read after every strip of vertices; each read that finds a copy running is counted as "busy", and the next piece starts there. A piece's end is seen at the next strip, so its time is a little long |
+
+CH1+PVR runs channel 1 and PVR-DMA at the same time, each on its own place in video memory and its own RAM buffer, with no load. Its line on the page gives the rate of the two together and each one's own rate.
+
+## The result page
+
+The program boots into the round. When it ends, the result page appears. A and B turn the pages; Start runs the round again. If a PVR-DMA copy never ended, Start is turned off, since that copy may still be writing.
+
+| Line | What it shows |
+|---|---|
+| PASS / FAIL | The wrong words over every checked texture, and how many rows ran or were skipped |
+| DMAOR, ch1, ch3 | The registers at the start, whether each channel was restored, and how often DMAOR was written back |
+| One line per row | Way and load, direction (up: RAM to video memory, dn: video memory to RAM), piece size, rate in KB per ms, wrong words, busy reads inside a scene, and whether the tile accelerator ran out of room (`-` for rows with no vertices) |
+| CH1+PVR lines | The two together, and each way's own rate |
+| TA lines | The tile accelerator's error counts for the vertices alone, and for each OVERLAP row |
+| Two graphs | The rates for 8 KB and 32 KB pieces, up and down |
+
+## Building
+
+Source KallistiOS's `environ.sh` first, then:
+
+    python demo/dmach/build.py --tag <new tag> --art-python <python with Pillow and numpy>
+
+The host checks run first: `tools/check_waits.py`, `tools/check_clears.py`, and a scan of `dmach_spike.c` that fails on `memcpy`, `memset`, a `<math.h>` call, or a printf-family call outside the result page. Then it writes the textures into `build/dmach/assets-<tag>/` and builds `build/dmach/sh4der-dmach-<tag>.elf`. It builds no disc.
