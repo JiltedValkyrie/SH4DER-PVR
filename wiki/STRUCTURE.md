@@ -69,6 +69,7 @@ wiki/
     host-test-first.md       host tests, SH4ZAM software back end, what the host cannot show
     sh4zam-rule.md           SH4ZAM maths everywhere, asm hooks (kosmaths), plain-code version beside each, no slow code
     fault-catcher.md         the crash and hang catcher, breadcrumbs, how to read a fault page
+    network-test-kit.md      test builds over the network: the next program, result lines, screenshots, the test exit and menu
     u16-angles.md            a turn as a whole number 0 to 65,535, which rotations it could replace; PROTOTYPE, NOT RUN on a console
   shadows/
     README.md                map of the shadow work: routes A, B, AB, the c-spikes, the thesis

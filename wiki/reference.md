@@ -2624,7 +2624,7 @@ The clear guard: every picture is cleared through `sh4der_pvrx_clear`. A picture
 
 ## The waitrun ending (a timed run that ends on a results page)
 
-`include/sh4der_waitrun.h`; `test/waitrun_test.c` tests the statistics on the host. A program that runs for ever (a live demo) started from the test suite's menu calls `sh4der_waitrun_frame` once a frame; after the time is up `sh4der_waitrun_show` shuts the PVR down and shows a text page (mean, best, worst, frames over 20 ms, wait mode, timeouts) and two graphs of the run. It runs the program once, in the woken wait (the pvrx hook). A live scene cannot be replayed from its start for a second mode, so the sleep-against-wake comparison is `demo/psm/waitpoll`, which draws identical frames in each mode. PROTOTYPE: the pages are NOT RUN on a console.
+`include/sh4der_waitrun.h`; `test/waitrun_test.c` tests the statistics on the host. A program that runs for ever (a live demo) started from the test suite's menu calls `sh4der_waitrun_frame` once a frame; after the time is up `sh4der_waitrun_show` shuts the PVR down and shows a text page (mean, best, worst, frames over 20 ms, wait mode, timeouts) and two graphs of the run. It runs the program once, in the woken wait (the pvrx hook). A live scene cannot be replayed from its start for a second mode, so the sleep-against-wake comparison is `demo/psm/waitpoll`, which draws identical frames in each mode.
 
 ### Waitrun tuning
 

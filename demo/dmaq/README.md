@@ -47,3 +47,7 @@ Source KallistiOS's `environ.sh` first, then:
     python demo/dmaq/build.py --tag <new tag> --art-python <python with Pillow and numpy>
 
 It runs `test/dmaq_test.c` on the host, writes the textures into `build/dmaq/assets-<tag>/`, and builds `build/dmaq/sh4der-dmaq-<tag>.elf`. It builds no disc.
+
+## Running over the network
+
+A build made with `--netrun` prints its result as text and then starts dcload-ip again, so the console takes the next program. The ELF carries a copy of the dcload-ip binary for this (`--dcload <dcload.bin>`, or the `DCLOAD_BIN` variable). dcload-ip has its own licence. The copy is in network test ELFs only, never in a disc or in the library.

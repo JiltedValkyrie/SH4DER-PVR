@@ -55,16 +55,31 @@
 #include "sh4der_fault.h"
 #include "sh4der_suite.h"
 #include "sh4der_pvrx.h"
+#if NETRUN
+#include "sh4der_netload.h"
+#endif
 #include "sh4der_sqsend.h"
 
-KOS_INIT_FLAGS(INIT_DEFAULT);
-
-/* NETRUN=1 (build.py --netrun): the result goes out as text through printf, which dcload
-   sends back to the host, and main returns after it, so the console drops back to dcload.
-   0, the default, for a disc: the result page waits for its buttons. */
 #ifndef NETRUN
 #define NETRUN 0
 #endif
+#if NETRUN
+KOS_INIT_FLAGS(INIT_DEFAULT);   /* the loader starts the network itself */
+#define NET_POLL() sh4der_netload_poll()
+#define NET_LOG(str) sh4der_netload_log(str)
+#define NET_DMA_LOG(str) sh4der_netload_dma_log(str)
+#define PG_OUT(str) sh4der_netload_log(str)
+#define PG_OUT_PREFIXED(str) sh4der_netload_log(str)
+#else
+KOS_INIT_FLAGS(INIT_DEFAULT);
+#define NET_POLL() ((void)0)
+#define NET_LOG(str) ((void)0)
+#define NET_DMA_LOG(str) ((void)0)
+#endif
+
+/* NETRUN=1 (build.py --netrun): the program carries the network loader
+   (tools/netload/sh4der_netload.h): result lines go out over the network, and a new program
+   sent by tools/netload.py starts at the next safe point. 0, the default, for a disc. */
 
 #ifndef DQ_TAG
 #define DQ_TAG dmach
@@ -75,6 +90,11 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define PG_PREFIX "dmach"
 #define PG_LINES_MAX 160u
 #include "sh4der_page.h"
+#include "sh4der_testmenu.h"
+
+static uint32_t cases_asked;  /* bit c: case c is in the chosen menu entry */
+static uint32_t cases_ran;    /* bit c: case c finished every row */
+
 #define say pg_say
 
 /* ---- the textures: real pictures from the repository (dq_assets.py) ---- */
@@ -300,6 +320,7 @@ static const case_t cases[] = {
     { "TAWIN verts", WAY_TA, LOAD_VERTS, 1u },
     { "CH1 OVERLAP", WAY_CH1, LOAD_OVERLAP, 0u },
     { "CH3 OVERLAP", WAY_CH3, LOAD_OVERLAP, 0u },
+    { "TA OVERLAP", WAY_TA, LOAD_OVERLAP, 1u },
 };
 #define N_CASES (sizeof cases / sizeof cases[0])
 
@@ -472,6 +493,14 @@ static int dmaor_settle(void) {
     return 1;
 }
 
+/* A copy that may still be running: the round stops, and a network build says where and
+   prints the DMA registers. */
+static void mark_stuck(const char *where) {
+    res.stuck = 1u;
+    NET_DMA_LOG(where);
+    (void)where;
+}
+
 /* After a TA window piece's callback: pvr_dma must read ready again, and DMAOR is checked.
    Channel 2 is left as pvr_dma leaves it; its registers go back after the round. */
 static void ta_finish(row_t *r) {
@@ -482,7 +511,7 @@ static void ta_finish(row_t *r) {
             break;
     }
     if (!pvr_dma_ready()) {
-        res.stuck = 1u;
+        mark_stuck(__func__);
         return;
     }
     if (dmaor_settle()) {
@@ -504,7 +533,7 @@ static void lane_finish(lane_t *ln, row_t *r) {
                 break;
         }
         if (sh4der_pvrx_vram_download_busy()) {
-            res.stuck = 1u;
+            mark_stuck(__func__);
             return;
         }
         sh4der_pvrx_vram_download_end();
@@ -525,16 +554,17 @@ static void lane_finish(lane_t *ln, row_t *r) {
    still runs stops the whole run. */
 static void lane_abort(lane_t *ln, row_t *r) {
     r->timeouts++;
+    NET_DMA_LOG("a copy ran past its time limit");
     if (ln->kind == LANE_PVR) {
         if (sh4der_pvrx_vram_download_busy())
-            res.stuck = 1u;
+            mark_stuck(__func__);
         else
             sh4der_pvrx_vram_download_end();
         return;
     }
     if (ln->kind == LANE_TA) {
         if (!pvr_dma_ready())
-            res.stuck = 1u;            /* the TA window copy is never stopped either */
+            mark_stuck(__func__);            /* the TA window copy is never stopped either */
         ch_bad[CH_2] = 1u;
         if (dmaor_settle())
             r->addr_errors++;
@@ -948,6 +978,11 @@ static void run_row(uint32_t c, uint32_t s, uint32_t d, float progress) {
     sh4der_pvrx_ta_t ta1;
     run_t u __attribute__((aligned(8)));
 
+    NET_LOG(d == DIR_UP ? "netload: row starts, up:" : "netload: row starts, down:");
+    NET_LOG(k->name);
+
+    NET_POLL();
+
     if (k->way == WAY_TA && d == DIR_DOWN) {
         r->no_read = 1u;
         return;
@@ -1046,6 +1081,8 @@ static void quiet_frames(void) {
     res.quiet_frames = QUIET_FRAMES;
 }
 
+static int round_live;       /* 1 while a round has the PVR up */
+
 static void run_round(void) {
     uint32_t c;
     uint32_t s;
@@ -1056,6 +1093,7 @@ static void run_round(void) {
     shz_memset8(&res, 0u, sizeof res);
     dmac_save();
     pvr_start();
+    round_live = 1;
     slot_a = pvr_mem_malloc(SLOT_BYTES);
     slot_b = pvr_mem_malloc(SLOT_BYTES);
     slot_show = pvr_mem_malloc(SLOT_BYTES);
@@ -1063,19 +1101,28 @@ static void run_round(void) {
     pvr_ended = 0u;
     asic_evt_set_handler(EVT_PVR_DMA_END, pvr_end_evt, NULL);
     asic_evt_enable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
+    NET_LOG("netload: first copy: the title picture into its slot");
     if (pvr_copy(DIR_UP, slot_show, (uint8_t *)(uintptr_t)dq_tex_bio, SLOT_BYTES) != 0)
-        res.stuck = 1u;
+        mark_stuck(__func__);
+    NET_DMA_LOG("first copy ended");
     sh4der_pvrx_ta_errors_hook(1);
     sh4der_fault_stage(&crumbs, "quiet frames");
+    NET_LOG("netload: stage: quiet frames");
     if (!res.stuck)
         quiet_frames();
     sh4der_fault_stage(&crumbs, "rows");
-    for (c = 0u; c < N_CASES && !res.stuck; c++)
-        for (s = 0u; s < N_SIZES && !res.stuck; s++)
-            for (d = 0u; d < N_DIR && !res.stuck; d++) {
+    NET_LOG("netload: stage: rows");
+    for (c = 0u; c < N_CASES && !res.stuck && !tm_stop; c++) {
+        if (!((cases_asked >> c) & 1u))
+            continue;
+        for (s = 0u; s < N_SIZES && !res.stuck && !tm_poll(); s++)
+            for (d = 0u; d < N_DIR && !res.stuck && !tm_poll(); d++) {
                 run_row(c, s, d, shz_divf((float)n, (float)N_ROWS));
                 n++;
             }
+        if (!tm_stop && !res.stuck)
+            cases_ran |= 1u << c;
+    }
     sh4der_fault_stage(&crumbs, "round end");
     dmac_restore();
     if (res.stuck)
@@ -1086,7 +1133,23 @@ static void run_round(void) {
     pvr_mem_free(slot_b);
     pvr_mem_free(slot_a);
     pvr_stop();
+    round_live = 0;
 }
+
+#if NETRUN
+/* What the network loader runs before it starts a new program: the channels as they were
+   and the PVR down. It runs between rows, when no copy is going. */
+static void net_cleanup(void) {
+    if (!round_live)
+        return;
+    dmac_restore();
+    asic_evt_disable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
+    asic_evt_remove_handler(EVT_PVR_DMA_END);
+    pvr_stop();
+    round_live = 0;
+}
+#endif
+
 
 /* ---- the result page ---- */
 
@@ -1121,6 +1184,10 @@ static const char *size_word(uint32_t s) {
     return piece_sizes[s] == 8192u ? " 8K" : "32K";
 }
 
+static int case_ran(uint32_t c) {
+    return (int)((cases_ran >> c) & 1u);
+}
+
 static void say_row(uint32_t c, uint32_t s, uint32_t d) {
     const case_t *k = &cases[c];
     const row_t *r = &res.row[row_index(c, s, d)];
@@ -1128,6 +1195,8 @@ static void say_row(uint32_t c, uint32_t s, uint32_t d) {
     const uint32_t m = mbs10(r->bytes, r->us);
     const char *dir = d == DIR_UP ? "up" : "dn";
 
+    if (!case_ran(c))
+        return;
     if (r->no_read) {
         say("%-11s %s %s  none: the TA window cannot be read", k->name, dir, size_word(s));
         return;
@@ -1227,6 +1296,16 @@ static void plot_size(uint32_t s) {
     }
 }
 
+/* The rows of the cases asked for. */
+static uint32_t rows_asked_count(void) {
+    uint32_t c;
+    uint32_t n = 0u;
+
+    for (c = 0u; c < N_CASES; c++)
+        n += (cases_asked >> c) & 1u;
+    return n * N_SIZES * N_DIR;
+}
+
 static void report(void) {
     const uint32_t bad = total_wrong();
     uint32_t ran = 0u;
@@ -1242,14 +1321,14 @@ static void report(void) {
         ran += res.row[i].ran;
         skipped += res.row[i].skipped + res.row[i].no_read;
     }
-    pass = bad == 0u && ran + skipped == N_ROWS && !res.stuck;
+    pass = bad == 0u && ran + skipped == rows_asked_count() && !res.stuck && !tm_stop;
     pg_nlines = 0u;
     pg_nplots = 0u;
     say("DMA CHANNELS 1, 2 AND 3 AGAINST PVR-DMA");
     say("build %s   SH4DER-PVR by Jilted Valkyrie (2026)", DQ_STR(DQ_TAG));
     say("%s: %u wrong words in %u textures checked", pass ? "PASS" : "FAIL", bad,
         total_checked());
-    say("rows ran %u, skipped %u, of %u%s", ran, skipped, (unsigned)N_ROWS,
+    say("rows ran %u, skipped %u, of %u%s", ran, skipped, (unsigned)rows_asked_count(),
         res.stuck ? "; STOPPED: a copy never ended" : "");
     say("video memory: 64-bit area, physical 0x04000000 + offset, for PVR, CH1, CH3");
     say("TAWIN: ch2 by pvr_txr_load_dma into the TA window 0x11000000 + offset,");
@@ -1273,11 +1352,11 @@ static void report(void) {
             for (d = 0u; d < N_DIR; d++)
                 say_row(c, s, d);
     for (c = 0u; c < N_CASES; c++)
-        if (cases[c].way == WAY_BOTH)
+        if (cases[c].way == WAY_BOTH && case_ran(c))
             say_both(c);
     say_ta("vertices alone, before the rows", &res.ta_quiet, res.quiet_frames);
     for (c = 0u; c < N_CASES; c++) {
-        if (cases[c].load != LOAD_OVERLAP)
+        if (cases[c].load != LOAD_OVERLAP || !case_ran(c))
             continue;
         for (s = 0u; s < N_SIZES; s++)
             for (d = 0u; d < N_DIR; d++) {
@@ -1294,7 +1373,7 @@ static void report(void) {
             for (d = 0u; d < N_DIR; d++) {
                 const row_t *r = &res.row[row_index(c, s, d)];
 
-                if (r->end_busy)
+                if (r->end_busy && case_ran(c))
                     say("%s %s %s: %u PVR-DMA end interrupts came while it read busy",
                         cases[c].name, d == DIR_UP ? "up" : "dn", size_word(s), r->end_busy);
             }
@@ -1304,48 +1383,92 @@ static void report(void) {
     for (i = 0u; i < N_ASSETS; i++)
         say("  %-20s %7u bytes", assets[i].name, assets[i].bytes);
     say(res.stuck ? "Start is off: a copy may still be running" : "Start: run the round again");
+    if (tm_stop)
+        say("Stopped from the menu chord.");
     for (s = 0u; s < N_SIZES; s++)
         plot_size(s);
 }
 
+#define MENU_ENTRIES (N_CASES + 1u)
+
+static const char *menu_names[MENU_ENTRIES];
+
+#if NETRUN
+static void menu_poll(void) {
+    sh4der_netload_poll();
+}
+#define MENU_POLL menu_poll
+#else
+#define MENU_POLL NULL
+#endif
+
+static void show_video(void) {
+    vid_set_mode(DM_640x480, PM_RGB565);
+    pg_init();
+}
+
+/* Shows the result until Start (1: run the same entry again) or the chord (0: the menu). */
+static int result_page(void) {
+    unsigned page = 0u;
+    uint32_t prev = tm_buttons();
+    int redraw = 1;
+
+    sh4der_fault_stage(&crumbs, "result page");
+    for (;;) {
+        const uint32_t now = tm_buttons();
+        const unsigned pages = pg_pages();
+
+        sh4der_fault_beat(&crumbs);
+        NET_POLL();
+        if (!res.stuck && tm_chord(now))
+            return 0;
+        if (!res.stuck && (now & CONT_START) && !(prev & CONT_START))
+            return 1;
+        if (suite_page(now, &page, pages))
+            redraw = 1;
+        if (redraw) {
+            pg_draw(page % pages, "DMA CHANNELS",
+                    suite_keys_text("A/B pages, Start: again, A+B+X+Y: menu"));
+            redraw = 0;
+        }
+        prev = now;
+        thd_sleep(16);
+    }
+}
+
 int main(void) {
+    unsigned entry = 0u;
+    uint32_t c;
+
+#if NETRUN
+    sh4der_netload_mark("main started");
+#endif
     suite_init();
     sh4der_fault_init(&crumbs);
+#if NETRUN
+    sh4der_netload_start(net_cleanup);
+#endif
     load_build();
+    menu_names[0] = "ALL CASES";
+    for (c = 0u; c < N_CASES; c++)
+        menu_names[c + 1u] = cases[c].name;
     for (;;) {
-        unsigned page = 0u;
-        unsigned pages;
-        uint32_t prev = 0u;
-        int redraw = 1;
+        int again;
 
+        cases_asked = entry == 0u ? (1u << N_CASES) - 1u : 1u << (entry - 1u);
+        cases_ran = 0u;
         run_round();
-        vid_set_mode(DM_640x480, PM_RGB565);
-        pg_init();
+        show_video();
         report();
 #if NETRUN
         pg_print();
-        return 0;
 #endif
-        sh4der_fault_stage(&crumbs, "result page");
-        for (;;) {
-            maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
-            cont_state_t *pad = dev ? (cont_state_t *)maple_dev_status(dev) : NULL;
-            const uint32_t now = pad ? pad->buttons : 0u;
-
-            sh4der_fault_beat(&crumbs);
-            pages = pg_pages();
-            if (!res.stuck && (now & CONT_START) && !(prev & CONT_START))
-                break;
-            if (suite_page(now, &page, pages))
-                redraw = 1;
-            if (redraw) {
-                pg_draw(page % pages, "DMA CHANNELS",
-                        suite_keys_text("A/B pages, Start: run again"));
-                redraw = 0;
-            }
-            prev = now;
-            thd_sleep(16);
+        again = (!tm_stop || res.stuck) ? result_page() : 0;
+        if (!again) {
+            show_video();
+            entry = tm_menu("DMA CHANNELS: TESTS", menu_names, MENU_ENTRIES, MENU_POLL);
         }
+        tm_stop = 0;
     }
     return 0;
 }

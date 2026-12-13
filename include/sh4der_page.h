@@ -149,6 +149,15 @@ static void pg_text(unsigned x, unsigned y, uint16_t col, const char *s) {
     }
 }
 
+/* Where text lines go: printf by default. A program may define PG_OUT(str) before this file (the
+   network test builds send them over the network); PG_OUT_PREFIXED adds the page prefix. */
+#ifndef PG_OUT
+#define PG_OUT(str) printf("%s\n", (str))
+#endif
+#ifndef PG_OUT_PREFIXED
+#define PG_OUT_PREFIXED(str) printf(PG_PREFIX ": %s\n", (str))
+#endif
+
 /* A line for the pages and the serial line. A line over the page's width goes on, indented, on the next; it is cut
    at a space when there is one in the last half of the line, so a number is not split (the space goes with the cut). */
 static void pg_say(const char *fmt, ...) {
@@ -160,7 +169,7 @@ static void pg_say(const char *fmt, ...) {
     va_start(ap, fmt);
     vsnprintf(big, sizeof big, fmt, ap);
     va_end(ap);
-    printf(PG_PREFIX ": %s\n", big);
+    PG_OUT_PREFIXED(big);
     for (left = strlen(big); pg_nlines < PG_LINES_MAX; ) {
         const int cont = s != big;
         const size_t room = cont ? PG_COLS - 3u : PG_COLS;
@@ -240,7 +249,7 @@ static inline void pg_cat(pg_plot_t *p, const char *name) {
 static inline void pg_print(void) {
     unsigned i, p, s, k;
 
-    for (i = 0; i < pg_nlines; i++) printf("%s\n", pg_lines[i]);
+    for (i = 0; i < pg_nlines; i++) PG_OUT(pg_lines[i]);
     for (p = 0; p < pg_nplots; p++) {
         const pg_plot_t *g = &pg_plots[p];
 
@@ -438,7 +447,7 @@ static uint32_t pg_page_crc(unsigned page) {
 /* Page `page` of pg_pages(): the header (title, page n/N, the keys, the page's CRC), then the text or the graph. */
 static void pg_draw(unsigned page, const char *title, const char *keys) {
     const unsigned tp = pg_text_pages();
-    char head[192], crc[16];
+    char head[200], crc[16];   /* fits the longest header the format can make */
     unsigned i;
 
     vid_clear(0, 0, 0);

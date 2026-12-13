@@ -33,7 +33,7 @@ These filling and reading-back copies are not timed.
 |---|---|
 | none | Nothing: no scenes, no vertices |
 | verts | One scene per frame with 12,288 vertices sent through the store queues. Copies start only after the scene's finish, while the PVR renders it, for up to 8 ms per frame, and end before the next scene begins |
-| OVERLAP | **Not the rule, and it may hang the console.** This is the case the DMA queue exists to prevent, so these rows run last. Copies start inside the scene and run while the vertices are sent. The channel is read after every strip of vertices; each read that finds a copy running is counted as "busy", and the next piece starts there. A piece's end is seen at the next strip, so its time is a little long |
+| OVERLAP | **Not the rule, and it may hang the console.** This is the case the DMA queue exists to prevent, so these rows run last. Copies start inside the scene and run while the vertices are sent. The TAWIN row ("TA OVERLAP") is among them: its start call holds the SH-4 until the copy is nearly done, so few vertices go out while it runs. The channel is read after every strip of vertices; each read that finds a copy running is counted as "busy", and the next piece starts there. A piece's end is seen at the next strip, so its time is a little long |
 
 CH1+PVR runs channel 1 and PVR-DMA at the same time, each on its own place in video memory and its own RAM buffer, with no load. Its line on the page gives the rate of the two together and each one's own rate.
 
@@ -57,3 +57,7 @@ Source KallistiOS's `environ.sh` first, then:
     python demo/dmach/build.py --tag <new tag> --art-python <python with Pillow and numpy>
 
 The host checks run first: `tools/check_waits.py`, `tools/check_clears.py`, and a scan of `dmach_spike.c` that fails on `memcpy`, `memset`, a `<math.h>` call, or a printf-family call outside the result page. Then it writes the textures into `build/dmach/assets-<tag>/` and builds `build/dmach/sh4der-dmach-<tag>.elf`. It builds no disc.
+
+## Running over the network
+
+A build made with `--netrun` prints its result as text and then starts dcload-ip again, so the console takes the next program. The ELF carries a copy of the dcload-ip binary for this (`--dcload <dcload.bin>`, or the `DCLOAD_BIN` variable). dcload-ip has its own licence. The copy is in network test ELFs only, never in a disc or in the library.

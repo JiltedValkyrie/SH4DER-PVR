@@ -1,5 +1,5 @@
 /* SH4DER-PVR: the PVR DMA queue spike. Real textures from this repository swapped in and out of
-   video memory through the queue (include/sh4der_dmaq.h), once per byte budget: three rounds
+   video memory through the queue (include/sh4der_dmaq.h), once per mode: two rounds
    in one boot that end on a result page.
 
    demo/dmaq/dmaq_spike.c (build: demo/dmaq/build.py; textures: demo/dmaq/tools/dq_assets.py)
@@ -21,10 +21,10 @@
    The first QUIET_FRAMES frames of each round push no copies, so the frame times, render
    times and TA error counts of the load alone can be told from those while copies run.
 
-   The sweep. Each round sets the queue's budget (sh4der_dmaq_budget): the bytes it may start
-   between a scene's hand-off and the next begin. The rounds run at 8 KB and 32 KB and with
-   no limit. A smaller budget moves fewer bytes per frame, so its round has fewer copies
-   (row_tests), and the rounds with a budget all run about the same number of frames.
+   The modes. Each round starts the queue on a channel (sh4der_dmaq_init_on) and sets its
+   budget (sh4der_dmaq_budget): the bytes it may start between a scene's hand-off and the
+   next begin. Two rounds of 1500 copies each: PVR DMA with no budget, then channel 3 with
+   32 KB per gap. Channel 3 moves at most 32 KB per frame, so its round runs for minutes.
 
    On screen: the four slots as they are in video memory, a square under each (green: its last
    check was right; red: wrong bytes; grey: swapping), the round's progress along the top, and
@@ -42,17 +42,32 @@
 #include "sh4der_fault.h"
 #include "sh4der_suite.h"
 #include "sh4der_pvrx.h"
+#if NETRUN
+#include "sh4der_netload.h"
+#endif
 #include "sh4der_dmaq.h"
 #include "sh4der_sqsend.h"
 
-KOS_INIT_FLAGS(INIT_DEFAULT);
-
-/* NETRUN=1 (build.py --netrun): the result goes out as text through printf, which dcload
-   sends back to the host, and main returns after it, so the console drops back to dcload.
-   0, the default, for a disc: the result page waits for its buttons. */
 #ifndef NETRUN
 #define NETRUN 0
 #endif
+#if NETRUN
+KOS_INIT_FLAGS(INIT_DEFAULT);   /* the loader starts the network itself */
+#define NET_POLL() sh4der_netload_poll()
+#define NET_LOG(str) sh4der_netload_log(str)
+#define NET_DMA_LOG(str) sh4der_netload_dma_log(str)
+#define PG_OUT(str) sh4der_netload_log(str)
+#define PG_OUT_PREFIXED(str) sh4der_netload_log(str)
+#else
+KOS_INIT_FLAGS(INIT_DEFAULT);
+#define NET_POLL() ((void)0)
+#define NET_LOG(str) ((void)0)
+#define NET_DMA_LOG(str) ((void)0)
+#endif
+
+/* NETRUN=1 (build.py --netrun): the program carries the network loader
+   (tools/netload/sh4der_netload.h): result lines go out over the network, and a new program
+   sent by tools/netload.py starts at the next safe point. 0, the default, for a disc. */
 
 #ifndef DQ_TAG
 #define DQ_TAG dmaq
@@ -63,6 +78,11 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define PG_PREFIX "dmaq"
 #define PG_LINES_MAX 240u
 #include "sh4der_page.h"
+#include "sh4der_testmenu.h"
+
+static uint32_t rows_asked;   /* bit k: row k is in the chosen menu entry */
+static uint32_t rows_wanted;  /* how many rows that is */
+
 #define say pg_say
 
 /* ---- the textures: real pictures from the repository (dq_assets.py) ---- */
@@ -100,12 +120,13 @@ static const asset_t assets[] = {
 
 /* ---- the round and the layout ---- */
 
-#define N_BUDGETS    3u
+#define N_BUDGETS    2u
 
 /* The budgets swept, one row each (0: no limit), and each row's copies: fewer at a small
    budget, so every row moves its copies in about a minute. A row's count is even. */
-static const uint32_t budgets[N_BUDGETS] = { 8192u, 32768u, 0u };
-static const uint32_t row_tests[N_BUDGETS] = { 64u, 256u, 512u };
+static const uint32_t row_channel[N_BUDGETS] = { SH4DER_DMAQ_PVR, SH4DER_DMAQ_CH3 };
+static const uint32_t budgets[N_BUDGETS] = { 0u, 32768u };
+static const uint32_t row_tests[N_BUDGETS] = { 1500u, 1500u };
 
 #define SLOTS        4u
 #define SLOT_BYTES   614400u            /* the largest texture */
@@ -190,7 +211,7 @@ typedef struct {
     uint32_t wait_timeouts;
     uint32_t copy_frames;      /* frames after the quiet ones */
     uint32_t budget;           /* bytes per gap between scenes; 0: no limit */
-    uint32_t pad;              /* keeps the struct whole 8-byte words */
+    uint32_t channel;          /* SH4DER_DMAQ_PVR or SH4DER_DMAQ_CH3 */
     frames_t quiet;            /* the quiet frames: no copies */
     frames_t copying;          /* the frames after them, while copies run */
     sh4der_pvrx_ta_t ta_quiet; /* TA error events in the quiet frames */
@@ -455,6 +476,8 @@ static uint32_t release_queue(void) {
         thd_sleep(1);
         waited = timer_us_gettime64() - t0;
     }
+    if (waited >= RELEASE_CAP)
+        NET_DMA_LOG("the queue did not give the channel back");
     return waited > 0xffffffffu ? 0xffffffffu : (uint32_t)waited;
 }
 
@@ -530,7 +553,9 @@ static void frame_times(uint32_t f, uint64_t t_frame, uint64_t t_prev, const pvr
 }
 
 /* One round of `tests` copies with a budget of `budget` bytes per gap between scenes. */
-static void run_round(uint32_t tests, uint32_t budget) {
+static int round_live;       /* 1 while a round has the PVR and the queue up */
+
+static void run_round(uint32_t tests, uint32_t budget, uint32_t channel) {
     uint32_t swaps_left = (tests - 2u * SLOTS) / 2u;
     uint32_t swap_n = 0u;
     uint32_t sh4_us = 0u;
@@ -552,12 +577,15 @@ static void run_round(uint32_t tests, uint32_t budget) {
     uint32_t i;
 
     sh4der_fault_stage(&crumbs, "round init");
+    NET_LOG("netload: stage: round init");
     shz_memset8(&res, 0u, sizeof res);
     res.tests = tests;
     res.budget = budget;
+    res.channel = channel;
     progress_px = shz_divf(600.0f, (float)tests);
     sh4der_dmaq_budget(budget);
     pvr_start();
+    round_live = 1;
     hdr_compile_col();
     for (i = 0u; i < SLOTS; i++) {
         slot[i].vram = pvr_mem_malloc(SLOT_BYTES);
@@ -567,7 +595,7 @@ static void run_round(uint32_t tests, uint32_t budget) {
         slot[i].square = SQ_GREY;
         hdr_compile_slot(&slot[i]);
     }
-    res.init_ok = (uint32_t)sh4der_dmaq_init_on(SH4DER_DMAQ_CH3);
+    res.init_ok = (uint32_t)sh4der_dmaq_init_on(channel);
     for (i = 0u; i < SLOTS; i++) {
         sh4der_dmaq_job_t up = job(SH4DER_DMAQ_UP, &slot[i], assets[i].texels, assets[i].bytes,
                                    &slot[i].done_up);
@@ -575,7 +603,9 @@ static void run_round(uint32_t tests, uint32_t budget) {
         slot[i].done_up = 0;
         push(&up, 0);
     }
+    NET_LOG("netload: first copies: the slots filled by the queue");
     res.fill_ok = sh4der_dmaq_wait(SH4DER_PVRX_DMA_US * 4u) == 0;
+    NET_DMA_LOG(res.fill_ok ? "first copies ended" : "first copies ran past their time limit");
     for (i = 0u; i < SLOTS; i++) {
         slot[i].swapping = 0;
         slot[i].square = slot[i].done_up == 1 ? SQ_GREY : SQ_RED;
@@ -584,6 +614,7 @@ static void run_round(uint32_t tests, uint32_t budget) {
     sh4der_pvrx_ta_errors(&ta0);
     taq = ta0;
     sh4der_fault_stage(&crumbs, "round frames");
+    NET_LOG("netload: stage: round frames");
     t_round = timer_us_gettime64();
     for (res.frames = 0u;; res.frames++) {
         maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
@@ -594,7 +625,12 @@ static void run_round(uint32_t tests, uint32_t budget) {
         if ((buttons & CONT_B) && !(prev_buttons & CONT_B))
             bars = !bars;
         prev_buttons = buttons;
+        if (tm_chord(buttons)) {
+            tm_stop = 1;           /* back to the menu: the round ends and cleans up */
+            break;
+        }
         sh4der_pvrx_wait_idle();
+        NET_POLL();
         t_prev = t_frame;
         t_frame = timer_us_gettime64();
         pvr_get_stats(&st);
@@ -657,6 +693,7 @@ static void run_round(uint32_t tests, uint32_t budget) {
     res.wait_timeouts = (uint32_t)sh4der_pvrx_wait_timeouts();
     res.q = *sh4der_dmaq_state();
     sh4der_fault_stage(&crumbs, "round end");
+    NET_LOG("netload: stage: round end");
     res.release_us = release_queue();
     res.released = res.release_us < RELEASE_CAP;
     if (!res.released)
@@ -664,7 +701,20 @@ static void run_round(uint32_t tests, uint32_t budget) {
     for (i = 0u; i < SLOTS; i++)
         pvr_mem_free(slot[i].vram);
     pvr_stop();
+    round_live = 0;
 }
+
+#if NETRUN
+/* What the network loader runs before it starts a new program: the queue and the PVR down. */
+static void net_cleanup(void) {
+    if (!round_live)
+        return;
+    release_queue();
+    pvr_stop();
+    round_live = 0;
+}
+#endif
+
 
 /* ---- the result page ---- */
 
@@ -711,11 +761,14 @@ static int row_pass(const result_t *r) {
            && q->failed == 0u;
 }
 
-static void budget_word(char *out, size_t n, uint32_t budget) {
+/* The mode's name: the channel, and its budget per gap when it has one. */
+static void mode_word(char *out, size_t n, uint32_t channel, uint32_t budget) {
+    const char *name = channel == SH4DER_DMAQ_CH3 ? "CH3" : "PVR";
+
     if (budget == 0u)
-        snprintf(out, n, "no limit");
+        snprintf(out, n, "%s", name);
     else
-        snprintf(out, n, "%u KB", (unsigned)(budget / 1024u));
+        snprintf(out, n, "%s %uK", name, (unsigned)((budget / 1024u) & 0xfffu));
 }
 
 /* Tenths of a ms in a mean of microseconds. */
@@ -738,7 +791,7 @@ static void say_summary(const result_t *r) {
     const uint32_t rq = mean10(r->quiet.render_ns_sum / 1000u, r->quiet.renders);
     char b[16];
 
-    budget_word(b, sizeof b, r->budget);
+    mode_word(b, sizeof b, r->channel, r->budget);
     say("%-8s %4u copies %s: up %u, down %u KB/ms", b, r->tests, row_pass(r) ? "PASS" : "FAIL",
         rate_kb_ms(q->bytes_up, q->us_up), rate_kb_ms(q->bytes_down, q->us_down));
     say("  frame %u.%u/%u.%u ms, quiet %u.%u/%u.%u; render %u.%u, quiet %u.%u", cm / 10u,
@@ -752,8 +805,8 @@ static void say_row(const result_t *r) {
     char b[16];
     char when[40];
 
-    budget_word(b, sizeof b, r->budget);
-    say("BUDGET %s PER GAP: %u COPIES, %s", b, r->tests, row_pass(r) ? "PASS" : "FAIL");
+    mode_word(b, sizeof b, r->channel, r->budget);
+    say("MODE %s: %u COPIES, %s", b, r->tests, row_pass(r) ? "PASS" : "FAIL");
     say("%u copies checked wrong, %u wrong words, %u jobs failed", r->wrong_jobs,
         r->wrong_words, q->failed);
     say("every copy done: %s (pushed %u, copied %u)", r->ended ? "yes" : "NO", r->pushed,
@@ -786,15 +839,15 @@ static void say_row(const result_t *r) {
 }
 
 static void plot_rows(void) {
-    pg_plot_t *rate = pg_plot("DMAC channel 3 rate per budget", "budget", "KB per ms", 1);
-    pg_plot_t *frame = pg_plot("Frame period mean per budget", "budget", "ms", 1);
+    pg_plot_t *rate = pg_plot("Copy rate per mode", "mode", "KB per ms", 1);
+    pg_plot_t *frame = pg_plot("Frame period mean per mode", "mode", "ms", 1);
     uint32_t k;
 
     pg_series(rate, "up");
     for (k = 0u; k < N_BUDGETS; k++) {
         char b[12];
 
-        budget_word(b, sizeof b, rows[k].budget);
+        mode_word(b, sizeof b, rows[k].channel, rows[k].budget);
         pg_cat(rate, b);
         pg_cat(frame, b);
         pg_point(rate, (float)k, (float)rate_kb_ms(rows[k].q.bytes_up, rows[k].q.us_up));
@@ -818,17 +871,17 @@ static void report(void) {
 
     for (k = 0u; k < rows_run; k++)
         pass &= row_pass(&rows[k]);
-    pass &= rows_run == N_BUDGETS;
+    pass &= rows_run == rows_wanted;
     pg_nlines = 0u;
     pg_nplots = 0u;
-    say("DMA QUEUE: BYTE BUDGET PER GAP, %u ROWS", (unsigned)N_BUDGETS);
+    say("DMA QUEUE: PVR DMA AND CHANNEL 3, %u ROWS", (unsigned)N_BUDGETS);
     say("build %s   SH4DER-PVR by Jilted Valkyrie (2026)", DQ_STR(DQ_TAG));
-    say("%s: %u of %u rows ran", pass ? "PASS" : "FAIL", rows_run, (unsigned)N_BUDGETS);
-    say("channel: SH-4 DMAC channel 3, up and down; pieces up to %u KB",
-        (unsigned)(SH4DER_DMAQ_CHUNK / 1024u));
+    say("%s: %u of %u rows ran", pass ? "PASS" : "FAIL", rows_run, (unsigned)rows_wanted);
+    say("modes: PVR DMA with no budget; DMAC channel 3 at 32 KB per gap;");
+    say("  both ways, pieces up to %u KB", (unsigned)(SH4DER_DMAQ_CHUNK / 1024u));
     say("gap: from a scene's hand-off to the next begin; the budget caps the");
     say("  bytes started in it. Each row: %u quiet frames, then the copies;", QUIET_FRAMES);
-    say("  fewer copies at a small budget, so every row runs about a minute");
+    say("  1500 copies in each row");
     say("frame: period mean/longest; render: PVR render mean (copying, quiet)");
     say("vertices per frame %u (store queues)", LOAD_ROWS * LOAD_COLS * 2u);
     for (k = 0u; k < rows_run; k++)
@@ -843,19 +896,25 @@ static void report(void) {
     say(rows_released ? "Start: run the sweep again" : "Start is off: a copy may still be running");
     if (rows_run == N_BUDGETS)
         plot_rows();
+    if (tm_stop)
+        say("Stopped from the menu chord.");
 }
 
-/* The sweep: every budget in turn. It stops after a row that could not give the channel
+/* The sweep: every mode in turn. It stops after a row that could not give the channel
    back, since a copy may still run. */
 static void run_sweep(void) {
     uint32_t k;
 
     rows_run = 0u;
     rows_released = 1;
-    for (k = 0u; k < N_BUDGETS; k++) {
-        run_round(row_tests[k], budgets[k]);
-        shz_memcpy(&rows[k], &res, sizeof res);
-        rows_run++;
+    for (k = 0u; k < N_BUDGETS && !tm_stop; k++) {
+        if (!(rows_asked & (1u << k)))
+            continue;
+        run_round(row_tests[k], budgets[k], row_channel[k]);
+        if (!tm_stop) {
+            shz_memcpy(&rows[rows_run], &res, sizeof res);
+            rows_run++;
+        }
         if (!res.released) {
             rows_released = 0;
             return;
@@ -863,44 +922,85 @@ static void run_sweep(void) {
     }
 }
 
+static const char *const menu_names[] = {
+    "ALL ROWS",
+    "PVR DMA, NO BUDGET",
+    "CHANNEL 3, 32 KB PER GAP"
+};
+#define MENU_ENTRIES (sizeof menu_names / sizeof menu_names[0])
+
+#if NETRUN
+static void menu_poll(void) {
+    sh4der_netload_poll();
+}
+#define MENU_POLL menu_poll
+#else
+#define MENU_POLL NULL
+#endif
+
+static void show_video(void) {
+    vid_set_mode(DM_640x480, PM_RGB565);
+    pg_init();
+}
+
+/* Shows the result until Start (1: run the same entry again) or the chord (0: the menu). */
+static int result_page(void) {
+    unsigned page = 0u;
+    uint32_t prev = tm_buttons();
+    int redraw = 1;
+
+    sh4der_fault_stage(&crumbs, "result page");
+    for (;;) {
+        const uint32_t now = tm_buttons();
+        const unsigned pages = pg_pages();
+
+        sh4der_fault_beat(&crumbs);
+        NET_POLL();
+        if (rows_released && tm_chord(now))
+            return 0;
+        if (rows_released && (now & CONT_START) && !(prev & CONT_START))
+            return 1;
+        if (suite_page(now, &page, pages))
+            redraw = 1;
+        if (redraw) {
+            pg_draw(page % pages, "DMA QUEUE, BUDGET SWEEP",
+                    suite_keys_text("A/B pages, Start: again, A+B+X+Y: menu"));
+            redraw = 0;
+        }
+        prev = now;
+        thd_sleep(16);
+    }
+}
+
 int main(void) {
+    unsigned entry = 0u;
+
+#if NETRUN
+    sh4der_netload_mark("main started");
+#endif
     suite_init();
     sh4der_fault_init(&crumbs);
+#if NETRUN
+    sh4der_netload_start(net_cleanup);
+#endif
     load_build();
     for (;;) {
-        unsigned page = 0u;
-        unsigned pages;
-        uint32_t prev = 0u;
-        int redraw = 1;
+        int again;
 
+        rows_asked = entry == 0u ? (1u << N_BUDGETS) - 1u : 1u << (entry - 1u);
+        rows_wanted = entry == 0u ? N_BUDGETS : 1u;
         run_sweep();
-        vid_set_mode(DM_640x480, PM_RGB565);
-        pg_init();
+        show_video();
         report();
 #if NETRUN
         pg_print();
-        return 0;
 #endif
-        sh4der_fault_stage(&crumbs, "result page");
-        for (;;) {
-            maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
-            cont_state_t *pad = dev ? (cont_state_t *)maple_dev_status(dev) : NULL;
-            const uint32_t now = pad ? pad->buttons : 0u;
-
-            sh4der_fault_beat(&crumbs);
-            pages = pg_pages();
-            if (rows_released && (now & CONT_START) && !(prev & CONT_START))
-                break;
-            if (suite_page(now, &page, pages))
-                redraw = 1;
-            if (redraw) {
-                pg_draw(page % pages, "DMA QUEUE, BUDGET SWEEP",
-                        suite_keys_text("A/B pages, Start: run again"));
-                redraw = 0;
-            }
-            prev = now;
-            thd_sleep(16);
+        again = (!tm_stop || !rows_released) ? result_page() : 0;
+        if (!again) {
+            show_video();
+            entry = tm_menu("DMA QUEUE: TESTS", menu_names, MENU_ENTRIES, MENU_POLL);
         }
+        tm_stop = 0;
     }
     return 0;
 }
