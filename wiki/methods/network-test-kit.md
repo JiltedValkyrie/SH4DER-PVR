@@ -38,6 +38,24 @@ A program that never returns from `main`, such as a menu loop with no way out, k
 3. Run it in the background and send its output to a log file on `J:`, so the console's lines stay on the PC.
 4. Each send needs a fresh dc-tool-ip.
 
+## Running a test in Flycast instead
+
+When the console is not available, run the same ELF in the Flycast emulator, hidden, with its lines saved to a log:
+
+```
+powershell -File tools/flycast_run.ps1 -Elf build/upload_dc_test.elf -Log J:\dev\kosmos-scratch\flycast\upload.log -Done "shutting down"
+```
+
+Flycast opens no window. With no dcload present, KallistiOS sends `printf` to the serial port, and the script saves it to the log. The run stops when a line contains the `-Done` text, when Flycast exits, or after `-Seconds` (120 by default), and the script then stops Flycast. It needs the console copy of the emulator, `flycast-serial-*.exe`, beside `flycast.exe`: the stock exe opens its own window for that output.
+
+What Flycast does not give you:
+
+| Missing | Why |
+| --- | --- |
+| Screenshots through dcload | There is no `/pc`, so `sh4der_netshot` reports the shot as failed |
+| Timings that count | The emulator's timings are not the console's; only a console run goes in the hardware ledger |
+| Hardware faults | An unaligned access or a PVR fault that hangs the console may run fine here |
+
 ## Lines and screenshots
 
 A program prints its result lines with `printf`. Through dcload they appear in the output of dc-tool-ip. Print once per event, or about once a second. A `printf` every frame slows the frame down.
