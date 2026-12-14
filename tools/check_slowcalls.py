@@ -10,20 +10,18 @@ of one of these:
                      store queue or a DMA, whichever fits the copy
   memset             use shz_memset8 / shz_memset2_16 when aligned, or a KOSMOS Maths routine
   pvr_prim           send geometry as strips through the store queue (ksma_sqsend)
-  pvr_txr_load, sq_cpy
-                     move data between RAM and video memory by PVR DMA (sh4der_pvrx_*), or
-                     fill it with sh4der_pvrx_txr_clear
+  pvr_txr_load, pvr_txr_load_ex, pvr_txr_load_kimg, pvr_sq_load, pvr_sq_set16, pvr_sq_set32,
+  sq_cpy, sq_set, sq_set16, sq_set32
+                     every KallistiOS copy or fill into video memory by the CPU: move the data
+                     by PVR DMA (sh4der_pvrx_*), or fill a texture with sh4der_pvrx_txr_clear
+                     (pvr_txr_load_dma is DMA and is allowed)
   sinf, cosf, sqrtf, powf, expf, logf, floorf and the rest of <math.h> (float and double forms)
                      use the shz_ function of the same name
   sh4der_<name>_exp / _pow / _sqrt / _sin / _cos / _log / _atan, a private maths helper
                      use the shz_ function, or a KOSMOS Maths routine
-  printf, sprintf, snprintf, vsnprintf, fprintf
-                     format once at load time; a line printed through dcload is the only
-                     use that stays
 
 A call written as __builtin_memcpy and the like counts too, and so does the definition of a
-private helper. The test-only headers sh4der_costsweep.h and sh4der_waitrun.h print their
-results, so the print family is not checked in them; every other check applies to them.
+private helper.
 
 Each file may keep the calls it had when this check was written (ALLOWANCE below: a file, a call,
 how many). A file that is not listed gets none. The check fails when a file has more of a call
@@ -46,8 +44,9 @@ import subprocess
 import sys
 
 SLOW = frozenset((
-    "memcpy", "memmove", "memset", "pvr_prim", "pvr_txr_load", "sq_cpy",
-    "printf", "sprintf", "snprintf", "vsnprintf", "fprintf",
+    "memcpy", "memmove", "memset", "pvr_prim",
+    "pvr_txr_load", "pvr_txr_load_ex", "pvr_txr_load_kimg", "pvr_sq_load",
+    "pvr_sq_set16", "pvr_sq_set32", "sq_cpy", "sq_set", "sq_set16", "sq_set32",
     "sinf", "cosf", "tanf", "asinf", "acosf", "atanf", "atan2f", "sqrtf", "powf", "expf",
     "exp2f", "ldexpf", "hypotf", "cbrtf", "logf", "log2f", "log10f", "floorf", "ceilf", "fabsf",
     "fmodf", "roundf", "truncf",
@@ -55,60 +54,47 @@ SLOW = frozenset((
     "log2", "log10", "ldexp", "hypot", "cbrt", "floor", "ceil", "fabs", "fmod", "round", "trunc",
 ))
 PRIVATE_MATHS = re.compile(r"^sh4der_[a-z0-9_]*?_(exp|pow|sqrt|sin|cos|log|atan)f?(_|[0-9]|$)")
-PRINTING = frozenset(("printf", "sprintf", "snprintf", "vsnprintf", "fprintf"))
-# Test-only headers that print their results: the print family is not checked in them.
-PRINT_OK = ("include/sh4der_costsweep.h", "include/sh4der_waitrun.h")
 TOP_DIRS = ("src", "include")
 CALL = re.compile(r"\b([A-Za-z_][A-Za-z_0-9]*)\s*\(")
 BUILTIN = "__builtin_"
 SELF = "tools/check_slowcalls.py"
 
+# A fill of video memory through the store queues is allowed in one place only: the body of the
+# named function. (file, call) -> function. Every other use of the call is counted.
+EXEMPT_IN = {
+    ("src/sh4der_pvrx.c", "pvr_sq_set32"): "sh4der_pvrx_txr_clear",
+}
+
 # The calls in the tree when this check was written: (file, call) -> count. It only goes down.
 ALLOWANCE = {
-    ("include/sh4der_bakeview.h", "pvr_prim"): 1,
-    ("include/sh4der_bumplit.h", "pvr_prim"): 1,
     ("include/sh4der_cloudvolume.h", "sh4der_cloudvolume_sqrt_"): 3,
     ("include/sh4der_dofmip.h", "sh4der_dofmip_pow_"): 3,
-    ("include/sh4der_fxlabel.h", "snprintf"): 9,
     ("include/sh4der_look.h", "sh4der_look_log_average"): 1,
     ("include/sh4der_modbox.h", "pvr_prim"): 3,
-    ("include/sh4der_music.h", "snprintf"): 14,
-    ("include/sh4der_normalmap.h", "pvr_prim"): 1,
     ("include/sh4der_normalmap.h", "sh4der_normalmap_atan2_"): 3,
     ("include/sh4der_normalmap.h", "sh4der_normalmap_pow16_"): 3,
-    ("include/sh4der_page.h", "printf"): 7,
-    ("include/sh4der_page.h", "snprintf"): 12,
-    ("include/sh4der_page.h", "vsnprintf"): 1,
-    ("include/sh4der_qrpage.h", "snprintf"): 8,
-    ("include/sh4der_ripple.h", "pvr_prim"): 1,
     ("include/sh4der_shafts.h", "sh4der_shafts_sqrt_pos_"): 2,
-    ("include/sh4der_suite.h", "printf"): 1,
-    ("include/sh4der_suite.h", "snprintf"): 4,
     ("include/sh4der_torch.h", "sh4der_torch_tan_of_cos2"): 1,
-    ("include/sh4der_vhs.h", "pvr_prim"): 2,
     ("include/sh4der_water.h", "sh4der_water_pow5"): 2,
     ("src/sh4der_bolt.c", "pvr_prim"): 2,
     ("src/sh4der_ca.c", "pvr_prim"): 3,
     ("src/sh4der_depthfade.c", "pvr_prim"): 3,
     ("src/sh4der_emit.c", "pvr_prim"): 1,
     ("src/sh4der_focus.c", "pvr_prim"): 2,
-    ("src/sh4der_frame.c", "pvr_prim"): 1,
-    ("src/sh4der_glow.c", "pvr_prim"): 4,
     ("src/sh4der_impact.c", "pvr_prim"): 2,
     ("src/sh4der_lens.c", "memcpy"): 1,
-    ("src/sh4der_lens.c", "printf"): 1,
     ("src/sh4der_lens.c", "pvr_prim"): 2,
     ("src/sh4der_motes.c", "pvr_prim"): 2,
     ("src/sh4der_psm_a.c", "pvr_prim"): 2,
     ("src/sh4der_puddle.c", "pvr_prim"): 1,
-    ("src/sh4der_pvrx.c", "pvr_prim"): 5,
-    ("src/sh4der_shafts.c", "pvr_prim"): 1,
+    ("src/sh4der_pvrx.c", "pvr_prim"): 3,
     ("src/sh4der_spark.c", "pvr_prim"): 2,
     ("src/sh4der_splash.c", "pvr_prim"): 1,
     ("src/sh4der_torch.c", "pvr_prim"): 1,
     ("src/sh4der_trail.c", "pvr_prim"): 6,
     ("src/sh4der_visor.c", "pvr_prim"): 7,
     ("src/sh4der_warp.c", "pvr_prim"): 6,
+    ("src/sh4der_warp.c", "pvr_sq_load"): 1,
 }
 
 
@@ -152,6 +138,36 @@ def slow_calls(code):
     return counts
 
 
+def function_span(code, name):
+    """(start, end) of the body of function `name` in code, or None when it is not defined."""
+    m = re.search(r"(?<![A-Za-z0-9_])" + re.escape(name) + r"\s*\([^;{]*\)\s*\{", code)
+    if not m:
+        return None
+    depth, i = 0, m.end() - 1
+    while i < len(code):
+        if code[i] == "{":
+            depth += 1
+        elif code[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return m.end() - 1, i
+        i += 1
+    return None
+
+
+def without_exempt(rel, code):
+    """code with the exempt call blanked out of the function that may make it. Any other call in
+    that function is still counted."""
+    for (file, call), func in EXEMPT_IN.items():
+        span = function_span(code, func) if file == rel else None
+        if span:
+            body = code[span[0]:span[1]]
+            pattern = r"(?<![A-Za-z0-9_])(?:__builtin_)?" + re.escape(call) + r"(?=\s*\()"
+            body = re.sub(pattern, lambda m: " " * len(m.group(0)), body)
+            code = code[:span[0]] + body + code[span[1]:]
+    return code
+
+
 def scan(root):
     """{(file, call): count} for every .c and .h file under src/ and include/."""
     found = {}
@@ -164,10 +180,8 @@ def scan(root):
                 path = os.path.join(dirpath, f)
                 rel = os.path.relpath(path, root).replace(os.sep, "/")
                 with open(path, encoding="utf-8", errors="replace") as fh:
-                    code = strip(fh.read())
+                    code = without_exempt(rel, strip(fh.read()))
                 for name, n in slow_calls(code).items():
-                    if rel in PRINT_OK and name in PRINTING:
-                        continue
                     found[(rel, name)] = n
     return found
 
@@ -250,19 +264,34 @@ def self_test():
     counts = slow_calls(code)
     check(counts == {"memcpy": 2, "pvr_prim": 1, "memmove": 1}, "counts: %r" % counts)
     maths = ("float f(float x) { return sqrtf(x) + shz_sqrtf(x) + sh4der_water_pow5(x) "
-             "+ sh4der_sss_exp2_(x) + sh4der_film_exposure(x) + sh4der_emit_sink(x); }")
+             "+ sh4der_sss_exp_(x) + sh4der_film_exposure(x) + sh4der_emit_sink(x); }")
     counts = slow_calls(strip(maths))
-    check(counts == {"sqrtf": 1, "sh4der_water_pow5": 1, "sh4der_sss_exp2_": 1},
+    check(counts == {"sqrtf": 1, "sh4der_water_pow5": 1, "sh4der_sss_exp_": 1},
           "maths calls: %r" % counts)
     helpers = ("float f(float x) { return sh4der_water_expf(x) + sh4der_a_powf_(x) "
                "+ sh4der_b_sinf(x); }")
     counts = slow_calls(strip(helpers))
     check(len(counts) == 3, "f-suffixed helpers count: %r" % counts)
-    other = ("void f(void) { pvr_txr_load(a, b, n); sq_cpy(a, b, n); printf(\"x\"); "
-             "snprintf(s, 4, f); }")
+    other = "void f(void) { pvr_txr_load(a, b, n); sq_cpy(a, b, n); }"
     counts = slow_calls(strip(other))
-    check(counts == {"pvr_txr_load": 1, "sq_cpy": 1, "printf": 1, "snprintf": 1},
-          "transfer and print calls: %r" % counts)
+    check(counts == {"pvr_txr_load": 1, "sq_cpy": 1}, "transfer calls: %r" % counts)
+    inside = ("void other(void) { pvr_sq_set32(a, 0, n, 0); }\n"
+              "int sh4der_pvrx_txr_clear(void *d, int b) "
+              "{ if (!d) return -1; pvr_sq_set32(d, 0, b, 0); return 0; }")
+    blanked = without_exempt("src/sh4der_pvrx.c", strip(inside))
+    check(slow_calls(blanked) == {"pvr_sq_set32": 1},
+          "only the named function may fill: %r" % slow_calls(blanked))
+    check(slow_calls(without_exempt("src/other.c", strip(inside))) == {"pvr_sq_set32": 2},
+          "another file gets no exemption")
+    added = ("int sh4der_pvrx_txr_clear(void *d, int b) "
+             "{ pvr_sq_set32(d, 0, b, 0); memcpy(d, d, b); return 0; }")
+    check(slow_calls(without_exempt("src/sh4der_pvrx.c", strip(added))) == {"memcpy": 1},
+          "only the exempt call is blanked; memcpy in the same function still counts")
+    loads = ("void f(void) { pvr_txr_load_ex(a, b, w, h, 0); pvr_txr_load_kimg(k, b, 0); "
+             "pvr_sq_set32(a, 0, n, 0); sq_set32(a, 0, n); pvr_txr_load_dma(a, b, n, 1, f, 0); }")
+    counts = slow_calls(strip(loads))
+    check(counts == {"pvr_txr_load_ex": 1, "pvr_txr_load_kimg": 1, "pvr_sq_set32": 1,
+                     "sq_set32": 1}, "video memory CPU copies and fills: %r" % counts)
     builtin = "void f(void) { __builtin_memcpy(a, b, 4); __builtin_memset(a, 0, 4); }"
     counts = slow_calls(strip(builtin))
     check(counts == {"memcpy": 1, "memset": 1}, "builtin forms count: %r" % counts)

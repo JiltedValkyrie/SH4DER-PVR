@@ -27,6 +27,7 @@
 
 #include <sh4zam/shz_sh4zam.h>
 #include <ksma_pvr.h>
+#include <ksma_fill.h>
 #include "ph_frame.h"
 #include "ph_rain.h"
 #include "sh4der_pvrx.h"
@@ -69,6 +70,9 @@ static const ph_cue_t cue[] = {
     { 11, 2, SH4DER_RIPPLE_CIRCLES, 0,           { "Back to the rain on the pond.", "Next: a check of the picture." } },
 };
 
+/* 1 / PHR_TW, computed at load: the ripple check's reciprocal of the pattern side. */
+static float phr_inv_tw;
+
 static void s6_fini(void) {
     unsigned i;
 
@@ -82,19 +86,25 @@ static int s6_init(void) {
     pvr_poly_cxt_t cxt;
     unsigned i, f;
 
+    phr_inv_tw = shz_invf((float)PHR_TW);
+
     for (i = 0; i < PHR_TEX_N; i++) tex[i] = NULL;
     ice = target = NULL;
     if (!phr_init()) return 0;
     for (i = 0; i < PHR_TEX_N; i++) {
         tex[i] = pvr_mem_malloc(sizeof phr_tex[i]);
         if (!tex[i]) { s6_fini(); return 0; }
-        pvr_txr_load(phr_tex[i], tex[i], sizeof phr_tex[i]);    /* twiddled already */
+        /* twiddled already: a PVR DMA copy */
+        if (sh4der_pvrx_txr_upload(tex[i], phr_tex[i], sizeof phr_tex[i]) != 0) {
+            s6_fini();
+            return 0;
+        }
         for (f = 0; f < 2u; f++) sh4der_ripple_hdr(&hdr_ring[i][f], tex[i], PHR_TW, f ? PVR_FILTER_BILINEAR : PVR_FILTER_NONE);
     }
     ice = pvr_mem_malloc(sizeof phr_ice);
     target = pvr_mem_malloc(sizeof rb);
     if (!ice || !target) { s6_fini(); return 0; }
-    pvr_txr_load(phr_ice, ice, sizeof phr_ice);
+    if (sh4der_pvrx_txr_upload(ice, phr_ice, sizeof phr_ice) != 0) { s6_fini(); return 0; }
 
     pvr_poly_cxt_col(&cxt, PVR_LIST_OP_POLY);   /* the sky and the pines */
     cxt.gen.culling = PVR_CULLING_NONE;
@@ -112,7 +122,7 @@ static void s6_enter(int mode) {
     (void)mode;
     s6.d.speed = 3.0f; s6.d.h = SH4DER_RIPPLE_CONTRAST; s6.d.pattern = SH4DER_RIPPLE_CIRCLES; s6.d.band = 1; s6.d.point = 0;
     s6.frames = 0u;
-    memset(&s6.live, 0, sizeof s6.live);
+    KSMA_ZERO_OBJECT(&s6.live);
     vid_set_dithering(false);               /* the read-back must hold the levels, not a dither of them */
     pvr_set_bg_color(0.0f, 0.0f, 0.0f);     /* the check target's background: black */
 }
@@ -167,7 +177,9 @@ static int check_pass(const phr_dial_t *d) {
     if (ph_scene_begin_rtt(target, PHR_TW, PHR_CK_ROWS, PHR_TW) < 0) { s6.rtt_fail++; return 0; }
     pvr_list_begin(PVR_LIST_TR_POLY);
     pvr_prim(&hdr_ring[phr_tex_of(d)][0], sizeof hdr_ring[0][0]);
-    for (y = 0; y < PHR_CK_ROWS; y++) sh4der_ripple_check_row((float)y, PHR_ROW, PHR_TW, sh4der_ripple_word(d->h, y * 8u));
+    for (y = 0; y < PHR_CK_ROWS; y++)
+        sh4der_ripple_check_row((float)y, PHR_ROW, PHR_TW, phr_inv_tw,
+                                sh4der_ripple_word(d->h, y * 8u));
     pvr_list_finish();
     ph_scene_finish();
     ph_wait_idle();
@@ -200,7 +212,7 @@ static void measure(const phr_dial_t *d, s6_read_t *r) {
     const volatile uint16_t *vram = (const volatile uint16_t *)target;
     unsigned x, y, d2, dv;
 
-    memset(r, 0, sizeof *r);
+    KSMA_ZERO_OBJECT(r);
     for (y = 0; y < PHR_CK_ROWS; y++)
         for (x = 0; x < PHR_TW; x++) {
             const unsigned i = y * PHR_TW + x, dm = off_(d, x, y, rb[i], &d2);
@@ -292,7 +304,7 @@ static void s6_check(void) {
         ph_frame_wait();
         s6_frame(3.0f, 0.0f, PH_MODE_CHECK);
         ph_wait_idle();
-        memset(&q->r, 0, sizeof q->r);
+        KSMA_ZERO_OBJECT(&q->r);
         if (check_pass(&s6.d) && read_target()) measure(&s6.d, &q->r);
         ph_ui.check_pass[c] = q->r.n > 0u && q->r.wrong == 0u && s6.dma_fail == 0u && s6.rtt_fail == 0u;
     }

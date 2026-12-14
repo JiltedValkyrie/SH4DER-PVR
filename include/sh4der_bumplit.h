@@ -76,6 +76,7 @@
 
 #ifdef _arch_dreamcast
 #include <dc/pvr.h>
+#include <ksma_sqsend.h>
 #endif
 
 #define SH4DER_BUMPLIT_STRENGTH  0.5f   /**< \brief h: how much of the level follows N.L (0.5: half-Lambert). */
@@ -164,23 +165,24 @@ static inline void sh4der_bumplit_hdr(pvr_poly_hdr_t *hd, pvr_ptr_t tex, unsigne
     pvr_poly_compile(hd, &cxt);
 }
 
-/** \brief One quad (after the header, inside the open list): pixels x0 .. x1, y0 .. y1 of the target over the texels
-    the same, in a w x h bump texture, its light `word` in every corner's offset colour, 1/w 1.0. */
-static inline void sh4der_bumplit_quad(float x0, float y0, float x1, float y1, unsigned w, unsigned h, uint32_t word) {
-    pvr_vertex_t v[4];
+/** \brief One quad (after the header, inside the open list): pixels x0 .. x1, y0 .. y1 of the
+    target over the texels the same, in a bump texture, its light `word` in every corner's offset
+    colour, 1/w 1.0. `inv_w` and `inv_h` are 1 / the texture's width and height: compute them at
+    load, with shz_invf. shz_invf is an approximation, so the texture coordinates differ from an
+    exact division by a very small amount, far below one texel. */
+static inline void sh4der_bumplit_quad(float x0, float y0, float x1, float y1, float inv_w,
+                                       float inv_h, uint32_t word) {
+    uint32_t sq = ksma_sqsend_begin();
     unsigned k;
 
     for (k = 0; k < 4u; k++) {
-        v[k].flags = k == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-        v[k].x = (k & 2u) ? x1 : x0;
-        v[k].y = (k & 1u) ? y1 : y0;
-        v[k].z = 1.0f;
-        v[k].u = v[k].x / (float)w;
-        v[k].v = v[k].y / (float)h;
-        v[k].argb = 0xff000000u;
-        v[k].oargb = word;
+        const uint32_t flags = k == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
+        const float x = (k & 2u) ? x1 : x0;
+        const float y = (k & 1u) ? y1 : y0;
+
+        sq = ksma_sqsend_vtx_oargb(sq, flags, x, y, 1.0f, x * inv_w, y * inv_h, 0xff000000u, word);
     }
-    pvr_prim(v, sizeof v);
+    ksma_sqsend_end(sq);
 }
 #endif
 

@@ -38,8 +38,8 @@
     How to use it:
 
     1. At load: sh4der_vhs_init(&vhs, 640, 480). Put the picture in a frame
-       texture: sh4der_ca_setup(&g, 0, 1), then pvr_txr_load of 640 x 480
-       RGB565 texels (a row of 640 after the other) into g.tex[0]. Compile
+       texture: sh4der_ca_setup(&g, 0, 1), then sh4der_pvrx_txr_upload of 640 x 480
+       RGB565 texels (a row of 640 after the other) into g.tex[0], a PVR DMA copy. Compile
        the wear's two headers with sh4der_vhs_headers.
     2. Once a frame, before the scene: sh4der_vhs_frame(&vhs, t, &frame),
        t in seconds.
@@ -280,8 +280,10 @@ static inline unsigned sh4der_vhs_frame(sh4der_vhs_t *v, float t, sh4der_vhs_fra
 
 #ifdef _arch_dreamcast
 /* ------------------------------------------------------------------------ */
-/* The Dreamcast side: the bands through sh4der_ca_channel_rows (src/sh4der_ca.c), the wear by KOS's pvr_prim. */
+/* The Dreamcast side: the bands through sh4der_ca_channel_rows (src/sh4der_ca.c), and the wear
+   through the store queues (ksma_sqsend.h). */
 #include <dc/pvr.h>
+#include <ksma_sqsend.h>
 #include "sh4der_ca.h"
 
 /** \brief The wear's two headers: the brightness (a multiply) and the quads (blended by alpha), translucent list. */
@@ -307,20 +309,17 @@ static inline void sh4der_vhs_headers(sh4der_vhs_hdr_t *h) {
 }
 
 static inline void sh4der_vhs_rect_(const pvr_poly_hdr_t *hdr, float x, float y, float w, float h, float z, uint32_t argb) {
-    pvr_vertex_t v[4];
+    uint32_t sq = ksma_sqsend_begin();
     unsigned i;
 
-    pvr_prim((void *)hdr, sizeof *hdr);
+    sq = ksma_sqsend_hdr(sq, hdr);
     for (i = 0; i < 4u; i++) {
-        v[i].flags = i == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-        v[i].x = x + ((i & 1u) ? w : 0.0f);
-        v[i].y = y + ((i & 2u) ? h : 0.0f);
-        v[i].z = z;
-        v[i].u = v[i].v = 0.0f;
-        v[i].argb = argb;
-        v[i].oargb = 0;
+        const uint32_t flags = i == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
+
+        sq = ksma_sqsend_vtx(sq, flags, x + ((i & 1u) ? w : 0.0f), y + ((i & 2u) ? h : 0.0f), z,
+                             0.0f, 0.0f, argb);
     }
-    pvr_prim(v, sizeof v);
+    ksma_sqsend_end(sq);
 }
 
 /** \brief Inside the opaque list: the picture (frame texture `i` of `g`) as bands, its green channel. Returns the

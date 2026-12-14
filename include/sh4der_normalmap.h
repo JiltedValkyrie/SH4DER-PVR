@@ -45,14 +45,17 @@
     The one open item: which way the azimuth runs against the texture's u axis (the y-up frame above is pvrtex's, read from its source; a mirrored
     surface turns the other way). sh4der_normalmap_frame_t.flip turns it round when it looks wrong.
 
-    No allocation, no globals. The twiddled output is a uint16_t array the caller owns (a uint16_t array is 2-byte aligned;
-    give it 32 bytes to upload it with pvr_txr_load). The Dreamcast part reads and writes through KallistiOS's own
-    vertex target (32-byte aligned) and copies the header through memcpy for the header check: no byte pointer is cast to a
-    wider one. SH4ZAM does the maths (shz_atan2f, shz_sqrtf, shz_clampf).
+    No allocation, no globals. The twiddled output is a uint16_t array the caller owns (a uint16_t
+    array is 2-byte aligned; give it 32 bytes to upload it with sh4der_pvrx_txr_upload, a PVR DMA
+    copy). The Dreamcast part sends the header and the vertices through the store queues
+    (ksma_sqsend.h) and reads the header's eight words in place for the header check (the header
+    type is 32-byte aligned and made of 32-bit words). SH4ZAM does the maths (shz_atan2f, shz_sqrtf,
+    shz_clampf).
 
-    The submit: one header per list run, then one strip per cell: sh4der_normalmap_send_header once, sh4der_normalmap_send_fan per cell (32 B and a header check
-    less per cell than sh4der_normalmap_submit_fan, which does both). All through KallistiOS direct render (pvr_dr_target / pvr_dr_commit, the store queues),
-    the fast path for small polygons.
+    The submit: one header per list run, then one strip per cell. Call sh4der_normalmap_send_header
+    once, then sh4der_normalmap_send_fan per cell. That is 32 bytes and a header check less per
+    cell than sh4der_normalmap_submit_fan, which does both. Each call is its own run of store-queue
+    sends (ksma_sqsend_begin to _end), the fast path for small polygons.
 
     Maturity: wiki/features.md
     The effect: the grooves and ribs of a flat texture lit by a moving light, per pixel, at the cost of a few add passes over the surface.
@@ -68,8 +71,6 @@
 #define SH4DER_NORMALMAP_H
 
 #include <stdint.h>
-#include <string.h>
-#include <sh4zam/shz_mem.h>
 #include "sh4der_core.h"
 #include "sh4der_guard.h"
 
@@ -227,6 +228,7 @@ static inline float sh4der_normalmap_vertex_light(const float n_tex[3], const sh
 
 #ifdef _arch_dreamcast
 #include <dc/pvr.h>
+#include <ksma_sqsend.h>
 
 /** \brief A screen-space vertex of a normal map or base polygon: x, y, z = 1 / w (above 1 is nearer), u, v, the vertex colour. */
 typedef struct sh4der_normalmap_vert {
@@ -243,14 +245,20 @@ static inline void sh4der_normalmap_grey_palette(unsigned bank) {
         pvr_set_pal_entry(bank * 256u + i, ((i >> 3) << 11) | ((i >> 2) << 5) | (i >> 3));
 }
 
-/** \brief Send the header `hdr` that the strips after it are drawn under (one per run of cells with the same header). Returns 1 when sent;
-    0, sending nothing, for a header that was never compiled: then send no strip under it either. */
+/** \brief Send the header `hdr` that the strips after it are drawn under (one per run of cells with
+    the same header). Returns 1 when sent. A debug build (no NDEBUG) returns 0, sending nothing, for
+    a header that was never compiled: then send no strip under it either. A build with NDEBUG sends
+    the header without that check, so compile every header before use. */
 static inline int sh4der_normalmap_send_header(const pvr_poly_hdr_t *hdr) {
-    uint32_t words[8];
-    shz_memcpy4(words, hdr, sizeof(words));   /* a header is eight 32-bit words; copy, never cast */
-    if (!sh4der_poly_hdr_ok(words))
+    uint32_t sq;
+
+#ifndef NDEBUG   /* checked in a debug build only: eight 32-bit words, read in place */
+    if (!sh4der_poly_hdr_ok((const uint32_t *)hdr))
         return 0;
-    pvr_prim((void *)hdr, sizeof(*hdr));
+#endif
+    sq = ksma_sqsend_begin();
+    sq = ksma_sqsend_hdr(sq, hdr);
+    ksma_sqsend_end(sq);
     return 1;
 }
 
@@ -258,25 +266,20 @@ static inline int sh4der_normalmap_send_header(const pvr_poly_hdr_t *hdr) {
     than 3 points, or more than the most, sends nothing. Returns the vertices sent. */
 static inline unsigned sh4der_normalmap_send_fan(const sh4der_normalmap_vert_t *v, unsigned n) {
     unsigned i, lo = 1, hi, sent = 0;
+    uint32_t sq;
     if (n < 3u || n > SH4DER_NORMALMAP_MAX_FAN)
         return 0;
     hi = n - 1u;
+    sq = ksma_sqsend_begin();
     for (i = 0; i < n; i++) {
         /* the fan as a strip: v0, v1, v(n-1), v2, v(n-2), ... : every three in a row is one triangle of the fan */
         const unsigned k = i == 0 ? 0u : (i & 1u) ? lo++ : hi--;
         const sh4der_normalmap_vert_t *s = &v[k];
-        pvr_vertex_t *out = pvr_dr_target();
-        out->flags = i + 1u == n ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-        out->x = s->x;
-        out->y = s->y;
-        out->z = s->z;
-        out->u = s->u;
-        out->v = s->v;
-        out->argb = s->argb;
-        out->oargb = 0u;
-        pvr_dr_commit(out);
+        const uint32_t flags = i + 1u == n ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
+        sq = ksma_sqsend_vtx(sq, flags, s->x, s->y, s->z, s->u, s->v, s->argb);
         sent++;
     }
+    ksma_sqsend_end(sq);
     return sent;
 }
 

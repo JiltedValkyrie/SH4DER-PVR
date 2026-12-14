@@ -60,6 +60,11 @@ static const ph_cue_t cue[] = {
     { 0, 0, S3_FACE_PVR,    5,  { "Back to the first look: half-lit shadows.", "Next: a check of the picture." } },
 };
 
+/* 1 / PHB_TW, computed at load: the bump quads' reciprocal of the texture side. */
+static float phb_inv_tw;
+/* 1 / PHB_RT, computed at load: the thumbnail divides by the render target side each frame. */
+static float phb_inv_rt;
+
 static void s3_fini(void) {
     if (bump) pvr_mem_free(bump);
     if (target) pvr_mem_free(target);
@@ -75,8 +80,10 @@ static int s3_init(void) {
     bump = pvr_mem_malloc(sizeof phb_bump);
     target = pvr_mem_malloc(PHB_RT * PHB_RT * 2u);
     if (!bump || !target) { s3_fini(); return 0; }
-    pvr_txr_load(phb_bump, bump, sizeof phb_bump);
+    if (sh4der_pvrx_txr_upload(bump, phb_bump, sizeof phb_bump) != 0) { s3_fini(); return 0; }
     sh4der_bumplit_hdr(&hdr_bump, bump, PHB_TW, PHB_TW);
+    phb_inv_tw = shz_invf((float)PHB_TW);
+    phb_inv_rt = shz_invf((float)PHB_RT);
 
     pvr_poly_cxt_col(&cxt, PVR_LIST_OP_POLY);   /* the sky, the ground, the belt and the true-light faces */
     cxt.gen.culling = PVR_CULLING_NONE;
@@ -164,8 +171,10 @@ static int target_pass(void) {
         unsigned x, y;
 
         phb_patch(k, &x, &y);
-        sh4der_bumplit_quad((float)x, (float)y, (float)(x + PHB_UP), (float)(y + 1u), PHB_TW, PHB_TW, b->word);
-        sh4der_bumplit_quad((float)(x + PHB_F_BOTTOM), (float)y, (float)(x + PHB_F_BOTTOM + 1u), (float)(y + 1u), PHB_TW, PHB_TW, b->bottom);
+        sh4der_bumplit_quad((float)x, (float)y, (float)(x + PHB_UP), (float)(y + 1u),
+                            phb_inv_tw, phb_inv_tw, b->word);
+        sh4der_bumplit_quad((float)(x + PHB_F_BOTTOM), (float)y, (float)(x + PHB_F_BOTTOM + 1u),
+                            (float)(y + 1u), phb_inv_tw, phb_inv_tw, b->bottom);
     }
     pvr_list_finish();
     ph_scene_finish();
@@ -185,8 +194,8 @@ static void thumb_draw(void) {
         v[i].x = (i & 1u) ? x1 : x0;
         v[i].y = (i & 2u) ? y1 : y0;
         v[i].z = 9.0f;
-        v[i].u = (i & 1u) ? w / (float)PHB_RT : 0.0f;
-        v[i].v = (i & 2u) ? h / (float)PHB_RT : 0.0f;
+        v[i].u = (i & 1u) ? w * phb_inv_rt : 0.0f;
+        v[i].v = (i & 2u) ? h * phb_inv_rt : 0.0f;
         v[i].argb = 0xffffc070u;            /* amber: the greys read as the PVR's own work */
         v[i].oargb = 0;
     }

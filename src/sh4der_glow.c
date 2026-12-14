@@ -21,26 +21,22 @@
 
 #ifdef _arch_dreamcast
 
+#include <ksma_sqsend.h>
 #include "../include/sh4der_pvrx.h"
 
-/* One quad: four vertices at (x, y), w by h, depth z, with per-corner texture coordinates u and v and colour argb. Written with
-   pvr_prim (copies, not direct render). The caller passes the header. */
+/* One quad: four vertices at (x, y), w by h, depth z, with per-corner texture coordinates u and v
+   and colour argb. Sent through the store queues (ksma_sqsend.h). The caller passes the header. */
 static void glow_quad(const pvr_poly_hdr_t *hdr, float x, float y, float w, float h, float z,
                       const float u[4], const float v[4], const uint32_t argb[4]) {
+    uint32_t sq = ksma_sqsend_begin();
     int q;
-    pvr_prim(hdr, sizeof(*hdr));
+    sq = ksma_sqsend_hdr(sq, hdr);
     for (q = 0; q < 4; q++) {
-        pvr_vertex_t vt;
-        vt.flags = q == 3 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-        vt.x = x + ((q & 1) ? w : 0.0f);
-        vt.y = y + ((q & 2) ? h : 0.0f);
-        vt.z = z;
-        vt.u = u[q];
-        vt.v = v[q];
-        vt.argb = argb[q];
-        vt.oargb = 0;
-        pvr_prim(&vt, sizeof(vt));
+        const uint32_t flags = q == 3 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
+        sq = ksma_sqsend_vtx(sq, flags, x + ((q & 1) ? w : 0.0f), y + ((q & 2) ? h : 0.0f), z,
+                             u[q], v[q], argb[q]);
     }
+    ksma_sqsend_end(sq);
 }
 
 /* Frees both glow textures and clears the pointers. Safe after a failed init. */
@@ -204,22 +200,23 @@ void sh4der_glow_draw_halo(const sh4der_glow_t *g, float x, float y, float w, fl
    and share (0..1, how much of the sun is visible); i = 0 means a shaft copy, whose every vertex gets the flat colour `flat` (0..1). */
 static void glow_copy(const sh4der_glow_t *g, float x, float y, float w, float h, float z, float s, float su, float sv, int i, float sun_fade, float share, float flat) {
     int gx, gy, k;
+    uint32_t sq = ksma_sqsend_begin();
     for (gy = 0; gy < SH4DER_GLOW_MESH_Y; gy++) {
-        pvr_prim((void *)&g->hdr_big, sizeof(g->hdr_big));
+        sq = ksma_sqsend_hdr(sq, &g->hdr_big);
         for (gx = 0; gx <= SH4DER_GLOW_MESH_X; gx++)
             for (k = 0; k < 2; k++) {
                 const float cu = (float)gx * (1.0f / (float)SH4DER_GLOW_MESH_X), cv = (float)(gy + k) * (1.0f / (float)SH4DER_GLOW_MESH_Y);
-                pvr_vertex_t vt;
-                vt.flags = gx == SH4DER_GLOW_MESH_X && k == 1 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-                vt.x = x + cu * w;
-                vt.y = y + cv * h;
-                vt.z = z;
-                sh4der_glow_ray_uv(s, su, sv, cu, cv, &vt.u, &vt.v);
-                vt.argb = sh4der_glow_argb(i ? sh4der_glow_ray_colour(i, su, sv, cu, cv, sun_fade, share) : flat);
-                vt.oargb = 0;
-                pvr_prim(&vt, sizeof(vt));
+                const uint32_t flags = gx == SH4DER_GLOW_MESH_X && k == 1 ? PVR_CMD_VERTEX_EOL
+                                                                           : PVR_CMD_VERTEX;
+                const float level =
+                    i ? sh4der_glow_ray_colour(i, su, sv, cu, cv, sun_fade, share) : flat;
+                float tu, tv;
+                sh4der_glow_ray_uv(s, su, sv, cu, cv, &tu, &tv);
+                sq = ksma_sqsend_vtx(sq, flags, x + cu * w, y + cv * h, z, tu, tv,
+                                     sh4der_glow_argb(level));
             }
     }
+    ksma_sqsend_end(sq);
 }
 
 /* Adds rays from the sun at (su, sv), its position in the map. rays is clamped to 1 .. 6. Ray copy i is at depth z + 0.05 i and scaled by

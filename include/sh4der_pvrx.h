@@ -34,7 +34,10 @@
     A sequence marked "do not change without re-measuring" is one whose timing a program
     depends on.
 
-    | Call | What KallistiOS does | What this does |
+    The left column is what KallistiOS does with the same job, for comparison. Clients use the
+    right-hand calls; the copies into video memory in the first two rows are PVR DMA.
+
+    | Call | What KallistiOS does (for comparison) | What this does |
     |---|---|---|
     | sh4der_pvrx_wait_render_done_poll | pvr_wait_render_done sleeps; it wakes on the scheduler tick, after the render is done | the same sleeping wait; the hook's handler wakes the sleeper at once |
     | sh4der_pvrx_vram_download | no call | PVR-DMA, video memory to RAM |
@@ -574,9 +577,12 @@ const sh4der_pvrx_guard_t *sh4der_pvrx_guard(void);
 void sh4der_pvrx_clear_hdr(pvr_poly_hdr_t *hdr, pvr_list_t list);
 
 /** \brief Clear the rectangle x0, y0 .. x1, y1 (pixels of the open scene's target) to `argb`: the header, then one
-    quad at SH4DER_PVRX_CLEAR_Z through pvr_prim. Send it first in its list, outside a store-queue run. 1 sent; 0
-    refused, nothing sent: the header writes depth or was never compiled (compile it with sh4der_pvrx_clear_hdr).
-    A refusal is counted and, with SH4DER_PVRX_STRICT 1, stops the program with a message. */
+    quad at SH4DER_PVRX_CLEAR_Z, through the store queues in a run of its own (ksma_sqsend.h).
+    Call it outside a store-queue run, first in its list. The header must come from
+    sh4der_pvrx_clear_hdr. A debug build (no NDEBUG) refuses it, sending nothing, when the header
+    writes depth or was never compiled, and counts the refusal; with SH4DER_PVRX_STRICT 1 a refusal
+    also stops the program with a message. A build with NDEBUG does not check the header and sends
+    the quad whatever it is, so a header that writes depth is drawn there. 1 sent; 0 refused. */
 int sh4der_pvrx_clear(const pvr_poly_hdr_t *hdr, float x0, float y0, float x1, float y1, uint32_t argb);
 
 /** \brief The clear guard's check of a shape drawn over a clear: 1 when depth z (1/w) is at SH4DER_PVRX_OVER_Z or

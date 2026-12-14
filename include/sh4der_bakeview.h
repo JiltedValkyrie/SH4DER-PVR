@@ -89,6 +89,7 @@
 
 #ifdef _arch_dreamcast
 #include <dc/pvr.h>
+#include <ksma_sqsend.h>
 #endif
 
 #define SH4DER_BAKEVIEW_SIDE   256u   /**< \brief A key texture's side in texels. */
@@ -433,20 +434,16 @@ static inline void sh4der_bakeview_hdr(pvr_poly_hdr_t *h, pvr_ptr_t tex, unsigne
 
 /** \brief Send one row quad (after its texture's header, inside the open opaque list): four vertices, 1/w 1.0. */
 static inline void sh4der_bakeview_send_row(const sh4der_bakeview_row_t *q) {
-    pvr_vertex_t v[4];
+    uint32_t sq = ksma_sqsend_begin();
     unsigned k;
 
     for (k = 0; k < 4u; k++) {
-        v[k].flags = k == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-        v[k].x = (k & 2u) ? q->x1 : q->x0;
-        v[k].y = (k & 1u) ? q->y1 : q->y0;
-        v[k].z = 1.0f;
-        v[k].u = (k & 2u) ? q->u1 : q->u0;
-        v[k].v = q->v;
-        v[k].argb = 0xffffffffu;
-        v[k].oargb = 0u;
+        const uint32_t flags = k == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
+
+        sq = ksma_sqsend_vtx(sq, flags, (k & 2u) ? q->x1 : q->x0, (k & 1u) ? q->y1 : q->y0, 1.0f,
+                             (k & 2u) ? q->u1 : q->u0, q->v, 0xffffffffu);
     }
-    pvr_prim(v, sizeof v);
+    ksma_sqsend_end(sq);
 }
 #endif
 

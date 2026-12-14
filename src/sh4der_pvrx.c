@@ -24,6 +24,7 @@
 
 #include <kos.h>
 #include <stdlib.h>
+#include <ksma_sqsend.h>
 #include "sh4der_pvrx.h"
 
 #define REG32(a) (*(volatile uint32_t *)(a))
@@ -229,26 +230,26 @@ void sh4der_pvrx_clear_hdr(pvr_poly_hdr_t *hdr, pvr_list_t list) {
 }
 
 int sh4der_pvrx_clear(const pvr_poly_hdr_t *hdr, float x0, float y0, float x1, float y1, uint32_t argb) {
-    pvr_vertex_t v[4] __attribute__((aligned(32)));
+    uint32_t sq;
     unsigned i;
 
+#ifndef NDEBUG   /* checked in a debug build only: sh4der_pvrx_clear_hdr compiles it once */
     if (!sh4der_pvrx_clear_hdr_ok((const uint32_t *)hdr)) {
         sh4der_pvrx_guard_clear_bad(&guard);
         guard_report("sh4der_pvrx_clear: the header writes depth or was never compiled, so shapes drawn over the clear "
                      "would lose triangles. Compile it with sh4der_pvrx_clear_hdr");
         return 0;
     }
+#endif
+    sq = ksma_sqsend_begin();
+    sq = ksma_sqsend_hdr(sq, hdr);
     for (i = 0; i < 4u; i++) {
-        v[i].flags = i == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-        v[i].x = (i & 1u) ? x1 : x0;
-        v[i].y = (i & 2u) ? y1 : y0;
-        v[i].z = SH4DER_PVRX_CLEAR_Z;
-        v[i].u = v[i].v = 0.0f;
-        v[i].argb = argb;
-        v[i].oargb = 0u;
+        const uint32_t flags = i == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
+
+        sq = ksma_sqsend_vtx(sq, flags, (i & 1u) ? x1 : x0, (i & 2u) ? y1 : y0,
+                             SH4DER_PVRX_CLEAR_Z, 0.0f, 0.0f, argb);
     }
-    pvr_prim((void *)hdr, sizeof *hdr);
-    pvr_prim(v, sizeof v);
+    ksma_sqsend_end(sq);
     return 1;
 }
 

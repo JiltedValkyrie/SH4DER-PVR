@@ -84,11 +84,14 @@ static uint16_t rb[64 * 64] __attribute__((aligned(32)));
 
 void craft_pass(pvr_ptr_t target, const sh4der_bakeview_cell_t *cell, unsigned objects, unsigned rows, float sample, float half) {
     unsigned t, k, r;
+    uint32_t sq;
 
     pvr_scene_begin_rtt(target, 64, 64, 64);
     pvr_list_begin(PVR_LIST_OP_POLY);
     for (t = 0; t < 3; t++) {                               /* x, y, depth */
-        pvr_prim(&hdr_key[t], sizeof hdr_key[t]);
+        sq = ksma_sqsend_begin();                           /* the header goes in through the store queues */
+        sq = ksma_sqsend_hdr(sq, &hdr_key[t]);
+        ksma_sqsend_end(sq);
         for (k = 0; k < objects; k++)
             for (r = 0; r < rows; r++) {
                 sh4der_bakeview_row_t q;

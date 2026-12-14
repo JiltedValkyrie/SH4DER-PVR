@@ -83,10 +83,13 @@ static pvr_poly_hdr_t hdr_bump;
 
 void light_pass(pvr_ptr_t target, const float (*l)[3], const unsigned (*at)[2], unsigned objects, unsigned faces) {
     unsigned k;
+    uint32_t sq;
 
     pvr_scene_begin_rtt(target, 64, 64, 64);
     pvr_list_begin(PVR_LIST_OP_POLY);
-    pvr_prim(&hdr_bump, sizeof hdr_bump);
+    sq = ksma_sqsend_begin();                 /* the header goes in through the store queues */
+    sq = ksma_sqsend_hdr(sq, &hdr_bump);
+    ksma_sqsend_end(sq);
     for (k = 0; k < objects; k++) {
         float e, q;
 

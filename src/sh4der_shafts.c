@@ -19,6 +19,7 @@
 
 #ifdef _arch_dreamcast
 
+#include <ksma_sqsend.h>
 #include "../include/sh4der_pvrx.h"
 
 /* Make the shaft texture (RGB565, SH4DER_GLOW_TEX_W x SH4DER_GLOW_TEX_H) and its header. The header is on the TR list,
@@ -63,28 +64,28 @@ int sh4der_shafts_upload(const sh4der_shafts_gpu_t *g, const uint16_t *map) {
 }
 
 /* Draw the shafts over the w x h screen at depth z, on the TR list, with the header from init. The mesh is
-   SH4DER_GLOW_MESH_Y strips. Each strip's header goes in with pvr_prim, then its vertices are written by direct render.
+   SH4DER_GLOW_MESH_Y strips. Each strip's header and vertices go in through the store queues
+   (ksma_sqsend.h).
    Texture coordinates come from sh4der_glow_ray_uv; the header's uv clamp keeps samples at the map's edge. */
 void sh4der_shafts_draw(const sh4der_shafts_gpu_t *g, float su, float sv, float scale, float w, float h, float z) {
     int gx, gy, e;
+    uint32_t sq;
     if (!g || !g->tex)
         return;
+    sq = ksma_sqsend_begin();
     for (gy = 0; gy < SH4DER_GLOW_MESH_Y; gy++) {
-        pvr_prim((void *)&g->hdr, sizeof(g->hdr));
+        sq = ksma_sqsend_hdr(sq, &g->hdr);
         for (gx = 0; gx <= SH4DER_GLOW_MESH_X; gx++)
             for (e = 0; e < 2; e++) {
                 const float cu = (float)gx * (1.0f / (float)SH4DER_GLOW_MESH_X), cv = (float)(gy + e) * (1.0f / (float)SH4DER_GLOW_MESH_Y);
-                pvr_vertex_t *v = pvr_dr_target();   /* KOS direct render */
-                v->flags = gx == SH4DER_GLOW_MESH_X && e == 1 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-                v->x = cu * w;
-                v->y = cv * h;
-                v->z = z;
-                sh4der_glow_ray_uv(scale, su, sv, cu, cv, &v->u, &v->v);
-                v->argb = 0xffffffffu;
-                v->oargb = 0;
-                pvr_dr_commit(v);
+                const uint32_t flags = gx == SH4DER_GLOW_MESH_X && e == 1 ? PVR_CMD_VERTEX_EOL
+                                                                           : PVR_CMD_VERTEX;
+                float u, v;
+                sh4der_glow_ray_uv(scale, su, sv, cu, cv, &u, &v);
+                sq = ksma_sqsend_vtx(sq, flags, cu * w, cv * h, z, u, v, 0xffffffffu);
             }
     }
+    ksma_sqsend_end(sq);
 }
 
 #endif /* _arch_dreamcast */

@@ -17,6 +17,7 @@
    Needs: SH4ZAM
 */
 
+#include <ksma_sqsend.h>
 #include "../include/sh4der_frame.h"
 
 #ifdef _arch_dreamcast
@@ -48,11 +49,13 @@ unsigned sh4der_frame_read(uint16_t raw[SH4DER_FRAME_GRID_X * SH4DER_FRAME_GRID_
 
 /* Draws the stamp block in the top-left corner: SH4DER_FRAME_STAMP_PX square, at depth z, in the colour for id. It goes in the
    translucent list with blend ONE / ZERO, so the block replaces what is under it. Depth always passes. The header is compiled on the
-   first call and kept in static storage. Vertices come from KOS direct render. */
+   first call and kept in static storage. Header and vertices go in through the store queues
+   (ksma_sqsend.h). */
 void sh4der_frame_stamp_draw(unsigned id, float z) {
     static pvr_poly_hdr_t hdr;
     static int ready;
     const uint32_t argb = sh4der_frame_stamp_argb(id);
+    uint32_t sq;
     int q;
     if (!ready) {
         pvr_poly_cxt_t c;
@@ -66,18 +69,16 @@ void sh4der_frame_stamp_draw(unsigned id, float z) {
         pvr_poly_compile(&hdr, &c);
         ready = 1;
     }
-    pvr_prim(&hdr, sizeof(hdr));
-    for (q = 0; q < 4; q++) {   /* KOS direct render: straight into the store queue */
-        pvr_vertex_t *v = pvr_dr_target();
-        v->flags = q == 3 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-        v->x = (q & 1) ? (float)SH4DER_FRAME_STAMP_PX : 0.0f;
-        v->y = (q & 2) ? (float)SH4DER_FRAME_STAMP_PX : 0.0f;
-        v->z = z;
-        v->u = v->v = 0.0f;
-        v->argb = argb;
-        v->oargb = 0;
-        pvr_dr_commit(v);
+    sq = ksma_sqsend_begin();
+    sq = ksma_sqsend_hdr(sq, &hdr);
+    for (q = 0; q < 4; q++) {
+        const uint32_t flags = q == 3 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
+        const float x = (q & 1) ? (float)SH4DER_FRAME_STAMP_PX : 0.0f;
+        const float y = (q & 2) ? (float)SH4DER_FRAME_STAMP_PX : 0.0f;
+
+        sq = ksma_sqsend_vtx(sq, flags, x, y, z, 0.0f, 0.0f, argb);
     }
+    ksma_sqsend_end(sq);
 }
 
 #endif /* _arch_dreamcast */

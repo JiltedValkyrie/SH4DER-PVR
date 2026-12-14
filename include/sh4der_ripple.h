@@ -49,8 +49,9 @@
     and fades (sh4der_ripple_envelope), so the waves show only inside the band, like a ring of ripples round a drop.
 
     Use.
-      1. At load: sh4der_ripple_texels into a side x side uint16_t array (twiddled as it is written), pvr_txr_load it
-         as it is, and sh4der_ripple_hdr with the filter you want.
+      1. At load: sh4der_ripple_texels into a side x side uint16_t array (twiddled as it is
+         written), upload it with sh4der_pvrx_txr_upload (a PVR DMA copy) as it is, and
+         sh4der_ripple_hdr with the filter you want.
       2. Each frame, each ripple: Q from its age (sh4der_ripple_q), the word (sh4der_ripple_word), then
          sh4der_ripple_disc for its vertices and sh4der_ripple_cell for each cell's corners; transform them and send
          each cell as one strip under the header.
@@ -79,6 +80,7 @@
 #include "sh4der_bumplit.h"
 #include "sh4der_normalmap.h"
 #include "sh4der_sqsend.h"
+#include <ksma_sqsend.h>
 
 #define SH4DER_RIPPLE_TEX       128u    /**< \brief The pattern texture's side in texels (a power of two). */
 #define SH4DER_RIPPLE_WAVE      16.0f   /**< \brief Texels from one crest to the next. */
@@ -138,7 +140,8 @@ static inline float sh4der_ripple_phase(unsigned pattern, unsigned x, unsigned y
     return sh4der_sqrt_(sh4der_len2_(dx, dy)) * inv;
 }
 
-/** \brief The pattern as a side x side bump texture, twiddled as it is written (load it with pvr_txr_load as it is). */
+/** \brief The pattern as a side x side bump texture, twiddled as it is written (upload it with
+    sh4der_pvrx_txr_upload, a PVR DMA copy, as it is). */
 static inline void sh4der_ripple_texels(uint16_t *out, unsigned side, unsigned pattern, float wave) {
     unsigned x, y;
 
@@ -235,22 +238,24 @@ static inline void sh4der_ripple_hdr(pvr_poly_hdr_t *hd, pvr_ptr_t tex, unsigned
 }
 
 /** \brief The check's quad (after a point-sampled sh4der_ripple_hdr, inside a render target's translucent list): target
-    row y, pixels 0 .. side, over texel row `row` one pixel per texel, white, alpha 255, the word in every corner. */
-static inline void sh4der_ripple_check_row(float y, unsigned row, unsigned side, uint32_t word) {
-    pvr_vertex_t v[4];
+    row y, pixels 0 .. side, over texel row `row` one pixel per texel, white, alpha 255, the word
+    in every corner.
+    `inv_side` is 1 / side: compute it at load, with shz_invf, and pass it for every row. */
+static inline void sh4der_ripple_check_row(float y, unsigned row, unsigned side, float inv_side,
+                                           uint32_t word) {
+    uint32_t sq = ksma_sqsend_begin();
+    const float v_row = ((float)row + 0.5f) * inv_side;
     unsigned k;
 
     for (k = 0; k < 4u; k++) {
-        v[k].flags = k == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-        v[k].x = (k & 1u) ? (float)side : 0.0f;
-        v[k].y = (k & 2u) ? y + 1.0f : y;
-        v[k].z = 1.0f;
-        v[k].u = (k & 1u) ? 1.0f : 0.0f;
-        v[k].v = ((float)row + 0.5f) * sh4der_div_(1.0f, (float)side);
-        v[k].argb = 0xffffffffu;
-        v[k].oargb = word;
+        const uint32_t flags = k == 3u ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
+        const float x = (k & 1u) ? (float)side : 0.0f;
+        const float y_k = (k & 2u) ? y + 1.0f : y;
+        const float u = (k & 1u) ? 1.0f : 0.0f;
+
+        sq = ksma_sqsend_vtx_oargb(sq, flags, x, y_k, 1.0f, u, v_row, 0xffffffffu, word);
     }
-    pvr_prim(v, sizeof v);
+    ksma_sqsend_end(sq);
 }
 #endif
 
