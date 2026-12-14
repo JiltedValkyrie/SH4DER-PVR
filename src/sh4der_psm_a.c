@@ -36,10 +36,10 @@
 #ifdef _arch_dreamcast
 
 #include <kos.h>
-#include <string.h>
 
 #include "sh4der_psm_a.h"
 #include "sh4der_guard.h"
+#include <ksma_fill.h>
 #include "sh4der_pvrx.h"
 
 #define PSM_A_WHITE 0xffffffffu
@@ -88,7 +88,7 @@ int sh4der_psm_a_target_init(sh4der_psm_a_target_t *t, const sh4der_psm_a_cfg_t 
     unsigned lines;
 
     if (!t || !cfg) return 0;
-    memset(t, 0, sizeof *t);
+    KSMA_ZERO_OBJECT(t);
     t->cut_held = -1;
     t->cfg = *cfg;
     if (cfg->cut < SH4DER_PSM_A_CUT_NONE || cfg->cut > SH4DER_PSM_A_CUT_HOLD) return 0;
@@ -125,13 +125,13 @@ void sh4der_psm_a_target_free(sh4der_psm_a_target_t *t) {
     psm_a_wait_done();
     if (t->cut.on) { sh4der_tilecut_end(&t->cut); t->cut_on = 0; t->cut_held = -1; }
     pvr_mem_free((pvr_ptr_t)t->base);
-    memset(t, 0, sizeof *t);
+    KSMA_ZERO_OBJECT(t);
     t->cut_held = -1;
 }
 
 void sh4der_psm_a_target_forget(sh4der_psm_a_target_t *t) {
     if (!t) return;
-    memset(t, 0, sizeof *t);                                /* nothing to write back: the table and the target are gone with the old PVR */
+    KSMA_ZERO_OBJECT(t);   /* nothing to write back: the table and target went with the old PVR */
     t->cut_held = -1;
 }
 

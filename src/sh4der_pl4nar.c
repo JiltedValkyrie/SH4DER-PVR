@@ -30,6 +30,7 @@
 #include <kos.h>
 #include "sh4der_pl4nar.h"
 #include "sh4der_pvrx.h"
+#include <ksma_fill.h>
 
 /* Returns 1 when x is a power of two (the PVR only takes texture sides of 8, 16, ... 1024), else 0 (zero counts as not). */
 static int pl4nar_pow2(unsigned x) { return x && !(x & (x - 1u)); }
@@ -105,7 +106,7 @@ int sh4der_pl4nar_layer_header(const sh4der_pl4nar_target_t *t, void *hdr, unsig
     pvr_poly_cxt_t c;
 
     if (!hdr) return 0;
-    if (!t || !t->tex) { memset(hdr, 0, sizeof(pvr_poly_hdr_t)); return 0; }
+    if (!t || !t->tex) { ksma_zero_bytes(hdr, sizeof(pvr_poly_hdr_t)); return 0; }
     pvr_poly_cxt_txr(&c, PVR_LIST_TR_POLY, PVR_TXRFMT_RGB565 | PVR_TXRFMT_NONTWIDDLED, (int)t->pitch, (int)t->h, (pvr_ptr_t)t->tex, PVR_FILTER_BILINEAR);
     c.gen.alpha = PVR_ALPHA_ENABLE;
     c.gen.culling = PVR_CULLING_NONE;

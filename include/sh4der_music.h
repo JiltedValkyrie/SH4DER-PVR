@@ -67,6 +67,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <sh4zam/shz_mem.h>
+#include <ksma_fill.h>
 
 #define SH4DER_MUSIC_MAX     8u               /* tracks */
 #define SH4DER_MUSIC_SECTOR  2048u
@@ -99,8 +101,8 @@ static inline uint32_t sh4der_music_get32_(const uint8_t *p) {
 
 /** \brief Write a track header into h (SH4DER_MUSIC_SECTOR bytes). */
 static inline void sh4der_music_hdr_make(uint8_t *h, uint32_t rate, uint32_t bytes) {
-    memset(h, 0, SH4DER_MUSIC_SECTOR);
-    memcpy(h, "SH4MUS01", 8);
+    ksma_zero_bytes(h, SH4DER_MUSIC_SECTOR);
+    shz_memcpy(h, "SH4MUS01", 8);
     sh4der_music_put32_(h + 8, rate);
     sh4der_music_put32_(h + 12, bytes);
     sh4der_music_put32_(h + 16, 2u);
@@ -140,13 +142,13 @@ typedef struct sh4der_music_seq {
     uint32_t done;                            /* tracks finished since the start (a cycle is n of them) */
     uint32_t lead;                            /* bytes of the lead-in still to give (sh4der_music_seq_lead) */
     uint32_t size[SH4DER_MUSIC_MAX];          /* each track's data bytes */
-} sh4der_music_seq_t;
+} __attribute__((aligned(8))) sh4der_music_seq_t;
 
 /** \brief 1 when the order starts: 1 .. SH4DER_MUSIC_MAX tracks, each a whole number of sectors, first < n. */
 static inline int sh4der_music_seq_init(sh4der_music_seq_t *s, unsigned n, const uint32_t *size, unsigned first) {
     unsigned i;
 
-    memset(s, 0, sizeof *s);
+    KSMA_ZERO_OBJECT(s);
     if (n == 0u || n > SH4DER_MUSIC_MAX || first >= n) return 0;
     for (i = 0; i < n; i++) {
         if (size[i] == 0u || size[i] % SH4DER_MUSIC_SECTOR) return 0;
@@ -389,8 +391,8 @@ static inline int sh4der_music_ring_pop(sh4der_music_ring_t *r, uint8_t *dst, ui
     const uint32_t off = r->tail & r->mask, first = r->size - off < n ? r->size - off : n;
 
     if (sh4der_music_ring_used(r) < n) return 0;
-    memcpy(dst, r->buf + off, first);
-    if (first < n) memcpy(dst + first, r->buf, n - first);
+    shz_memcpy(dst, r->buf + off, first);
+    if (first < n) shz_memcpy(dst + first, r->buf, n - first);
     r->tail += n;
     return 1;
 }
@@ -427,7 +429,7 @@ typedef struct sh4der_music {
     uint32_t next_at;
     volatile uint32_t underruns, reads, read_fail;
     char why[160];                            /* "playing", or why there is no music */
-} sh4der_music_t;
+} __attribute__((aligned(8))) sh4der_music_t;
 
 static sh4der_music_t *sh4der_music_cur_;     /* the stream's callback has no user pointer */
 
@@ -651,7 +653,7 @@ static inline int sh4der_music_start_at(sh4der_music_t *m, const char *const *pa
                                         int volume, int ramp_ms) {
     unsigned i;
 
-    memset(m, 0, sizeof *m);
+    KSMA_ZERO_OBJECT(m);
     for (i = 0; i < SH4DER_MUSIC_MAX; i++) m->fd[i] = -1;
     if (!sh4der_music_open_(m, paths, n, first, at)) return 0;
     sh4der_music_ear_start(&m->ear, &m->seq, (uint32_t)timer_ms_gettime64());

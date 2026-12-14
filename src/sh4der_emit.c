@@ -239,18 +239,23 @@ unsigned sh4der_emit_draw_dots(sh4der_emit_t *emit, sh4der_fxworld_t *world, flo
 #ifdef _arch_dreamcast
 
 #include <kos.h>
+#include "sh4der_pvrx.h"
 
 static void emit_pvr_send_(void *user, const void *data, uint32_t bytes) {
     (void)user;
     pvr_prim(data, bytes);
 }
 
-/* a 16-bit texture, row by row (not twiddled), into new video memory; 0 when short */
+/* a 16-bit texture, row by row (not twiddled), into new video memory by PVR DMA; src is 32-byte
+   aligned and w x h x 2 a multiple of 32. 0 when video memory is short or the copy is refused */
 static void *emit_tex_(const uint16_t *src, int w, int h) {
     const size_t bytes = (size_t)w * (size_t)h * 2u;
     pvr_ptr_t t = pvr_mem_malloc(bytes);
 
-    if (t) pvr_txr_load(src, t, bytes);
+    if (t && sh4der_pvrx_txr_upload(t, src, (uint32_t)bytes) != 0) {
+        pvr_mem_free(t);
+        t = NULL;
+    }
     return (void *)t;
 }
 

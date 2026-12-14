@@ -26,6 +26,7 @@
 #include <kos.h>
 #include "sh4der_spark.h"
 #include "sh4der_guard.h"
+#include <ksma_fill.h>
 
 static pvr_poly_hdr_t spark_hdr __attribute__((aligned(32)));
 
@@ -36,7 +37,7 @@ static pvr_poly_hdr_t spark_hdr __attribute__((aligned(32)));
 int sh4der_spark_init(void *texture, int width, int height, int txr_format) {
     pvr_poly_cxt_t c;
 
-    if (!texture) { memset(&spark_hdr, 0, sizeof(spark_hdr)); return 0; }
+    if (!texture) { shz_memset8(&spark_hdr, 0u, sizeof(spark_hdr)); return 0; }
     pvr_poly_cxt_txr(&c, PVR_LIST_TR_POLY, txr_format, width, height, (pvr_ptr_t)texture, PVR_FILTER_BILINEAR);
     c.blend.src = PVR_BLEND_ONE;                    /* additive, no alpha: black adds nothing */
     c.blend.dst = PVR_BLEND_ONE;

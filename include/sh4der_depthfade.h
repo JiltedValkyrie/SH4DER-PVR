@@ -182,10 +182,12 @@ typedef struct sh4der_depthfade {
     pvr_poly_hdr_t h_clear; /**< \brief CLEAR: destination alpha to 0. */
     pvr_poly_hdr_t h_fade;  /**< \brief FADE: the map as a bump texture, the level added to alpha, depth GEQUAL. */
     pvr_poly_hdr_t h_far;   /**< \brief FAR: 255 added to alpha, depth GEQUAL. */
-} sh4der_depthfade_t;
+} __attribute__((aligned(8))) sh4der_depthfade_t;
 
 /** \brief At load, after pvr_init: the target (cleared), the ramp and the four headers. Returns 1; 0 when f is NULL or
-    video memory is short (f is then empty: draw the halo plainly). */
+    video memory is short (f is then empty: draw the halo plainly).
+    The texture goes in by PVR DMA, which the transfer queue (sh4der_dmaq)
+    holds from its init: call this before sh4der_dmaq_init. */
 int sh4der_depthfade_init(sh4der_depthfade_t *f);
 
 /** \brief Frees the video memory, after waiting for the PVR (sh4der_pvrx_wait_idle). A NULL or empty f does nothing. */

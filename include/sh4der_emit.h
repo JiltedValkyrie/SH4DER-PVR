@@ -413,7 +413,9 @@ static inline void sh4der_emit_dot_texels(uint16_t out[SH4DER_EMIT_DOT_SIDE * SH
 */
 /** \brief Dreamcast: makes the streak, dot and mask textures in video memory, compiles the seven headers and points the
     sends at pvr_prim. Call after pvr_init (again after a later one). Returns 1, or 0 when video memory was short (the
-    textured modes then send nothing; TRI still draws). */
+    textured modes then send nothing; TRI still draws).
+    The texture goes in by PVR DMA, which the transfer queue (sh4der_dmaq)
+    holds from its init: call this before sh4der_dmaq_init. */
 int sh4der_emit_setup(sh4der_emit_t *emit);
 
 /** \brief Dreamcast: gives back the textures' video memory and clears the headers. C only. */

@@ -14,8 +14,10 @@
 
 /* The maths is sh4der_depthfade.h (host tested). This file is the PVR side: the depth map target and the code ramp in
    video memory, the map pass's scene, and the four layers of a halo with their headers. KallistiOS path: pvr_mem_malloc,
-   pvr_sq_set16 (the target cleared once), pvr_txr_load (the ramp), pvr_scene_begin_rtt (a sized render to texture at a
-   row pitch of SH4DER_DEPTHFADE_TEX_W), pvr_poly_cxt_txr / _col + pvr_poly_compile, pvr_prim. Waits go through the pvrx
+   sh4der_pvrx_txr_clear (the target cleared once), sh4der_pvrx_txr_upload (the ramp),
+   pvr_scene_begin_rtt (a sized render to texture at a row pitch of SH4DER_DEPTHFADE_TEX_W),
+   pvr_poly_cxt_txr / _col +
+   pvr_poly_compile, pvr_prim. Waits go through the pvrx
    layer: the client's wait hook decides how a wait sleeps. The client ends its own screen scenes through
    sh4der_pvrx_scene_finish. Compiles to nothing off the Dreamcast. */
 
@@ -24,6 +26,7 @@
 #include <kos.h>
 #include "sh4der_depthfade.h"
 #include "sh4der_guard.h"
+#include <ksma_fill.h>
 #include "sh4der_pvrx.h"
 
 #define DF_RAMP_W 256u
@@ -34,7 +37,7 @@
 
 static uint16_t df_ramp_px[DF_RAMP_W * DF_RAMP_H] __attribute__((aligned(32)));
 
-static void df_empty(sh4der_depthfade_t *f) { memset(f, 0, sizeof *f); }
+static void df_empty(sh4der_depthfade_t *f) { KSMA_ZERO_OBJECT(f); }
 
 /* The untextured translucent layers: no culling, depth not written. */
 static void df_col_cxt(pvr_poly_cxt_t *c, int src, int dst, int cmp) {
@@ -58,10 +61,21 @@ int sh4der_depthfade_init(sh4der_depthfade_t *f) {
         df_empty(f);
         return 0;
     }
-    pvr_sq_set16(f->target, 0u, SH4DER_DEPTHFADE_TEX_W * SH4DER_DEPTHFADE_TEX_H * 2u, PVR_DMA_VRAM64);
+    if (sh4der_pvrx_txr_clear(f->target,
+                              SH4DER_DEPTHFADE_TEX_W * SH4DER_DEPTHFADE_TEX_H * 2u) != 0) {
+        pvr_mem_free(f->target);
+        pvr_mem_free(f->ramp);
+        df_empty(f);
+        return 0;
+    }
     for (y = 0; y < DF_RAMP_H; y++)
         for (x = 0; x < DF_RAMP_W; x++) df_ramp_px[y * DF_RAMP_W + x] = (uint16_t)x;    /* texel x is code x */
-    pvr_txr_load(df_ramp_px, f->ramp, sizeof df_ramp_px);
+    if (sh4der_pvrx_txr_upload(f->ramp, df_ramp_px, sizeof df_ramp_px) != 0) {
+        pvr_mem_free(f->target);
+        pvr_mem_free(f->ramp);
+        df_empty(f);
+        return 0;
+    }
 
     /* the map pass: the ramp, u repeats (a turn a repeat), v clamped */
     pvr_poly_cxt_txr(&c, PVR_LIST_OP_POLY, PVR_TXRFMT_RGB565 | PVR_TXRFMT_NONTWIDDLED, (int)DF_RAMP_W, (int)DF_RAMP_H, f->ramp, PVR_FILTER_NEAREST);

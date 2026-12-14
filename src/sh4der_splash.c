@@ -157,6 +157,7 @@ unsigned sh4der_splash_draw(sh4der_splash_t *splash, const sh4der_emit_t *emit, 
 #ifdef _arch_dreamcast
 
 #include <kos.h>
+#include "sh4der_pvrx.h"
 
 static void splash_pvr_send_(void *user, const void *data, uint32_t bytes) {
     (void)user;
@@ -188,7 +189,10 @@ int sh4der_splash_setup(sh4der_splash_t *splash) {
     sh4der_splash_atlas_texels(texels);
     t = pvr_mem_malloc(bytes);
     if (!t) return 0;
-    pvr_txr_load(texels, t, bytes);
+    if (sh4der_pvrx_txr_upload(t, texels, (uint32_t)bytes) != 0) {
+        pvr_mem_free(t);
+        return 0;
+    }
     splash->tex_atlas = (void *)t;
     splash_hdr_(splash->hdr[SH4DER_SPLASH_HDR_BLEND], splash->tex_atlas, 0);
     splash_hdr_(splash->hdr[SH4DER_SPLASH_HDR_ADD], splash->tex_atlas, 1);

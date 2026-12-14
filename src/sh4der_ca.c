@@ -19,7 +19,7 @@
 
 #include "../include/sh4der_ca.h"
 #include "../include/sh4der_guard.h"
-#include <string.h>
+#include <sh4zam/shz_mem.h>
 
 #ifdef _arch_dreamcast
 
@@ -27,7 +27,7 @@
    accelerator. The words are read through a copy, so no wider pointer is cast. */
 static int ca_header_ok(const pvr_poly_hdr_t *hdr) {
     uint32_t words[8];
-    memcpy(words, hdr, sizeof(words));
+    shz_memcpy4(words, hdr, sizeof(words));
     return sh4der_poly_hdr_ok(words);
 }
 

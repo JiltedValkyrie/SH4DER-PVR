@@ -88,6 +88,7 @@ No streak leans more than `SH4DER_FX_SLANT_MAX` 60 degrees. `sh4der_emit_setup` 
 
 ## Pitfalls
 
+- **Load the texture before the transfer queue starts.** The texture goes into video memory by PVR DMA, and the transfer queue (`sh4der_dmaq`) holds that channel from `sh4der_dmaq_init` on, so the copy is refused. Call the setup before `sh4der_dmaq_init`, between scenes.
 - Draw after the world in the translucent list, with the same depth base and scale (`sh4der_fx_depth`), or the particles hide behind the world.
 - The draw never opens or closes a list and never waits for the graphics chip: your program does that.
 - Call `sh4der_emit_setup` again after every `pvr_init`.

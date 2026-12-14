@@ -416,10 +416,9 @@ static inline int sh4der_impact_next(const sh4der_impact_t *im, const sh4der_spa
                     }
                     if (k < 4) continue;
                 } else {
-                    sh4der_spark_t s;
+                    sh4der_spark_t s = { 0 };
                     sh4der_spark_view_t one = *vw;
 
-                    memset(&s, 0, sizeof s);
                     s.p[0] = pt.p[0]; s.p[1] = pt.p[1]; s.p[2] = pt.p[2];
                     s.q[0] = half; s.q[1] = pt.spin;
                     s.argb = pt.argb; s.life_ms = 1u; s.cell = (uint8_t)l->cell;

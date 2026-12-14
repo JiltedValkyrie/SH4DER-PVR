@@ -74,7 +74,8 @@
 #ifndef SH4DER_DEFORM_H
 #define SH4DER_DEFORM_H
 
-#include <string.h>
+#include <sh4zam/shz_mem.h>
+#include <ksma_fill.h>
 #include "sh4der_core.h"
 
 #ifdef __cplusplus
@@ -184,7 +185,7 @@ static inline int sh4der_deform_init(sh4der_deform_t *d, uint8_t *cells, int w, 
     d->rim = SH4DER_DEFORM_RIM;
     d->refill = 0.0f;
     d->refill_carry = 0.0f;
-    memset(cells, SH4DER_DEFORM_LEVEL, (size_t)w * (size_t)h);
+    ksma_fill_bytes(cells, SH4DER_DEFORM_LEVEL, (size_t)w * (size_t)h);
     return 1;
 }
 
@@ -219,7 +220,7 @@ static inline unsigned sh4der_deform_recentre(sh4der_deform_t *d, float x, float
         return 0;
     }
     if (dx >= d->w || dx <= -d->w || dz >= d->h || dz <= -d->h) {   /* a jump past the whole window: nothing survives */
-        memset(d->cells, SH4DER_DEFORM_LEVEL, (size_t)d->w * (size_t)d->h);
+        ksma_fill_bytes(d->cells, SH4DER_DEFORM_LEVEL, (size_t)d->w * (size_t)d->h);
         d->origin_x = nx;
         d->origin_z = nz;
         return (unsigned)(d->w * d->h);
@@ -240,7 +241,7 @@ static inline unsigned sh4der_deform_recentre(sh4der_deform_t *d, float x, float
         const int world = dz > 0 ? d->origin_z + d->h + i : nz + i;
         const int row = sh4der_deform_wrap_(world, d->h);
 
-        memset(d->cells + (size_t)row * (size_t)d->w, SH4DER_DEFORM_LEVEL, (size_t)d->w);
+        ksma_fill_bytes(d->cells + (size_t)row * (size_t)d->w, SH4DER_DEFORM_LEVEL, (size_t)d->w);
         reset += (unsigned)d->w;
     }
     d->origin_z = nz;
@@ -619,7 +620,7 @@ static inline unsigned sh4der_deform_prints_quad(const sh4der_deform_prints_t *p
             return 0;                                           /* an overflowing size: drop the quad, write nothing */
         }
     }
-    memcpy(out, tmp, sizeof(tmp));
+    shz_memcpy(out, tmp, sizeof(tmp));
     return 4u;
 }
 

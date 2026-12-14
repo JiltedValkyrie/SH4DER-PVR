@@ -289,7 +289,8 @@ static inline void sh4der_splash_atlas_texels(uint16_t out[SH4DER_SPLASH_ATLAS_S
 */
 /** \brief Dreamcast: makes the atlas in video memory, compiles the two headers (blended, added) and points the sends at
     pvr_prim. Call after pvr_init (again after a later one). Returns 1, or 0 when video memory was short (nothing is
-    then drawn). */
+    then drawn). The texture goes in by PVR DMA, which the transfer queue (sh4der_dmaq)
+    holds from its init: call this before sh4der_dmaq_init. */
 int sh4der_splash_setup(sh4der_splash_t *splash);
 
 /** \brief Dreamcast: frees the atlas and clears the headers. C only. */

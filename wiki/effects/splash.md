@@ -132,6 +132,7 @@ The values below come from the README's "Splash tuning" section. The first group
 
 ## Pitfalls
 
+- **Load the texture before the transfer queue starts.** The texture goes into video memory by PVR DMA, and the transfer queue (`sh4der_dmaq`) holds that channel from `sh4der_dmaq_init` on, so the copy is refused. Call the setup before `sh4der_dmaq_init`, between scenes.
 - **Use the rain's own emitter and weight.** A splash belongs to a drop that the rain drew. Another emitter, or another weight, gives splashes that do not match the rain.
 - **Only an emitter with `SPLASH` contacts makes splashes.** An emitter set to `SH4DER_EMIT_CONTACT_RINGS` (drizzle) or `NONE` draws nothing here.
 - **Draw after the world, and use the world's depth key.** Draw the splashes after the world, and give `sh4der_fx_depth` the same pair of numbers as the world's own geometry. Otherwise the crowns can show through walls, or sit wrongly behind nearby geometry.

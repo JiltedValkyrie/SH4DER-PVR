@@ -171,7 +171,10 @@ typedef struct sh4der_trail_src {
     int flat;   /**< \brief 1: no chip offsets on the copy (a setup where they shift the picture instead; set after sh4der_trail_src_get). */
 } sh4der_trail_src_t;
 
-/** \brief Load time, once per load: the mask (128 B VRAM, NULL: no VRAM) and the preconditions (dithering off, vertical scale 1.0). */
+/** \brief Load time, once per load: the mask (128 B VRAM, NULL: no VRAM) and the
+    preconditions (dithering off,
+    vertical scale 1.0). The texture goes in by PVR DMA, which the transfer queue (sh4der_dmaq)
+    holds from its init: call this before sh4der_dmaq_init. */
 pvr_ptr_t sh4der_trail_setup(void);
 
 /** \brief Frame: the front buffer as the copies' source, and the stride (640). Call once a frame, before the layers. */

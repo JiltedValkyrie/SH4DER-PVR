@@ -21,12 +21,13 @@
 #ifdef _arch_dreamcast
 
 #include <dc/video.h>
+#include "sh4der_pvrx.h"
 
 /* The column mask: 8 x 8 ARGB1555, alpha 1 on even columns, 0 on odd, black. The texture is stored twiddled (the PVR's
    Morton-order texel layout, where x and y bits are interleaved), so the words below are in storage order, not row order:
    in that order each pair of equal values is one texel pair, which is why the pattern reads 1, 1, 0, 0 in memory yet gives
    alternating columns on screen. 0x8000 = alpha 1, black; 0x0000 = alpha 0, black. */
-static const uint16_t trail_mask_data[SH4DER_TRAIL_MASK_BYTES / 2] __attribute__((aligned(4))) = {
+static const uint16_t trail_mask_data[SH4DER_TRAIL_MASK_BYTES / 2] __attribute__((aligned(32))) = {
     0x8000, 0x8000, 0x0000, 0x0000, 0x8000, 0x8000, 0x0000, 0x0000, 0x8000, 0x8000, 0x0000, 0x0000, 0x8000, 0x8000, 0x0000, 0x0000,
     0x8000, 0x8000, 0x0000, 0x0000, 0x8000, 0x8000, 0x0000, 0x0000, 0x8000, 0x8000, 0x0000, 0x0000, 0x8000, 0x8000, 0x0000, 0x0000,
     0x8000, 0x8000, 0x0000, 0x0000, 0x8000, 0x8000, 0x0000, 0x0000, 0x8000, 0x8000, 0x0000, 0x0000, 0x8000, 0x8000, 0x0000, 0x0000,
@@ -39,7 +40,10 @@ static const uint16_t trail_mask_data[SH4DER_TRAIL_MASK_BYTES / 2] __attribute__
 pvr_ptr_t sh4der_trail_setup(void) {
     pvr_ptr_t mask = pvr_mem_malloc(SH4DER_TRAIL_MASK_BYTES);
     if (!mask) return NULL;
-    pvr_txr_load(trail_mask_data, mask, SH4DER_TRAIL_MASK_BYTES);
+    if (sh4der_pvrx_txr_upload(mask, trail_mask_data, SH4DER_TRAIL_MASK_BYTES) != 0) {
+        pvr_mem_free(mask);
+        return NULL;
+    }
     vid_set_dithering(false);          /* dithering would add a pattern to the front buffer that every later copy would re-blend and amplify */
     pvr_set_vertical_scale(1.0f);      /* 1.0 = no vertical stretch, so the buffer's rows map 1:1 onto the copy's texture rows */
     return mask;

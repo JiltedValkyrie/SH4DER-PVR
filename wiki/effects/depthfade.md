@@ -97,6 +97,7 @@ sh4der_pvrx_scene_finish();
 
 ## Pitfalls
 
+- **Load the texture before the transfer queue starts.** The texture goes into video memory by PVR DMA, and the transfer queue (`sh4der_dmaq`) holds that channel from `sh4der_dmaq_init` on, so the copy is refused. Call the setup before `sh4der_dmaq_init`, between scenes.
 - **Autosort left on.** The PVR then reorders the four layers and the glow comes out wrong. Turn autosort off for the translucent list.
 - **Dithering left on.** Dithering changes the lowest bits of each pixel, so the depth codes in the map come out wrong and the fade shows noise.
 - **The far quad left off.** Without it, the level comes round again every 1.2 m. Scene that is more than 30 cm behind the glow can then dim the glow in bands.

@@ -30,6 +30,7 @@
 #include "sh4der_lens.h"
 #include "sh4der_pvrx.h"
 #include "sh4der_guard.h"
+#include <ksma_fill.h>
 
 _Static_assert(sizeof(sh4der_lens_grain_t) == 64, "sh4der_lens_grain_t is 64 bytes");
 _Static_assert(sizeof(pvr_poly_hdr_t) == 32, "a polygon header is 32 bytes");
@@ -105,13 +106,13 @@ static void grain_header(sh4der_lens_grain_t *g) {
     c.txr.env = PVR_TXRENV_MODULATE;
     c.gen.specular = PVR_SPECULAR_ENABLE;   /* the offset colour (1 - a) rides in oargb */
     pvr_poly_compile(&h, &c);
-    memcpy(g->hdr, &h, sizeof(g->hdr));
+    shz_memcpy4(g->hdr, &h, sizeof(g->hdr));
 }
 
 /* Zero a grain and take the caller's size: 0 for a bad one. */
 static int grain_begin(sh4der_lens_grain_t *g, unsigned tile, unsigned px) {
     if (!g) return 0;
-    memset(g, 0, sizeof(*g));
+    KSMA_ZERO_OBJECT(g);
     if (!sh4der_lens_grain_tile_ok(tile) || px < 1u || px > 2u) return 0;
     g->tile = (uint16_t)tile; g->px = (uint8_t)px;
     g->move = SH4DER_LENS_MOVE_JUMP; g->step = 1u;
@@ -119,25 +120,34 @@ static int grain_begin(sh4der_lens_grain_t *g, unsigned tile, unsigned px) {
     return 1;
 }
 
-/* Allocate the tile and upload it a row at a time from a 32-byte aligned row on the stack: the made texels of `kind`
-   (texels NULL), or the caller's. Fills the mean. 0 (nothing kept) when video memory is short. */
+/* Allocate the tile, build it whole in RAM and load it by PVR DMA: the made texels of `kind`
+   (texels NULL), or the caller's. Fills the mean. 0 (nothing kept) when video memory is short
+   or the copy is refused. */
+static uint16_t grain_ram[SH4DER_LENS_GRAIN_TILE_MAX * SH4DER_LENS_GRAIN_TILE_MAX]
+    __attribute__((aligned(32)));
+
 static int grain_upload(sh4der_lens_grain_t *g, const uint16_t *texels, uint32_t seed, unsigned kind) {
     const uint32_t t = g->tile;
-    uint16_t row[SH4DER_LENS_GRAIN_TILE_MAX] __attribute__((aligned(32)));
     uint32_t sum[3] = { 0u, 0u, 0u }, x, y, c;
     if (!(g->tex = pvr_mem_malloc(t * t * 2u))) return 0;
     for (y = 0; y < t; y++) {
         for (x = 0; x < t; x++) {
             unsigned lv[3];
             if (texels) {
-                row[x] = texels[y * t + x];
-                lv[0] = (row[x] >> 8) & 15u; lv[1] = (row[x] >> 4) & 15u; lv[2] = row[x] & 15u;
+                grain_ram[y * t + x] = texels[y * t + x];
+                lv[0] = (grain_ram[y * t + x] >> 8) & 15u;
+                lv[1] = (grain_ram[y * t + x] >> 4) & 15u;
+                lv[2] = grain_ram[y * t + x] & 15u;
             } else {
-                row[x] = sh4der_lens_grain_texel(y * t + x, seed, kind, lv);
+                grain_ram[y * t + x] = sh4der_lens_grain_texel(y * t + x, seed, kind, lv);
             }
             sum[0] += lv[0]; sum[1] += lv[1]; sum[2] += lv[2];
         }
-        pvr_txr_load(row, (uint8_t *)g->tex + y * t * 2u, t * 2u);
+    }
+    if (sh4der_pvrx_txr_upload(g->tex, grain_ram, t * t * 2u) != 0) {
+        pvr_mem_free((pvr_ptr_t)g->tex);
+        g->tex = NULL;
+        return 0;
     }
     for (c = 0; c < 3u; c++) g->mean[c] = sh4der_lens_grain_mean(sum[c], t * t);
     g->owned = 1u;
@@ -147,7 +157,7 @@ static int grain_upload(sh4der_lens_grain_t *g, const uint16_t *texels, uint32_t
 int sh4der_lens_grain_make(sh4der_lens_grain_t *g, unsigned tile, unsigned px, uint32_t seed, unsigned kind) {
     if (!grain_begin(g, tile, px) || kind > SH4DER_LENS_GRAIN_SOFT) return 0;
     g->kind = (uint8_t)kind;
-    if (!grain_upload(g, NULL, seed, kind)) { memset(g, 0, sizeof(*g)); return 0; }
+    if (!grain_upload(g, NULL, seed, kind)) { KSMA_ZERO_OBJECT(g); return 0; }
     sh4der_lens_init_headers();
     grain_header(g);
     g->ready = 1u;
@@ -156,7 +166,7 @@ int sh4der_lens_grain_make(sh4der_lens_grain_t *g, unsigned tile, unsigned px, u
 
 int sh4der_lens_grain_load(sh4der_lens_grain_t *g, const uint16_t *texels, unsigned tile, unsigned px) {
     if (!grain_begin(g, tile, px) || !texels) return 0;
-    if (!grain_upload(g, texels, 0u, SH4DER_LENS_GRAIN_MONO)) { memset(g, 0, sizeof(*g)); return 0; }
+    if (!grain_upload(g, texels, 0u, SH4DER_LENS_GRAIN_MONO)) { KSMA_ZERO_OBJECT(g); return 0; }
     sh4der_lens_init_headers();
     grain_header(g);
     g->ready = 1u;
@@ -204,16 +214,16 @@ void sh4der_lens_grain_free(sh4der_lens_grain_t *g) {
         sh4der_pvrx_wait_idle();   /* the last scene's lists are with the renderer, and it has finished: reading the tile (the client's hook decides sleep or poll) */
         pvr_mem_free((pvr_ptr_t)g->tex);
     }
-    memset(g, 0, sizeof(*g));
+    KSMA_ZERO_OBJECT(g);
 }
 
 void sh4der_lens_grain_forget(sh4der_lens_grain_t *g) {
-    if (g) memset(g, 0, sizeof(*g));
+    if (g) KSMA_ZERO_OBJECT(g);
 }
 
 /* Make the first form's grain tile and the headers once per PVR start. Returns 1 once the headers are compiled, also when
    video memory was short and there is no tile (the lens then draws what it can, without grain; sh4der_lens_ready says
-   which). The tile is ARGB4444 texels, loaded one row at a time with pvr_txr_load. */
+   which). The tile is ARGB4444 texels, loaded by PVR DMA (sh4der_pvrx_txr_upload). */
 int sh4der_lens_init(void) {
     if (lens_ready) return 1;
     if (!sh4der_lens_grain_make(&grain0, SH4DER_LENS_GRAIN_TILE, SH4DER_LENS_GRAIN_PX, SH4DER_LENS_GRAIN_SEED, SH4DER_LENS_GRAIN_MONO))

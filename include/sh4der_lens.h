@@ -588,7 +588,10 @@ static inline uint32_t sh4der_lens_flash_argb(float level, const float rgb[3], i
 
 /* Once per PVR start: makes the first form's grain tile and the polygon headers. Returns 1 once the
    headers are compiled, ALSO when video memory was short and there is no tile (the lens then draws what it can, without
-   grain): ask sh4der_lens_ready for the tile. A second call does nothing and returns 1. */
+   grain): ask sh4der_lens_ready for the tile. A second call does nothing and returns 1.
+   The texture goes in by PVR DMA, which the transfer queue (sh4der_dmaq)
+    holds from its init: call this before sh4der_dmaq_init. The grain makers and
+   loaders are the same. */
 int sh4der_lens_init(void);
 /* 1 when sh4der_lens_init has run and its grain tile is in video memory (sh4der_lens_grain will draw); 0 otherwise. */
 int sh4der_lens_ready(void);

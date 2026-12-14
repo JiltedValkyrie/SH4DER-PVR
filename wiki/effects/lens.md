@@ -116,6 +116,7 @@ The vignette mesh holds at most 32 spokes and 16 rings (`SH4DER_LENS_SPOKES_MAX`
 
 ## Pitfalls
 
+- **Load the texture before the transfer queue starts.** The texture goes into video memory by PVR DMA, and the transfer queue (`sh4der_dmaq`) holds that channel from `sh4der_dmaq_init` on, so the copy is refused. Call the setup before `sh4der_dmaq_init`, between scenes.
 - **Ask `sh4der_lens_ready()`, not `sh4der_lens_init()`.** `sh4der_lens_init` returns 1 even when there was no video memory for the grain tile. The lens then draws without grain. `sh4der_lens_ready()` says whether the tile is there. Nothing tries again until the next PVR start.
 - **A PVR start clears video memory.** Call `sh4der_lens_forget();` at each PVR start, and then run the init and the setup again.
 - **Rebuild the vignette when the screen size changes.** Call `sh4der_lens_vignette_setup(w, h);` again.

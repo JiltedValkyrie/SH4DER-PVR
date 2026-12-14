@@ -122,6 +122,7 @@ void trail_frame(float yaw, float pitch, float focal, float z) {
 
 ## Pitfalls
 
+- **Load the texture before the transfer queue starts.** The texture goes into video memory by PVR DMA, and the transfer queue (`sh4der_dmaq`) holds that channel from `sh4der_dmaq_init` on, so the copy is refused. Call the setup before `sh4der_dmaq_init`, between scenes.
 - **Screen mode.** `sh4der_trail_setup` turns dithering off and sets the vertical scale to 1.0. It does not set the screen mode. The copies read the front buffer as a 640-wide picture, so keep 640 x 480 with no 2X anti-aliasing.
 - **One stride user per frame.** The PVR's stride register (the setting for the width of one row of the picture in memory) is shared with the frame textures of [Chromatic Aberration](ca.md). A frame texture is the picture drawn into a texture instead of onto the screen, and then drawn onto the screen. Never use a trail and a frame texture in the same frame.
 - **No mask, no copies.** The copy passes need the mask. Without it, the swap shows on every column. `sh4der_trail_draw` and `sh4der_trail_draw_taa` draw nothing when the mask is NULL, so a failed setup shows no trail.

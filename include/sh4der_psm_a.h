@@ -81,9 +81,9 @@
 #define SH4DER_PSM_A_H
 
 #include <stdint.h>
-#include <string.h>
 
 #include "sh4der_psm_pvr.h"
+#include <ksma_fill.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -142,7 +142,7 @@ typedef struct sh4der_psm_a {
     unsigned sent_tris;          /**< triangles the PVR was given (after clipping) */
     unsigned dropped;            /**< world triangles that gave nothing: outside the map, or no area in it */
     int built;                   /**< 1: the map is fitted for this frame */
-} sh4der_psm_a_t;
+} __attribute__((aligned(8))) sh4der_psm_a_t;
 
 /** \brief One triangle the PVR draws: map pixels, y with the pass's origin added. */
 typedef struct sh4der_psm_a_tri {
@@ -151,7 +151,7 @@ typedef struct sh4der_psm_a_tri {
 
 /** \brief Set the pass's size and place, and clear the counts (the hold too). */
 static inline void sh4der_psm_a_init(sh4der_psm_a_t *a, unsigned size, unsigned row) {
-    memset(a, 0, sizeof *a);
+    KSMA_ZERO_OBJECT(a);
     a->size = size;
     a->y0 = 32.0f * (float)row;
 }
@@ -284,7 +284,7 @@ typedef struct sh4der_psm_a_target {
     unsigned cut_bad;                /**< bad restore words from a recovery inside begin, returned by settle */
     pvr_poly_hdr_t hdr_caster, hdr_layer;
     sh4der_tilecut_t cut;
-} sh4der_psm_a_target_t;
+} __attribute__((aligned(8))) sh4der_psm_a_target_t;
 
 /** \brief Video memory for the target (size x (row x 32 + size) x 2 bytes) and the headers; the tile cut set up. 1 on
     success, 0 with no video memory (draw no shadow). Call after pvr_init, with no render running. */
