@@ -30,19 +30,30 @@
 
     THERMAL cannot be a per-channel line. A thermal ramp (cold blue, red,
     white-hot) maps luma to colour, and a per-channel line sees each channel
-    on its own. So THERMAL draws a CPU map instead: the grid sh4der_look reads
-    (80 x 60 RGB565) through a 64-entry luma LUT (sh4der_visor_lut) into a
-    128 x 64 texture, drawn full screen over the frame with the fade as its
-    alpha. The map is 80 x 60 samples of the previous frame, the coarse grid a
-    thermal camera has. sh4der_visor_fit_ramp gives the closest affine
-    (per-channel) version for comparison; the host test prints its error.
+    on its own. So THERMAL draws a CPU map instead, made every frame it is on:
+    1. sh4der_visor_thermal_begin opens a small scene that renders into a
+       texture (80 x 60 pixels, in a 128 x 64 RGB565 texture). The client
+       draws its world into it, with screen x and y multiplied by
+       SH4DER_VISOR_THERMAL_SCALE.
+    2. sh4der_visor_thermal_end finishes that scene, waits for its render,
+       copies the texture to RAM by PVR DMA, puts each pixel's luma through a
+       64-entry LUT (sh4der_visor_lut) and loads the result into the map
+       texture by PVR DMA.
+    3. The screen's scene draws the map full screen over the frame
+       (sh4der_visor_draw_thermal), with the fade as its alpha.
+    The map comes from the small render, never from the screen, so it never
+    reads its own output. It is the coarse grid a thermal camera has.
+    sh4der_visor_fit_ramp gives the closest affine (per-channel) version for
+    comparison; the host test prints its error.
 
     Fade: sh4der_visor_fade eases an amount 0..1 with smoothstep over
     SH4DER_VISOR_FADE_IN_S (in) or SH4DER_VISOR_FADE_OUT_S (out).
 
-    Order, per frame: sh4der_visor_fade for the amount, sh4der_visor_grade and
-    sh4der_look_solve for the grade layers, then the draws for the parts the
-    mode uses (a fade of 0 skips them).
+    Order, per frame: sh4der_visor_fade for the amount; for THERMAL, after the
+    last scene's render, sh4der_visor_thermal_begin, the world, and
+    sh4der_visor_thermal_end; for the others, sh4der_visor_grade and
+    sh4der_look_solve for the grade layers; then the screen's scene, with the
+    draws for the parts the mode uses (a fade of 0 skips them).
 
     Maturity: wiki/features.md
     The effect: shows the world as through a device: green night vision,
@@ -116,12 +127,19 @@ typedef struct sh4der_visor_desc {
     int thermal;              /**< \brief 1: the CPU map path (the grade is unused). */
 } sh4der_visor_desc_t;
 
-/** \brief The shipped presets. THERMAL's gain and lift are filled by sh4der_visor_preset (the fit). */
+/** \brief The shipped presets. THERMAL's gain and lift are filled by sh4der_visor_preset (the fit).
+    NIGHT and AMBER brighten the frame (exposure above 1) and lift the darks, with contrast 1: a
+    contrast above 1 adds a negative offset, (1 - contrast) / 2, after the gain, which turns a dark
+    scene black.
+    The grade scales each channel on its own, so a scene with little green stays dim in NIGHT;
+    the lift keeps it readable. */
 static const sh4der_visor_desc_t sh4der_visor_presets[SH4DER_VISOR_MODES] = {
     /* OFF      */ { { 1, 1, 1 }, { 0, 0, 0 }, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0 },
-    /* NIGHT    */ { { 0.30f, 1.00f, 0.35f }, { 0.00f, 0.05f, 0.00f }, 1.20f, 1.10f, 0.25f, 0.35f, 0.45f, 0.15f, 0 },
+    /* NIGHT    */ { { 0.35f, 1.00f, 0.35f }, { 0.00f, 0.06f, 0.02f }, 1.00f, 1.80f,
+                     0.25f, 0.35f, 0.45f, 0.15f, 0 },
     /* THERMAL  */ { { 1, 1, 1 }, { 0, 0, 0 }, 1.00f, 1.00f, 0.10f, 0.25f, 0.30f, 0.00f, 1 },
-    /* AMBER    */ { { 1.00f, 0.62f, 0.10f }, { 0.02f, 0.01f, 0.00f }, 1.10f, 0.95f, 0.20f, 0.20f, 0.40f, 0.25f, 0 }
+    /* AMBER    */ { { 1.00f, 0.62f, 0.18f }, { 0.05f, 0.03f, 0.00f }, 1.00f, 1.60f,
+                     0.20f, 0.20f, 0.40f, 0.25f, 0 }
 };
 
 /** \brief The thermal ramp at luma `l` (0..1), one channel, piecewise linear over the three stops. */
@@ -180,6 +198,55 @@ static inline void sh4der_visor_lut(uint16_t lut[SH4DER_VISOR_LUT_BINS]) {
         lut[i] = (uint16_t)(((unsigned)(v[0] * 31.0f + 0.5f) << 11) | ((unsigned)(v[1] * 63.0f + 0.5f) << 5) |
                             (unsigned)(v[2] * 31.0f + 0.5f));
     }
+}
+
+/** \brief The screen x and y scale for the world drawn into the thermal scene: 80 / 640. */
+#define SH4DER_VISOR_THERMAL_SCALE ((float)SH4DER_FOCUS_SRC_W / SH4DER_FOCUS_SCREEN_W)
+
+/** \brief The thermal tables: each RGB565 channel's share of the luma sum, and the LUT. With
+    them, a pixel's bin is (red[r] + green[g] + blue[b]) >> 10, the same number
+    sh4der_look_luma565 gives, with no multiply. */
+typedef struct sh4der_visor_thermal_tab {
+    uint16_t red[32];                     /**< \brief 77 x the 8-bit red of each 5-bit value. */
+    uint16_t green[64];                   /**< \brief 150 x the 8-bit green of each 6-bit value. */
+    uint16_t blue[32];                    /**< \brief 29 x the 8-bit blue of each 5-bit value. */
+    /** \brief Luma bin to thermal colour (sh4der_visor_lut). */
+    uint16_t lut[SH4DER_VISOR_LUT_BINS];
+} sh4der_visor_thermal_tab_t;
+
+/** \brief Fill the thermal tables. Once at load. */
+static inline void sh4der_visor_thermal_tables(sh4der_visor_thermal_tab_t *t) {
+    unsigned i;
+
+    for (i = 0; i < 32u; i++) {
+        t->red[i] = (uint16_t)(77u * (i << 3));
+        t->blue[i] = (uint16_t)(29u * (i << 3));
+    }
+    for (i = 0; i < 64u; i++)
+        t->green[i] = (uint16_t)(150u * (i << 2));
+    sh4der_visor_lut(t->lut);
+}
+
+/** \brief A pixel's thermal colour through the tables: lut[sh4der_look_luma565(p)] exactly. */
+static inline uint16_t sh4der_visor_thermal_px(const sh4der_visor_thermal_tab_t *t, unsigned p) {
+    const unsigned sum = (unsigned)t->red[p >> 11] + t->green[(p >> 5) & 63u] + t->blue[p & 31u];
+
+    return t->lut[sum >> 10];
+}
+
+/** \brief The thermal map from the small render, in place: `tex` is TEX_W x TEX_H RGB565 with
+    the render's SRC_W x SRC_H pixels in its top-left (rows TEX_W apart). Each of those pixels
+    goes through the tables, then the edge is copied into the padding. */
+static inline void sh4der_visor_thermal_map(const sh4der_visor_thermal_tab_t *t, uint16_t *tex) {
+    unsigned x, y;
+
+    for (y = 0; y < SH4DER_FOCUS_SRC_H; y++) {
+        uint16_t *row = tex + y * SH4DER_FOCUS_TEX_W;
+
+        for (x = 0; x < SH4DER_FOCUS_SRC_W; x++)
+            row[x] = sh4der_visor_thermal_px(t, row[x]);
+    }
+    sh4der_focus_pad_(tex);
 }
 
 /** \brief The thermal map: the grid `src` (SRC_W x SRC_H RGB565) through the LUT into `dst` (TEX_W x TEX_H), padded. */
@@ -247,13 +314,38 @@ static inline float sh4der_visor_fade(sh4der_visor_fade_t *f, int on, float dt) 
     the headers that draw the grain, the scanlines and the vignette. */
 typedef struct sh4der_visor_gpu {
     sh4der_focus_gpu_t thermal;      /**< \brief The thermal map (the focus texture type). */
+    pvr_ptr_t thermal_src;           /**< \brief The small render the map is made from, 16 KB. */
+    uint16_t *thermal_ram;           /**< \brief Its copy in RAM, 16 KB on a multiple of 32. */
+    sh4der_visor_thermal_tab_t thermal_tab;   /**< \brief The thermal tables, filled by init. */
     pvr_poly_hdr_t layer[4];         /**< \brief One untextured header per look layer kind (MULTIPLY, BOOST, ADD, INVERT). */
     pvr_ptr_t grain_tex, scan_tex;   /**< \brief Grain tile and scanline tile, linear RGB565. */
     pvr_poly_hdr_t grain_hdr, scan_hdr, vig_hdr;
 } sh4der_visor_gpu_t;
 
-/** \brief Allocate and compile everything; 0 or -1 (no VRAM). The LUT and grain tile are the caller's to fill and upload. */
+/** \brief Allocate and compile everything; 0 or -1 (no VRAM). The LUT and the two tiles are
+    the caller's to fill; sh4der_visor_upload_tiles loads the tiles. */
 int sh4der_visor_init(sh4der_visor_gpu_t *g);
+/** rief Give back everything sh4der_visor_init took, so a failed set-up can be tried again
+    without losing video memory. Call it between scenes. Safe on a struct init refused. */
+void sh4der_visor_free(sh4der_visor_gpu_t *g);
+/** \brief Load the grain tile (SH4DER_VISOR_GRAIN_BYTES) and the scanline tile
+    (SH4DER_VISOR_SCAN_BYTES) into video memory by PVR DMA. Both buffers on a multiple of 32.
+    It waits for the last scene's render, so call it between scenes, not inside one.
+    0 loaded; -1 refused (a buffer not on 32, or the DMA queue holds the channel): that tile
+    keeps what it held. */
+int sh4der_visor_upload_tiles(const sh4der_visor_gpu_t *g, const uint16_t *grain,
+                              const uint16_t *scan);
+/** \brief Open the thermal scene: a render into the small texture, SH4DER_FOCUS_SRC_W x
+    SH4DER_FOCUS_SRC_H pixels. Call it between scenes, after the last one's render is done
+    (sh4der_visor_thermal_end and the screen's scene must not overlap it). Then draw the world
+    into it, with lists begun and finished as usual and screen x and y multiplied by
+    SH4DER_VISOR_THERMAL_SCALE. 0 open; -1 refused, and then no scene is open. */
+int sh4der_visor_thermal_begin(sh4der_visor_gpu_t *g);
+/** \brief Finish the thermal scene through sh4der_pvrx_scene_finish, wait for its render, copy
+    it to RAM by PVR DMA, make the map (sh4der_visor_thermal_map) and load it into the thermal
+    texture by PVR DMA. Blocking. 0 done; -1 when the wait or a copy failed or was refused, and
+    then the map keeps what it held. */
+int sh4der_visor_thermal_end(sh4der_visor_gpu_t *g);
 /** \brief The grade's layers, full screen, in the TR list (between pvr_list_begin / end). */
 void sh4der_visor_draw_grade(const sh4der_visor_gpu_t *g, const sh4der_look_layer_t *l, int n);
 /** \brief The thermal map over the frame with `amount` as alpha. */

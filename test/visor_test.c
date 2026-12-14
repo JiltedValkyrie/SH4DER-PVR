@@ -147,8 +147,81 @@ static int vignette_and_fade(void) {
     return 0;
 }
 
+/* A dark scene stays readable: night and amber at full amount make a dark blue background and a
+   dark grey no darker than they came in, and leave at least one channel above 0.1. */
+static int dark_readable(void) {
+    static const float dark[2][3] = {
+        { 0.06f, 0.09f, 0.19f },
+        { 0.10f, 0.10f, 0.10f }
+    };
+    static const int modes[2] = { SH4DER_VISOR_NIGHT, SH4DER_VISOR_AMBER };
+    sh4der_visor_desc_t d;
+    sh4der_look_grade_t g;
+    sh4der_look_layer_t l[SH4DER_LOOK_LAYERS];
+    int m, k, c, n;
+
+    for (m = 0; m < 2; m++) {
+        sh4der_visor_preset(modes[m], &d);
+        sh4der_visor_grade(&d, 1.0f, &g);
+        n = sh4der_look_solve(&g, l);
+        for (k = 0; k < 2; k++) {
+            float in_luma = 0.0f;
+            float out_luma = 0.0f;
+            float out_max = 0.0f;
+            static const float w[3] = { 0.299f, 0.587f, 0.114f };
+
+            for (c = 0; c < 3; c++) {
+                const float y = through(l, n, c, dark[k][c]);
+
+                in_luma += w[c] * dark[k][c];
+                out_luma += w[c] * y;
+                if (y > out_max) out_max = y;
+            }
+            printf("%s dark %d: luma %.3f -> %.3f, brightest channel %.3f\n",
+                   m ? "amber" : "night", k, in_luma, out_luma, out_max);
+            if (!(out_luma >= in_luma && out_max > 0.1f)) return fail("dark scene stays readable");
+        }
+    }
+    return 0;
+}
+
+/* The thermal map from the small render, in place: the render's pixels go through the LUT, the
+   padding repeats the edge, and the scale maps a 640-wide screen onto the 80-pixel render. */
+static int thermal_from_render(void) {
+    static sh4der_visor_thermal_tab_t tab;
+    static uint16_t tex[SH4DER_FOCUS_TEX_W * SH4DER_FOCUS_TEX_H];
+    const uint16_t *lut = tab.lut;
+    const unsigned last_x = SH4DER_FOCUS_SRC_W - 1u;
+    const unsigned last_y = SH4DER_FOCUS_SRC_H - 1u;
+    unsigned x, y;
+    unsigned p;
+
+    sh4der_visor_thermal_tables(&tab);
+    /* every RGB565 colour: the tables give the colour the luma and the LUT give */
+    for (p = 0; p < 65536u; p++)
+        if (sh4der_visor_thermal_px(&tab, p) != lut[sh4der_look_luma565(p)])
+            return fail("thermal tables match the luma for every colour");
+    for (y = 0; y < SH4DER_FOCUS_TEX_H; y++)
+        for (x = 0; x < SH4DER_FOCUS_TEX_W; x++)
+            tex[y * SH4DER_FOCUS_TEX_W + x] = (x < SH4DER_FOCUS_SRC_W / 2u) ? 0x0000u : 0xffffu;
+    sh4der_visor_thermal_map(&tab, tex);
+    if (tex[0] != lut[0]) return fail("thermal map: black is cold");
+    if (tex[last_x] != lut[sh4der_look_luma565(0xffffu)]) return fail("thermal map: white is hot");
+    if (tex[last_y * SH4DER_FOCUS_TEX_W] != lut[0]) return fail("thermal map: last row mapped");
+    if (tex[SH4DER_FOCUS_SRC_W] != tex[last_x])
+        return fail("thermal map: right padding is the edge");
+    if (tex[SH4DER_FOCUS_SRC_H * SH4DER_FOCUS_TEX_W] != tex[last_y * SH4DER_FOCUS_TEX_W])
+        return fail("thermal map: bottom padding is the edge");
+    if (fabsf(SH4DER_VISOR_THERMAL_SCALE * SH4DER_FOCUS_SCREEN_W - (float)SH4DER_FOCUS_SRC_W) >
+        SH4DER_TEST_TOL)
+        return fail("thermal scale maps the screen onto the render");
+    return 0;
+}
+
 static int run_all(void) {
+    if (thermal_from_render()) return 1;
     if (presets()) return 1;
+    if (dark_readable()) return 1;
     if (thermal_fit()) return 1;
     if (thermal_map()) return 1;
     if (tiles()) return 1;

@@ -118,7 +118,7 @@ Each effect carries a version, and the version sets its label.
 | [taa](effects/taa.md)<br>`sh4der_taa.h` | Temporal anti-aliasing: camera jitter, how much of the last frame to keep, and the shift for a panning camera | v1.00 |
 | [timebase](effects/timebase.md)<br>`sh4der_timebase.h` | A video tape's bent picture: a sideways shift a row, drawn as bands of the frame texture (`sh4der_ca_channel_rows`) | v1.00 |
 | [trail](effects/trail.md)<br>`sh4der_trail.h` | The previous frame laid over this one: motion blur and the temporal anti-aliasing blend | v0.10 |
-| [visor](effects/visor.md)<br>`sh4der_visor.h` | Night, amber and thermal visor looks | v0.10 |
+| [visor](effects/visor.md)<br>`sh4der_visor.h` | Night, amber and thermal visor looks | v0.20 |
 | [warp](effects/warp.md)<br>`sh4der_warp.h` | The frame through a mesh: shockwave, haze, wobble, blur, pixelate, dither | v0.50 |
 | [xray](effects/xray.md)<br>`sh4der_xray.h` | A hidden part of a model (its skeleton, a ghost of its body) shows only where cover hides it, from the order of polygons in the opaque list | v0.20 |
 

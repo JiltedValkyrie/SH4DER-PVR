@@ -19,6 +19,74 @@
 
 #ifdef _arch_dreamcast
 
+#include <malloc.h>
+#include "sh4der_pvrx.h"
+
+#define VISOR_DMA_ALIGN      32u
+#define VISOR_DOWNLOAD_US    20000u   /* 16 KB by PVR DMA takes far less; a stuck copy gives up */
+
+/* Give back everything init took. Each pointer may be NULL. */
+static void visor_release(sh4der_visor_gpu_t *g) {
+    if (g->thermal.tex)
+        pvr_mem_free(g->thermal.tex);
+    if (g->thermal_src)
+        pvr_mem_free(g->thermal_src);
+    if (g->grain_tex)
+        pvr_mem_free(g->grain_tex);
+    if (g->scan_tex)
+        pvr_mem_free(g->scan_tex);
+    free(g->thermal_ram);
+    g->thermal.tex = NULL;
+    g->thermal_src = NULL;
+    g->grain_tex = NULL;
+    g->scan_tex = NULL;
+    g->thermal_ram = NULL;
+}
+
+int sh4der_visor_thermal_begin(sh4der_visor_gpu_t *g) {
+    if (!g || !g->thermal_src)
+        return -1;
+    if (pvr_scene_begin_rtt(g->thermal_src, SH4DER_FOCUS_SRC_W, SH4DER_FOCUS_SRC_H,
+                            SH4DER_FOCUS_TEX_W) < 0)
+        return -1;
+    sh4der_pvrx_scene_begun();
+    return 0;
+}
+
+int sh4der_visor_thermal_end(sh4der_visor_gpu_t *g) {
+    int rc = 0;
+
+    if (sh4der_pvrx_scene_finish() < 0)
+        rc = -1;
+    if (sh4der_pvrx_wait_idle() < 0)
+        return -1;   /* the render may still write the texture: copy nothing */
+    if (rc < 0 || !g || !g->thermal_ram)
+        return -1;
+    if (sh4der_pvrx_vram_download(g->thermal_ram, g->thermal_src, SH4DER_FOCUS_TEX_BYTES,
+                                  SH4DER_PVRX_AREA_64, SH4DER_PVRX_END_POLL,
+                                  VISOR_DOWNLOAD_US) != 0)
+        return -1;
+    sh4der_visor_thermal_map(&g->thermal_tab, g->thermal_ram);
+    return sh4der_pvrx_vram_upload(g->thermal.tex, g->thermal_ram, SH4DER_FOCUS_TEX_BYTES,
+                                   SH4DER_PVRX_AREA_64, VISOR_DOWNLOAD_US);
+}
+
+/* Load the grain and scanline tiles into their video memory by PVR DMA (sh4der_pvrx_txr_upload,
+   which first waits for the last scene's render). Returns 0, or -1 when either copy is refused;
+   a refused tile keeps what it held. */
+int sh4der_visor_upload_tiles(const sh4der_visor_gpu_t *g, const uint16_t *grain,
+                              const uint16_t *scan) {
+    int rc = 0;
+
+    if (!g || !g->grain_tex || !g->scan_tex || !grain || !scan)
+        return -1;
+    if (sh4der_pvrx_txr_upload(g->grain_tex, grain, SH4DER_VISOR_GRAIN_BYTES) != 0)
+        rc = -1;
+    if (sh4der_pvrx_txr_upload(g->scan_tex, scan, SH4DER_VISOR_SCAN_BYTES) != 0)
+        rc = -1;
+    return rc;
+}
+
 /* The screen as a strip of two triangles, in the frame's pixels. */
 static void visor_quad(float u0, float v0, float u1, float v1, uint32_t argb, float z, int textured) {
     static const float xs[4] = { 0.0f, SH4DER_FOCUS_SCREEN_W, 0.0f, SH4DER_FOCUS_SCREEN_W };
@@ -60,12 +128,29 @@ static void compile_col(pvr_poly_hdr_t *hdr, int src, int dst) {
     pvr_poly_compile(hdr, &cxt);
 }
 
-/* Make the headers and the two video memory textures (grain, scanline) for the visor. Returns 0 on success. Returns -1
-   when the focus init fails or video memory is short; every texture that was taken, the thermal one too, is freed again in that case. */
+/* Make the headers, the thermal LUT, the video memory textures (the thermal map, the small
+   render it is made from, grain, scanline) and the 16 KB RAM copy of the small render.
+   Returns 0, or -1 when memory is short; everything taken is given back in that case. */
+void sh4der_visor_free(sh4der_visor_gpu_t *g) {
+    if (g)
+        visor_release(g);
+}
+
 int sh4der_visor_init(sh4der_visor_gpu_t *g) {
     pvr_poly_cxt_t cxt;
+    g->thermal_src = NULL;
+    g->thermal_ram = NULL;
+    g->grain_tex = NULL;
+    g->scan_tex = NULL;
     if (sh4der_focus_init(&g->thermal) != 0)
         return -1;
+    sh4der_visor_thermal_tables(&g->thermal_tab);
+    g->thermal_src = pvr_mem_malloc(SH4DER_FOCUS_TEX_BYTES);
+    g->thermal_ram = memalign(VISOR_DMA_ALIGN, SH4DER_FOCUS_TEX_BYTES);
+    if (!g->thermal_src || !g->thermal_ram) {
+        visor_release(g);
+        return -1;
+    }
     /* the look's layers: multiply, boost, add, invert (look.h's kinds, in order) */
     compile_col(&g->layer[SH4DER_LOOK_MULTIPLY], PVR_BLEND_ZERO, PVR_BLEND_DESTCOLOR);
     compile_col(&g->layer[SH4DER_LOOK_BOOST], PVR_BLEND_DESTCOLOR, PVR_BLEND_ONE);
@@ -74,12 +159,7 @@ int sh4der_visor_init(sh4der_visor_gpu_t *g) {
     g->grain_tex = pvr_mem_malloc(SH4DER_VISOR_GRAIN_BYTES);
     g->scan_tex = pvr_mem_malloc(SH4DER_VISOR_SCAN_BYTES);
     if (!g->grain_tex || !g->scan_tex) {   /* no video memory: give back the ones that were got */
-        pvr_mem_free(g->thermal.tex);
-        g->thermal.tex = NULL;
-        if (g->grain_tex) pvr_mem_free(g->grain_tex);
-        if (g->scan_tex) pvr_mem_free(g->scan_tex);
-        g->grain_tex = NULL;
-        g->scan_tex = NULL;
+        visor_release(g);
         return -1;
     }
     /* grain and scanline are multiplied over the frame: texture x destination */
