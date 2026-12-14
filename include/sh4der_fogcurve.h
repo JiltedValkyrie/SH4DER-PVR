@@ -296,7 +296,7 @@ static inline uint32_t sh4der_fogcurve_oargb(float amount) {
 static inline void sh4der_fogcurve_load(const float tbl[SH4DER_FOGCURVE_TABLE], float far, uint32_t rgb) {
     float copy[SH4DER_FOGCURVE_TABLE];
 
-    shz_memcpy(copy, tbl, sizeof(copy));
+    shz_memcpy4(copy, tbl, sizeof(copy));
     pvr_fog_table_color(1.0f, 1.0f, 1.0f, 1.0f);
     PVR_SET(PVR_FOG_TABLE_COLOR, 0xff000000u | (rgb & 0xffffffu));
     pvr_fog_far_depth(far);
