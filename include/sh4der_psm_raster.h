@@ -93,6 +93,7 @@
 #include <stdint.h>
 #include "sh4der_psm.h"
 #include <ksma_shadow.h>   /* KOSMOS Maths: the planar batch compare of sh4der_psm_raster_lit_n */
+#include <ksma_fill.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -185,16 +186,18 @@ static inline int sh4der_psm_raster_key_range(const float light[3], const float 
    ends that do not fill a line are a plain loop. The cache stays in step with RAM, which a
    store-queue write to RAM would not. */
 static inline void sh4der_psm_raster_clear_(uint16_t *depth, unsigned n) {
-    unsigned i = 0;
+    unsigned head = 0u;
+    unsigned i;
 
-    while (i < n && ((uintptr_t)(depth + i) & 31u)) depth[i++] = 0u;
-    for (; i + 16u <= n; i += 16u) {
+    while (head < n && ((uintptr_t)(depth + head) & 31u)) head++;
+    ksma_zero_bytes(depth, head * sizeof(uint16_t));
+    for (i = head; i + 16u <= n; i += 16u) {
         shz_alias_uint32_t *w = (shz_alias_uint32_t *)(void *)(depth + i);
 
         shz_dcache_alloc_line(w);
         w[0] = 0u; w[1] = 0u; w[2] = 0u; w[3] = 0u; w[4] = 0u; w[5] = 0u; w[6] = 0u; w[7] = 0u;
     }
-    for (; i < n; i++) depth[i] = 0u;
+    ksma_zero_bytes(depth + i, (n - i) * sizeof(uint16_t));
 }
 
 /** \brief Start a map: keep the placement, take the caller's buffer (size x size uint16_t) and clear it.
@@ -202,7 +205,6 @@ static inline void sh4der_psm_raster_clear_(uint16_t *depth, unsigned n) {
     Returns 0 for a bad input (draw no shadow). */
 static inline int sh4der_psm_raster_begin(sh4der_psm_raster_t *r, const sh4der_psm_t *map, uint16_t *depth, unsigned size,
                                           float key_lo, float key_hi) {
-    unsigned i;
     int k;
 
     if (!r) return 0;
@@ -210,14 +212,14 @@ static inline int sh4der_psm_raster_begin(sh4der_psm_raster_t *r, const sh4der_p
     r->depth = 0;
     r->size = 0u;
     r->key_scale = 0.0f;
-    for (i = 0; i < 16u; i++) r->m[i] = 0.0f;   /* a refused begin leaves the map empty: zeros, not unset */
+    ksma_zero_bytes(r->m, sizeof(r->m));   /* a refused begin leaves the map empty: zeros, not unset */
     if (!map || !depth || size < 2u || size > SH4DER_PSM_RASTER_SIZE_MAX) return 0;
     if (!sh4der_finite_(key_lo) || !sh4der_finite_(key_hi) || !(key_hi > key_lo)) return 0;
-    r->map = *map;
+    shz_memcpy4(&r->map, map, sizeof(r->map));
     r->depth = depth;
     r->size = size;
     r->key_scale = sh4der_div_(65534.0f, key_hi - key_lo);
-    for (i = 0; i < 16u; i++) r->m[i] = map->m[i];
+    shz_memcpy4(r->m, map->m, sizeof(r->m));
     for (k = 0; k < 3; k++) r->m[k * 4 + 2] = map->light[k] * r->key_scale;     /* K = 1 + (depth - lo) x scale */
     r->m[14] = 1.0f - key_lo * r->key_scale;
     sh4der_psm_raster_clear_(depth, size * size);

@@ -94,6 +94,7 @@
 #ifndef SH4DER_PSM_H
 #define SH4DER_PSM_H
 
+#include <sh4zam/shz_mem.h>
 #include "sh4der_core.h"
 
 #ifdef __cplusplus
@@ -195,7 +196,7 @@ static inline void sh4der_psm_mul(const float a[16], const float b[16], float ou
     int r;
 
     for (r = 0; r < 4; r++) sh4der_psm_row_(b, a[r * 4 + 0], a[r * 4 + 1], a[r * 4 + 2], a[r * 4 + 3], t + r * 4);
-    for (r = 0; r < 16; r++) out[r] = t[r];
+    shz_memcpy4(out, t, sizeof(t));
 }
 
 /** \brief (x, y, z, w_in) x m. w_in is 1 for a point, 0 for a direction. */
