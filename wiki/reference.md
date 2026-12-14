@@ -1962,6 +1962,7 @@ These are invented starting values, to tune by eye; none is measured.
 | SH4DER_DEFORM_RIM_REACH | 1.6 | The rim ends at this many stamp radii from the stamp's centre |
 | SH4DER_DEFORM_RIM | 0.25 | Default rim height as a share of the dent's depth (0 = no rim) |
 | SH4DER_DEFORM_PRINTS | 32 | Prints the decal list keeps; the oldest is replaced |
+| SH4DER_DEFORM_PRINT_DIR_MAX | 1e6 | Largest size of each part of a print direction; a debug build stops (assert) on a larger one |
 
 ## The mist effect (a bank of slices)
 

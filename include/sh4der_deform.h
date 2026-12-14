@@ -74,6 +74,7 @@
 #ifndef SH4DER_DEFORM_H
 #define SH4DER_DEFORM_H
 
+#include <assert.h>
 #include <sh4zam/shz_mem.h>
 #include <ksma_fill.h>
 #include "sh4der_core.h"
@@ -524,26 +525,28 @@ static inline void sh4der_deform_prints_reset(sh4der_deform_prints_t *p) {
     p->next = 0;
 }
 
-/** \brief Adds a print at (x, z) pointing along (dir_x, dir_z), which need not be unit length; a zero direction is
-    stored as +z. The oldest print is replaced when the list is full. A position or direction that is not finite is
-    refused: nothing is stored. A direction so large that its square overflows is scaled down before it is normalised.
-    Returns 1 when the print was stored, 0 when it was refused. */
+/* The largest size of each part of a print direction, in the units of the direction. A debug
+   build stops (assert) on a larger part; a release build does not check it. */
+#define SH4DER_DEFORM_PRINT_DIR_MAX 1.0e6f
+
+/** \brief Adds a print at (x, z) pointing along (dir_x, dir_z), which need not be unit length;
+    a zero direction is stored as +z. The oldest print is replaced when the list is
+    full. A position or direction that is not finite is refused: nothing is stored. Each
+    part, dir_x and dir_z, must be at most SH4DER_DEFORM_PRINT_DIR_MAX in size (a debug
+    build stops on a larger one; a release build does not check). Returns 1 when the
+    print was stored, 0 when it was refused. */
 static inline int sh4der_deform_prints_add(sh4der_deform_prints_t *p, float x, float z, float dir_x, float dir_z) {
     sh4der_deform_print_t *s;
     float v[3];
-    float biggest;
 
     if (!p || !sh4der_finite_(x) || !sh4der_finite_(z) || !sh4der_finite_(dir_x) || !sh4der_finite_(dir_z)) {
         return 0;
     }
+    assert(sh4der_abs_(dir_x) <= SH4DER_DEFORM_PRINT_DIR_MAX);
+    assert(sh4der_abs_(dir_z) <= SH4DER_DEFORM_PRINT_DIR_MAX);
     v[0] = dir_x;
     v[1] = 0.0f;
     v[2] = dir_z;
-    if (!sh4der_finite_(sh4der_len3_(v[0], v[1], v[2]))) {        /* finite parts, but the squared length overflowed: shrink first */
-        biggest = sh4der_abs_(dir_x) > sh4der_abs_(dir_z) ? sh4der_abs_(dir_x) : sh4der_abs_(dir_z);
-        v[0] = sh4der_div_(dir_x, biggest);
-        v[2] = sh4der_div_(dir_z, biggest);
-    }
     if (!(sh4der_len3_(v[0], v[1], v[2]) > 1.0e-12f)) {
         v[0] = 0.0f;
         v[2] = 1.0f;
