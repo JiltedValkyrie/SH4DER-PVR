@@ -52,8 +52,8 @@ SCRATCH = "J:/dev/kosmos-scratch"
 # a disc (tools/netload/sh4der_assetopen.h). Staging into it again replaces its files.
 STAGE_DIR = os.path.join(ROOT, "build", "convoydash", "disc")
 
-# the library's sources the game links (Dreamcast)
-LIB = ["sh4der_pvrx.c", "sh4der_hiscore.c", "sh4der_rumble.c", "sh4der_ca.c"]
+# the library archive the game links (Dreamcast), made by the top Makefile, so a new library file needs no change here
+CORE = os.path.join(ROOT, "build", "libsh4der_core.a")
 
 # the host tests of the library pieces the game calls
 TESTS = ["mipmask_test", "fogcurve_test", "hiscore_test", "negative_test", "guard_test", "pvrx_test", "chase_test",
@@ -297,9 +297,15 @@ def main():
           ["-I" + os.path.join(ROOT, "tools", "netload"), "-I" + os.path.join(ROOT, "include"), "-I" + HERE, "-I" + gen, "-I" + os.path.join(ROOT, "demo", "pvrhacks"),
            "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.kosmaths, "include")]
     flags = ["-O3", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-ffast-math", "-mfsrra", "-mfsca", "-std=gnu11"] + inc   # the library's headers are inline: what the game does not call is left unused
+    print("== the library archive", flush=True)
+    shz = os.path.relpath(a.sh4zam, ROOT).replace("\\", "/")   # make wants forward slashes
+    if subprocess.run(["make", "build/libsh4der_core.a", "SH4ZAM=" + shz],
+                      cwd=ROOT).returncode:
+        raise SystemExit("the library archive did not build")
     game = sorted(glob.glob(os.path.join(HERE, "*.c")))
-    argv = kos_cc + flags + game + [os.path.join(ROOT, "src", f) for f in LIB] + [os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c")] + ([lib] if os.path.isfile(lib) else []) + ["-o", elf]
-    print("== build %s (%d game files, %d library files)" % (os.path.basename(elf), len(game), len(LIB)), flush=True)
+    argv = kos_cc + flags + game + [os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c")] + [CORE] + \
+        ([lib] if os.path.isfile(lib) else []) + ["-o", elf]
+    print("== build %s (%d game files, the library archive)" % (os.path.basename(elf), len(game)), flush=True)
     r = subprocess.run(argv, cwd=ROOT)
     if r.returncode:
         raise SystemExit("build failed (rc %d)" % r.returncode)

@@ -51,9 +51,13 @@ SCRATCH = "J:/dev/kosmos-scratch"
 # a disc (tools/netload/sh4der_assetopen.h). Staging into it again replaces its files.
 STAGE_DIR = os.path.join(ROOT, "build", "thepaperdancers", "disc")
 
-# the library's sources the game links (Dreamcast); every test below links all of src/ on the host, as the Makefile does
-LIB = ["sh4der_pvrx.c", "sh4der_pvrx_wrap.c", "sh4der_pvrx_wrap_begin.c", "sh4der_spark.c", "sh4der_motes.c", "sh4der_emit.c",
-       "sh4der_splash.c", "sh4der_rumble.c"]
+# the library archive the game links (Dreamcast), made by the top Makefile, so a new library file needs no change here;
+# every test below links all of src/ on the host, as the Makefile does
+CORE = os.path.join(ROOT, "build", "libsh4der_core.a")
+# these stay explicit sources, built with the game's own flags: the wait layer takes the render-to-texture
+# option (-DSH4DER_PVRX_HAVE_RTT) that the archive is built without, and the two wrap files are where the link
+# flag below (--wrap) points the scene calls
+WRAP_SRC = ["sh4der_pvrx.c", "sh4der_pvrx_wrap.c", "sh4der_pvrx_wrap_begin.c"]
 WRAP = ["-Wl,--wrap=pvr_scene_begin,--wrap=pvr_scene_begin_txr,--wrap=pvr_scene_begin_rtt,--wrap=pvr_scene_finish"]   # the wait guard sees every scene
 
 # the host tests of the library pieces the game calls
@@ -259,10 +263,16 @@ def main():
                            "--logo", "the-paper-dancers-title.png", "--symbol", "pd_title_art", "--logo-w", "380",
                            "--logo-y", "6", "--logo-bottom", "230", "--key-fit", "--out", art_c], cwd=ROOT).returncode:
             raise SystemExit("title picture failed (title_art.py needs Pillow and numpy; --no-art builds without it)")
-        art = ["-DPD_TITLE_ART", art_c, os.path.join(ROOT, "src", "sh4der_ca.c")]
+        art = ["-DPD_TITLE_ART", art_c]
+    print("== the library archive", flush=True)
+    shz = os.path.relpath(a.sh4zam, ROOT).replace("\\", "/")   # make wants forward slashes
+    if subprocess.run(["make", "build/libsh4der_core.a", "SH4ZAM=" + shz],
+                      cwd=ROOT).returncode:
+        raise SystemExit("the library archive did not build")
     game = sorted(glob.glob(os.path.join(HERE, "*.c")))
-    argv = kos_cc + flags + game + [os.path.join(ROOT, "src", f) for f in LIB] + [os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c")] + art + ([lib] if os.path.isfile(lib) else []) + WRAP + ["-o", elf]
-    print("== build %s (%d game files, %d library files)" % (os.path.basename(elf), len(game), len(LIB)), flush=True)
+    argv = kos_cc + flags + game + [os.path.join(ROOT, "src", f) for f in WRAP_SRC] + [os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c")] + art + [CORE] + \
+        ([lib] if os.path.isfile(lib) else []) + WRAP + ["-o", elf]
+    print("== build %s (%d game files, the library archive)" % (os.path.basename(elf), len(game)), flush=True)
     r = subprocess.run(argv, cwd=ROOT)
     if r.returncode:
         raise SystemExit("build failed (rc %d)" % r.returncode)

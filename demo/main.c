@@ -47,8 +47,16 @@
 #include "sh4der_trail.h"
 #include "sh4der_ca.h"       /* the frame texture, chromatic aberration */
 #include "sh4der_shafts.h"   /* shadow shafts */   /* the front buffer copy and, with it, sh4der_taa.h */
-#include "sh4der_pvrx.h"     /* the wait the copies make */
+#include "sh4der_pvrx.h"     /* the wait the demo ends on */
 #include "models.h"
+
+/* A trace build (DEMO_BOOT_TRACE) prints a line after each start-up step; a timed build (DEMO_QUIT_S)
+   ends by itself after that many seconds. Neither changes the plain demo. */
+#ifdef DEMO_BOOT_TRACE
+#define BOOT_TRACE(step) printf("demo boot: %s\n", (step))
+#else
+#define BOOT_TRACE(step) ((void)0)
+#endif
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
 
@@ -658,6 +666,61 @@ static void headers(void) {
     pvr_poly_compile(&hdr_hud, &c);
 }
 
+/* Everything the panel text shows, in the units it prints. The text is formatted again only when this changes. */
+typedef struct hud_key {
+    int pick;
+    int on[FX_COUNT];
+    int level[FX_COUNT];
+    int taa_share;
+    int cpu_tenths;
+    int gain_hundredths;
+    int luma_hundredths;
+    int map_thousandths;
+    int frame_tenths;
+    unsigned shadowed;
+    unsigned cones;
+    unsigned tex_count;
+    unsigned tex_w;
+    unsigned tex_h;
+    unsigned tex_kb;
+    unsigned long free_kb;
+} hud_key_t;
+
+static hud_key_t hud_last;
+static int hud_have_last;
+
+static unsigned rt_kb(void);
+
+static void hud_key_make(hud_key_t *k, float cpu_ms, float frame_ms) {
+    memset(k, 0, sizeof *k);
+    k->pick = fx_pick;
+    for (int i = 0; i < FX_COUNT; i++) {
+        k->on[i] = fx_on[i];
+        k->level[i] = (int)(fx_level[i] * 1000.0f);
+    }
+    k->taa_share = (int)(taa_f.weight * 100.0f + 0.5f);
+    k->cpu_tenths = (int)(cpu_ms * 10.0f);
+    k->gain_hundredths = (int)(look_eye.gain * 100.0f);
+    k->luma_hundredths = (int)(read_lum * 100.0f);
+    k->map_thousandths = (int)(map_mean * 1000.0f);
+    k->frame_tenths = (int)(frame_ms * 10.0f);
+    k->shadowed = shadowed;
+    k->cones = cones_drawn;
+    k->tex_count = rt_n;
+    k->tex_w = rt_w;
+    k->tex_h = rt_h;
+    k->tex_kb = rt_kb();
+    k->free_kb = (unsigned long)(pvr_mem_available() / 1024u);
+}
+
+/* 1 when the panel text must be formatted again; remembers the key. */
+static int hud_key_changed(const hud_key_t *k) {
+    if (hud_have_last && !memcmp(k, &hud_last, sizeof *k)) return 0;
+    hud_last = *k;
+    hud_have_last = 1;
+    return 1;
+}
+
 static void hud_set(const char *const l[6]) {   /* KOS minifont, 8 x 16 */
     int same = 1;
     for (int i = 0; i < 6; i++) same &= !strcmp(l[i], hud_text[i]);
@@ -896,6 +959,9 @@ static void curve_set(void) {
 
 /* ---------- input ---------- */
 
+/* START: the loop ends between scenes and the program returns from main, so dcload-ip comes back. */
+static int quit_now;
+
 static void input(float dt) {
     static uint32_t last;
     maple_device_t *dev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
@@ -903,6 +969,7 @@ static void input(float dt) {
     if (!st) return;
     const uint32_t down = st->buttons & ~last;
     last = st->buttons;
+    if (down & CONT_START) quit_now = 1;
     if (down & CONT_DPAD_LEFT) fx_pick = (fx_pick + FX_COUNT - 1) % FX_COUNT;
     if (down & CONT_DPAD_RIGHT) fx_pick = (fx_pick + 1) % FX_COUNT;
     if (down & CONT_A) fx_on[fx_pick] ^= 1;
@@ -944,30 +1011,43 @@ static void input(float dt) {
 
 int main(void) {
     pvr_init_defaults();
+    BOOT_TRACE("pvr up");
     pvr_set_bg_color(0.20f, 0.38f, 0.72f);   /* a deeper sky: under the bloom threshold, so only the sun and the lamps glow */
     make_brick();
+    BOOT_TRACE("brick texture");
     bloom_ok = sh4der_glow_init(&bloom);   /* before the headers: PROBE draws its texture */
+    BOOT_TRACE("glow");
     headers();
+    BOOT_TRACE("headers");
     shadow_init();
+    BOOT_TRACE("shadows");
     world_build();
+    BOOT_TRACE("world");
     sh4der_look_bins(&look_bins);
     sh4der_look_params_default(&look_params);
     sh4der_look_eye_reset(&look_eye);
     sh4der_torch_gate_reset(&torch_gate);
     sh4der_taa_init(&taa);
+    BOOT_TRACE("look, torch and taa");
     curve_set();   /* the recommended CURVE (straight 0.80), not the library's table */
+    BOOT_TRACE("curve");
     bloom.keep = 128;   /* each upload half way to the new map: no pulse from a read that is one or two frames old */
     printf("sh4der demo: %u world triangles, bloom %s, %lu KB texture RAM free\n", world_n, bloom_ok ? "ready" : "no VRAM", (unsigned long)(pvr_mem_available() / 1024u));
 
     uint64_t last = timer_us_gettime64(), cpu_sum = 0;
     unsigned frames = 0;
     float clock = 0.0f, cpu_ms = 0.0f, frame_ms = 0.0f, dt_sum = 0.0f, slide = 0.0f;
+    BOOT_TRACE("loop started");
     for (;;) {
         const uint64_t now = timer_us_gettime64();
         const float dt = shz_fminf((float)(now - last) * 1e-6f, 0.1f);
         last = now;
         clock += dt;
+#ifdef DEMO_QUIT_S
+        if (clock >= (float)DEMO_QUIT_S) quit_now = 1;   /* a timed run ends by itself */
+#endif
         input(dt);
+        if (quit_now) break;   /* between scenes: no scene is open here */
         {
             const shz_sincos_t sc = shz_sincosf(cam_yaw);
             const shz_sincos_t ps = shz_sincosf(cam_pitch);
@@ -995,27 +1075,31 @@ int main(void) {
         torch_power = sh4der_torch_power_step(torch_power, fx_torch, dt);
         torch_k = torch_power * sh4der_torch_gate_step(&torch_gate, shz_lerpf(0.05f, 0.36f, outdoor_at(cam_x)), dt) * fx_level[FX_TORCH];
 
-        char l0[72], l1[72], l2[72], l3[72], l4[72], l5[72];
-        if (fx_pick == FX_TAA) snprintf(l0, sizeof l0, "< TAA >  %s  %d.%02d  old frame %d%%", fx_on[FX_TAA] ? "ON" : "off", (int)fx_level[FX_TAA], (int)(fx_level[FX_TAA] * 100.0f + 0.5f) % 100, (int)(taa_f.weight * 100.0f + 0.5f));   /* the live share */
-        else if (fx_pick == FX_TAAMODE) snprintf(l0, sizeof l0, "< TAAMODE >  %s  old frame %d%%", fx_on[FX_TAAMODE] ? "DYNAMIC" : "MANUAL", (int)(taa_f.weight * 100.0f + 0.5f));
-        else if (fx_pick == FX_SHADOW) snprintf(l0, sizeof l0, "< SH4DOW >  %s  %d.%02d  %u actors shaded, %u foot cones", fx_on[FX_SHADOW] ? "ON" : "off", (int)fx_level[FX_SHADOW], (int)(fx_level[FX_SHADOW] * 100.0f + 0.5f) % 100, shadowed, cones_drawn);
-        else if (fx_pick == FX_DR) snprintf(l0, sizeof l0, "< DR >  world vertices by %s  cpu %d.%d ms", fx_on[FX_DR] ? "KOS direct render" : "pvr_prim calls", (int)cpu_ms, (int)(cpu_ms * 10.0f) % 10);
-        else if (fx_pick == FX_CA) snprintf(l0, sizeof l0, "< CA >  %s  %d.%02d  red-blue split %d.%d px in the corner", fx_on[FX_CA] ? "ON" : "off", (int)fx_level[FX_CA], (int)(fx_level[FX_CA] * 100.0f + 0.5f) % 100, (int)(CA_SPLIT_PX * fx_level[FX_CA]), (int)(CA_SPLIT_PX * fx_level[FX_CA] * 10.0f + 0.5f) % 10);
-        else if (fx_pick == FX_RES) snprintf(l0, sizeof l0, "< RES >  frame texture %s  (A switches)", fx_on[FX_RES] ? "320x240" : "640x480");
-        else snprintf(l0, sizeof l0, "< %s >  %s  %d.%02d", fx_name[fx_pick], fx_pick == FX_CURVE ? (fx_on[fx_pick] ? "squared" : "straight") : fx_on[fx_pick] ? "ON" : "off", (int)fx_level[fx_pick], (int)(fx_level[fx_pick] * 100.0f + 0.5f) % 100);
-        {
-            int at = 0;
-            for (int i = 0; i < 7; i++) at += snprintf(l2 + at, sizeof l2 - (size_t)at, "%.3s%c ", fx_name[i], fx_on[i] ? '+' : '-');   /* + on, - off */
-            at = 0;
-            for (int i = 7; i < FX_COUNT; i++) at += snprintf(l3 + at, sizeof l3 - (size_t)at, "%s%c ", fx_name[i], fx_on[i] ? '+' : '-');
+        hud_key_t hud_now;
+        hud_key_make(&hud_now, cpu_ms, frame_ms);
+        if (hud_key_changed(&hud_now)) {   /* format the panel text only when something it shows changed */
+            char l0[72], l1[72], l2[72], l3[72], l4[72], l5[72];
+            if (fx_pick == FX_TAA) snprintf(l0, sizeof l0, "< TAA >  %s  %d.%02d  old frame %d%%", fx_on[FX_TAA] ? "ON" : "off", (int)fx_level[FX_TAA], (int)(fx_level[FX_TAA] * 100.0f + 0.5f) % 100, (int)(taa_f.weight * 100.0f + 0.5f));   /* the live share */
+            else if (fx_pick == FX_TAAMODE) snprintf(l0, sizeof l0, "< TAAMODE >  %s  old frame %d%%", fx_on[FX_TAAMODE] ? "DYNAMIC" : "MANUAL", (int)(taa_f.weight * 100.0f + 0.5f));
+            else if (fx_pick == FX_SHADOW) snprintf(l0, sizeof l0, "< SH4DOW >  %s  %d.%02d  %u actors shaded, %u foot cones", fx_on[FX_SHADOW] ? "ON" : "off", (int)fx_level[FX_SHADOW], (int)(fx_level[FX_SHADOW] * 100.0f + 0.5f) % 100, shadowed, cones_drawn);
+            else if (fx_pick == FX_DR) snprintf(l0, sizeof l0, "< DR >  world vertices by %s  cpu %d.%d ms", fx_on[FX_DR] ? "KOS direct render" : "pvr_prim calls", (int)cpu_ms, (int)(cpu_ms * 10.0f) % 10);
+            else if (fx_pick == FX_CA) snprintf(l0, sizeof l0, "< CA >  %s  %d.%02d  red-blue split %d.%d px in the corner", fx_on[FX_CA] ? "ON" : "off", (int)fx_level[FX_CA], (int)(fx_level[FX_CA] * 100.0f + 0.5f) % 100, (int)(CA_SPLIT_PX * fx_level[FX_CA]), (int)(CA_SPLIT_PX * fx_level[FX_CA] * 10.0f + 0.5f) % 10);
+            else if (fx_pick == FX_RES) snprintf(l0, sizeof l0, "< RES >  frame texture %s  (A switches)", fx_on[FX_RES] ? "320x240" : "640x480");
+            else snprintf(l0, sizeof l0, "< %s >  %s  %d.%02d", fx_name[fx_pick], fx_pick == FX_CURVE ? (fx_on[fx_pick] ? "squared" : "straight") : fx_on[fx_pick] ? "ON" : "off", (int)fx_level[fx_pick], (int)(fx_level[fx_pick] * 100.0f + 0.5f) % 100);
+            {
+                int at = 0;
+                for (int i = 0; i < 7; i++) at += snprintf(l2 + at, sizeof l2 - (size_t)at, "%.3s%c ", fx_name[i], fx_on[i] ? '+' : '-');   /* + on, - off */
+                at = 0;
+                for (int i = 7; i < FX_COUNT; i++) at += snprintf(l3 + at, sizeof l3 - (size_t)at, "%s%c ", fx_name[i], fx_on[i] ? '+' : '-');
+            }
+            snprintf(l1, sizeof l1, "cpu %d.%d gain %d.%02d saw %d.%02d map %d.%03d", (int)cpu_ms, (int)(cpu_ms * 10.0f) % 10, (int)look_eye.gain, (int)(look_eye.gain * 100.0f) % 100,
+                     (int)read_lum, (int)(read_lum * 100.0f) % 100, (int)map_mean, (int)(map_mean * 1000.0f) % 1000);   /* saw: the frame read's mean luma (0.00 = the read sees black); map: the bloom map's mean */
+            /* The budget: what the settings hold now (allocated), what is left of the texture RAM, the frame's time; then the price list. */
+            if (rt_n) snprintf(l4, sizeof l4, "NOW tex %ux%u x%u = %u KB  free %lu KB  frame %d.%d ms", rt_w, rt_h, rt_n, rt_kb(), (unsigned long)(pvr_mem_available() / 1024u), (int)frame_ms, (int)(frame_ms * 10.0f) % 10);
+            else snprintf(l4, sizeof l4, "NOW tex none = 0 KB  free %lu KB  frame %d.%d ms", (unsigned long)(pvr_mem_available() / 1024u), (int)frame_ms, (int)(frame_ms * 10.0f) % 10);
+            snprintf(l5, sizeof l5, "COST 640x480 640 KB/tex  320x240 160 KB/tex  CA 1 tex  TAA 2 tex");
+            { const char *const hl[6] = { l0, l1, l2, l3, l4, l5 }; hud_set(hl); }
         }
-        snprintf(l1, sizeof l1, "cpu %d.%d gain %d.%02d saw %d.%02d map %d.%03d", (int)cpu_ms, (int)(cpu_ms * 10.0f) % 10, (int)look_eye.gain, (int)(look_eye.gain * 100.0f) % 100,
-                 (int)read_lum, (int)(read_lum * 100.0f) % 100, (int)map_mean, (int)(map_mean * 1000.0f) % 1000);   /* saw: the frame read's mean luma (0.00 = the read sees black); map: the bloom map's mean */
-        /* The budget: what the settings hold now (allocated), what is left of the texture RAM, the frame's time; then the price list. */
-        if (rt_n) snprintf(l4, sizeof l4, "NOW tex %ux%u x%u = %u KB  free %lu KB  frame %d.%d ms", rt_w, rt_h, rt_n, rt_kb(), (unsigned long)(pvr_mem_available() / 1024u), (int)frame_ms, (int)(frame_ms * 10.0f) % 10);
-        else snprintf(l4, sizeof l4, "NOW tex none = 0 KB  free %lu KB  frame %d.%d ms", (unsigned long)(pvr_mem_available() / 1024u), (int)frame_ms, (int)(frame_ms * 10.0f) % 10);
-        snprintf(l5, sizeof l5, "COST 640x480 640 KB/tex  320x240 160 KB/tex  CA 1 tex  TAA 2 tex");
-        { const char *const hl[6] = { l0, l1, l2, l3, l4, l5 }; hud_set(hl); }
 
         const uint64_t c0 = timer_us_gettime64();
         float su = 0.5f, sv = 0.5f;
@@ -1031,7 +1115,7 @@ int main(void) {
         if (!taa_on) { taa_have = 0; taa_cur = 0; }
         rt_s = rtt_on ? rt_scale : 1.0f;
         if (rtt_on) sh4der_ca_begin(&ca_gpu, (unsigned)taa_cur);
-        else pvr_scene_begin();
+        else sh4der_pvrx_scene_begin();
         pvr_list_begin(PVR_LIST_OP_POLY);
         view_load();
         pvr_prim(&hdr_world, sizeof(hdr_world));
@@ -1049,10 +1133,10 @@ int main(void) {
             const int blend = taa_on && taa_have && taa_f.weight > 0.0f && !taa_f.cut;
             if (blend && fx_on[FX_TAAHOLD]) taa_quad(taa_tex[taa_cur ^ 1], 1, taa_f.weight, (float)taa_f.copy_px[0], (float)taa_f.copy_px[1], 10.0f, rt_s);   /* into the texture: it accumulates */
             pvr_list_finish();
-            pvr_scene_finish();
-            pvr_wait_ready();
+            sh4der_pvrx_scene_finish();   /* pvrx sees it: the frame texture's tile table goes back */
+            sh4der_pvrx_wait_ready_poll(SH4DER_PVRX_WAIT_US);   /* the PVR takes the screen scene; it renders after the texture */
             rt_s = 1.0f;
-            pvr_scene_begin();
+            sh4der_pvrx_scene_begin();
             pvr_list_begin(PVR_LIST_OP_POLY);
             if (ca_on) ca_mesh(taa_tex[taa_cur], 1, 1.0f);   /* green: the base */
             else taa_quad(taa_tex[taa_cur], 0, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f);
@@ -1066,7 +1150,7 @@ int main(void) {
         last_su = su; last_sv = sv; last_front = sun_front; last_facing = sun_facing;
         if (hud_show) quad(&hdr_hud, 24.0f, 20.0f, 512.0f, 128.0f, HUD_Z, 0xff909090u, 1.0f, 1.0f);   /* grey: under the bloom's threshold */
         pvr_list_finish();
-        pvr_scene_finish();
+        sh4der_pvrx_scene_finish();
         cpu_sum += timer_us_gettime64() - c0;
         dt_sum += dt;
         if (++frames == 30u) {   /* the read-out twice a second; one serial row every 10 s */
@@ -1085,5 +1169,11 @@ int main(void) {
             }
         }
     }
+    /* Shut down what the demo started, then return: dcload-ip comes back. */
+    printf("sh4der demo: quitting, shutting down\n");
+    sh4der_pvrx_wait_idle();   /* the last scene has rendered before the PVR lets go */
+    sh4der_shafts_shutdown(&shafts_gpu);
+    sh4der_glow_free(&bloom);
+    pvr_shutdown();
     return 0;
 }

@@ -45,6 +45,7 @@
 #define SHOT_TIMEOUT_US 200000u   /* the framebuffer copy may take this long */
 #define SHOT_BURST     32u        /* screenshot packets sent before the loader rests */
 #define SHOT_REST_MS   1
+#define SHOT_PIECE     4096u      /* bytes of a shot file written by one dcload call */
 
 /* The display's framebuffer: where it starts, its size and its pixel format. */
 #define FB_R_CTRL      REG(0xa05f8044u)
@@ -570,6 +571,27 @@ static uint32_t shot_grab(uint32_t *w, uint32_t *h) {
     return row_bytes * rows;
 }
 
+/* The shot to an open file, SHOT_PIECE bytes in each dcload call. dcload keeps interrupts off
+   for the whole of a call, so small pieces let the program's interrupts run between them.
+   Returns the bytes written. */
+static size_t shot_write(FILE *f, uint32_t bytes) {
+    const uint8_t *px = (const uint8_t *)shot_buf;
+    size_t put = 0u;
+
+    setvbuf(f, NULL, _IONBF, 0u);
+    while (put < bytes) {
+        const size_t left = bytes - put;
+        const size_t piece = left < SHOT_PIECE ? left : SHOT_PIECE;
+        const size_t done = fwrite(px + put, 1u, piece, f);
+
+        put += done;
+        if (done != piece) {
+            break;
+        }
+    }
+    return put;
+}
+
 /* The shot as <prefix><name>.raw (RGB565) or .raw32 (32-bit) on the PC, through dcload's
    file calls. */
 static int shot_file(const char *name, uint32_t bytes) {
@@ -586,7 +608,7 @@ static int shot_file(const char *name, uint32_t bytes) {
         sh4der_netload_log(text);
         return -1;
     }
-    put = fwrite(shot_buf, 1u, bytes, f);
+    put = shot_write(f, bytes);
     fclose(f);
     snprintf(text, sizeof text, "netshot: %s, %u of %u bytes", path, (unsigned)put,
              (unsigned)bytes);

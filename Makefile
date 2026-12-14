@@ -12,7 +12,7 @@
 CC      ?= cc
 CFLAGS  ?= -O3
 BUILD    = build
-SRC      = src/sh4dow_dc.c src/sh4dow_foot.c src/sh4der_core.c src/sh4der_blade.c src/sh4der_holo.c src/sh4der_bloom.c src/sh4der_glow.c src/sh4der_frame.c src/sh4der_warp.c src/sh4der_trail.c src/sh4der_lens.c src/sh4der_focus.c src/sh4der_visor.c src/sh4der_torch.c src/sh4der_ca.c src/sh4der_shafts.c src/sh4der_spark.c src/sh4der_pl4nar.c src/sh4der_bolt.c src/sh4der_motes.c src/sh4der_pvrx.c src/sh4der_dmaq.c src/sh4der_psm_a.c src/sh4der_impact.c src/sh4der_emit.c src/sh4der_splash.c src/sh4der_puddle.c src/sh4der_depthfade.c
+SRC      = src/sh4dow_dc.c src/sh4dow_foot.c src/sh4der_hiscore.c src/sh4der_rumble.c src/sh4der_core.c src/sh4der_blade.c src/sh4der_holo.c src/sh4der_bloom.c src/sh4der_glow.c src/sh4der_frame.c src/sh4der_warp.c src/sh4der_trail.c src/sh4der_lens.c src/sh4der_focus.c src/sh4der_visor.c src/sh4der_torch.c src/sh4der_ca.c src/sh4der_shafts.c src/sh4der_spark.c src/sh4der_pl4nar.c src/sh4der_bolt.c src/sh4der_motes.c src/sh4der_pvrx.c src/sh4der_dmaq.c src/sh4der_psm_a.c src/sh4der_impact.c src/sh4der_emit.c src/sh4der_splash.c src/sh4der_puddle.c src/sh4der_depthfade.c
 HDR      = include/sh4der_core.h include/sh4der_menu.h include/sh4der_hiscore.h include/sh4der_fakeaf.h include/sh4der_ground.h include/sh4der_hexheat.h include/sh4der_pvrx.h include/sh4der_dmaq.h include/sh4der_sqsend.h include/sh4der_blade.h include/sh4der_holo.h include/sh4der_bloom.h include/sh4der_look.h include/sh4der_taa.h include/sh4der_frame.h include/sh4der_glow.h include/sh4der_warp.h include/sh4der_trail.h include/sh4der_lens.h include/sh4der_focus.h include/sh4der_visor.h include/sh4der_torch.h include/sh4der_ao.h include/sh4der_ca.h include/sh4der_shafts.h include/sh4der_guard.h include/sh4der_tilecut.h include/sh4der_split.h include/sh4der_fault.h include/sh4der_aobake.h include/sh4der_aosky.h include/sh4der_uvwarp.h include/sh4der_sss.h include/sh4der_spark.h include/sh4der_pl4nar.h include/sh4der_pool.h include/sh4der_ramp.h include/sh4der_distfade.h include/sh4der_depthfade.h include/sh4der_campath.h include/sh4der_costsweep.h include/sh4der_aolook.h include/sh4der_viewcull.h include/sh4der_colour.h include/sh4der_psm.h include/sh4der_psm_raster.h include/sh4der_psm_pvr.h include/sh4der_psm_a.h include/sh4der_bolt.h include/sh4der_motes.h include/sh4der_deform.h include/sh4der_mist.h include/sh4der_rise.h include/sh4der_film.h include/sh4der_timebase.h include/sh4der_cloudvolume.h include/sh4dow_dc.h include/sh4dow_heightfield.h demo/matchlight/matchlight_scene.h include/sh4der_aomesh.h include/sh4der_raytri.h include/sh4der_normalmap.h include/sh4der_bump.h include/sh4der_fxlabel.h include/sh4der_page.h include/sh4der_qrpage.h include/sh4der_softfade.h include/sh4der_suite.h include/sh4der_water.h include/sh4der_fxbase.h include/sh4der_emit.h include/sh4der_splash.h include/sh4der_puddle.h include/sh4der_fxcam.h
 
 # kos-cc and kos-ar are the KallistiOS wrappers: they add its flags, its include paths and, when linking, its libraries.
@@ -630,7 +630,9 @@ $(BUILD)/libsh4der_core.a: $(SRC) $(HDR)
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_puddle.c -o $(BUILD)/sh4der_puddle.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4dow_dc.c -o $(BUILD)/sh4dow_dc.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4dow_foot.c -o $(BUILD)/sh4dow_foot.o
-	$(DC_AR) rcs $@ $(BUILD)/sh4dow_dc.o $(BUILD)/sh4dow_foot.o $(BUILD)/sh4der_ca.o $(BUILD)/sh4der_shafts.o $(BUILD)/sh4der_frame.o $(BUILD)/sh4der_core.o $(BUILD)/sh4der_blade.o $(BUILD)/sh4der_holo.o $(BUILD)/sh4der_bloom.o $(BUILD)/sh4der_glow.o $(BUILD)/sh4der_warp.o $(BUILD)/sh4der_trail.o $(BUILD)/sh4der_lens.o $(BUILD)/sh4der_focus.o $(BUILD)/sh4der_visor.o $(BUILD)/sh4der_torch.o $(BUILD)/sh4der_spark.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/sh4der_pvrx.o $(BUILD)/sh4der_dmaq.o $(BUILD)/sh4der_psm_a.o $(BUILD)/sh4der_impact.o $(BUILD)/sh4der_bolt.o $(BUILD)/sh4der_motes.o $(BUILD)/sh4der_emit.o $(BUILD)/sh4der_splash.o $(BUILD)/sh4der_puddle.o
+	$(DC_CC) $(DC_FLAGS) -c src/sh4der_hiscore.c -o $(BUILD)/sh4der_hiscore.o
+	$(DC_CC) $(DC_FLAGS) -c src/sh4der_rumble.c -o $(BUILD)/sh4der_rumble.o
+	$(DC_AR) rcs $@ $(BUILD)/sh4dow_dc.o $(BUILD)/sh4dow_foot.o $(BUILD)/sh4der_ca.o $(BUILD)/sh4der_shafts.o $(BUILD)/sh4der_frame.o $(BUILD)/sh4der_core.o $(BUILD)/sh4der_blade.o $(BUILD)/sh4der_holo.o $(BUILD)/sh4der_bloom.o $(BUILD)/sh4der_glow.o $(BUILD)/sh4der_warp.o $(BUILD)/sh4der_trail.o $(BUILD)/sh4der_lens.o $(BUILD)/sh4der_focus.o $(BUILD)/sh4der_visor.o $(BUILD)/sh4der_torch.o $(BUILD)/sh4der_spark.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/sh4der_pvrx.o $(BUILD)/sh4der_dmaq.o $(BUILD)/sh4der_psm_a.o $(BUILD)/sh4der_impact.o $(BUILD)/sh4der_bolt.o $(BUILD)/sh4der_motes.o $(BUILD)/sh4der_emit.o $(BUILD)/sh4der_splash.o $(BUILD)/sh4der_puddle.o $(BUILD)/sh4der_hiscore.o $(BUILD)/sh4der_rumble.o
 
 # Every disc image a build writes goes to CDI_DIR (out/cdi at the top of the repository; git ignores it).
 CDI_DIR ?= out/cdi
@@ -661,17 +663,19 @@ matchlight: $(MATCHLIGHT_CDI)
 # Two builds of one source: sh4der-matchlight.elf goes on the disc and reads its files from the
 # disc only; sh4der-matchlight-pc.elf runs over dcload-ip and reads a file the disc does not have
 # from $(MATCHLIGHT_DISC) on the PC.
-MATCHLIGHT_SRC = demo/matchlight/matchlight.c src/sh4der_spark.c src/sh4der_motes.c \
-                 src/sh4der_ca.c src/sh4der_pvrx.c tools/netload/sh4der_assetopen.c
-MATCHLIGHT_DEPS = $(MATCHLIGHT_SRC) demo/matchlight/matchlight_scene.h $(HDR)
+# The film links the library archive, so a new library file needs no change here.
+MATCHLIGHT_SRC = demo/matchlight/matchlight.c tools/netload/sh4der_assetopen.c
+MATCHLIGHT_DEPS = $(MATCHLIGHT_SRC) demo/matchlight/matchlight_scene.h $(HDR) $(BUILD)/libsh4der_core.a
 $(BUILD)/matchlight/sh4der-matchlight.elf: $(MATCHLIGHT_DEPS)
 	@test -n "$(SH4ZAM)" || { echo "set SH4ZAM to your SH4ZAM checkout"; exit 1; }
 	@mkdir -p $(BUILD)/matchlight
-	$(DC_CC) $(DC_FLAGS) -Werror -DSH4DER_ASSET_DISC_ONLY -Itools/netload $(MATCHLIGHT_SRC) -o $@
+	$(DC_CC) $(DC_FLAGS) -Werror -DSH4DER_ASSET_DISC_ONLY -Itools/netload $(MATCHLIGHT_SRC) \
+		$(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 $(BUILD)/matchlight/sh4der-matchlight-pc.elf: $(MATCHLIGHT_DEPS)
 	@test -n "$(SH4ZAM)" || { echo "set SH4ZAM to your SH4ZAM checkout"; exit 1; }
 	@mkdir -p $(BUILD)/matchlight
-	$(DC_CC) $(DC_FLAGS) -Werror -Itools/netload $(MATCHLIGHT_SRC) -o $@
+	$(DC_CC) $(DC_FLAGS) -Werror -Itools/netload $(MATCHLIGHT_SRC) \
+		$(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 $(MATCHLIGHT_CDI): $(BUILD)/matchlight/sh4der-matchlight.elf
 	@test ! -e "$@" || { echo "refuse existing image: $@"; exit 1; }
 	@mkdir -p $(dir $@)
@@ -696,9 +700,16 @@ $(DEMO_DIR)/models.h: $(DEMO_MODELS) demo/tools/obj2c.py
 $(DEMO_DIR)/sh4der-demo.elf: demo/main.c $(DEMO_DIR)/models.h $(BUILD)/libsh4der_core.a $(DEMO_SH4DOW)
 	$(DC_CC) $(DC_FLAGS) -I$(DEMO_DIR) demo/main.c $(DEMO_SH4DOW) $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 
+# The trace build: the demo prints a line after each start-up step and quits by itself after
+# DEMO_TRACE_QUIT_S seconds, so a console run needs no button. The plain demo is unchanged.
+DEMO_TRACE_QUIT_S ?= 20
+$(DEMO_DIR)/sh4der-demo-trace.elf: demo/main.c $(DEMO_DIR)/models.h $(BUILD)/libsh4der_core.a $(DEMO_SH4DOW)
+	$(DC_CC) $(DC_FLAGS) -DDEMO_BOOT_TRACE -DDEMO_QUIT_S=$(DEMO_TRACE_QUIT_S) \
+		-I$(DEMO_DIR) demo/main.c $(DEMO_SH4DOW) $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
+
 $(CDI_DIR)/sh4der-demo.cdi: $(DEMO_DIR)/sh4der-demo.elf
 	@mkdir -p $(dir $@)
-	$(MKDCDISC) -e $< -o $@ -N -n SH4DER-PVR-DEMO
+	rm -f $@ && $(MKDCDISC) -e $< -o $@ -N -n SH4DER-PVR-DEMO
 
 # The flag: `make dc DEMO=1` builds the demo disc after the library.
 ifeq ($(DEMO),1)

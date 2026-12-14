@@ -13,8 +13,8 @@ Source KallistiOS's environ.sh first, in an MSYS2 MINGW64 shell with LC_ALL=C (o
 toolchain's compiler needs libwinpthread from it).
 
 BUILD. Runs the game's own host tests (test/bi_sim_test.c, the rules; test/bi_view_test.c, what a frame draws) and the
-host tests of the library pieces the game calls, all on SH4ZAM's software back end, then compiles bi_main.c with the
-library sources it needs into <out>/bio-invaders-<tag>.elf. It refuses an ELF that is already there: pick a new tag.
+host tests of the library pieces the game calls, all on SH4ZAM's software back end, then makes the library archive
+(build/libsh4der_core.a, through the top Makefile) and compiles the game against it into <out>/bio-invaders-<tag>.elf. It refuses an ELF that is already there: pick a new tag.
 --host-only stops after the host tests and needs no KallistiOS.
 
 STAGE. Copies the disc's files into a new folder, and builds no program:
@@ -46,8 +46,8 @@ SCRATCH = "J:/dev/kosmos-scratch"
 # a disc (tools/netload/sh4der_assetopen.h). Staging into it again replaces its files.
 STAGE_DIR = os.path.join(ROOT, "build", "bioinvaders", "disc")
 
-# the library's sources the game links (Dreamcast)
-LIB = ["sh4der_pvrx.c", "sh4der_hiscore.c", "sh4der_rumble.c", "sh4der_ca.c"]
+# the library archive the game links (Dreamcast), made by the top Makefile, so a new library file needs no change here
+CORE = os.path.join(ROOT, "build", "libsh4der_core.a")
 
 # the host tests of the library pieces the game calls
 TESTS = ["cells_test", "blobs_test", "hiscore_test", "guard_test", "pvrx_test", "music_test", "suite_test", "fogcurve_test",
@@ -236,9 +236,15 @@ def main():
           ["-I" + os.path.join(ROOT, "tools", "netload"), "-I" + os.path.join(ROOT, "include"), "-I" + HERE, "-I" + os.path.join(ROOT, "demo", "pvrhacks"),
            "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.kosmaths, "include")]
     flags = ["-O3", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-ffast-math", "-mfsrra", "-mfsca", "-std=gnu11"] + inc   # the library's headers are inline: what the game does not call is left unused
+    print("== the library archive", flush=True)
+    shz = os.path.relpath(a.sh4zam, ROOT).replace("\\", "/")   # make wants forward slashes
+    if subprocess.run(["make", "build/libsh4der_core.a", "SH4ZAM=" + shz],
+                      cwd=ROOT).returncode:
+        raise SystemExit("the library archive did not build")
     game = sorted(glob.glob(os.path.join(HERE, "*.c")))
-    argv = kos_cc + flags + game + [os.path.join(ROOT, "src", f) for f in LIB] + [os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c")] + ([lib] if os.path.isfile(lib) else []) + ["-o", elf]
-    print("== build %s (%d game files, %d library files)" % (os.path.basename(elf), len(game), len(LIB)), flush=True)
+    argv = kos_cc + flags + game + [os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c"), CORE] + \
+        ([lib] if os.path.isfile(lib) else []) + ["-o", elf]
+    print("== build %s (%d game files, the library archive)" % (os.path.basename(elf), len(game)), flush=True)
     r = subprocess.run(argv, cwd=ROOT)
     if r.returncode:
         raise SystemExit("build failed (rc %d)" % r.returncode)

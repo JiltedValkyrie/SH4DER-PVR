@@ -32,7 +32,7 @@ import re
 import sys
 
 BEGINS = ("pvr_scene_begin", "pvr_scene_begin_txr", "pvr_scene_begin_rtt",
-          "sh4der_pvrx_scene_begin", "sh4der_pvrx_scene_begin_rtt")
+          "sh4der_pvrx_scene_begin", "sh4der_pvrx_scene_begin_rtt", "sh4der_ca_begin")
 FINISHES = ("pvr_scene_finish", "sh4der_pvrx_scene_finish")
 READY_WAITS = ("pvr_wait_ready", "sh4der_pvrx_wait_ready_poll", "sh4der_pvrx_wait_idle")
 DIRECT = ("pvr_wait_ready", "pvr_wait_render_done", "pvr_scene_finish")
@@ -42,8 +42,6 @@ ALLOWED_DIRECT = re.compile(r"^src/sh4der_pvrx[^/]*\.c$")
 BASELINE = {
     ("demo/fur/catmouse.c", "pvr_wait_ready"): 1,
     ("demo/fur/fur.c", "pvr_wait_ready"): 1,
-    ("demo/main.c", "pvr_scene_finish"): 2,
-    ("demo/main.c", "pvr_wait_ready"): 2,
     ("demo/matchlight/matchlight.c", "pvr_wait_ready"): 2,
     ("demo/pl4nar/src/gfx_pvr.c", "pvr_scene_finish"): 1,
     ("demo/pl4nar/src/gfx_pvr.c", "pvr_wait_render_done"): 1,
