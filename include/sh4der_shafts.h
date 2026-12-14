@@ -178,15 +178,20 @@ typedef struct sh4der_shafts_gpu {
     pvr_poly_hdr_t hdr;     /**< \brief Translucent list, multiply: the frame x the texel. */
 } sh4der_shafts_gpu_t;
 
-/** \brief The texture and the header. Returns 0, or -1 with no video memory (nothing held). */
+/** \brief The texture, filled with zero bytes (sh4der_pvrx_txr_clear), and the header.
+    Returns 0, or -1 with no video memory (nothing held). */
 int sh4der_shafts_init(sh4der_shafts_gpu_t *g);
 
 /** \brief Give the texture back. */
 void sh4der_shafts_shutdown(sh4der_shafts_gpu_t *g);
 
-/** \brief Load a map (SH4DER_GLOW_TEX_W x SH4DER_GLOW_TEX_H texels, 32-byte aligned) into the texture. Not between a
-    list's begin and finish while direct-render vertices are being written. */
-void sh4der_shafts_upload(const sh4der_shafts_gpu_t *g, const uint16_t *map);
+/** \brief Copy a map (SH4DER_GLOW_TEX_W x SH4DER_GLOW_TEX_H texels, 32-byte aligned) into the
+    texture by PVR-DMA. It waits for the last scene's render, then returns when the copy has
+    ended (sh4der_pvrx_txr_upload). Call it between scenes, before the next one begins. Its
+    wait is for the last render, and it must not run inside an open scene. 0 copied; -1
+    refused: NULL argument, a map not 32-byte aligned, or the transfer
+    queue holds the channel. Draw only after a 0. */
+int sh4der_shafts_upload(const sh4der_shafts_gpu_t *g, const uint16_t *map);
 
 /** \brief The shade over a w x h screen: the light at (su, sv, 0..1), the copy's scale from sh4der_shafts_scale. One mesh
     of SH4DER_GLOW_MESH_X x SH4DER_GLOW_MESH_Y cells in the translucent list, the vertices by KOS direct render. */

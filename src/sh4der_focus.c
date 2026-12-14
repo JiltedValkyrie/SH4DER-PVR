@@ -20,14 +20,19 @@
 
 #ifdef _arch_dreamcast
 
+#include "../include/sh4der_pvrx.h"
+
 /* Allocates the blur texture (SH4DER_FOCUS_TEX_BYTES) and compiles its header for the translucent list: SRC_ALPHA / INV_SRC_ALPHA
-   blend, no culling. Returns -1 when the texture allocation fails, 0 otherwise. Call once at setup. */
+   blend, no culling. The texture starts as zero bytes, so a frame drawn before the first upload
+   shows nothing odd. Returns -1 when the texture allocation fails, 0 otherwise. Call once at
+   setup. */
 int sh4der_focus_init(sh4der_focus_gpu_t *g) {
     pvr_poly_cxt_t cxt;
 
     g->tex = pvr_mem_malloc(SH4DER_FOCUS_TEX_BYTES);
     if (!g->tex)
         return -1;
+    sh4der_pvrx_txr_clear(g->tex, SH4DER_FOCUS_TEX_BYTES);
     /* linear (non-twiddled) RGB565: loaded with a plain copy, no twiddle pass */
     pvr_poly_cxt_txr(&cxt, PVR_LIST_TR_POLY, PVR_TXRFMT_RGB565 | PVR_TXRFMT_NONTWIDDLED,
                      SH4DER_FOCUS_TEX_W, SH4DER_FOCUS_TEX_H, g->tex, PVR_FILTER_BILINEAR);
@@ -41,10 +46,14 @@ int sh4der_focus_init(sh4der_focus_gpu_t *g) {
     return 0;
 }
 
-/* Copies the blurred frame into the focus texture: SH4DER_FOCUS_TEX_BYTES bytes of linear RGB565. Call before sh4der_focus_submit
+/* Copies the blurred frame into the focus texture by PVR-DMA: SH4DER_FOCUS_TEX_BYTES bytes
+   of linear RGB565, 32-byte aligned. Returns 0 when the copy ended, -1 when an argument is
+   NULL or the copy was refused (sh4der_pvrx_txr_upload). Call before sh4der_focus_submit
    for the frame. */
-void sh4der_focus_upload(sh4der_focus_gpu_t *g, const uint16_t *blurred) {
-    pvr_txr_load(blurred, g->tex, SH4DER_FOCUS_TEX_BYTES);
+int sh4der_focus_upload(sh4der_focus_gpu_t *g, const uint16_t *blurred) {
+    if (!g || !g->tex || !blurred)
+        return -1;
+    return sh4der_pvrx_txr_upload(g->tex, blurred, SH4DER_FOCUS_TEX_BYTES);
 }
 
 /* Submits the focus mesh into the translucent list, with the header from init. It is a grid of SH4DER_FOCUS_GRID_Y strips, each of

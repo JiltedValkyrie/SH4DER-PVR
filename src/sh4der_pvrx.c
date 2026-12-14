@@ -435,6 +435,49 @@ int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int
     return ended ? 0 : -1;
 }
 
+static uint32_t txr_copied;    /* texture copies that ended */
+static uint32_t txr_refused;   /* texture copies refused, or failed */
+
+/* A texture rewrite: the last scene's render must be done before its texture is written. */
+int sh4der_pvrx_txr_upload(pvr_ptr_t dst, const void *src, uint32_t bytes) {
+    int r = -1;
+
+    if (sh4der_pvrx_wait_render_done_poll(SH4DER_PVRX_DMA_US) == 0)
+        r = sh4der_pvrx_vram_upload(dst, src, bytes, SH4DER_PVRX_AREA_64, SH4DER_PVRX_DMA_US);
+    if (r == 0)
+        txr_copied++;
+    else
+        txr_refused++;
+    return r;
+}
+
+void sh4der_pvrx_txr_counts(uint32_t *copied, uint32_t *refused) {
+    *copied = txr_copied;
+    *refused = txr_refused;
+}
+
+#define TXR_CLEAR_BLOCK 1024u
+#define TXR_UNIT 32u
+
+static const uint8_t txr_zero[TXR_CLEAR_BLOCK] __attribute__((aligned(32)));
+
+/* A load-time fill: the texture is not drawn yet, so no render wait is needed. */
+int sh4der_pvrx_txr_clear(pvr_ptr_t dst, uint32_t bytes) {
+    uint32_t done = 0u;
+
+    if (!dst || (bytes % TXR_UNIT) != 0u)
+        return -1;
+    while (done < bytes) {
+        uint32_t n = bytes - done;
+
+        if (n > TXR_CLEAR_BLOCK)
+            n = TXR_CLEAR_BLOCK;
+        pvr_txr_load(txr_zero, (uint8_t *)dst + done, n);
+        done += n;
+    }
+    return 0;
+}
+
 /* ---- 3. the TA's error events ----------------------------------------------------------------------------------------
    Source: demo/psm/patches/auto.diff (auto_evt_hnd, auto_hook, auto_evt_now), the town's autorun counters; the same
    handler as demo/psm/patches/hud1.diff diag_evt_hnd.

@@ -44,11 +44,11 @@
       from the sun (sh4der_glow_ray_colour, Gouraud across the quad) and with
       the sun's on-screen share and off-screen edge (sh4der_glow_sun_fade).
 
-    The CPU path (sh4der_glow_upload) builds the map from the grid and loads
-    it with pvr_txr_load. The GPU path (render the frame small, multiply it
-    with itself) is an alternative with the same maths.
+    The CPU path (sh4der_glow_upload) builds the map from the grid and copies
+    it into video memory by PVR-DMA (sh4der_pvrx_txr_upload). The GPU path (render
+    the frame small, multiply it with itself) is an alternative with the same maths.
 
-    Order, per frame: sh4der_glow_upload (it returns map_mean), then
+    Order, per frame: sh4der_glow_upload (it writes map_mean), then
     sh4der_glow_draw_halo for the darken and the bloom, then
     sh4der_glow_draw_rays or sh4der_glow_draw_shaft if wanted.
 
@@ -299,21 +299,38 @@ typedef struct sh4der_glow {
     pvr_ptr_t big, small;                      /**< \brief The map (128 x 64) and the shrink (32 x 16) in texture RAM. */
     pvr_poly_hdr_t hdr_big, hdr_small, hdr_darken;   /**< \brief Textured ADD, textured ADD (shrink), MULTIPLY colour. */
     uint8_t lut[256];                          /**< \brief The weights (sh4der_glow_lut). */
-    uint16_t stage[SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H];           /**< \brief RAM staging, 16 KB. */
-    uint16_t stage_small[SH4DER_GLOW_SMALL_TEX_W * SH4DER_GLOW_SMALL_TEX_H];   /**< \brief RAM staging, 1 KB. */
+    /* Two RAM buffers for each map, 32-byte aligned: the big map is 16 KB, the small 1 KB. The
+       stage pointers name what each texture holds now; the next pointers name the buffer the
+       next map is built in. After a copy ended, the two pointers swap. */
+    uint16_t *stage;
+    uint16_t *stage_small;
+    uint16_t *next;
+    uint16_t *next_small;
+    uint16_t big_ram[2][SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H] __attribute__((aligned(32)));
+    uint16_t small_ram[2][SH4DER_GLOW_SMALL_TEX_W * SH4DER_GLOW_SMALL_TEX_H]
+        __attribute__((aligned(32)));
+    /** \brief The mean luma of the map in video memory, 0..1. */
+    float mean;
     uint8_t keep;                              /**< \brief Weight of the previous map kept on each upload, 0 .. 255 out of 256: 0 = none (the start), 128 = half. The read is of a frame
                                                     that carries the glow and is one or two frames old; an eased map does not pulse with it. */
 } sh4der_glow_t;
 
-/** \brief Load time: the two textures and the three headers. Returns 0 when VRAM is short (nothing held). */
+/** \brief Load time: the two textures, filled with zero bytes, and the three headers.
+    Returns 0 when VRAM is short (nothing held). */
 int sh4der_glow_init(sh4der_glow_t *g);
 
 /** \brief Free both textures. */
 void sh4der_glow_free(sh4der_glow_t *g);
 
-/** \brief Each frame, after the list's wait: grid (GRID_X x GRID_Y RGB565, the frame's luma read) to the map and the shrink.
-    Returns the map's mean luma (0..1), the map_mean argument of sh4der_glow_darken. */
-float sh4der_glow_upload(sh4der_glow_t *g, const uint16_t grid[SH4DER_GLOW_GRID_X * SH4DER_GLOW_GRID_Y]);
+/** \brief Each frame, between scenes: grid (GRID_X x GRID_Y RGB565, the frame's luma read)
+    to the map and the shrink, copied into video memory by PVR-DMA (sh4der_pvrx_txr_upload).
+    *map_mean (NULL allowed) gets the mean luma (0..1) of the map now in video memory, the
+    map_mean argument of sh4der_glow_darken. Returns 0 when both copies ended. -1 when a copy
+    was refused or g or grid is NULL: a texture whose copy was refused keeps its last picture,
+    and the stage and the mean stay in step with what video memory holds. */
+int sh4der_glow_upload(sh4der_glow_t *g,
+                       const uint16_t grid[SH4DER_GLOW_GRID_X * SH4DER_GLOW_GRID_Y],
+                       float *map_mean);
 
 /** \brief The darken layer and the bloom over the rectangle (x, y, w, h), layers at z, z + 0.25, z + 0.5 (autosort). */
 void sh4der_glow_draw_halo(const sh4der_glow_t *g, float x, float y, float w, float h, float z, float strength, float radius, float darken);

@@ -47,6 +47,7 @@
 #include "sh4der_trail.h"
 #include "sh4der_ca.h"       /* the frame texture, chromatic aberration */
 #include "sh4der_shafts.h"   /* shadow shafts */   /* the front buffer copy and, with it, sh4der_taa.h */
+#include "sh4der_pvrx.h"     /* the wait the copies make */
 #include "models.h"
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
@@ -761,13 +762,81 @@ static void bloom_unfeed(void) {
 
 static float bloom_now;   /* this frame's bloom strength, every pass together */
 
+/* The copies into video memory that a frame makes between scenes: the frame read, the glow
+   map and the shade map. Each copy waits for the last scene's render and ends before it
+   returns, so the scene that draws a texture begins only after the copy has ended. The sun
+   is last frame's: it is placed while a frame draws, after this point. */
+static float last_su = 0.5f, last_sv = 0.5f;   /* the sun on screen in the last frame */
+static float last_facing;                       /* the last frame's sun_facing */
+static int last_front;                          /* the last frame's sun_front */
+/* 1: the shade map is in video memory and is drawn this frame */
+static int shafts_on;
+static float read_now;                          /* this frame's read, from frame_read */
+
+static unsigned clamp_to(unsigned v, unsigned hi) {
+    return v > hi ? hi : v;
+}
+
+/* A RGB565 cell with each channel multiplied by k / 256. */
+static uint16_t cell_scaled(unsigned q, unsigned k) {
+    const unsigned r = clamp_to(((q >> 11) * k) >> 8, 31u);
+    const unsigned g = clamp_to((((q >> 5) & 63u) * k) >> 8, 63u);
+    const unsigned b = clamp_to(((q & 31u) * k) >> 8, 31u);
+
+    return (uint16_t)(r << 11 | g << 5 | b);
+}
+
+static void frame_uploads(void) {
+    const uint64_t t0 = timer_us_gettime64();
+    const int map_on = (fx_bloom || fx_rays) && bloom_ok;   /* RAYS alone still needs the map */
+    const int at_sun = last_front && outdoor_at(cam_x) > 0.5f && last_su > -0.2f
+                       && last_su < 1.2f && last_sv > -0.2f && last_sv < 1.2f;
+    /* how far the camera has turned to the light */
+    const float toward = at_sun ? sh4der_shafts_toward(last_facing) : 0.0f;
+
+    /* the frame on screen is read once its render has finished */
+    if (sh4der_pvrx_wait_idle() < 0) {
+        shafts_on = 0;
+        return;
+    }
+    read_now = frame_read();
+    read_us = (uint32_t)(timer_us_gettime64() - t0);
+    if (map_on) {
+        if (bloom_have && hist_glow[read_id] > 0.0f) bloom_unfeed();
+        /* the eye's gain off the bloom's source */
+        if (hist_gain[read_id] < 0.99f || hist_gain[read_id] > 1.01f) {
+            const unsigned k = (unsigned)(256.0f * shz_invf(hist_gain[read_id]));
+
+            for (unsigned i = 0; i < SH4DER_LOOK_GRID_X * SH4DER_LOOK_GRID_Y; i++)
+                look_grid[i] = cell_scaled(look_grid[i], k);
+        }
+        /* a refused copy leaves the last map on screen, and map_mean its mean */
+        sh4der_glow_upload(&bloom, look_grid, &map_mean);
+        bloom_have = 1;
+    }
+    if (!map_on) bloom_have = 0;
+    /* the library's shadow shafts: the read's dark cells cast away from the light */
+    if (fx_on[FX_SHAFTS] && shafts_gpu.tex && toward > 0.01f) {
+        const float depth = sh4der_shafts_depth(fx_level[FX_SHAFTS], toward);
+        sh4der_shafts_map(shade_buf, 128, raw_grid, last_su, last_sv, depth);
+        shade_dirty = 1;
+        /* a refused copy draws nothing this frame */
+        shafts_on = sh4der_shafts_upload(&shafts_gpu, shade_buf) == 0;
+    } else {
+        shafts_on = 0;
+        if (shade_dirty) {
+            /* no light in view: the map starts clean next time */
+            sh4der_shafts_clear(shade_buf, 128, 64);
+            shade_dirty = 0;
+        }
+    }
+}
+
 static void effects(float dt, int sun_front, float su, float sv) {
     static sh4der_torch_vert_t tv[SH4DER_TORCH_VERTS];
     const int map_on = (fx_bloom || fx_rays) && bloom_ok;   /* RAYS alone still needs the map */
-    {   /* b6: the read every frame, so the serial row shows it with every setting off */
-        const uint64_t t0 = timer_us_gettime64();
-        const float read = frame_read();
-        read_us = (uint32_t)(timer_us_gettime64() - t0);
+    {   /* the eye: it takes the read that frame_uploads made this frame */
+        const float read = read_now;
         if (fx_eye && !(torch_k > 0.0f)) {   /* the torch lit (dark places only: its gate): the eye holds */
             const float e = fx_level[FX_EYE];   /* the eye's strength: how far it over-shoots and how far it opens */
             look_params.transient = SH4DER_LOOK_TRANSIENT * e; look_params.open = SH4DER_LOOK_OPEN * e;
@@ -776,34 +845,11 @@ static void effects(float dt, int sun_front, float su, float sv) {
             const sh4der_look_grade_t gr = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, 1.0f, sh4der_look_eye_step(&look_eye, &look_params, read - hist_gain_ln[read_id] + look_eye.gain_ln, dt) };
             look_n = sh4der_look_solve(&gr, look_layers);
         }
-        if (map_on) {
-            if (bloom_have && hist_glow[read_id] > 0.0f) bloom_unfeed();
-            if (hist_gain[read_id] < 0.99f || hist_gain[read_id] > 1.01f) {   /* the eye's gain off the bloom's source */
-                const unsigned k = (unsigned)(256.0f * shz_invf(hist_gain[read_id]));
-                for (unsigned i = 0; i < SH4DER_LOOK_GRID_X * SH4DER_LOOK_GRID_Y; i++) {
-                    const unsigned q = look_grid[i], r = ((q >> 11) * k) >> 8, g = (((q >> 5) & 63u) * k) >> 8, b = ((q & 31u) * k) >> 8;
-                    look_grid[i] = (uint16_t)((r > 31u ? 31u : r) << 11 | (g > 63u ? 63u : g) << 5 | (b > 31u ? 31u : b));
-                }
-            }
-            map_mean = sh4der_glow_upload(&bloom, look_grid);
-            bloom_have = 1;
-        }
     }
     if (!fx_eye) { look_n = 0; if (look_eye.ready) sh4der_look_eye_reset(&look_eye); }
-    if (!map_on) bloom_have = 0;
-    {
-        const int at_sun = sun_front && outdoor_at(cam_x) > 0.5f && su > -0.2f && su < 1.2f && sv > -0.2f && sv < 1.2f;
-        const float toward = at_sun ? sh4der_shafts_toward(sun_facing) : 0.0f;   /* how far the camera has turned to the light */
-        if (fx_on[FX_SHAFTS] && shafts_gpu.tex && toward > 0.01f) {   /* the library's shadow shafts: the read's dark cells cast away from the light */
-            sh4der_shafts_map(shade_buf, 128, raw_grid, su, sv, sh4der_shafts_depth(fx_level[FX_SHAFTS], toward));
-            sh4der_shafts_upload(&shafts_gpu, shade_buf);
-            shade_dirty = 1;
-            sh4der_shafts_draw(&shafts_gpu, su, sv, sh4der_shafts_scale(fx_level[FX_SHAFTS]), SCR_W, SCR_H, 425.0f);   /* under the torch, the look and the glow */
-        } else if (shade_dirty) {
-            sh4der_shafts_clear(shade_buf, 128, 64);   /* no light in view: the map starts clean next time */
-            shade_dirty = 0;
-        }
-    }
+    if (shafts_on)   /* drawn at the light it was made for: last frame's sun */
+        sh4der_shafts_draw(&shafts_gpu, last_su, last_sv, sh4der_shafts_scale(fx_level[FX_SHAFTS]),
+                           SCR_W, SCR_H, 425.0f);   /* under the torch, the look and the glow */
     if (fx_on[FX_PROBE]) {   /* bottom right: the read (80 x 60 of the 128 x 64 texture); bottom left: the bloom map; 232 x 174 each, a black edge round them */
         for (unsigned y = 0; y < SH4DER_LOOK_GRID_Y; y++) memcpy(&probe_buf[y * 128u], &raw_grid[y * SH4DER_LOOK_GRID_X], SH4DER_LOOK_GRID_X * 2u);
         pvr_txr_load(probe_buf, tex_probe, sizeof(probe_buf));
@@ -977,7 +1023,8 @@ int main(void) {
         tris_drawn = 0;
         shadow_step();
         const int ca_on = fx_on[FX_CA], half = fx_on[FX_RES];
-        pvr_wait_ready();
+        frame_uploads();   /* between scenes: the copies end before this frame's scenes begin */
+        sh4der_pvrx_wait_idle();   /* no render reads the textures rt_setup is about to change */
         rt_setup(half, fx_on[FX_TAA] ? 2u : (ca_on || half) ? 1u : 0u);   /* RES at 320 x 240 with nothing else on: the world still goes through the texture, to see it */
         const int taa_on = fx_on[FX_TAA] && taa_tex[0] && taa_tex[1];
         const int rtt_on = taa_on || ((ca_on || half) && taa_tex[0]);
@@ -1016,6 +1063,7 @@ int main(void) {
             if (taa_on) { taa_cur ^= 1; taa_have = 1; }
         }
         effects(dt, sun_front, su, sv);
+        last_su = su; last_sv = sv; last_front = sun_front; last_facing = sun_facing;
         if (hud_show) quad(&hdr_hud, 24.0f, 20.0f, 512.0f, 128.0f, HUD_Z, 0xff909090u, 1.0f, 1.0f);   /* grey: under the bloom's threshold */
         pvr_list_finish();
         pvr_scene_finish();

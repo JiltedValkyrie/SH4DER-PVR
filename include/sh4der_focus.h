@@ -221,10 +221,13 @@ typedef struct sh4der_focus_gpu {
     pvr_poly_hdr_t hdr;     /**< \brief Textured, translucent (SRC_ALPHA, INV_SRC_ALPHA), no culling. */
 } sh4der_focus_gpu_t;
 
-/** \brief Allocate the texture and compile the header. -1: no VRAM. */
+/** \brief Allocate the texture, fill it with zero bytes (sh4der_pvrx_txr_clear) and compile
+    the header. -1: no VRAM. */
 int sh4der_focus_init(sh4der_focus_gpu_t *g);
-/** \brief Load a blurred grid (sh4der_focus_box565's output) into the texture. */
-void sh4der_focus_upload(sh4der_focus_gpu_t *g, const uint16_t *blurred);
+/** \brief Copy a blurred grid (sh4der_focus_box565's output, 32-byte aligned) into the texture
+    by PVR-DMA. Waits for the last scene's render first. 0 copied; -1 refused or a NULL
+    argument (sh4der_pvrx_txr_upload). Call it between scenes, before the next one begins. */
+int sh4der_focus_upload(sh4der_focus_gpu_t *g, const uint16_t *blurred);
 /** \brief Submit the mesh for `m` into the translucent list (between pvr_list_begin / end). z: the list's depth value. */
 void sh4der_focus_submit(const sh4der_focus_gpu_t *g, const sh4der_focus_mask_t *m, float z);
 #endif

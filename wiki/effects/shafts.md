@@ -50,8 +50,8 @@ What you need: a translucent screen layer, the frame read (a grid of 80 x 60 col
 ### Each frame
 
 4. Work out the light. `su` and `sv` are its place on the screen, from 0 to 1, with 0, 0 at the top left. `facing` is the cosine of the angle between the camera's forward axis and the direction from the camera to the light. A `facing` of 1 means the light is dead ahead.
-5. Map and upload, outside any list. If the light is on the screen and `sh4der_shafts_toward(facing)` is above 0.01, call `sh4der_shafts_map(map, 128, raw, su, sv, sh4der_shafts_depth(strength, toward))`, then `sh4der_shafts_upload(&gpu, map)`.
-6. Draw, in the translucent list after the world, with `sh4der_shafts_draw(&gpu, su, sv, sh4der_shafts_scale(strength), screen_w, screen_h, z)`. Draw it only when step 5 mapped and uploaded the map this frame.
+5. Map and upload, between scenes, before the next scene begins. If the light is on the screen and `sh4der_shafts_toward(facing)` is above 0.01, call `sh4der_shafts_map(map, 128, raw, su, sv, sh4der_shafts_depth(strength, toward))`, then `sh4der_shafts_upload(&gpu, map)`. The upload copies the map into video memory by PVR-DMA and returns when the copy has ended. It returns 0 when the copy is done, and -1 when it was refused.
+6. Draw, in the translucent list after the world, with `sh4der_shafts_draw(&gpu, su, sv, sh4der_shafts_scale(strength), screen_w, screen_h, z)`. Draw it only when step 5 returned 0 for this frame.
 7. Otherwise, clear the RAM map once, when the light leaves the view. Keep a flag so that you do not clear it every frame.
 8. Read the frame once the picture is on the screen, with `sh4der_frame_read(raw, NULL, screen_w, screen_h)` (see [Frame Readback](frame.md)). The demo reads it every frame in its effects step (`demo/main.c`, function `effects`). That step calls a function the demo has of its own, `frame_read`, and not `sh4der_frame_read`. The map uses the grid from the read before it.
 
@@ -85,7 +85,8 @@ int shafts_prepare(float su, float sv, float facing, float strength, int on_scre
         return 0;
     }
     sh4der_shafts_map(map, SH4DER_GLOW_TEX_W, raw, su, sv, sh4der_shafts_depth(strength, toward));
-    sh4der_shafts_upload(&gpu, map);        /* not between a list's begin and finish */
+    if (sh4der_shafts_upload(&gpu, map) != 0)   /* a refused copy: nothing is drawn this frame */
+        return 0;
     map_dirty = 1;
     return 1;
 }
@@ -122,8 +123,10 @@ From README "Shafts tuning" and the header's defaults. Define a macro before inc
 
 - **The read must be real.** Shafts work from the frame read. Where the read sees black, the whole frame counts as dark, and every cell casts. Check the read on your target. Gate the effect (switch it on only when the read works) the same way you gate the look (the exposure and colour grade) and the glow.
 - **Clear the map when the light leaves.** Otherwise the last shade hangs on the picture.
-- **Upload outside a list.** `sh4der_shafts_upload` must not run between a list's begin and finish. Upload first, then open the list and draw.
+- **Upload between scenes.** Call `sh4der_shafts_upload` after a scene has finished and before the next one begins. Its wait is for the last render, and that wait must not run inside an open scene. The copy is blocking, so it ends before the call returns.
+- **A copy is refused while the transfer queue runs.** While the [PVR DMA Transfer Queue](dmaq.md) holds the channel, the copy is refused and `sh4der_shafts_upload` returns -1. Nothing is drawn that frame. The queue cannot carry this copy, because it starts copies only between scenes, and the map must be in video memory before the scene that draws it.
 - **The shade trails.** Each map eases halfway toward the new values, and the read is a frame or two old. A fast move of the light or the camera lags behind. That is by design.
+- **The shade lags the sun by one frame in the demo.** The demo copies the shade map between scenes, before it works out where the sun is for this frame. So the map and its draw both use the sun of the frame before. The god rays use this frame's sun. A fast move of the sun shows as a small offset between the shade and the thing that casts it. Work out the sun before the copy if your game needs the shade in step with it.
 - **A strong shade looks wrong.** A strong shade reads as a second, wrong shadow. Keep the strength within the useful range (0.25 to 3.00) and judge it by eye.
 - **Facing is a cosine, not an angle.** If the shade never shows, check that `facing` is the cosine of the angle between the camera's forward axis and the light. Dead ahead is 1.
 - **The map is the whole texture.** Give `sh4der_shafts_map` a stride of at least 80 and a map of the full 128 x 64 size. `sh4der_shafts_upload` loads all of it.

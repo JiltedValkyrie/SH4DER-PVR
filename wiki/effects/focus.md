@@ -27,7 +27,7 @@ The Dreamcast cannot read back how far away each pixel is, so real depth of fiel
 
 1. At load, call `sh4der_focus_init(&g)`. If it returns -1 there is not enough video memory: draw nothing.
 2. Call `sh4der_focus_mask_default(&m, SH4DER_FOCUS_DISC)`. This gives a 120 pixel circle in the middle of the screen with a 48 pixel soft edge.
-3. Every frame, after the world and before the HUD: blur the small screen copy, upload it, and draw the mesh (the steps are below).
+3. Every frame: blur the small screen copy and upload it between scenes, then draw the mesh after the world and before the HUD (the steps are below).
 
 Header: [include/sh4der_focus.h](../../include/sh4der_focus.h).
 
@@ -37,7 +37,7 @@ Header: [include/sh4der_focus.h](../../include/sh4der_focus.h).
 2. **Pick the shape:** declare `sh4der_focus_mask_t m;` and call `sh4der_focus_mask_default(&m, shape);`. Then move or resize it: `m.cx` and `m.cy` are the centre in pixels; `m.hw` is the disc's radius or the box's half width; `m.hh` is the band's or box's half height; `m.feather` is the width of the soft edge in pixels (above 0).
 3. **Every frame, get the small screen copy:** an 80 x 60 RGB565 grid of samples of the frame on screen. It is the same grid that [Exposure and grade](look.md) reads through the [frame read](frame.md), so you do not need to read the screen a second time.
 4. **Blur it:** call `sh4der_focus_box565(grid, blurred)`, where `blurred` is a 128 x 64 `uint16_t` array. The 80 x 60 grid lands in its top-left corner.
-5. **Upload it:** call `sh4der_focus_upload(&g, blurred)`.
+5. **Upload it:** call `sh4der_focus_upload(&g, blurred)`. It copies the blur into video memory by PVR-DMA and returns 0 when the copy ended, or -1 when it was refused (see the [transfer queue](dmaq.md)). The blurred grid must be 32-byte aligned.
 6. **Draw it:** inside the translucent list (the blended polygons, see [display list](../glossary.md)), after the world and before the HUD, call `sh4der_focus_submit(&g, &m, SH4DER_FOCUS_Z)`.
 
 If you draw the mesh yourself, `sh4der_focus_mesh(&m, out)` fills in 408 vertices (`SH4DER_FOCUS_VERTS`), and `sh4der_focus_sharp(&m, x, y)` gives how sharp any pixel is, from 0 to 1.

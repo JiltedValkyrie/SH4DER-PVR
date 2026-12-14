@@ -705,12 +705,21 @@ ifeq ($(DEMO),1)
 dc: demo
 endif
 
-test-dc: $(addprefix $(BUILD)/,$(addsuffix .elf,$(TESTS)))
+# The network test kit a console test links: screenshots and lines to the PC (tools/netload/).
+NETKIT = tools/netload/sh4der_netload.c
+
+test-dc: $(addprefix $(BUILD)/,$(addsuffix .elf,$(TESTS))) $(BUILD)/upload_dc_test.elf
 
 $(BUILD)/psm_town_test.elf: test/psm_town_test.c $(PSM_TOWN_DEPS) $(BUILD)/libsh4der_core.a
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f $(PSM_TOWN_INC) $< $(BUILD)/libsh4der_core.a -o $@
 $(BUILD)/%.elf: test/%.c $(BUILD)/libsh4der_core.a
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f $< $(BUILD)/libsh4der_core.a -o $@
+
+# The upload test (test/upload_dc_test.c) runs the glow, shafts and focus uploads for a fixed
+# number of frames, saves each scene's screenshot as a file through dcload, and returns from main.
+# It links the screenshot code.
+$(BUILD)/upload_dc_test.elf: test/upload_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -Itools/netload test/upload_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 
 clean:
 	rm -rf $(BUILD)

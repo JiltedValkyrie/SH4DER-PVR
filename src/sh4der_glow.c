@@ -20,6 +20,8 @@
 
 #ifdef _arch_dreamcast
 
+#include "../include/sh4der_pvrx.h"
+
 /* One quad: four vertices at (x, y), w by h, depth z, with per-corner texture coordinates u and v and colour argb. Written with
    pvr_prim (copies, not direct render). The caller passes the header. */
 static void glow_quad(const pvr_poly_hdr_t *hdr, float x, float y, float w, float h, float z,
@@ -74,6 +76,12 @@ int sh4der_glow_init(sh4der_glow_t *g) {
         sh4der_glow_free(g);
         return 0;
     }
+    sh4der_pvrx_txr_clear(g->big, SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H * 2);
+    sh4der_pvrx_txr_clear(g->small, SH4DER_GLOW_SMALL_TEX_W * SH4DER_GLOW_SMALL_TEX_H * 2);
+    g->stage = g->big_ram[0];
+    g->next = g->big_ram[1];
+    g->stage_small = g->small_ram[0];
+    g->next_small = g->small_ram[1];
     sh4der_glow_lut(g->lut);
     glow_header_txr(&g->hdr_big, g->big, SH4DER_GLOW_TEX_W, SH4DER_GLOW_TEX_H);
     glow_header_txr(&g->hdr_small, g->small, SH4DER_GLOW_SMALL_TEX_W, SH4DER_GLOW_SMALL_TEX_H);
@@ -89,28 +97,70 @@ int sh4der_glow_init(sh4der_glow_t *g) {
     return 1;
 }
 
-/* Per frame. grid holds GRID_X x GRID_Y RGB565 luma samples, converted through the lookup table. When keep is set, each channel
-   keeps keep / 256 of the old texel and takes the rest from the new one. Writes the big stage, shrinks it into the small stage, and
-   loads both textures with pvr_txr_load. Returns the mean luma of the new grid, 0..1. Call once per frame, after the list's wait
-   (see sh4der_glow.h). */
-float sh4der_glow_upload(sh4der_glow_t *g, const uint16_t grid[SH4DER_GLOW_GRID_X * SH4DER_GLOW_GRID_Y]) {
+#define GLOW_GRID_CELLS (SH4DER_GLOW_GRID_X * SH4DER_GLOW_GRID_Y)
+
+/* The buffer that was built becomes what the texture holds; the old one is built over next. */
+static void glow_swap(uint16_t **stage, uint16_t **next) {
+    uint16_t *const built = *next;
+
+    *next = *stage;
+    *stage = built;
+}
+
+/* The new map for one cell, eased toward the old texel per channel when keep is set. */
+static uint16_t glow_eased(uint16_t old, uint16_t t, unsigned keep) {
+    const unsigned o = old;
+    const unsigned n = 256u - keep;
+    const unsigned r = ((((o >> 11) & 31u) * keep + ((t >> 11) & 31u) * n + 128u) >> 8);
+    const unsigned gr = ((((o >> 5) & 63u) * keep + ((t >> 5) & 63u) * n + 128u) >> 8);
+    const unsigned b = (((o & 31u) * keep + (t & 31u) * n + 128u) >> 8);
+
+    return (uint16_t)(r << 11 | gr << 5 | b);
+}
+
+/* Per frame. grid holds GRID_X x GRID_Y RGB565 luma samples, converted through the
+   lookup table. When keep is set, each channel keeps keep / 256 of the old texel and
+   takes the rest from the new one. Builds the next big map and its shrink in RAM, then
+   copies each into video memory by PVR-DMA (sh4der_pvrx_txr_upload). Only a copy that
+   ended moves its stage on, by swapping buffer pointers, so the stage always matches
+   the texture. *map_mean gets the mean luma of the big map in video memory. Returns 0
+   when both copies ended, -1 when one was refused or an argument is NULL. Call once per
+   frame, between scenes (see sh4der_glow.h). */
+int sh4der_glow_upload(sh4der_glow_t *g,
+                       const uint16_t grid[SH4DER_GLOW_GRID_X * SH4DER_GLOW_GRID_Y],
+                       float *map_mean) {
+    const uint32_t big_bytes = SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H * 2;
+    const uint32_t small_bytes = SH4DER_GLOW_SMALL_TEX_W * SH4DER_GLOW_SMALL_TEX_H * 2;
     unsigned long sum = 0;
+    int rc = 0;
     unsigned x, y;
+
+    if (!g || !grid || !g->big || !g->small)
+        return -1;
     for (y = 0; y < SH4DER_GLOW_GRID_Y; y++)
         for (x = 0; x < SH4DER_GLOW_GRID_X; x++) {
+            const unsigned i = y * SH4DER_GLOW_TEX_W + x;
             uint16_t t = sh4der_glow_texel(grid[y * SH4DER_GLOW_GRID_X + x], g->lut);
-            if (g->keep) {   /* eased toward the new texel, per channel */
-                const unsigned o = g->stage[y * SH4DER_GLOW_TEX_W + x], k = g->keep, n = 256u - k;
-                t = (uint16_t)(((((o >> 11) & 31u) * k + ((t >> 11) & 31u) * n + 128u) >> 8) << 11 | ((((o >> 5) & 63u) * k + ((t >> 5) & 63u) * n + 128u) >> 8) << 5 |
-                               (((o & 31u) * k + (t & 31u) * n + 128u) >> 8));
-            }
-            g->stage[y * SH4DER_GLOW_TEX_W + x] = t;
+
+            if (g->keep)
+                t = glow_eased(g->stage[i], t, g->keep);
+            g->next[i] = t;
             sum += sh4der_glow_luma8_(t);
         }
-    sh4der_glow_shrink4(g->stage, SH4DER_GLOW_TEX_W, g->stage_small, SH4DER_GLOW_SMALL_TEX_W);
-    pvr_txr_load(g->stage, g->big, SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H * 2);
-    pvr_txr_load(g->stage_small, g->small, SH4DER_GLOW_SMALL_TEX_W * SH4DER_GLOW_SMALL_TEX_H * 2);
-    return sh4der_div_((float)sum, 255.0f * (float)(SH4DER_GLOW_GRID_X * SH4DER_GLOW_GRID_Y));
+    sh4der_glow_shrink4(g->next, SH4DER_GLOW_TEX_W, g->next_small, SH4DER_GLOW_SMALL_TEX_W);
+    if (sh4der_pvrx_txr_upload(g->big, g->next, big_bytes) == 0) {
+        glow_swap(&g->stage, &g->next);
+        g->mean = sh4der_div_((float)sum, 255.0f * (float)GLOW_GRID_CELLS);
+    } else {
+        rc = -1;
+    }
+    if (sh4der_pvrx_txr_upload(g->small, g->next_small, small_bytes) == 0)
+        glow_swap(&g->stage_small, &g->next_small);
+    else
+        rc = -1;
+    if (map_mean)
+        *map_mean = g->mean;
+    return rc;
 }
 
 /* Draws the wide halo over the rectangle, in the translucent list. First, if darken > 0, a multiply layer of 1 - darken at depth z.

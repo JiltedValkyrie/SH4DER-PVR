@@ -325,7 +325,7 @@ int main(void) {
             for(y=0;y<SH4DER_FRAME_GRID_Y;++y)for(x=0;x<SH4DER_FRAME_GRID_X;++x){
                 if(y*8u+4u<100u)glow_grid[y*SH4DER_FRAME_GRID_X+x]=0; /* cell centre row < 100 px: integer test, no float */
             }
-            sh4der_glow_upload(&glow,glow_grid);
+            sh4der_glow_upload(&glow,glow_grid,NULL);
         }
         ocean_sky_step();
         if(hud)ocean_hud(&s);

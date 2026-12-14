@@ -19,8 +19,11 @@
 
 #ifdef _arch_dreamcast
 
+#include "../include/sh4der_pvrx.h"
+
 /* Make the shaft texture (RGB565, SH4DER_GLOW_TEX_W x SH4DER_GLOW_TEX_H) and its header. The header is on the TR list,
-   bilinear, with src ZERO and dst DESTCOLOR. Returns 0 on success, -1 when g is NULL or video memory is short. */
+   bilinear, with src ZERO and dst DESTCOLOR. The texture starts as zero bytes. Returns 0 on
+   success, -1 when g is NULL or video memory is short. */
 int sh4der_shafts_init(sh4der_shafts_gpu_t *g) {
     pvr_poly_cxt_t c;
     if (!g)
@@ -28,6 +31,7 @@ int sh4der_shafts_init(sh4der_shafts_gpu_t *g) {
     g->tex = pvr_mem_malloc(SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H * 2);
     if (!g->tex)
         return -1;
+    sh4der_pvrx_txr_clear(g->tex, SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H * 2);
     pvr_poly_cxt_txr(&c, PVR_LIST_TR_POLY, PVR_TXRFMT_RGB565 | PVR_TXRFMT_NONTWIDDLED, SH4DER_GLOW_TEX_W, SH4DER_GLOW_TEX_H, g->tex, PVR_FILTER_BILINEAR);
     c.gen.culling = PVR_CULLING_NONE;
     c.depth.comparison = PVR_DEPTHCMP_ALWAYS;
@@ -48,11 +52,14 @@ void sh4der_shafts_shutdown(sh4der_shafts_gpu_t *g) {
     }
 }
 
-/* Load a RGB565 map into the shaft texture. Does nothing when g, its texture or map is NULL. Call it before
-   sh4der_shafts_draw for the frame that uses the map. */
-void sh4der_shafts_upload(const sh4der_shafts_gpu_t *g, const uint16_t *map) {
-    if (g && g->tex && map)
-        pvr_txr_load(map, g->tex, SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H * 2);
+/* Copy a RGB565 map into the shaft texture by PVR-DMA. Returns 0 when the copy ended, -1
+   when g, its texture or map is NULL, or the copy was refused (sh4der_pvrx_txr_upload).
+   Call it before sh4der_shafts_draw for the frame that uses the map, and draw only after
+   a 0. */
+int sh4der_shafts_upload(const sh4der_shafts_gpu_t *g, const uint16_t *map) {
+    if (!g || !g->tex || !map)
+        return -1;
+    return sh4der_pvrx_txr_upload(g->tex, map, SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H * 2);
 }
 
 /* Draw the shafts over the w x h screen at depth z, on the TR list, with the header from init. The mesh is

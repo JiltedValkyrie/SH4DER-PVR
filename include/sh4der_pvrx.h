@@ -39,6 +39,7 @@
     | sh4der_pvrx_wait_render_done_poll | pvr_wait_render_done sleeps; it wakes on the scheduler tick, after the render is done | the same sleeping wait; the hook's handler wakes the sleeper at once |
     | sh4der_pvrx_vram_download | no call | PVR-DMA, video memory to RAM |
     | sh4der_pvrx_vram_upload | pvr_txr_load / sq_cpy, a CPU copy | PVR-DMA, RAM to video memory |
+    | sh4der_pvrx_txr_upload | pvr_txr_load, a CPU copy, no render wait | render wait, PVR-DMA |
     | sh4der_pvrx_ta_errors | hooks the TA's error events only under PVR_RENDER_DBG, and only logs | counts them after KallistiOS's handler, gives an overflow flag |
     | sh4der_pvrx_revision | no call | reads REVISION and SB_REVISION |
     | sh4der_pvrx_clip_set | PVR_CMD_USERCLIP is the client's to send | a dummy polygon, then the clip (Sega's bug list, CORE 18) |
@@ -629,6 +630,27 @@ void sh4der_pvrx_vram_upload_end(void);
     reuse src or that video memory at once). */
 int sh4der_pvrx_vram_upload(pvr_ptr_t vram, const void *src, uint32_t bytes, int area,
                             uint32_t timeout_us);
+
+/** \brief Rewrite a texture in video memory from RAM, by PVR-DMA, for a texture that is drawn
+    every frame. It first waits for the render of the last finished scene, because that scene
+    may still draw the texture, then runs sh4der_pvrx_vram_upload through the 64-bit area and
+    returns when the copy has ended. The copy is blocking, so no vertex is sent while it runs.
+    Call it between scenes, before the next scene begins: its wait is for the last scene's
+    render, so it must not run inside an open scene. 0 copied; -1 refused: the
+    wait failed, src is not 32-byte aligned or not a whole number of 32-byte units, or the
+    transfer queue (sh4der_dmaq.h) holds the channel. Nothing is copied on -1. */
+int sh4der_pvrx_txr_upload(pvr_ptr_t dst, const void *src, uint32_t bytes);
+
+/** \brief The texture copies made by sh4der_pvrx_txr_upload since the program started: how many ended, and how many were
+    refused. Both count from zero at start-up and wrap. */
+void sh4der_pvrx_txr_counts(uint32_t *copied, uint32_t *refused);
+
+/** \brief Fill a texture with zero bytes, for a texture's first picture: call it once after
+    pvr_mem_malloc, before the texture is drawn. It is a CPU copy, so it runs with the transfer
+    queue (sh4der_dmaq.h) on, where sh4der_pvrx_txr_upload is refused; do not call it in a
+    frame. 0 filled; -1 for a NULL texture or a size that is not a whole number of 32-byte
+    units. */
+int sh4der_pvrx_txr_clear(pvr_ptr_t dst, uint32_t bytes);
 
 /** \brief 1: the DMA queue (sh4der_dmaq.h) owns the channel and its end interrupt, and the
     blocking copies (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload) refuse with -1;
