@@ -81,6 +81,7 @@ Fixed sizes: the grid is `SH4DER_GLOW_GRID_X` x `_Y` (80 x 60) inside a `SH4DER_
 - **Never draw the darken without the bloom,** or the whole scene gets darker.
 - **Keep the HUD out of the glow:** keep its brightness under the threshold, or draw it after the glow.
 - **Draw rays only when the sun is in front of the camera.** When it is more than `SH4DER_GLOW_SUN_EDGE` off screen, draw none.
+- **The first frame has no glow.** The glow is built from the previous frame's picture, and at the first frame there is no finished picture to read yet. One frame of plain scene at the start is expected, not a fault.
 - **Strength above 1:** draw the bloom in several passes, each with a strength of at most 1. When the eye adjustment has closed down (a gain under 1), divide the strength by that gain.
 - The graphics chip drew the glow with filtering, but taking the glow back out of the read (`sh4der_glow_unfeed`, step 2) uses the nearest texel, so the result is close rather than exact. It is good enough to stop a bright spot feeding itself.
 
