@@ -97,13 +97,14 @@ When a game first takes up the library, sweep the whole game with these checks s
 | Copy in RAM | `shz_memcpy`, or `shz_memcpy2`, `4`, `8` or `32` when the alignment is known |
 | Fill RAM | `shz_memset8` or `shz_memset2_16` |
 
-### Never pvr_prim for geometry
+### Never pvr_prim
 
-`pvr_prim` copies one vertex at a time and is far too slow for geometry. Send it this way:
+`pvr_prim` sends one vertex or header at a time through KallistiOS and is far too slow, so the library never calls it. Send everything this way:
 
 1. Build the geometry as triangle strips, not separate triangles.
 2. Pack the vertices once per update, not per frame.
-3. Stream them to the PVR through the store queues with `ksma_sqsend` (KOSMOS Maths, `ksma_sqsend.h`, which gives the call order).
+3. Inside the list, call `ksma_sqsend_begin`, send each polygon header with `ksma_sqsend_hdr` and its strips with the `ksma_sqsend` strip senders, then call `ksma_sqsend_end` (KOSMOS Maths, `ksma_sqsend.h`, gives the full call order).
+4. Check a compiled header once, when it is compiled, not every time it is sent.
 
 ### Moving textures with the DMA queue
 
