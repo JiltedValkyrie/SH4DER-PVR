@@ -739,6 +739,14 @@ $(BUILD)/%.elf: test/%.c $(BUILD)/libsh4der_core.a
 $(BUILD)/upload_dc_test.elf: test/upload_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -Itools/netload test/upload_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 
+# The near-plane clip test (test/near_clip_dc_test.c) runs KOSMOS Maths' near-clip worked
+# answers and a budget sweep on the console, draws a ground grid that crosses the near plane,
+# saves a screenshot of each scene through dcload, and returns from main. The worked answers'
+# folder is searched last (-idirafter): it holds the interpreter's stand-ins for KallistiOS
+# headers, which must not hide the real ones.
+$(BUILD)/near_clip_dc_test.elf: test/near_clip_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -Itools/netload -idirafter $(KOSMATHS)/tests/sh4 		test/near_clip_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
+
 # The queued glow test (test/glow_queue_dc_test.c) queues one new map a frame on the transfer
 # queue, prints a line for each frame, saves the first frames as screenshots, and returns from main.
 $(BUILD)/glow_queue_dc_test.elf: test/glow_queue_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a
