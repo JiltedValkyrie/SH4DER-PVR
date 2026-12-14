@@ -46,10 +46,6 @@ typedef struct {
     float dx, dz;       /* slopes: height change per world unit along x and z (dimensionless, 0 = flat), the input of sh4der_water_normal */
 } sh4der_water_surface_t;
 
-/* exp(x): the series of sh4der_sss_exp_, accurate near 0 and the same on both paths. */
-static inline float sh4der_water_exp(float x) {
-    return sh4der_sss_exp_(x);
-}
 /* x to the fifth power (the Schlick Fresnel exponent): SH4ZAM's integer power. */
 static inline float sh4der_water_pow5(float x) {
     return shz_powif(x, 5);

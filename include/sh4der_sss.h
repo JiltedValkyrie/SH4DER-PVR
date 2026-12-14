@@ -51,7 +51,7 @@
     Drawn: nothing by itself. Put the RGB in the PVR offset colour (the specular add of a
     textured header, pvr_poly_cxt_t gen.specular = 1) or add it to the vertex colour.
     It needs no video or sound memory: its only state is the parameter block. Each vertex takes a few dot products and
-    exponentials (sh4der_sss_exp_, KOSMOS Maths ksma_expf).
+    exponentials (KOSMOS Maths ksma_expf).
 
     No allocation, no globals. SH4ZAM for all maths (sh4der_core helpers).
 
@@ -87,13 +87,6 @@ typedef struct {
     float wrap_offset;    /**< \brief wrap / (1 + wrap), set by sh4der_sss_init. */
 } sh4der_sss_t;
 
-/* exp(x), the same on both paths and accurate near 0 (KOSMOS Maths: relative error under 2e-7 near 0;
-   SH4ZAM's shz_expf reads exp(-0.012) = 0.963, so a path of 0 lost 4 % of the light). x is held to
-   -87.3 .. 88: below that the result is the smallest normal float, above it 2^127. */
-static inline float sh4der_sss_exp_(float x) {
-    return ksma_expf(x);
-}
-
 /** \brief Fill p. wrap >= 0 (0: only light straight behind counts); distortion any (0: none). */
 static inline void sh4der_sss_init(sh4der_sss_t *p, const float tint[3], const float absorption[3],
     float gain, float wrap, float distortion) {
@@ -117,7 +110,7 @@ static inline float sh4der_sss_back(const sh4der_sss_t *p, const float view[3], 
 static inline void sh4der_sss_absorb(const float tint[3], const float absorption[3], float path, float out[3]) {
     unsigned i;
     if (path < 0) path = 0;
-    for (i = 0; i < 3; ++i) out[i] = tint[i] * sh4der_sss_exp_(-absorption[i] * path); /* hand: scalar products around SH4ZAM exp */
+    for (i = 0; i < 3; ++i) out[i] = tint[i] * ksma_expf(-absorption[i] * path); /* hand: scalar products around SH4ZAM exp */
 }
 
 /** \brief Transmitted RGB for one vertex (see the file comment). path: the caller's thickness

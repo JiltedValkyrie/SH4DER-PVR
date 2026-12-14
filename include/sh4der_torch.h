@@ -263,7 +263,8 @@ unsigned sh4der_torch_carve_mesh_to(sh4der_torch_vert_t out[SH4DER_TORCH_VERTS],
 
 /** \brief The carve's outer share that covers the screen (0, 0) .. (w, h) from the centre (cx, cy): the far corner over the radii, + 5 %; never under SH4DER_TORCH_UMAX. */
 static inline float sh4der_torch_umax(float cx, float cy, float rx, float ry, float w, float h) {
-    const float dx = sh4der_div_(shz_fmaxf(cx, w - cx), rx), dy = sh4der_div_(shz_fmaxf(cy, h - cy), ry);
+    const float dx = sh4der_div_(shz_fmaxf(cx, w - cx), rx);
+    const float dy = sh4der_div_(shz_fmaxf(cy, h - cy), ry);
     return shz_fmaxf(1.05f * shz_sqrtf(dx * dx + dy * dy), SH4DER_TORCH_UMAX);
 }
 

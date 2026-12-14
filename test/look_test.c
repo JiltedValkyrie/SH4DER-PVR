@@ -81,13 +81,13 @@ static int eye(void) {
         if (!(fabsf(e.gain - want) < 0.01f))
             return fail("into light: settled");
     }
-    if (fabsf(sh4der_look_ln_(1.0f)) > 1e-6f || fabsf(sh4der_look_exp_(0.0f) - 1.0f) > 1e-6f)
+    if (fabsf(sh4der_look_ln_(1.0f)) > 1e-6f || fabsf(ksma_expf(0.0f) - 1.0f) > 1e-6f)
         return fail("ln 1 = 0, exp 0 = 1");
     {
         int i;
         for (i = 1; i <= 100; i++) {
             const float x = (float)i * 0.015f;
-            if (fabsf(sh4der_look_ln_(x) - logf(x)) > 1e-4f || fabsf(sh4der_look_exp_(x - 0.75f) - expf(x - 0.75f)) > 3e-4f)
+            if (fabsf(sh4der_look_ln_(x) - logf(x)) > 1e-4f || fabsf(ksma_expf(x - 0.75f) - expf(x - 0.75f)) > 3e-4f)
                 return fail("ln / exp series");
         }
     }

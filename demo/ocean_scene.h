@@ -157,7 +157,7 @@ static void ocean_sky_rgb_sun(const float d[3], const float sun[3], float col[3]
     /* Chord distance remains stable under small FSRRA normalization errors;
      * a near-one dot threshold can lose the tiny solar disc entirely. */
     float distance2=sh4der_len3_(sx,sy,sz);
-    float halo=sh4der_water_exp(-distance2*32.5f)*sh4dow_smooth01(altitude*40); /* hand: constant scales */
+    float halo=ksma_expf(-distance2*32.5f)*sh4dow_smooth01(altitude*40); /* hand: constant scales */
     float disc=1-sh4dow_smooth01(sh4der_fma_(distance2,1.0f/0.00018f,-0.00022f/0.00018f));
     const float twilight[3]={0.25f,0.16f,0.25f},zenith[3]={0.035f,0.065f,0.155f};
     unsigned c;
@@ -182,8 +182,8 @@ static void ocean_mesh_tables(void) {
          * around the sun path; horizon rows can be widely spaced. */
         const float yy=ocean_mesh_h==OCEAN_Z?(float)y:(float)y*((float)OCEAN_Z/(float)ocean_mesh_h); /* hand: one constant per mesh */
         if(yy<=40) ocean_rows[y]=sh4der_div_(3.2f,sh4der_fma_(yy,-(1-3.2f/12)/40,1));
-        else if(yy<=80) ocean_rows[y]=12*sh4der_water_exp(sh4der_fma_(yy,2.302585093f/40,-2.302585093f)); /* hand: constant scale */
-        else ocean_rows[y]=120*sh4der_water_exp(sh4der_fma_(yy,3.14988295f/16,-80*3.14988295f/16)); /* hand: constant scale */
+        else if(yy<=80) ocean_rows[y]=12*ksma_expf(sh4der_fma_(yy,2.302585093f/40,-2.302585093f)); /* hand: constant scale */
+        else ocean_rows[y]=120*ksma_expf(sh4der_fma_(yy,3.14988295f/16,-80*3.14988295f/16)); /* hand: constant scale */
         if(ocean_row_scale!=1.0f) ocean_rows[y]*=ocean_row_scale; /* eye below 2.5 m: the water starts nearer, so the screen's bottom edge still meets water */
     }
     for(x=0;x<=ocean_mesh_w;++x) ocean_cols[x]=sh4der_fma_((float)x,colscale,-0.77f);
@@ -280,7 +280,7 @@ static void ocean_scene_update(const ocean_settings_t *s) {
             rgb[2]=sh4der_fma_(base,sh4der_fma_(0.024f,light,0.051f),trans[2]);
             /* Occlusion removes direct sun from env only, keeps sky illumination.
              * CPU evaluates broad sun mask at vertex; glint texture supplies detail. */
-            { const float sunmask=sh4der_water_exp(sh4der_fma_(sh4der_sat_(ocean_dot(r,ocean_sun)),260.0f,-260.0f));
+            { const float sunmask=ksma_expf(sh4der_fma_(sh4der_sat_(ocean_dot(r,ocean_sun)),260.0f,-260.0f));
               texweight=s->reflection?fresnel*sh4der_fma_(-shadow,sunmask,1.0f):0; }
             v->flags=0;
             v->argb=ocean_rgb(texweight,texweight,texweight); v->oargb=ocean_rgb(rgb[0],rgb[1],rgb[2])&0x00ffffffu;

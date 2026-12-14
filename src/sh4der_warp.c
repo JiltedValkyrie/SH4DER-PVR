@@ -201,9 +201,10 @@ void sh4der_warp_draw_pixel(pvr_ptr_t tex, float sx, float sy, float z) {
     warp_send_(warp_block_, n, SH4DER_WARP_PIXEL_SEND_PRIM);
 }
 
-/** \brief The dither: the tile (sh4der_warp_dither_tile, 8 x 8 ARGB4444, loaded twiddled by the caller) multiplied over the
-    frame, TR list: src ZERO, dst DESTCOLOR (the frame x the tile). The tile repeats: the UVs run 0 .. FRAME_W / 8.
-    The TR list is drawn after the OP list, so call this after the frame's OP draws (the warp and the pixelate pass). */
+/** \brief The dither: the tile (sh4der_warp_dither_tile, 8 x 8 ARGB4444, loaded twiddled by the
+    caller) multiplied over the frame, TR list: src ZERO, dst DESTCOLOR (the frame x the
+    tile). The tile repeats: the UVs run 0 .. FRAME_W / 8. The TR list is drawn after the OP
+    list, so call this after the frame's OP draws (the warp and the pixelate pass). */
 void sh4der_warp_draw_dither(pvr_ptr_t tile, float sx, float sy, float z) {
     pvr_poly_cxt_t c;
     pvr_poly_hdr_t hdr;

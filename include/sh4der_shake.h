@@ -111,8 +111,10 @@ static inline void sh4der_shake_add(sh4der_shake_t *sum, const sh4der_shake_t *a
 
 /* One axis of the shake: two sines, each with a phase from the seed and a slot (sh4der_motes_hash01: stateless), the second at 1.73 times the first and a little less strong, in -1 .. 1. */
 static inline float sh4der_shake_axis_(float t, float freq, uint32_t seed, uint32_t axis) {
-    const float s1 = shz_sinf(SHZ_F_TAU * sh4der_frac_(freq * t + sh4der_motes_hash01(seed, axis * 2u)));
-    const float s2 = shz_sinf(SHZ_F_TAU * sh4der_frac_(freq * 1.73f * t + sh4der_motes_hash01(seed, axis * 2u + 1u)));
+    const float phase1 = sh4der_motes_hash01(seed, axis * 2u);
+    const float phase2 = sh4der_motes_hash01(seed, axis * 2u + 1u);
+    const float s1 = shz_sinf(SHZ_F_TAU * sh4der_frac_(freq * t + phase1));
+    const float s2 = shz_sinf(SHZ_F_TAU * sh4der_frac_(freq * 1.73f * t + phase2));
 
     return sh4der_lerp_(s2, s1, 0.62f);
 }

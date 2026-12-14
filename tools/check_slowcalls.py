@@ -70,7 +70,6 @@ ALLOWANCE = {
     ("include/sh4der_cloudvolume.h", "sh4der_cloudvolume_sqrt_"): 3,
     ("include/sh4der_dofmip.h", "sh4der_dofmip_pow_"): 3,
     ("include/sh4der_fxlabel.h", "snprintf"): 9,
-    ("include/sh4der_look.h", "sh4der_look_exp_"): 2,
     ("include/sh4der_look.h", "sh4der_look_log_average"): 1,
     ("include/sh4der_modbox.h", "pvr_prim"): 3,
     ("include/sh4der_music.h", "snprintf"): 14,
@@ -83,13 +82,10 @@ ALLOWANCE = {
     ("include/sh4der_qrpage.h", "snprintf"): 8,
     ("include/sh4der_ripple.h", "pvr_prim"): 1,
     ("include/sh4der_shafts.h", "sh4der_shafts_sqrt_pos_"): 2,
-    ("include/sh4der_sss.h", "sh4der_sss_exp_"): 2,
     ("include/sh4der_suite.h", "printf"): 1,
     ("include/sh4der_suite.h", "snprintf"): 4,
     ("include/sh4der_torch.h", "sh4der_torch_tan_of_cos2"): 1,
     ("include/sh4der_vhs.h", "pvr_prim"): 2,
-    ("include/sh4der_water.h", "sh4der_sss_exp_"): 1,
-    ("include/sh4der_water.h", "sh4der_water_exp"): 1,
     ("include/sh4der_water.h", "sh4der_water_pow5"): 2,
     ("src/sh4der_bolt.c", "pvr_prim"): 2,
     ("src/sh4der_ca.c", "pvr_prim"): 3,
@@ -254,9 +250,9 @@ def self_test():
     counts = slow_calls(code)
     check(counts == {"memcpy": 2, "pvr_prim": 1, "memmove": 1}, "counts: %r" % counts)
     maths = ("float f(float x) { return sqrtf(x) + shz_sqrtf(x) + sh4der_water_pow5(x) "
-             "+ sh4der_sss_exp_(x) + sh4der_film_exposure(x) + sh4der_emit_sink(x); }")
+             "+ sh4der_sss_exp2_(x) + sh4der_film_exposure(x) + sh4der_emit_sink(x); }")
     counts = slow_calls(strip(maths))
-    check(counts == {"sqrtf": 1, "sh4der_water_pow5": 1, "sh4der_sss_exp_": 1},
+    check(counts == {"sqrtf": 1, "sh4der_water_pow5": 1, "sh4der_sss_exp2_": 1},
           "maths calls: %r" % counts)
     helpers = ("float f(float x) { return sh4der_water_expf(x) + sh4der_a_powf_(x) "
                "+ sh4der_b_sinf(x); }")

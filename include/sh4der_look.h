@@ -143,8 +143,9 @@ typedef struct sh4der_look_bins {
 /* ------------------------------------------------------------------------ */
 /* The look's steps (inline: the client calls them only where it uses them). */
 
-/* Log and exp by short series, the same on both paths. Not shz_logf / shz_expf: their fast forms are not exact near 1 (a grey cast
-   on a neutral frame, and a drift where the eye divides its own gain back out). Hand loops because SH4ZAM has no exact form; the range is small. */
+/* Log by a short series, the same on both paths. Not shz_logf: its fast form is not exact near 1
+   (a grey cast on a neutral frame, and a drift where the eye divides its own gain back out). The
+   exponential is ksma_expf. */
 static inline float sh4der_look_ln_(float x) {   /* x > 0: x = m 2^k with m in [0.75, 1.5), then 2 atanh((m - 1) / (m + 1)) */
     float k = 0.0f, z, z2;
     if (!(x > 0.0f))
@@ -154,10 +155,6 @@ static inline float sh4der_look_ln_(float x) {   /* x > 0: x = m 2^k with m in [
     z = sh4der_div_(x - 1.0f, x + 1.0f);   /* |z| <= 0.2 */
     z2 = z * z;
     return k * 0.69314718f + 2.0f * z * (1.0f + z2 * (1.0f / 3.0f + z2 * (1.0f / 5.0f + z2 * (1.0f / 7.0f))));
-}
-static inline float sh4der_look_exp_(float x) {   /* |x| <= 1 (the gains are 0.75 .. 1.5) */
-    x = x < -1.0f ? -1.0f : x > 1.0f ? 1.0f : x;
-    return ksma_expf(x);
 }
 
 /** \brief An RGB565 pixel's luma bin, 0..SH4DER_LOOK_BINS-1 (Rec. 601 weights 77 / 150 / 29). */
@@ -210,7 +207,7 @@ static inline float sh4der_look_eye_step(sh4der_look_eye_t *e, const sh4der_look
         e->adapted += (scene - e->adapted) * sh4der_look_step_(tau, dt);
     }
     g = p->transient * (scene - e->adapted) + p->open * (sh4der_look_ln_(SH4DER_LOOK_REF) - e->adapted);
-    g = sh4der_look_exp_(g);
+    g = ksma_expf(g);
     g = g < p->gain_lo ? p->gain_lo : g > p->gain_hi ? p->gain_hi : g;
     e->gain = g;
     e->gain_ln = sh4der_look_ln_(g);

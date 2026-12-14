@@ -169,7 +169,7 @@ static void cv_sky_base(const float d[3], float col[3]) {
 static void cv_sky_rgb(const float d[3], const float sun[3], float col[3]) {
     const float sx = d[0] - sun[0], sy = d[1] - sun[1], sz = d[2] - sun[2];
     const float d2 = sh4der_len3_(sx, sy, sz);                  /* chord distance squared, as the ocean scene does */
-    const float halo = sh4der_water_exp(d2 * -60.0f) * 0.5f;
+    const float halo = ksma_expf(d2 * -60.0f) * 0.5f;
     const float disc = 1.0f - sh4dow_smooth01(sh4der_fma_(d2, 1.0f / 0.00018f, -0.00022f / 0.00018f));
 
     cv_sky_base(d, col);
@@ -383,7 +383,7 @@ static void cv_sky_build(float cr, float sr) {
             if (val[ROW_SEA] == SEA_B && d[1] < -0.004f) {
                 float r[3] = { d[0], -d[1], d[2] }, sky[3];
                 float fr = 1.0f + d[1];
-                const float fog = 1.0f - sh4der_water_exp(sh4der_div_(height, d[1]) * (1.0f / 16000.0f));   /* d[1] < 0: the exponent is negative */
+                const float fog = 1.0f - ksma_expf(sh4der_div_(height, d[1]) * (1.0f / 16000.0f));   /* d[1] < 0: the exponent is negative */
 
                 fr = 0.04f + 0.96f * fr * fr * fr * fr * fr;    /* Fresnel: weak looking down, a mirror at the horizon */
                 if (val[ROW_REFLECT]) cv_sky_rgb(r, frame.sun, sky); else cv_sky_base(r, sky);
@@ -453,7 +453,7 @@ static void cv_streaks(void) {
             for (k = 0; k < 4; k++) {                           /* one quad a cell: a four-vertex strip */
                 const float *d = sky_dir[idx[k]];
                 const float t = sh4der_div_(plane, d[1]);       /* metres along the ray to the sheet */
-                const float a = 0.62f * sh4der_water_exp(t * (-1.0f / 60000.0f)) * sh4der_sat_(sh4der_fma_(d[1], 12.0f, -0.36f));
+                const float a = 0.62f * ksma_expf(t * (-1.0f / 60000.0f)) * sh4der_sat_(sh4der_fma_(d[1], 12.0f, -0.36f));
 
                 cv_vertex(sky_mesh[idx[k]].x, sky_mesh[idx[k]].y, sh4der_div_(100.0f, t), sh4der_fma_(d[0] * t, su, ou), sh4der_fma_(d[2] * t, sv, ov),
                           cv_argb(a, 0.72f * lit + 0.10f, 0.76f * lit + 0.10f, 0.86f * lit + 0.10f), k == 3);
