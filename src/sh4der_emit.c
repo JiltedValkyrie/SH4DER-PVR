@@ -12,10 +12,12 @@
    Needs: SH4ZAM
 */
 
-/* The particle maths, the field and the textures are in the headers (host tested). This file builds each particle's
-   vertices and hands them, behind one header, to the emitter's send hook: that part is plain C and builds on a host,
-   where a test counts what is sent. The Dreamcast part makes the textures, compiles the headers and points the hook at
-   pvr_prim. Nothing here opens or closes a list or a scene, waits for the PVR, or loads XMTRX. */
+/* The particle maths, the field and the textures are in the headers (host tested). This file
+   builds each particle's vertices and hands them, behind one header, to the emitter's send hook:
+   that part is plain C and builds on a host, where a test counts what is sent. The Dreamcast part
+   makes the textures, compiles the headers and points the hook at the store-queue senders
+   (sh4der_sqsend.h). Nothing here opens or closes a list or a scene, waits for the PVR, or loads
+   XMTRX. */
 
 #include "sh4der_emit.h"
 
@@ -192,7 +194,8 @@ unsigned sh4der_emit_draw(sh4der_emit_t *emit, sh4der_fxworld_t *world, int mode
         lean.cap2 = cap * cap;
     }
     while (emit->drawn < (unsigned)SH4DER_EMIT_MAX_DRAW && sh4der_fx_field_next(&it, &p)) {
-        sh4der_emit_rec_t q[4];
+        /* Static and 32-byte aligned: the store queues read these records, and they need that. */
+        static sh4der_emit_rec_t q[4] __attribute__((aligned(32)));
         unsigned n;
 
         if (emit->shape == SH4DER_EMIT_STREAK)
@@ -222,7 +225,8 @@ unsigned sh4der_emit_draw_dots(sh4der_emit_t *emit, sh4der_fxworld_t *world, flo
     if (!sh4der_fx_field_begin(&it, world, &f)) return 0u;
     argb = sh4der_emit_argb(emit, 1.0f) | 0xFF000000u;   /* punch-through: the mask decides, the vertex is opaque */
     while (emit->drawn < (unsigned)SH4DER_EMIT_DOTS_MAX && sh4der_fx_field_next(&it, &p)) {
-        sh4der_emit_rec_t q[4];
+        /* Static and 32-byte aligned: the store queues read these records, and they need that. */
+        static sh4der_emit_rec_t q[4] __attribute__((aligned(32)));
         float k = 1.0f;
         unsigned n;
 
@@ -240,10 +244,11 @@ unsigned sh4der_emit_draw_dots(sh4der_emit_t *emit, sh4der_fxworld_t *world, flo
 
 #include <kos.h>
 #include "sh4der_pvrx.h"
+#include "sh4der_sqsend.h"
 
 static void emit_pvr_send_(void *user, const void *data, uint32_t bytes) {
     (void)user;
-    pvr_prim(data, bytes);
+    sh4der_sqsend_bytes_run(data, bytes);
 }
 
 /* a 16-bit texture, row by row (not twiddled), into new video memory by PVR DMA; src is 32-byte

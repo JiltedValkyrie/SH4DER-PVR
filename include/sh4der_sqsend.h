@@ -58,6 +58,8 @@
 #ifndef SH4DER_SQSEND_H
 #define SH4DER_SQSEND_H
 
+#include <assert.h>
+#include <stddef.h>
 #include <ksma_sqsend.h>
 
 #define SH4DER_SQSEND_CMD_VTX KSMA_SQSEND_CMD_VTX
@@ -93,6 +95,24 @@ typedef ksma_sqsend_ref_t  sh4der_sqsend_ref_t;
 #define sh4der_sqsend_model_aos         ksma_sqsend_model_aos
 #define sh4der_sqsend_model_batch       ksma_sqsend_model_batch
 #define sh4der_sqsend_rec_put_c         ksma_sqsend_rec_put_c
+
+/* Sends a run of 32-byte records through the store queues, one after another. Each record
+   goes out word for word, and its first word is the command word, so a header and vertices
+   go the same way. bytes must be a multiple of 32. The records may sit on any multiple of
+   4 bytes: the library's own check sends an off-8 record through its plain C path. */
+static inline void sh4der_sqsend_bytes_run(const void *data, size_t bytes) {
+    const uint8_t *p = (const uint8_t *)data;
+    uint32_t sq = sh4der_sqsend_begin();
+    size_t off;
+
+    assert((bytes & 31u) == 0u);
+    for (off = 0u; off + 32u <= bytes; off += 32u) {
+        const ksma_sqsend_rec_t *rec = (const ksma_sqsend_rec_t *)(const void *)(p + off);
+
+        sq = sh4der_sqsend_rec_put_c(sq, rec, rec->flags);
+    }
+    sh4der_sqsend_end(sq);
+}
 #endif
 
 #endif /* SH4DER_SQSEND_H */

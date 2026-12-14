@@ -60,12 +60,12 @@ Header: [include/sh4der_emit.h](../../include/sh4der_emit.h). Guides: [Water and
    - `sh4der_emit_shape(&emit, shape, length, width, size, speed, slant, sway, wind, density, alpha)`. `shape` is `SH4DER_EMIT_STREAK` or `SH4DER_EMIT_SPECK`. A streak's length is in metres (0.01 to 2) and its width in pixels (0.5 to 4). A speck's size is in metres (0.005 to 0.3). `speed` is metres per second downward, and a negative speed rises (-20 to 20). `slant` is the lean in degrees along the wind (-45 to 45). `sway` is in metres (0 to 1). The share of the wind that moves the particles, the density at a full gust, and the alpha are each 0 to 1.
    - `sh4der_emit_colour(&emit, r, g, b, a, blend)`: four floats from 0 to 1, and `SH4DER_EMIT_BLEND` or `SH4DER_EMIT_ADD`.
    - `sh4der_emit_contacts(&emit, contacts)`: what a particle leaves where it hits the ground: `SH4DER_EMIT_CONTACT_NONE`, `_RINGS` or `_SPLASH` (see [splash](splash.md) and [puddle](puddle.md)).
-3. After every `pvr_init`, call `sh4der_emit_setup(&emit)`. It makes the textures, compiles the polygon headers (the block of drawing settings sent in front of each polygon), and points the emitter's output at KallistiOS's `pvr_prim`. If it returns 0, video memory was short: the textured mode then draws nothing, but TRI still draws.
+3. After every `pvr_init`, call `sh4der_emit_setup(&emit)`. It makes the textures, compiles the polygon headers (the block of drawing settings sent in front of each polygon), and points the emitter's output at the store-queue senders (`sh4der_sqsend.h`). If it returns 0, video memory was short: the textured mode then draws nothing, but TRI still draws.
 4. Every frame, after `sh4der_fx_wind` and `sh4der_fx_step` on the world, inside the translucent list after the world, call `sh4der_emit_draw(&emit, &world, mode, weight)`. It returns how many particles it drew.
 5. Or, inside the punch-through list, call `sh4der_emit_draw_dots(&emit, &world, weight)`.
 6. At exit, or before you free video memory, call `sh4der_emit_free(&emit)`.
 
-For a test on a PC, skip the setup and pass your own send function with `sh4der_emit_sink(&emit, send, user)`; it then receives everything that would have gone to `pvr_prim`.
+For a test on a PC, skip the setup and pass your own send function with `sh4der_emit_sink(&emit, send, user)`; it then receives everything the store-queue senders would have sent.
 
 ## Settings
 

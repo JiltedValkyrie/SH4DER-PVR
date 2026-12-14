@@ -53,11 +53,13 @@
     Contacts. What a particle leaves where it meets the ground: nothing, a ring on a puddle (sh4der_puddle.h) or a splash
     (sh4der_splash.h, which also rings a puddle). The emitter only holds the choice; those headers draw it.
 
-    Sending. A draw builds each vertex as the 32-byte record the tile accelerator takes (sh4der_emit_rec_t, the same words
-    as KallistiOS's pvr_vertex_t) and hands the header and the records to the emitter's send hook: on the Dreamcast
-    sh4der_emit_setup points it at pvr_prim, and a host test points it at a counter (sh4der_emit_sink). One header, sent
-    before the first vertex; nothing at all when no particle is drawn. Each triangle is tested in screen pixels
-    (sh4der_tri_area_px_ok) and dropped with no area. A draw never opens or closes a list or a scene and never waits.
+    Sending. A draw builds each vertex as the 32-byte record the tile accelerator takes
+    (sh4der_emit_rec_t, the same words as KallistiOS's pvr_vertex_t) and hands the header and the
+    records to the emitter's send hook: on the Dreamcast sh4der_emit_setup points it at the
+    store-queue senders, and a host test points it at a counter (sh4der_emit_sink). One header,
+    sent before the first vertex; nothing at all when no particle is drawn. Each triangle is tested
+    in screen pixels (sh4der_tri_area_px_ok) and dropped with no area. A draw never opens or closes
+    a list or a scene and never waits.
 
     No allocation, no globals (the compiled headers and the texture places are in the emitter's record). SH4ZAM maths;
     no call here loads or reads XMTRX.
@@ -212,8 +214,8 @@ static inline void sh4der_emit_init(sh4der_emit_t *emit, int seed) {
     emit->seed = (uint32_t)seed;
 }
 
-/** \brief Points the emitter's sends at send(user, data, bytes). sh4der_emit_setup does this with pvr_prim on the
-    Dreamcast; a host test gives its counter. C only. */
+/** \brief Points the emitter's sends at send(user, data, bytes). sh4der_emit_setup does this with
+    the store-queue senders on the Dreamcast; a host test gives its counter. C only. */
 static inline void sh4der_emit_sink(sh4der_emit_t *emit, sh4der_emit_send_fn send, void *user) {
     emit->send = send;
     emit->user = user;
@@ -411,9 +413,10 @@ static inline void sh4der_emit_dot_texels(uint16_t out[SH4DER_EMIT_DOT_SIDE * SH
    needs: texture
    see: wiki/effects/emit.md
 */
-/** \brief Dreamcast: makes the streak, dot and mask textures in video memory, compiles the seven headers and points the
-    sends at pvr_prim. Call after pvr_init (again after a later one). Returns 1, or 0 when video memory was short (the
-    textured modes then send nothing; TRI still draws).
+/** \brief Dreamcast: makes the streak, dot and mask textures in video memory, compiles the seven
+    headers and points the sends at the store-queue senders (sh4der_sqsend.h). Call after pvr_init
+    (again after a later one). Returns 1, or 0 when video memory was short (the textured modes then
+    send nothing; TRI still draws).
     The texture goes in by PVR DMA, which the transfer queue (sh4der_dmaq)
     holds from its init: call this before sh4der_dmaq_init. */
 int sh4der_emit_setup(sh4der_emit_t *emit);

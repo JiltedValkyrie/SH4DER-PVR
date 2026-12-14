@@ -12,11 +12,13 @@
    Needs: SH4ZAM
 */
 
-/* Where the puddles are, how big and whether a point is in one are in the header (host tested). This file lays each
-   puddle and ring flat on the ground as a quad from the splash atlas, cuts it at the near plane, and hands it, behind
-   one header, to the record's send hook: plain C that builds on a host, where a test counts what is sent. The
-   Dreamcast part compiles the header over the splash record's atlas and points the hook at pvr_prim. Nothing here
-   opens or closes a list or a scene, waits for the PVR, loads XMTRX or changes the wetness. */
+/* Where the puddles are, how big and whether a point is in one are in the header (host tested).
+   This file lays each puddle and ring flat on the ground as a quad from the splash atlas, cuts
+   it at the near plane, and hands it, behind one header, to the record's send hook: plain C that
+   builds on a host, where a test counts what is sent. The Dreamcast part compiles the header over
+   the splash record's atlas and points the hook at the store-queue senders (sh4der_sqsend.h).
+   Nothing here opens or closes a list or a scene, waits for the PVR, loads XMTRX or changes the
+   wetness. */
 
 #include "sh4der_puddle.h"
 #include "sh4der_fxcam.h"
@@ -43,7 +45,8 @@ static int puddle_quad_(sh4der_puddle_t *s, const sh4der_fxworld_t *w, int *hdr_
     const float t0 = 0.5f * (float)(cell >> 1) + inset, t1 = t0 + 0.5f - 2.0f * inset;
     float p[4][3], uv[4][2];
     uint32_t col[4];
-    sh4der_emit_rec_t r[5];
+    /* Static and 32-byte aligned: the store queues read these records, and they need that. */
+    static sh4der_emit_rec_t r[5] __attribute__((aligned(32)));
     unsigned i, n;
 
     for (i = 0; i < 4u; i++) {
@@ -157,10 +160,11 @@ unsigned sh4der_puddle_draw(sh4der_puddle_t *puddle, const sh4der_emit_t *emit, 
 #ifdef _arch_dreamcast
 
 #include <kos.h>
+#include "sh4der_sqsend.h"
 
 static void puddle_pvr_send_(void *user, const void *data, uint32_t bytes) {
     (void)user;
-    pvr_prim(data, bytes);
+    sh4der_sqsend_bytes_run(data, bytes);
 }
 
 int sh4der_puddle_setup(sh4der_puddle_t *puddle, const sh4der_splash_t *splash) {

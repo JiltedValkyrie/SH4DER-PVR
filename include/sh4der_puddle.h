@@ -42,10 +42,10 @@
     cell in the puddle colour, the ring cell in the ring colour. A quad that crosses the near plane is cut there, so the
     puddle at the player's feet stays. Out to SH4DER_PUDDLE_REACH, fading over SH4DER_PUDDLE_FADE_W.
 
-    Sending. As the emitter: one header before the first vertex, 32-byte records through the record's send hook
-    (sh4der_puddle_setup points it at pvr_prim, a host test at a counter), each triangle tested in screen pixels. A draw
-    never opens or closes a list or a scene and never waits. No allocation, no globals; SH4ZAM maths; no call loads or
-    reads XMTRX.
+    Sending. As the emitter: one header before the first vertex, 32-byte records through the
+    record's send hook (sh4der_puddle_setup points it at the store-queue senders, a host test at a
+    counter), each triangle tested in screen pixels. A draw never opens or closes a list or a
+    scene and never waits. No allocation, no globals; SH4ZAM maths; no call loads or reads XMTRX.
 
     Maturity: wiki/features.md
     The effect: dark wet patches on the ground that spread while it rains and dry after, rippling where drops land.
@@ -133,8 +133,8 @@ static inline void sh4der_puddle_init(sh4der_puddle_t *puddle, int seed) {
     puddle->seed = (uint32_t)seed;
 }
 
-/** \brief Points the sends at send(user, data, bytes). sh4der_puddle_setup does this with pvr_prim on the Dreamcast; a
-    host test gives its counter. C only. */
+/** \brief Points the sends at send(user, data, bytes). sh4der_puddle_setup does this with the
+    store-queue senders on the Dreamcast; a host test gives its counter. C only. */
 static inline void sh4der_puddle_sink(sh4der_puddle_t *puddle, sh4der_emit_send_fn send, void *user) {
     puddle->send = send;
     puddle->user = user;
@@ -337,9 +337,10 @@ static inline int sh4der_puddle_inside(const sh4der_puddle_t *puddle, const sh4d
    needs: texture
    see: wiki/effects/puddle.md
 */
-/** \brief Dreamcast: compiles the header over the splash record's atlas (sh4der_splash_setup first; the atlas stays the
-    splash record's) and points the sends at pvr_prim. Call after pvr_init (again after a later one). Returns 1, or 0
-    when the splash record has no atlas (nothing is then drawn). */
+/** \brief Dreamcast: compiles the header over the splash record's atlas (sh4der_splash_setup
+    first; the atlas stays the splash record's) and points the sends at the store-queue senders
+    (sh4der_sqsend.h). Call after pvr_init (again after a later one). Returns 1, or 0 when
+    the splash record has no atlas (nothing is then drawn). */
 int sh4der_puddle_setup(sh4der_puddle_t *puddle, const sh4der_splash_t *splash);
 
 /** \brief Dreamcast: clears the header (the atlas is the splash record's). C only. */

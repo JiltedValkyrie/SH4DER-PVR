@@ -40,10 +40,10 @@
 
     Only an emitter whose contacts are SH4DER_EMIT_CONTACT_SPLASH splashes (RAIN and SPARKS by their presets).
 
-    Sending. As the emitter: one header before the first vertex, 32-byte records through the splash's send hook
-    (sh4der_splash_setup points it at pvr_prim, a host test at a counter), each triangle tested in screen pixels. A draw
-    never opens or closes a list or a scene and never waits. No allocation, no globals; SH4ZAM maths; no call loads or
-    reads XMTRX.
+    Sending. As the emitter: one header before the first vertex, 32-byte records through the
+    splash's send hook (sh4der_splash_setup points it at the store-queue senders, a host test at
+    a counter), each triangle tested in screen pixels. A draw never opens or closes a list or a
+    scene and never waits. No allocation, no globals; SH4ZAM maths; no call loads or reads XMTRX.
 
     Maturity: wiki/features.md
     The effect: little crowns of water jumping up where rain lands, thick on the ground round the player.
@@ -122,8 +122,8 @@ static inline void sh4der_splash_init(sh4der_splash_t *splash, int seed) {
     splash->seed = (uint32_t)seed;
 }
 
-/** \brief Points the sends at send(user, data, bytes). sh4der_splash_setup does this with pvr_prim on the Dreamcast; a
-    host test gives its counter. C only. */
+/** \brief Points the sends at send(user, data, bytes). sh4der_splash_setup does this with the
+    store-queue senders on the Dreamcast; a host test gives its counter. C only. */
 static inline void sh4der_splash_sink(sh4der_splash_t *splash, sh4der_emit_send_fn send, void *user) {
     splash->send = send;
     splash->user = user;
@@ -287,10 +287,11 @@ static inline void sh4der_splash_atlas_texels(uint16_t out[SH4DER_SPLASH_ATLAS_S
    needs: texture
    see: wiki/effects/splash.md
 */
-/** \brief Dreamcast: makes the atlas in video memory, compiles the two headers (blended, added) and points the sends at
-    pvr_prim. Call after pvr_init (again after a later one). Returns 1, or 0 when video memory was short (nothing is
-    then drawn). The texture goes in by PVR DMA, which the transfer queue (sh4der_dmaq)
-    holds from its init: call this before sh4der_dmaq_init. */
+/** \brief Dreamcast: makes the atlas in video memory, compiles the two headers (blended, added)
+    and points the sends at the store-queue senders (sh4der_sqsend.h). Call after pvr_init (again
+    after a later one). Returns 1, or 0 when video memory was short (nothing is then drawn). The
+    texture goes in by PVR DMA, which the transfer queue (sh4der_dmaq) holds from its init: call
+    this before sh4der_dmaq_init. */
 int sh4der_splash_setup(sh4der_splash_t *splash);
 
 /** \brief Dreamcast: frees the atlas and clears the headers. C only. */

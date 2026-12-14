@@ -12,10 +12,12 @@
    Needs: SH4ZAM
 */
 
-/* The contacts, the untied splashes and the atlas are in the headers (host tested). This file builds each crown's
-   quad through sh4der_spark_quad and hands it, behind one header, to the splash's send hook: plain C that builds on a
-   host, where a test counts what is sent. The Dreamcast part makes the atlas, compiles the headers and points the hook
-   at pvr_prim. Nothing here opens or closes a list or a scene, waits for the PVR, or loads XMTRX. */
+/* The contacts, the untied splashes and the atlas are in the headers (host tested). This file
+   builds each crown's quad through sh4der_spark_quad and hands it, behind one header, to the
+   splash's send hook: plain C that builds on a host, where a test counts what is sent. The
+   Dreamcast part makes the atlas, compiles the headers and points the hook at the store-queue
+   senders (sh4der_sqsend.h). Nothing here opens or closes a list or a scene, waits for the PVR,
+   or loads XMTRX. */
 
 #include "sh4der_splash.h"
 
@@ -49,7 +51,8 @@ static int splash_one_(sh4der_splash_t *s, const sh4der_fxworld_t *w, const sh4d
     const float half = 0.5f * s->size * sh4der_fma_(SH4DER_SPLASH_GROW, t, 1.0f);
     sh4der_spark_t sp;
     sh4der_spark_vtx_t c[4];
-    sh4der_emit_rec_t q[4];
+    /* Static and 32-byte aligned: the store queues read these records, and they need that. */
+    static sh4der_emit_rec_t q[4] __attribute__((aligned(32)));
     uint32_t argb;
     unsigned i;
 
@@ -158,10 +161,11 @@ unsigned sh4der_splash_draw(sh4der_splash_t *splash, const sh4der_emit_t *emit, 
 
 #include <kos.h>
 #include "sh4der_pvrx.h"
+#include "sh4der_sqsend.h"
 
 static void splash_pvr_send_(void *user, const void *data, uint32_t bytes) {
     (void)user;
-    pvr_prim(data, bytes);
+    sh4der_sqsend_bytes_run(data, bytes);
 }
 
 static void splash_hdr_(uint32_t out[8], void *tex, int add) {
