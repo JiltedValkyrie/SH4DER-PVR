@@ -646,10 +646,14 @@ int sh4der_pvrx_txr_upload(pvr_ptr_t dst, const void *src, uint32_t bytes);
 void sh4der_pvrx_txr_counts(uint32_t *copied, uint32_t *refused);
 
 /** \brief Fill a texture with zero bytes, for a texture's first picture: call it once after
-    pvr_mem_malloc, before the texture is drawn. It is a CPU copy, so it runs with the transfer
-    queue (sh4der_dmaq.h) on, where sh4der_pvrx_txr_upload is refused; do not call it in a
-    frame. 0 filled; -1 for a NULL texture or a size that is not a whole number of 32-byte
-    units. */
+    pvr_mem_malloc, before the texture is drawn. The fill goes through the store queues, so it
+    runs with the transfer queue (sh4der_dmaq.h) on, where sh4der_pvrx_txr_upload is refused; do
+    not call it in a frame. 0 filled; -1 for a NULL texture, a texture not on a 32-byte
+    boundary, a size that is not a whole number of 32-byte units, or a PVR DMA transfer in
+    progress (a store-queue fill must not run beside one). The check is made at the call only.
+    With the transfer queue on, call sh4der_dmaq_wait first. It returns 0 when no job is pending
+    or running, so no piece can start during the fill. A transfer queue on channel 3 of the
+    SH-4's DMA controller is not seen by the check: fill before it starts copying. */
 int sh4der_pvrx_txr_clear(pvr_ptr_t dst, uint32_t bytes);
 
 /** \brief 1: the DMA queue (sh4der_dmaq.h) owns the channel and its end interrupt, and the

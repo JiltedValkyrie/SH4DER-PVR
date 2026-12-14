@@ -456,25 +456,17 @@ void sh4der_pvrx_txr_counts(uint32_t *copied, uint32_t *refused) {
     *refused = txr_refused;
 }
 
-#define TXR_CLEAR_BLOCK 1024u
 #define TXR_UNIT 32u
 
-static const uint8_t txr_zero[TXR_CLEAR_BLOCK] __attribute__((aligned(32)));
-
-/* A load-time fill: the texture is not drawn yet, so no render wait is needed. */
+/* A load-time fill through the store queues: the texture is not drawn yet, so no render wait is
+   needed. KallistiOS's store-queue fill must not run beside a PVR DMA transfer, so a transfer
+   in progress (pvrx's own or the transfer queue's on the PVR's DMA) refuses it. */
 int sh4der_pvrx_txr_clear(pvr_ptr_t dst, uint32_t bytes) {
-    uint32_t done = 0u;
-
-    if (!dst || (bytes % TXR_UNIT) != 0u)
+    if (!dst || ((uintptr_t)dst % TXR_UNIT) != 0u || (bytes % TXR_UNIT) != 0u)
         return -1;
-    while (done < bytes) {
-        uint32_t n = bytes - done;
-
-        if (n > TXR_CLEAR_BLOCK)
-            n = TXR_CLEAR_BLOCK;
-        pvr_txr_load(txr_zero, (uint8_t *)dst + done, n);
-        done += n;
-    }
+    if (sh4der_pvrx_vram_download_busy())
+        return -1;
+    pvr_sq_set32(dst, 0u, bytes, PVR_DMA_VRAM64);
     return 0;
 }
 
