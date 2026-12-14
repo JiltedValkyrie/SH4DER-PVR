@@ -11,6 +11,8 @@ sources: [include/sh4der_visor.h, src/sh4der_visor.c, include/sh4der_look.h, inc
 **What you will learn:** how to make the whole picture look as if it is seen through goggles or a scope (night vision, amber or thermal), how it fades in and out, and the calls a program makes, in the order it makes them.
 **For:** a programmer making goggles, a thermal scope, an old monitor or a robot's point of view.
 
+> **Experimental.** Switching between modes has frozen the console, and the cause is not known yet. See the first pitfall before you use it in a game.
+
 > **In plain words.** The screen looks as if you were seeing it through a device. Night vision brightens the picture, pushes it toward green and adds grain and faint lines. Amber brightens it and pushes it toward a warm orange. Both are tints laid over the finished picture, so strong colours in the scene stay visible as different shades. Thermal turns brightness into a colour: hot things glow white, cold things go dark blue. Each look is described by a small set of numbers, so a new look is mostly a matter of picking new numbers. The look fades in and out over a fraction of a second.
 
 ## Try this first
