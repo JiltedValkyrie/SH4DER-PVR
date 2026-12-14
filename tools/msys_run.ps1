@@ -5,7 +5,9 @@
 # MSYS2's bash started straight from PowerShell opens a console window of its own, and the
 # MSYS2 tools misbehave when started from Git's bash (two MSYS runtimes in one process tree).
 # This script starts it hidden, with stdout and stderr in the log, waits for it, and exits
-# with the command's exit code. TEMP and TMP point at J:.
+# with the command's exit code. TEMP, TMP and TMPDIR point at J:. They are set again inside
+# bash, because MSYS2's login profile resets TMP and TEMP to its own /tmp on C:, and the
+# compiler writes its temporary files there.
 #
 # For a Dreamcast build, put the KallistiOS environment in -Cmd, for example
 #   -Cmd "source /opt/toolchains/dc/kos/environ.sh && make dc demo"
@@ -22,7 +24,8 @@ $env:TMP = $env:TEMP
 New-Item -ItemType Directory -Force -Path $env:TEMP, (Split-Path $Log) | Out-Null
 
 $unixDir = (& 'C:\msys64\usr\bin\cygpath.exe' -u $Dir)
-$script = "export MSYSTEM=$Msystem TMPDIR=/j/dev/kosmos-scratch/tmp; " +
+$tmpDir = '/j/dev/kosmos-scratch/tmp'
+$script = "export MSYSTEM=$Msystem TMPDIR=$tmpDir TMP=$tmpDir TEMP=$tmpDir; " +
           "cd '$unixDir' && $Cmd"
 $argList = @('-lc', '"' + $script.Replace('"', '\"') + '"')
 
