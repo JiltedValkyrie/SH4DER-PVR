@@ -725,6 +725,10 @@ test-dc: $(addprefix $(BUILD)/,$(addsuffix .elf,$(TESTS))) $(BUILD)/upload_dc_te
 
 $(BUILD)/psm_town_test.elf: test/psm_town_test.c $(PSM_TOWN_DEPS) $(BUILD)/libsh4der_core.a
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f $(PSM_TOWN_INC) $< $(BUILD)/libsh4der_core.a -o $@
+# The texture load test (test/txr_upload_dc_test.c) copies each loaded texture back and prints its checksum.
+$(BUILD)/txr_upload_dc_test.elf: test/txr_upload_dc_test.c $(BUILD)/libsh4der_core.a
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) test/txr_upload_dc_test.c src/sh4der_depthfade.c $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
+
 $(BUILD)/%.elf: test/%.c $(BUILD)/libsh4der_core.a
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f $< $(BUILD)/libsh4der_core.a -o $@
 
