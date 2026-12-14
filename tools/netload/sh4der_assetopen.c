@@ -114,3 +114,32 @@ FILE *sh4der_asset_fopen(const char *path, const char *mode) {
     asset_note(SH4DER_ASSET_PC, pc_root);
     return f;
 }
+
+/* 1 when the file opens for reading. */
+static int asset_exists(const char *full, void *ctx) {
+    const file_t f = fs_open(full, O_RDONLY);
+
+    (void)ctx;
+    if (f == FILEHND_INVALID) {
+        return 0;
+    }
+    fs_close(f);
+    return 1;
+}
+
+int sh4der_asset_path(const char *path, char *out, uint32_t size) {
+    const char *pc_root = asset_fallback_root();
+    const int source = sh4der_asset_resolve(out, size, path, pc_root, asset_exists, NULL);
+
+    if (source < 0) {
+        asset_last = SH4DER_ASSET_NONE;
+        return -1;
+    }
+    if (source == SH4DER_ASSET_NONE) {
+        asset_last = SH4DER_ASSET_NONE;
+        return 0;
+    }
+    asset_note((sh4der_asset_source_t)source,
+               source == SH4DER_ASSET_CD ? SH4DER_ASSET_CD_ROOT : pc_root);
+    return 0;
+}

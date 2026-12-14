@@ -47,6 +47,11 @@
 #include "sh4der_suite.h"
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"
+#include "sh4der_assetopen.h"
+
+/* The PC folder the files are read from when they are not on a disc: the folder build.py --stage
+   fills, reached through dcload from a dc-tool-ip started on D:. */
+#define CV_PC_ROOT "/pc/Workspace-Claude/dc-homebrew/sh4der-pvr/build/convoydash/disc"
 
 #define CV_VERTEX_BUF (512 * 1024)          /* bytes per vertex buffer (KallistiOS keeps two) */
 #define CV_OPB_SPARE  4                     /* extra sets of tile bins: the horizon and the tape's rows crowd a tile */
@@ -230,6 +235,9 @@ int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
 
+#ifndef SH4DER_ASSET_DISC_ONLY
+    sh4der_asset_pc_root(CV_PC_ROOT);   /* a file not on the disc: from the PC */
+#endif
     suite_init();                           /* on the suite disc: the menu's binary into RAM, before anything else */
     if (!boot()) {
         teardown();

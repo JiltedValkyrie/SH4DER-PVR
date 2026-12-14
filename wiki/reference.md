@@ -3190,7 +3190,7 @@ The menu music player (`include/sh4der_music.h`, wiki/effects/music.md). Not mea
 | SH4DER_MUSIC_CHIP | 65408 | Bytes of track the sound chip holds unplayed just after the stream takes more; the place heard is the bytes handed over less this, plus what has played since |
 | SH4DER_MUSIC_FADE_OUT_MS | 1000 | A switch to other tracks: the old tracks fall to silence over this many milliseconds |
 | SH4DER_MUSIC_FADE_IN_MS | 600 | A switch to other tracks: the new tracks rise from silence over this many milliseconds |
-| SH4DER_MUSIC_PATH | 64 | The longest track path a switch keeps, bytes, its final 0 included |
+| SH4DER_MUSIC_PATH | 128 | The longest track path a switch keeps, bytes, its final 0 included |
 
 ## Beat helper
 

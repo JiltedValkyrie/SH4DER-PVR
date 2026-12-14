@@ -7,6 +7,10 @@ Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
     python demo/thepaperdancers/build.py --tag <built tag> --stage <new folder> [--out <dir>] [--sfx <dir>] [--music <file>]
                                          [--title-music <file>]
 
+A file the game does not find on the disc is read from build/thepaperdancers/disc on the PC through dcload, so the ELF runs over
+dcload-ip with no disc; --stage with no folder fills that folder. --disc-only builds the ELF for a disc: its files are
+read from the disc only (SH4DER_ASSET_DISC_ONLY).
+
 Source KallistiOS's environ.sh first, in an MSYS2 MINGW64 shell with LC_ALL=C (on Windows, /mingw64/bin on the PATH: the
 toolchain's compiler needs libwinpthread from it).
 
@@ -43,6 +47,9 @@ DISC_BIN = "PAPERDAN.BIN"
 SONG = "MUSIC3.ADP"                     # the level song's name on the disc: PD_SONG_FILE in pd_audio.c
 TITLE_SONG = "TITLE.ADP"                # the title song's name on the disc: PD_TITLE_FILE in pd_audio.c
 SCRATCH = "J:/dev/kosmos-scratch"
+# the folder --stage fills when given no folder: the one the ELF reads its files from over dcload when they are not on
+# a disc (tools/netload/sh4der_assetopen.h). Staging into it again replaces its files.
+STAGE_DIR = os.path.join(ROOT, "build", "thepaperdancers", "disc")
 
 # the library's sources the game links (Dreamcast); every test below links all of src/ on the host, as the Makefile does
 LIB = ["sh4der_pvrx.c", "sh4der_pvrx_wrap.c", "sh4der_pvrx_wrap_begin.c", "sh4der_spark.c", "sh4der_motes.c", "sh4der_emit.c",
@@ -153,7 +160,7 @@ def stage(a, out):
     if not os.path.isfile(elf):
         raise SystemExit("no ELF for tag %s: %s (build it first)" % (a.tag, elf))
     dst = os.path.abspath(a.stage)
-    if os.path.exists(dst) and os.listdir(dst):
+    if os.path.exists(dst) and os.listdir(dst) and os.path.normcase(dst) != os.path.normcase(STAGE_DIR):
         raise SystemExit("refuse a folder that is not empty: %s (pick a new --stage)" % dst)
     disc_names_check()
     objcopy = find_tool("sh-elf-objcopy")
@@ -195,7 +202,8 @@ def main():
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
     ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "kosmaths"))
     ap.add_argument("--host-only", action="store_true")
-    ap.add_argument("--stage", help="a new folder: copy the disc's files into it and build nothing")
+    ap.add_argument("--disc-only", action="store_true", help="read the files from the disc only (a release disc)")
+    ap.add_argument("--stage", nargs="?", const=STAGE_DIR, help="a new folder: copy the disc's files into it and build nothing")
     ap.add_argument("--sfx", default=os.path.join(HERE, "sfx"))
     ap.add_argument("--music", default=os.path.join(HERE, "music", SONG))
     ap.add_argument("--title-music", default=os.path.join(HERE, "music", TITLE_SONG))
@@ -235,7 +243,8 @@ def main():
     if not os.environ.get("KOS_BASE") or not kos_cc:
         raise SystemExit("source KallistiOS environ.sh first")
     lib = os.path.join(a.sh4zam, "build", "libsh4zam.a")
-    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + HERE, "-I" + os.path.join(ROOT, "demo", "pvrhacks"),
+    inc = (["-DSH4DER_ASSET_DISC_ONLY"] if a.disc_only else []) + \
+          ["-I" + os.path.join(ROOT, "tools", "netload"), "-I" + os.path.join(ROOT, "include"), "-I" + HERE, "-I" + os.path.join(ROOT, "demo", "pvrhacks"),
            "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.kosmaths, "include")]
     flags = ["-O3", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-ffast-math", "-mfsrra", "-mfsca", "-std=gnu11",
              "-DSH4DER_PVRX_HAVE_RTT"] + inc   # the library's headers are inline: what the game does not call is left unused
@@ -252,7 +261,7 @@ def main():
             raise SystemExit("title picture failed (title_art.py needs Pillow and numpy; --no-art builds without it)")
         art = ["-DPD_TITLE_ART", art_c, os.path.join(ROOT, "src", "sh4der_ca.c")]
     game = sorted(glob.glob(os.path.join(HERE, "*.c")))
-    argv = kos_cc + flags + game + [os.path.join(ROOT, "src", f) for f in LIB] + art + ([lib] if os.path.isfile(lib) else []) + WRAP + ["-o", elf]
+    argv = kos_cc + flags + game + [os.path.join(ROOT, "src", f) for f in LIB] + [os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c")] + art + ([lib] if os.path.isfile(lib) else []) + WRAP + ["-o", elf]
     print("== build %s (%d game files, %d library files)" % (os.path.basename(elf), len(game), len(LIB)), flush=True)
     r = subprocess.run(argv, cwd=ROOT)
     if r.returncode:

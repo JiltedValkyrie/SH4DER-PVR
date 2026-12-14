@@ -82,7 +82,7 @@
 #ifndef SH4DER_MUSIC_FADE_IN_MS
 #define SH4DER_MUSIC_FADE_IN_MS  600          /* a switch: the new tracks rise from silence over this many milliseconds */
 #endif
-#define SH4DER_MUSIC_PATH    64u              /* the longest track path a switch keeps, its final 0 included */
+#define SH4DER_MUSIC_PATH    128u             /* the longest track path a switch keeps, its final 0 included */
 
 /* ---- the track file's header ---------------------------------------------------------------- */
 

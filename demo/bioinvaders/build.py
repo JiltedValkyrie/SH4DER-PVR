@@ -5,6 +5,10 @@ Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
     python demo/bioinvaders/build.py --tag <new tag> [--out <dir>] [--sh4zam <dir>] [--kosmaths <dir>] [--host-only]
     python demo/bioinvaders/build.py --tag <built tag> --stage <new folder> [--out <dir>]
 
+A file the game does not find on the disc is read from build/bioinvaders/disc on the PC through dcload, so the ELF runs over
+dcload-ip with no disc; --stage with no folder fills that folder. --disc-only builds the ELF for a disc: its files are
+read from the disc only (SH4DER_ASSET_DISC_ONLY).
+
 Source KallistiOS's environ.sh first, in an MSYS2 MINGW64 shell with LC_ALL=C (on Windows, /mingw64/bin on the PATH: the
 toolchain's compiler needs libwinpthread from it).
 
@@ -38,6 +42,9 @@ DISC_BIN = "BIOINVAD.BIN"
 SONGS = ["BITITLE.ADP", "BILOOP.ADP"]                               # the names bi_main.c opens
 PICTURES = [("BITITLE.TEX", "bio-invaders-title.png")]
 SCRATCH = "J:/dev/kosmos-scratch"
+# the folder --stage fills when given no folder: the one the ELF reads its files from over dcload when they are not on
+# a disc (tools/netload/sh4der_assetopen.h). Staging into it again replaces its files.
+STAGE_DIR = os.path.join(ROOT, "build", "bioinvaders", "disc")
 
 # the library's sources the game links (Dreamcast)
 LIB = ["sh4der_pvrx.c", "sh4der_hiscore.c", "sh4der_rumble.c", "sh4der_ca.c"]
@@ -139,7 +146,7 @@ def stage(a, out):
     if not os.path.isfile(elf):
         raise SystemExit("no ELF for tag %s: %s (build it first)" % (a.tag, elf))
     dst = os.path.abspath(a.stage)
-    if os.path.exists(dst) and os.listdir(dst):
+    if os.path.exists(dst) and os.listdir(dst) and os.path.normcase(dst) != os.path.normcase(STAGE_DIR):
         raise SystemExit("refuse a folder that is not empty: %s (pick a new --stage)" % dst)
     disc_names_check()
     objcopy = find_tool("sh-elf-objcopy")
@@ -189,7 +196,8 @@ def main():
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
     ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "kosmaths"))
     ap.add_argument("--host-only", action="store_true")
-    ap.add_argument("--stage", help="a new folder: copy the disc's files into it and build no program")
+    ap.add_argument("--disc-only", action="store_true", help="read the files from the disc only (a release disc)")
+    ap.add_argument("--stage", nargs="?", const=STAGE_DIR, help="a new folder: copy the disc's files into it and build no program")
     a = ap.parse_args()
 
     if not re.match(r"^[A-Za-z0-9_-]+$", a.tag):
@@ -224,11 +232,12 @@ def main():
     if not os.environ.get("KOS_BASE") or not kos_cc:
         raise SystemExit("source KallistiOS environ.sh first")
     lib = os.path.join(a.sh4zam, "build", "libsh4zam.a")
-    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + HERE, "-I" + os.path.join(ROOT, "demo", "pvrhacks"),
+    inc = (["-DSH4DER_ASSET_DISC_ONLY"] if a.disc_only else []) + \
+          ["-I" + os.path.join(ROOT, "tools", "netload"), "-I" + os.path.join(ROOT, "include"), "-I" + HERE, "-I" + os.path.join(ROOT, "demo", "pvrhacks"),
            "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.kosmaths, "include")]
     flags = ["-O3", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-ffast-math", "-mfsrra", "-mfsca", "-std=gnu11"] + inc   # the library's headers are inline: what the game does not call is left unused
     game = sorted(glob.glob(os.path.join(HERE, "*.c")))
-    argv = kos_cc + flags + game + [os.path.join(ROOT, "src", f) for f in LIB] + ([lib] if os.path.isfile(lib) else []) + ["-o", elf]
+    argv = kos_cc + flags + game + [os.path.join(ROOT, "src", f) for f in LIB] + [os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c")] + ([lib] if os.path.isfile(lib) else []) + ["-o", elf]
     print("== build %s (%d game files, %d library files)" % (os.path.basename(elf), len(game), len(LIB)), flush=True)
     r = subprocess.run(argv, cwd=ROOT)
     if r.returncode:

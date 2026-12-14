@@ -73,6 +73,7 @@
 #include "ph_credit.h"
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"
+#include "sh4der_assetopen.h"
 
 #define BI_VERTEX_BUF   (768 * 1024)        /* bytes per vertex buffer (KallistiOS keeps two) */
 #define BI_TITLE_PIC    "/cd/BITITLE.TEX"
@@ -83,6 +84,9 @@
 #define BI_SCORE_ROWS   5u
 #define BI_TITLE_SONG   "/cd/BITITLE.ADP"
 #define BI_LOOP_SONG    "/cd/BILOOP.ADP"
+/* The PC folder the files are read from when they are not on a disc: the folder build.py --stage
+   fills, reached through dcload from a dc-tool-ip started on D:. */
+#define BI_PC_ROOT "/pc/Workspace-Claude/dc-homebrew/sh4der-pvr/build/bioinvaders/disc"
 #define BI_TECH_BIT     1u                  /* the suite mail's spare word, bit 0: the technical breakdowns are on */
 
 enum { T_CELLS, T_RIM, T_BODY, T_NUC, TARGETS };
@@ -140,15 +144,24 @@ static int sound_on;
 static sh4der_music_t music;
 static int song_on = -1, song_want = -1;    /* 0 the title song, 1 the game's; -1 none */
 
+/* path through the file loader: the disc's file, or the same file in the PC folder. A file that
+   is in neither keeps its disc path, so the messages name it as before. */
+static const char *bi_file(const char *path, char out[SH4DER_ASSET_PATH_MAX]) {
+    if (sh4der_asset_path(path, out, SH4DER_ASSET_PATH_MAX) == 0)
+        return out;
+    return path;
+}
+
 static void audio_init(void) {
     char path[48];
+    char found[SH4DER_ASSET_PATH_MAX];
     unsigned i;
 
     if (snd_init() < 0) { printf("bioinvaders: the sound driver did not start; no sound\n"); return; }
     sound_on = 1;
     for (i = 0; i < BI_SFX_N; i++) {
         snprintf(path, sizeof path, BI_SFX_DIR "%s.WAV", sfx_name[i]);
-        sfx[i] = snd_sfx_load(path);
+        sfx[i] = snd_sfx_load(bi_file(path, found));
         if (sfx[i] == SFXHND_INVALID) printf("bioinvaders: %s did not load; silent\n", path);
     }
 }
@@ -166,10 +179,11 @@ static void play(unsigned id) {
 /* the song for the screen: started plainly the first time, faded over to after that */
 static void music_tick(void) {
     static const char *const song[2] = { BI_TITLE_SONG, BI_LOOP_SONG };
+    static char found[SH4DER_ASSET_PATH_MAX];
     const char *paths[1];
 
     if (!sound_on || song_want < 0 || song_want == song_on) return;
-    paths[0] = song[song_want];
+    paths[0] = bi_file(song[song_want], found);   /* once per song change */
     if (!music.have_stream) {
         if (!sh4der_music_start_at(&music, paths, 1u, 0u, 0u, SH4DER_MUSIC_VOLUME, 600)) {
             printf("bioinvaders: %s\n", music.why);
@@ -265,7 +279,7 @@ static void bg(uint32_t rgb) {
 /* the title picture into a frame texture for the tape (640 x 480 RGB565, rows of 640); 0 when the file or the video
    memory is not there, and the title screens then draw a plain poster */
 static int tape_load(void) {
-    const file_t f = fs_open(BI_TITLE_PIC, O_RDONLY);
+    const file_t f = sh4der_asset_open(BI_TITLE_PIC, O_RDONLY);
     void *buf;
     int ok = 0;
 
@@ -864,6 +878,9 @@ int main(int argc, char **argv) {
 
     (void)argc;
     (void)argv;
+#ifndef SH4DER_ASSET_DISC_ONLY
+    sh4der_asset_pc_root(BI_PC_ROOT);   /* a file not on the disc: from the PC */
+#endif
     suite_init();                           /* on a disc with a menu: the menu's binary into RAM, before anything else */
     suite_leave_hook(unhook);
     sh4der_rumble_init();

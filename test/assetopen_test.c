@@ -42,6 +42,53 @@ static int disc_part_is(const char *path, const char *want) {
     return 0;
 }
 
+/* A stand-in file system for sh4der_asset_resolve: the files named in a list exist. */
+static int fake_exists(const char *full, void *ctx) {
+    const char *const *files = (const char *const *)ctx;
+
+    for (; *files != NULL; files++) {
+        if (strcmp(*files, full) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* 1 when resolving path against the list gives the source want_src and the path want. */
+static int resolve_is(const char *path, const char *pc_root, const char *const *files,
+                      int want_src, const char *want) {
+    char out[SH4DER_ASSET_PATH_MAX];
+    const int got = sh4der_asset_resolve(out, sizeof out, path, pc_root, fake_exists,
+                                         (void *)files);
+
+    if (got == want_src && strcmp(out, want) == 0) {
+        return 1;
+    }
+    printf("resolve \"%s\": wanted %d \"%s\", got %d \"%s\"\n", path, want_src, want, got, out);
+    return 0;
+}
+
+static int resolve_cases(void) {
+    static const char *const both[] = { "/cd/A.WAV", "/pc/b/A.WAV", "/pc/b/B.WAV", NULL };
+    static const char *const none[] = { NULL };
+    char small[6];
+    int ok = 1;
+
+    ok &= resolve_is("A.WAV", "/pc/b", both, SH4DER_ASSET_CD, "/cd/A.WAV");
+    ok &= resolve_is("/cd/A.WAV", "/pc/b", both, SH4DER_ASSET_CD, "/cd/A.WAV");
+    ok &= resolve_is("/cd/B.WAV", "/pc/b", both, SH4DER_ASSET_PC, "/pc/b/B.WAV");
+    ok &= resolve_is("/cd/B.WAV", NULL, both, -1, "");
+    ok &= resolve_is("/cd/C.WAV", "/pc/b", both, -1, "");
+    ok &= resolve_is("/rd/A.WAV", "/pc/b", none, SH4DER_ASSET_NONE, "/rd/A.WAV");
+    ok &= resolve_is("/pc/x/A.WAV", "/pc/b", none, SH4DER_ASSET_NONE, "/pc/x/A.WAV");
+    if (sh4der_asset_resolve(small, sizeof small, "/cd/A.WAV", "/pc/b", fake_exists,
+                             (void *)both) != -1 || small[0] != '\0') {
+        printf("resolve into 6 bytes: wanted no fit\n");
+        ok = 0;
+    }
+    return ok;
+}
+
 int main(void) {
     const uint32_t full = SH4DER_ASSET_PATH_MAX;
     int ok = 1;
@@ -68,6 +115,8 @@ int main(void) {
     ok &= disc_part_is("/rd/a.bin", NULL);
     ok &= disc_part_is("/cdx/a.bin", NULL);
     ok &= disc_part_is("/c", NULL);
+
+    ok &= resolve_cases();
 
     if (!ok) {
         printf("assetopen_test FAILED\n");

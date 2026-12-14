@@ -118,7 +118,7 @@ Nothing shows on the picture except one line of text, on the menu's CREDITS page
 | `SH4DER_MUSIC_CHIP` | 65408 | The bytes of track the sound chip holds and has not played, just after the stream takes more |
 | `SH4DER_MUSIC_FADE_OUT_MS` | 1000 | A switch: the old tracks fall to silence over this many milliseconds |
 | `SH4DER_MUSIC_FADE_IN_MS` | 600 | A switch: the new tracks rise from silence over this many milliseconds |
-| `SH4DER_MUSIC_PATH` | 64 | The longest track path a switch keeps, in bytes, its final 0 included |
+| `SH4DER_MUSIC_PATH` | 128 | The longest track path a switch keeps, in bytes, its final 0 included. Long enough for a file read from the PC through dcload (`/pc/...`) |
 | `SUITE_MUSIC_RAMP_MS` | 600 | A resumed song rises from silence over this many milliseconds |
 | converter `--rate` | 44100 | Sample rate of the tracks |
 | converter `--fade-in-ms` | 20 | Fade in at the start of a track |

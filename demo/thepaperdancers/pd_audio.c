@@ -60,6 +60,7 @@
 #include "pd.h"
 #include "sh4der_music.h"
 #include "sh4der_beat.h"
+#include "sh4der_assetopen.h"
 
 #define PD_TITLE_FILE     "/cd/TITLE.ADP"   /* the title song, under the same name on the game's own disc and the suite's */
 #define PD_SONG_FILE      "/cd/MUSIC3.ADP"  /* the level song, the same */
@@ -134,6 +135,24 @@ static unsigned burst_n;                    /* starts in this frame */
 
 static const char *const song_path[PD_SONGS] = { PD_TITLE_FILE, PD_SONG_FILE };
 
+/* path through the file loader: the disc's file, or the same file in the PC folder. A file that
+   is in neither keeps its disc path, so the messages name it as before. */
+static const char *pd_file(const char *path, char out[SH4DER_ASSET_PATH_MAX]) {
+    if (sh4der_asset_path(path, out, SH4DER_ASSET_PATH_MAX) == 0)
+        return out;
+    return path;
+}
+
+/* song i's path through the file loader, found once */
+static const char *pd_song(int i) {
+    static char found[PD_SONGS][SH4DER_ASSET_PATH_MAX];
+    static const char *path[PD_SONGS];
+
+    if (path[i] == NULL)
+        path[i] = pd_file(song_path[i], found[i]);
+    return path[i];
+}
+
 static sh4der_music_t music;
 static int song_on = -1;                    /* the song playing, or being switched to; -1 for none */
 static int song_want = -1;                  /* a song asked for whose switch has not begun yet; -1 for none */
@@ -145,7 +164,7 @@ static int why_told;                        /* 1 once music.why has been printed
 static int wav_probe(const char *path, uint32_t *ms) {
     uint8_t h[8];
     uint32_t rate = 0u, chans = 0u, bits = 0u, data = 0u, at = 12u;
-    const file_t f = fs_open(path, O_RDONLY);
+    const file_t f = sh4der_asset_open(path, O_RDONLY);
     int ok = 0;
 
     if (f < 0) return 0;
@@ -180,6 +199,7 @@ static int wav_probe(const char *path, uint32_t *ms) {
 
 void pd_audio_init(void) {
     char path[32];
+    char found[SH4DER_ASSET_PATH_MAX];
     unsigned i, loaded = 0u;
 
     for (i = 0; i < PD_SFX_N; i++) sfx[i] = SFXHND_INVALID;
@@ -190,7 +210,7 @@ void pd_audio_init(void) {
     for (i = 0; i < PD_SFX_N; i++) {
         snprintf(path, sizeof path, PD_SFX_DIR "%s.WAV", sfx_name[i]);
         if (!wav_probe(path, &sfx_ms[i])) { printf("paperdancers: %s is missing or not 16-bit mono; silent\n", path); continue; }
-        sfx[i] = snd_sfx_load(path);
+        sfx[i] = snd_sfx_load(pd_file(path, found));
         if (sfx[i] == SFXHND_INVALID) printf("paperdancers: %s did not load; silent\n", path);
         else loaded++;
     }
@@ -266,7 +286,7 @@ void pd_sfx(unsigned id, float pan, float volume) {
    driver down (sh4der_music_start_at), so the effects go with it: sound is off from then on and nothing calls the
    driver again. Why the music is off is printed only when it has not been told already. */
 static void music_start_plain(int song, int rise_ms) {
-    const char *paths[1] = { song_path[song] };
+    const char *paths[1] = { pd_song(song) };
 
     (void)sh4der_music_start_at(&music, paths, 1u, 0u, 0u, SH4DER_MUSIC_VOLUME, rise_ms);
     song_on = song;                         /* tried: asking for it again gives no second try */
@@ -315,7 +335,7 @@ void pd_music_tick(void) {
         why_told = 1;
     }
     if (song_want < 0) return;
-    paths[0] = song_path[song_want];
+    paths[0] = pd_song(song_want);
     if (!music.have_stream) {               /* the music never started: one plain start, never tried again */
         const int song = song_want;
 

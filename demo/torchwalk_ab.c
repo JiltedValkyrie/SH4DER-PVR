@@ -40,6 +40,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #include "sh4der_pvrx.h"
 #include "sh4der_suite.h"
 #include "sh4der_waitrun.h"
+#include "sh4der_assetopen.h"
 static sh4der_waitrun_t wr_run;
 
 /* ---- the screen and the world (world units: 1 wu is about 3 m, as the game) ---- */
@@ -102,6 +103,9 @@ static int row_pick = ROW_NORMALMAP, hud_show = 0;   /* hud_show: the menu (the 
 #define HUD_H 128   /* readout texture height: eight 9 px lines of the 5 x 7 font */
 #define NORMALMAP_SIDE 64
 #define PRIVATE_FILE "/cd/TWTEX.BIN"
+/* The PC folder files are read from when they are not on a disc (TORCHWALK_STAGE in the
+   Makefile), reached through dcload from a dc-tool-ip started on D:. */
+#define TW_PC_ROOT "/pc/Workspace-Claude/dc-homebrew/sh4der-pvr/build/torchwalk_ab/disc"
 typedef struct { pvr_ptr_t mem; uint32_t fmt, side, mips, kb, bytes; } tex_t;   /* bytes: what was allocated */
 static tex_t tex_baked, tex_clean, tex_wall;   /* the walls: a base of their own; the normal maps are not textures: only their normals are kept, in RAM */
 static uint16_t pic_buf[BASE_SIDE * BASE_SIDE] __attribute__((aligned(32)));
@@ -290,7 +294,7 @@ static void nrm_decode(int8_t *out, unsigned *side_out, const uint16_t *tw, unsi
 }
 
 static int load_private(void) {
-    FILE *f = fopen(PRIVATE_FILE, "rb");
+    FILE *f = sh4der_asset_fopen(PRIVATE_FILE, "rb");
     uint32_t head[3];
     uint32_t entry[8];
     unsigned i, got = 0;
@@ -1941,6 +1945,9 @@ static void input(float dt) {
 static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
 
 int main(void) {
+#ifndef SH4DER_ASSET_DISC_ONLY
+    sh4der_asset_pc_root(TW_PC_ROOT);   /* a file not on the disc: from the PC */
+#endif
     suite_init();   /* on the test suite disc: the menu's binary into RAM, before anything else */
     if (suite_present()) sh4der_waitrun_init(&wr_run, SH4DER_WAITRUN_SECONDS);   /* from the suite's menu: a timed run that ends on a results page */
     pvr_init_params_t init = pvr_default_params;

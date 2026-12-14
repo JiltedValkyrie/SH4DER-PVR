@@ -52,6 +52,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #include "suite_cards.h"                    /* suite_card[], suite_fx[], the groups, NOT IN THE MENU: written by build.py */
 #include "../../../include/sh4der_suite.h"
 #include "../psm_credits.h"
+#include "sh4der_assetopen.h"
 #include "../../../include/sh4der_music.h"
 
 #define ROW_Y(r) (PG_Y0 + PG_CH * (r))
@@ -127,13 +128,45 @@ static void plain_show(void) { show(0, 479); }
 static sh4der_music_t music;
 static unsigned music_row;                   /* the credits line that says what the music is doing */
 
+/* The PC folders files are read from when they are not on a disc: SUITE_PC_ROOT, the build's
+   disc folder, and SUITE_PC_MUSIC, the music's own folder. build.py writes both into suite_list.h
+   when they are on a drive dcload reaches. */
+static void pc_root(int music) {
+#ifndef SH4DER_ASSET_DISC_ONLY
+#if defined(SUITE_PC_MUSIC)
+    if (music) {
+        sh4der_asset_pc_root(SUITE_PC_MUSIC);
+        return;
+    }
+#endif
+#if defined(SUITE_PC_ROOT)
+    sh4der_asset_pc_root(SUITE_PC_ROOT);
+#endif
+#endif
+    (void)music;
+}
+
+/* the path to read `disc` from (the disc, or the same file on the PC) into out;
+   a file in neither keeps its disc path */
+static void file_path(const char *disc, char out[SH4DER_ASSET_PATH_MAX], int music) {
+    pc_root(music);
+    if (sh4der_asset_path(disc, out, SH4DER_ASSET_PATH_MAX) != 0)
+        snprintf(out, SH4DER_ASSET_PATH_MAX, "%s", disc);
+    pc_root(0);
+}
+
 static void music_begin(void) {
 #if SUITE_MUSIC_N
-    static char names[SUITE_MUSIC_N][20];
+    static char names[SUITE_MUSIC_N][SH4DER_ASSET_PATH_MAX];
     const char *paths[SUITE_MUSIC_N];
+    char disc[20];
     unsigned i;
 
-    for (i = 0; i < SUITE_MUSIC_N; i++) { snprintf(names[i], sizeof names[i], "/cd/MUSIC%u.ADP", i + 1u); paths[i] = names[i]; }
+    for (i = 0; i < SUITE_MUSIC_N; i++) {
+        snprintf(disc, sizeof disc, "/cd/MUSIC%u.ADP", i + 1u);
+        file_path(disc, names[i], 1);
+        paths[i] = names[i];
+    }
     sh4der_fault_stage(&crumbs, "music");
     if (suite_music_mail.valid && suite_music_mail.count == SUITE_MUSIC_N && suite_music_mail.track < SUITE_MUSIC_N)   /* back from a program: on from where it got to */
         sh4der_music_start_at(&music, paths, SUITE_MUSIC_N, suite_music_mail.track, suite_music_mail.pos, SH4DER_MUSIC_VOLUME, SUITE_MUSIC_RAMP_MS);
@@ -193,6 +226,7 @@ static void *load_beat(void *arg) {
 static void launch(unsigned i) {
     const suite_entry_t *e = &suite_list[i];
     char path[40];
+    char found[SH4DER_ASSET_PATH_MAX];
     suite_mail_t *mail;
     size_t size = 0;
     void *image;
@@ -216,7 +250,8 @@ static void launch(unsigned i) {
     sh4der_fault_beat(&crumbs);
     loading = 1;
     thd_create(1, load_beat, NULL);
-    image = suite_load(path, &size);
+    file_path(path, found, 0);
+    image = suite_load(found, &size);
     loading = 0;
     sh4der_fault_beat(&crumbs);
     if (!image) { snprintf(view.note, sizeof view.note, "%s: could not be read from the disc", e->file); music_begin(); return; }
@@ -242,6 +277,7 @@ int main(void) {
     (void)pg_say; (void)pg_text; (void)pg_plot; (void)pg_series; (void)pg_point; (void)suite_init; (void)suite_tick; (void)suite_keys_text; (void)suite_exit;
     (void)suite_page;
     vid_set_mode(DM_640x480, PM_RGB565);
+    pc_root(0);                             /* a file not on the disc: from the PC */
     hook_refused = sh4der_fault_init(&crumbs) < 0;
     pg_init();
     credits_fill();

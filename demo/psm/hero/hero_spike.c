@@ -40,6 +40,7 @@
 
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"
+#include "sh4der_assetopen.h"
 #include "../../../include/sh4der_suite.h"
 #include "hero_model.h"
 #include "hero_file.h"
@@ -60,6 +61,9 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #ifndef HERO_FILE_PATH
 #define HERO_FILE_PATH "/cd/HERO.BIN"
 #endif
+/* The PC folder files are read from when they are not on a disc (a HERO.BIN to try), reached
+   through dcload from a dc-tool-ip started on D:. */
+#define HERO_PC_ROOT "/pc/Workspace-Claude/dc-homebrew/sh4der-pvr/build/hero/disc"
 
 #define PG_PREFIX "hero1"
 #define PG_LINES_MAX 120u
@@ -262,7 +266,7 @@ static uint32_t grey_(float k) { const unsigned g = (unsigned)(sh4der_sat_(k) * 
 /* ---- load ---------------------------------------------------------------------------------------------------------- */
 
 static int hero_load(void) {
-    FILE *f = fopen(HERO_FILE_PATH, "rb");
+    FILE *f = sh4der_asset_fopen(HERO_FILE_PATH, "rb");
     int r = HERO_E_IO;
 
     if (f) { r = hero_file_read(f, &hero); fclose(f); }
@@ -749,6 +753,9 @@ int main(void) {
     unsigned page = 0, pages, held = ~0u;
     int redraw = 1, fault_on = 0;
 
+#ifndef SH4DER_ASSET_DISC_ONLY
+    sh4der_asset_pc_root(HERO_PC_ROOT);   /* a file not on the disc: from the PC */
+#endif
     suite_init();
     vid_set_mode(DM_640x480, PM_RGB565);
     pg_init();

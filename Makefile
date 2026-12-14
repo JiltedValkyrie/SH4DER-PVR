@@ -658,10 +658,20 @@ MATCHLIGHT_CDI ?= $(CDI_DIR)/sh4der-matchlight.cdi
 # The sound files (demo/matchlight/tools/audio.py writes them here); the image is made without sound when the folder is not there.
 MATCHLIGHT_DISC ?= $(BUILD)/matchlight/disc
 matchlight: $(MATCHLIGHT_CDI)
-$(BUILD)/matchlight/sh4der-matchlight.elf: demo/matchlight/matchlight.c demo/matchlight/matchlight_scene.h src/sh4der_spark.c src/sh4der_motes.c src/sh4der_ca.c src/sh4der_pvrx.c $(HDR)
+# Two builds of one source: sh4der-matchlight.elf goes on the disc and reads its files from the
+# disc only; sh4der-matchlight-pc.elf runs over dcload-ip and reads a file the disc does not have
+# from $(MATCHLIGHT_DISC) on the PC.
+MATCHLIGHT_SRC = demo/matchlight/matchlight.c src/sh4der_spark.c src/sh4der_motes.c \
+                 src/sh4der_ca.c src/sh4der_pvrx.c tools/netload/sh4der_assetopen.c
+MATCHLIGHT_DEPS = $(MATCHLIGHT_SRC) demo/matchlight/matchlight_scene.h $(HDR)
+$(BUILD)/matchlight/sh4der-matchlight.elf: $(MATCHLIGHT_DEPS)
 	@test -n "$(SH4ZAM)" || { echo "set SH4ZAM to your SH4ZAM checkout"; exit 1; }
 	@mkdir -p $(BUILD)/matchlight
-	$(DC_CC) $(DC_FLAGS) -Werror demo/matchlight/matchlight.c src/sh4der_spark.c src/sh4der_motes.c src/sh4der_ca.c src/sh4der_pvrx.c -o $@
+	$(DC_CC) $(DC_FLAGS) -Werror -DSH4DER_ASSET_DISC_ONLY -Itools/netload $(MATCHLIGHT_SRC) -o $@
+$(BUILD)/matchlight/sh4der-matchlight-pc.elf: $(MATCHLIGHT_DEPS)
+	@test -n "$(SH4ZAM)" || { echo "set SH4ZAM to your SH4ZAM checkout"; exit 1; }
+	@mkdir -p $(BUILD)/matchlight
+	$(DC_CC) $(DC_FLAGS) -Werror -Itools/netload $(MATCHLIGHT_SRC) -o $@
 $(MATCHLIGHT_CDI): $(BUILD)/matchlight/sh4der-matchlight.elf
 	@test ! -e "$@" || { echo "refuse existing image: $@"; exit 1; }
 	@mkdir -p $(dir $@)
@@ -733,13 +743,21 @@ $(BUILD)/ocean_scene_test.elf: $(OCEAN_HEADERS)
 # Torch walk: a first-person walk over a dark floor with the torch, to see the normal map (highlight power 2: add passes of grey maps made from the normals, then the picture
 # twice) lit by it (demo/torchwalk_ab.c, include/sh4der_normalmap.h). The R trigger fires.
 # TORCHWALK_STAGE names a folder whose files go on the disc (the demo reads TWTEX.BIN from it if it is there); without it the demo makes its own textures.
+# sh4der-torchwalk-ab.elf goes on the disc and reads the disc only; sh4der-torchwalk-ab-pc.elf
+# runs over dcload-ip and reads TWTEX.BIN from build/torchwalk_ab/disc on the PC when it is there.
 .PHONY: torchwalk-ab
 TORCHWALK_AB_CDI ?= $(CDI_DIR)/sh4der-torchwalk-ab.cdi
-TORCHWALK_STAGE ?=
+TORCHWALK_STAGE ?= $(wildcard $(BUILD)/torchwalk_ab/disc)
 torchwalk-ab: $(TORCHWALK_AB_CDI)
-$(BUILD)/torchwalk_ab/sh4der-torchwalk-ab.elf: demo/torchwalk_ab.c include/sh4der_normalmap.h $(BUILD)/libsh4der_core.a
+TORCHWALK_SRC = demo/torchwalk_ab.c tools/netload/sh4der_assetopen.c
+TORCHWALK_DEPS = $(TORCHWALK_SRC) include/sh4der_normalmap.h $(BUILD)/libsh4der_core.a
+TORCHWALK_LINK = $(TORCHWALK_SRC) $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
+$(BUILD)/torchwalk_ab/sh4der-torchwalk-ab.elf: $(TORCHWALK_DEPS)
 	@mkdir -p $(BUILD)/torchwalk_ab
-	$(DC_CC) $(DC_FLAGS) $(DCE_INC) demo/torchwalk_ab.c $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -DSH4DER_ASSET_DISC_ONLY -Itools/netload $(TORCHWALK_LINK)
+$(BUILD)/torchwalk_ab/sh4der-torchwalk-ab-pc.elf: $(TORCHWALK_DEPS)
+	@mkdir -p $(BUILD)/torchwalk_ab
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -Itools/netload $(TORCHWALK_LINK)
 $(TORCHWALK_AB_CDI): $(BUILD)/torchwalk_ab/sh4der-torchwalk-ab.elf
 	@test ! -e "$@" || { echo "refuse existing image: $@"; exit 1; }
 	@mkdir -p $(dir $@)

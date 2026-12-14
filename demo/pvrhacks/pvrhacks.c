@@ -105,6 +105,7 @@
 #define PG_PREFIX "pvrhacks"
 #include "sh4der_page.h"
 #include "sh4der_music.h"
+#include "sh4der_assetopen.h"
 #include "sh4der_suite.h"                   /* in this file only: its two mails (marks) must be in the binary once */
 #ifdef PH_TITLE_ART
 #include "sh4der_vhs.h"
@@ -127,7 +128,11 @@ static const char *const game_file[PHU_GAMES] = { "/cd/PAPERDAN.BIN", "/cd/CONVO
 static unsigned games;                      /* bit g: game g's binary is on the disc and can come back here */
 static phu_t menu_at;                       /* the menu's screen and cursors */
 static sh4der_music_t music;
-static char music_path[MUSIC_N][PHS_PATH_MAX];
+/* The PC folder the files are read from when they are not on a disc: the folder build.py --stage
+   fills, reached through dcload from a dc-tool-ip started on D:. */
+#define PH_PC_ROOT "/pc/Workspace-Claude/dc-homebrew/sh4der-pvr/build/pvrhacks/disc"
+
+static char music_path[MUSIC_N][SH4DER_ASSET_PATH_MAX];
 static const char *music_paths[MUSIC_N];
 static int music_song = MUSIC_MENU;         /* what plays: the menu's songs, or the Sound Test's row played alone */
 static int menu_placed;                     /* the menu's songs' place, kept when the Sound Test plays a song alone */
@@ -865,12 +870,36 @@ static void menu_frame(float t) {
     ph_scene_finish();
 }
 
+/* path through the file loader: the disc's file, or the same file in the PC folder. A file that
+   is in neither keeps its disc path, so the messages name it as before. */
+static const char *ph_file(const char *path, char out[SH4DER_ASSET_PATH_MAX]) {
+    if (sh4der_asset_path(path, out, SH4DER_ASSET_PATH_MAX) == 0)
+        return out;
+    return path;
+}
+
+/* song i's path through the file loader into out; 0 when the song has no disc name */
+static int ph_song_path(unsigned i, char out[SH4DER_ASSET_PATH_MAX]) {
+    char disc[PHS_PATH_MAX];
+
+    if (!phs_path(i, disc)) {
+        out[0] = '\0';
+        return 0;
+    }
+    if (sh4der_asset_path(disc, out, SH4DER_ASSET_PATH_MAX) != 0)
+        snprintf(out, SH4DER_ASSET_PATH_MAX, "%s", disc);
+    return 1;
+}
+
 /* the menu's songs as one set, from byte `pos` of `track`, rising from silence; a place the files do not have starts
    from the top. 0 when there is no music (music.why says why). */
 static int music_begin(unsigned track, uint32_t pos) {
     unsigned i;
 
-    for (i = 0; i < MUSIC_N; i++) { (void)phs_path(i, music_path[i]); music_paths[i] = music_path[i]; }
+    for (i = 0; i < MUSIC_N; i++) {
+        (void)ph_song_path(i, music_path[i]);
+        music_paths[i] = music_path[i];
+    }
     music_song = MUSIC_MENU;
     if (sh4der_music_start_at(&music, music_paths, MUSIC_N, track, pos, SH4DER_MUSIC_VOLUME, MUSIC_RISE_MS)) return 1;
     if ((track || pos) && sh4der_music_start_at(&music, music_paths, MUSIC_N, 0u, 0u, SH4DER_MUSIC_VOLUME, MUSIC_RISE_MS)) return 1;
@@ -881,10 +910,10 @@ static int music_begin(unsigned track, uint32_t pos) {
 /* the Sound Test's song `song` played alone, looping: what plays fades out first. The menu's songs' place is kept the
    first time, so leaving the Sound Test carries them on from there. */
 static void music_play_song(unsigned song) {
-    static char path[PHS_PATH_MAX];
+    static char path[SH4DER_ASSET_PATH_MAX];
     const char *one = path;
 
-    if (!phs_path(song, path)) return;
+    if (!ph_song_path(song, path)) return;
     if (music_song == MUSIC_MENU) menu_placed = sh4der_music_where(&music, &menu_track, &menu_pos);
     if (music.have_stream) {
         if (sh4der_music_switch(&music, &one, 1u, 0u, 0u, SH4DER_MUSIC_FADE_OUT_MS, SH4DER_MUSIC_FADE_IN_MS)) music_song = (int)song;
@@ -899,7 +928,10 @@ static void music_menu_again(void) {
     unsigned i;
 
     if (music_song == MUSIC_MENU) return;
-    for (i = 0; i < MUSIC_N; i++) { (void)phs_path(i, music_path[i]); music_paths[i] = music_path[i]; }
+    for (i = 0; i < MUSIC_N; i++) {
+        (void)ph_song_path(i, music_path[i]);
+        music_paths[i] = music_path[i];
+    }
     if (sh4der_music_switch(&music, music_paths, MUSIC_N, menu_placed ? menu_track : 0u, menu_placed ? menu_pos : 0u,
                             SH4DER_MUSIC_FADE_OUT_MS, SH4DER_MUSIC_FADE_IN_MS))
         music_song = MUSIC_MENU;
@@ -927,7 +959,9 @@ static void sfx_begin(void) {
         sfx_driver = 1;
     }
     for (i = 0; i < SFX_N; i++) {
-        sfx[i] = snd_sfx_load(sfx_kind[i].path);
+        char path[SH4DER_ASSET_PATH_MAX];
+
+        sfx[i] = snd_sfx_load(ph_file(sfx_kind[i].path, path));
         if (sfx[i] == SFXHND_INVALID) printf("pvrhacks: %s is not on the disc: that menu sound is silent\n", sfx_kind[i].path);
     }
 }
@@ -960,7 +994,7 @@ static int is_elf(const uint8_t *p) { return p[0] == 0x7fu && p[1] == 'E' && p[2
 /* 1 when /cd/MENU.BIN is on the disc and is not an ELF, so the game can come back to this program. Without it the game
    could not come back, and an ELF there would be started as code. */
 static int menu_file_ok(void) {
-    const file_t f = fs_open(SUITE_MENU_FILE, O_RDONLY);
+    const file_t f = sh4der_asset_open(SUITE_MENU_FILE, O_RDONLY);
     uint8_t head[4];
     int ok;
 
@@ -976,7 +1010,7 @@ static int menu_file_ok(void) {
    each mark once (the game finds this program's mail by it). */
 static int game_probe(unsigned g) {
     const char *const file = game_file[g];
-    const file_t f = fs_open(file, O_RDONLY);
+    const file_t f = sh4der_asset_open(file, O_RDONLY);
     uint8_t *buf;
     char mark[16], mmark[16];
     ssize_t total, done = 0, got;
@@ -1024,6 +1058,7 @@ static void game_start(uint64_t t0, unsigned g) {
     size_t size = 0;
     void *image;
     char say[64];
+    char game_path[SH4DER_ASSET_PATH_MAX];
 
     snprintf(say, sizeof say, "loading %s ...", phu_game[g]);
     note_set(say);
@@ -1036,7 +1071,7 @@ static void game_start(uint64_t t0, unsigned g) {
     ph_wait_idle();
     sfx_end();
     sh4der_music_stop(&music);              /* the game starts its own sound driver */
-    image = suite_load(game_file[g], &size);
+    image = suite_load(ph_file(game_file[g], game_path), &size);
     mail = image && !is_elf(image) ? suite_mail_find(image, size) : NULL;
     if (!mail) {
         snprintf(say, sizeof say, image ? "%s: its binary cannot be started" : "%s: could not be read from the disc", phu_game[g]);
@@ -1191,6 +1226,9 @@ int main(int argc, char **argv) {
 
     (void)argc;
     (void)argv;
+#ifndef SH4DER_ASSET_DISC_ONLY
+    sh4der_asset_pc_root(PH_PC_ROOT);   /* a file not on the disc: from the PC */
+#endif
     (void)pad_read();                       /* buttons still held from the game are not presses */
     if (menu_file_ok())                     /* before the music: the drive reads the files alone */
         for (g = 0; g < PHU_GAMES; g++) games |= game_probe(g) ? 1u << g : 0u;

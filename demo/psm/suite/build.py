@@ -47,6 +47,10 @@ nothing of them is copied into the repository: mkdcdisc reads them where they ar
 -DSUITE_MUSIC_N=<how many> and -DPSM_CREDITS_MUSIC (the music's credit page). Without --music the menu is silent and a disc
 built from an older table is as it was.
 
+A file the menu does not find on the disc (a program's binary, the music) is read from the PC through dcload instead: the
+build's disc folder and the --music folder, written into suite_list.h when they are on D: or J: (dc-tool-ip started from
+D:\\). --disc-only builds the menu for a release disc: its files are read from the disc only (SH4DER_ASSET_DISC_ONLY).
+
 --host-only stops after step 1. --no-image stops after step 3.
 """
 import argparse
@@ -318,6 +322,18 @@ def music_files(folder):
     return out
 
 
+def dcload_path(folder):
+    """folder as dc-tool-ip, started from D:\\, reaches it: D:\\x is /pc/x and J:\\x is /pc/j/x (D:\\j links to J:\\).
+    None for a folder on another drive: the menu then reads only its disc."""
+    full = os.path.abspath(folder).replace("\\", "/")
+    drive, rest = full[:2].upper(), full[2:]
+    if drive == "D:":
+        return "/pc" + rest
+    if drive == "J:":
+        return "/pc/j" + rest
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description="Build the test suite disc.")
     ap.add_argument("--tag", required=True)
@@ -333,6 +349,7 @@ def main():
     ap.add_argument("--image", help="the image's file name in --cdi-dir, in place of <prefix>-<tag>.cdi")
     ap.add_argument("--serial", default="SHD-DEMO01", help="the disc serial (its product number); openMenu finds a disc's box art by it, so it stays the same on every build (default SHD-DEMO01, key SHDDEMO01)")
     ap.add_argument("--no-cover", action="store_true", help="leave the cover picture off the disc (default: boxart/0GDTEX.PVR goes in the disc root)")
+    ap.add_argument("--disc-only", action="store_true", help="the menu reads its files from the disc only (a release disc)")
     ap.add_argument("--music", help="a folder of MUSIC1.ADP, MUSIC2.ADP ... (tools/music_adpcm.py): the menu plays them; default none")
     a = ap.parse_args()
     if not re.match(r"^[A-Za-z0-9 .+-]{1,24}$", a.title) or len(a.title) + 1 + len(a.tag) > 40:
@@ -402,6 +419,10 @@ def main():
     with open(os.path.join(out, "suite_list.h"), "w", encoding="utf-8", newline="\n") as f:
         f.write("/* Written by demo/psm/suite/build.py from %s. Do not edit. */\n" % os.path.basename(a.list))
         f.write("#define SUITE_TAG %s\n#define SUITE_TITLE %s\n#define SUITE_N %uu\n" % (c_str(a.tag), c_str(a.title), len(tests)))
+        for macro, folder in (("SUITE_PC_ROOT", os.path.join(out, "disc")), ("SUITE_PC_MUSIC", a.music)):
+            pc = dcload_path(folder) if folder else None
+            if pc:
+                f.write("#define %s %s\n" % (macro, c_str(pc)))
         f.write("static const suite_entry_t suite_list[SUITE_N] = {\n")
         for t in tests:
             f.write("    { %s, %s, %s, %s, %uu, %uu, %uu, %uu, %s, %s },\n" % (c_str(t["file"]), c_str(t["name"]), c_str(t["what"]), c_str(t["read"]), t["order"], int(t["returns"]), t["bytes"],
@@ -420,7 +441,9 @@ def main():
     cover = None if a.no_cover or not os.path.isfile(cover) else cover
     if music:
         switches += ["-DSUITE_MUSIC_N=%uu" % len(music), "-DPSM_CREDITS_MUSIC"]
-    run("3 menu", kos_cc + ["-O2", "-Wall", "-Wextra", "-I" + out, "-I" + os.path.join(ROOT, "include")] + switches + [os.path.join(HERE, "suite_menu.c"), "-o", menu_elf])
+    switches += ["-DSH4DER_ASSET_DISC_ONLY"] if a.disc_only else []
+    run("3 menu", kos_cc + ["-O2", "-Wall", "-Wextra", "-I" + out, "-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(ROOT, "tools", "netload")] + switches +
+        [os.path.join(HERE, "suite_menu.c"), os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c"), "-o", menu_elf])
     to_bin(objcopy, menu_elf, menu_bin)
     menu = check_binary("menu", menu_elf, menu_bin)
     if not menu["returns"]:

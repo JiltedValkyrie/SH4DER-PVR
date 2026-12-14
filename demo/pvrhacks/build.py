@@ -4,7 +4,7 @@ Copyright (c) 2026 Jilted Valkyrie. See ../../LICENSE.
 
     python demo/pvrhacks/build.py --tag <new tag> [--sh4zam <dir>] [--kosmaths <dir>] [--out <dir>] [--host-only] [--no-art]
         [--art-python <python with Pillow and numpy>]
-    python demo/pvrhacks/build.py --stage <folder>
+    python demo/pvrhacks/build.py --stage [<folder>]
 
 Source KallistiOS's environ.sh first, in an MSYS2 MINGW64 shell with LC_ALL=C (on Windows, /mingw64/bin on the PATH: the
 toolchain's compiler needs libwinpthread from it). Runs the host checks (test/xray_test.c, test/boxfig_test.c,
@@ -21,9 +21,14 @@ and compiles it, the frame (pvrhacks.c) and the scenes (ph_s1.c to ph_s13.c) wit
 into <out>/sh4der-pvrhacks-<tag>.elf, and refuses an ELF that is already there. --no-art leaves the picture out: the
 menu then draws its poster. --host-only stops after the host checks and needs no KallistiOS.
 
---stage <folder> builds nothing: it copies every song of ph_songs.h into the folder under its disc name, and the menu's
+--disc-only builds the ELF for a disc: its files are read from the disc only (SH4DER_ASSET_DISC_ONLY). Without it, a file
+that is not on the disc is read from build/pvrhacks/disc on the PC through dcload, so the ELF runs over dcload-ip with
+no disc (tools/netload/sh4der_assetopen.h, wiki/methods/network-test-kit.md).
+
+--stage [<folder>] builds nothing: it copies every song of ph_songs.h into the folder under its disc name, and the menu's
 sounds (sfx/*.wav, not the ones whose name starts with _) into <folder>/PHSFX in capitals. A file already there with
-the same bytes is kept; one with other bytes is refused. It prints the folder's size against a CD's. The disc is made
+the same bytes is kept; one with other bytes is refused. The folder is build/pvrhacks/disc when none is given: the one
+the ELF reads from over dcload. It prints the folder's size against a CD's. The disc is made
 from the ELF and that folder with mkdcdisc; the other files beside it (MENU.BIN and each game's binary and files) are listed
 in README.md, "Building".
 """
@@ -109,12 +114,13 @@ def stage(folder):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag")
-    ap.add_argument("--stage", help="copy the songs and the menu's sounds into this folder for the disc, and build nothing")
+    ap.add_argument("--stage", nargs="?", const=os.path.join(ROOT, "build", "pvrhacks", "disc"), help="copy the songs and the menu's sounds into this folder for the disc, and build nothing")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "pvrhacks"))
     ap.add_argument("--host-cc", default=os.environ.get("HOST_CC", "gcc"))
     ap.add_argument("--sh4zam", default=os.path.join(ROOT, "third_party", "sh4zam"))
     ap.add_argument("--kosmaths", default=os.path.join(ROOT, "third_party", "kosmaths"))
     ap.add_argument("--host-only", action="store_true")
+    ap.add_argument("--disc-only", action="store_true", help="read the files from the disc only (a release disc)")
     ap.add_argument("--no-art", action="store_true", help="leave the title picture out: the menu draws its poster")
     ap.add_argument("--art-python", default=sys.executable, help="the Python with Pillow and numpy that runs tools/title_art.py")
     a = ap.parse_args()
@@ -159,12 +165,13 @@ def main():
             raise SystemExit("title picture failed (tools/title_art.py needs Pillow and numpy; --no-art builds without it)")
         art = ["-DPH_TITLE_ART", art_c, os.path.join(ROOT, "src", "sh4der_ca.c")]
     lib = os.path.join(a.sh4zam, "build", "libsh4zam.a")
-    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + HERE, "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.kosmaths, "include")]
+    inc = ["-I" + os.path.join(ROOT, "include"), "-I" + os.path.join(ROOT, "tools", "netload"), "-I" + HERE, "-I" + os.path.join(a.sh4zam, "include"), "-I" + os.path.join(a.kosmaths, "include")]
     flags = ["-O3", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-ffast-math", "-mfsrra", "-mfsca", "-std=gnu11",
-             "-DSH4DER_PVRX_HAVE_RTT"] + inc   # the page kit is header-only: what a program does not call is left unused
+             "-DSH4DER_PVRX_HAVE_RTT"] + (["-DSH4DER_ASSET_DISC_ONLY"] if a.disc_only else []) + inc   # the page kit is header-only: what a program does not call is left unused
     argv = kos_cc + flags + [os.path.join(HERE, f) for f in ("pvrhacks.c", "ph_s1.c", "ph_s2.c", "ph_s3.c", "ph_s4.c", "ph_s5.c", "ph_s6.c", "ph_s7.c",
                                                           "ph_s8.c", "ph_s9.c", "ph_s10.c", "ph_s11.c", "ph_s12.c", "ph_s13.c")] + \
         [os.path.join(ROOT, "src", f) for f in ("sh4der_pvrx.c", "sh4der_pvrx_wrap.c", "sh4der_pvrx_wrap_begin.c")] + art + \
+        [os.path.join(ROOT, "tools", "netload", "sh4der_assetopen.c")] + \
         ([lib] if os.path.isfile(lib) else []) + WRAP + ["-o", elf]
     print("== build %s" % os.path.basename(elf), flush=True)
     r = subprocess.run(argv, cwd=ROOT)

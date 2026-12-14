@@ -112,6 +112,40 @@ static inline const char *sh4der_asset_disc_part(const char *path) {
     return p;
 }
 
+/* Answers whether the file at full path exists and can be read: 1 yes, 0 no. On the console
+   sh4der_asset_path asks the file system; a host test passes its own. */
+typedef int (*sh4der_asset_exists_fn)(const char *full, void *ctx);
+
+/* The full path a read of path should use, written into out: "/cd/<path>" when the disc has
+   it, else "<pc_root>/<path>" when pc_root is set and the PC has it. A path off the disc is
+   copied unchanged. Returns SH4DER_ASSET_CD or SH4DER_ASSET_PC for the source that has the
+   file, SH4DER_ASSET_NONE for a path off the disc, or -1 when neither has it or the path does
+   not fit (out then holds an empty string). */
+static inline int sh4der_asset_resolve(char *out, uint32_t size, const char *path,
+                                       const char *pc_root, sh4der_asset_exists_fn exists,
+                                       void *ctx) {
+    const char *disc = sh4der_asset_disc_part(path);
+
+    if (size == 0u) {
+        return -1;
+    }
+    if (disc == NULL) {
+        if (sh4der_asset_join(out, size, "", path) < 0) {
+            return -1;
+        }
+        return SH4DER_ASSET_NONE;
+    }
+    if (sh4der_asset_join(out, size, SH4DER_ASSET_CD_ROOT, disc) >= 0 && exists(out, ctx)) {
+        return SH4DER_ASSET_CD;
+    }
+    if (pc_root != NULL && sh4der_asset_join(out, size, pc_root, disc) >= 0 &&
+        exists(out, ctx)) {
+        return SH4DER_ASSET_PC;
+    }
+    out[0] = '\0';
+    return -1;
+}
+
 #ifdef _arch_dreamcast
 #include <stdio.h>
 #include <kos/fs.h>
@@ -126,6 +160,12 @@ file_t sh4der_asset_open(const char *path, int mode);
 
 /* The same as sh4der_asset_open, through fopen. Returns NULL when both failed. */
 FILE *sh4der_asset_fopen(const char *path, const char *mode);
+
+/* The full path to read path from, for a call that opens the file itself from a path (a
+   sound or music loader, arch_exec's loader): "/cd/<path>" when the disc has it, else the
+   same file in the PC folder. A path off the disc is copied unchanged. Returns 0, or -1 when
+   neither has the file or the path does not fit in size bytes. */
+int sh4der_asset_path(const char *path, char *out, uint32_t size);
 
 /* Where the last file opened came from. */
 sh4der_asset_source_t sh4der_asset_last(void);

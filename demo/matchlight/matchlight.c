@@ -65,6 +65,7 @@
 #include "sh4der_pvrx.h"
 #include "sh4der_suite.h"
 #include "sh4der_waitrun.h"
+#include "sh4der_assetopen.h"
 static sh4der_waitrun_t wr_run;
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
@@ -218,6 +219,9 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define BUNDLE_LIGHTS     10u           /* lights that rise from the last pool */
 #define BUNDLE_RING       1.1f          /* they start on a ring of this radius round the flame, metres */
 #define SFX_PATH_BUF      32            /* buffer for a sound's disc path, characters ("/cd/sfx/" + 8 + ".wav" is 20) */
+/* The PC folder the files are read from when they are not on a disc: the folder the Makefile's
+   disc image is made from, reached through dcload from a dc-tool-ip started on D:. */
+#define ML_PC_ROOT        "/pc/Workspace-Claude/dc-homebrew/sh4der-pvr/build/matchlight/disc"
 #define STREAMS           3u            /* disc streams: the narrator's voice, the music, the long sound effects */
 #define STREAM_VOICE      0u            /* index of the voice stream */
 #define STREAM_MUSIC      1u            /* index of the music stream */
@@ -1589,7 +1593,7 @@ NOINLINE static int stream_open(film_stream_t *st, const char *path, int volume)
     st->hnd = SND_STREAM_INVALID;
     st->playing = 0;
     st->volume = volume;
-    st->fd = fs_open(path, O_RDONLY);
+    st->fd = sh4der_asset_open(path, O_RDONLY);
     if (st->fd == FILEHND_INVALID) {
         return 0;
     }
@@ -1659,6 +1663,7 @@ static void streams_poll(void) {
  * effects loaded (0 when the driver did not start); *n_streams gets the number of streams found. */
 NOINLINE static unsigned sound_setup(unsigned *n_streams) {
     char path[SFX_PATH_BUF];
+    char found[SH4DER_ASSET_PATH_MAX];
     unsigned i, loaded = 0;
 
     *n_streams = 0;
@@ -1675,7 +1680,8 @@ NOINLINE static unsigned sound_setup(unsigned *n_streams) {
     *n_streams += (unsigned)stream_open(&streams[STREAM_FX], "/cd/fx.wav", FX_VOLUME);
     for (i = 0; i < ML_SND_COUNT; i++) {
         snprintf(path, sizeof(path), "/cd/sfx/%s.wav", ml_sound_names[i]);
-        sfx[i] = snd_sfx_load(path);
+        sfx[i] = sh4der_asset_path(path, found, sizeof(found)) == 0 ? snd_sfx_load(found)
+                                                                     : SFXHND_INVALID;
         if (sfx[i] != SFXHND_INVALID) {
             loaded++;
         }
@@ -2776,6 +2782,9 @@ NOINLINE static void frame_draw(const ml_where_t *w, int lens) {
 static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
 
 int main(void) {
+#ifndef SH4DER_ASSET_DISC_ONLY
+    sh4der_asset_pc_root(ML_PC_ROOT);   /* a file not on the disc: from the PC */
+#endif
     suite_init();   /* on the test suite disc: the menu's binary into RAM, before anything else */
     if (suite_present()) sh4der_waitrun_init(&wr_run, SH4DER_WAITRUN_SECONDS);   /* from the suite's menu: a timed run that ends on a results page */
     pvr_init_params_t init = pvr_default_params;

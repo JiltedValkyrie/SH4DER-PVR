@@ -37,6 +37,7 @@
 #include <string.h>
 #include "cv.h"
 #include "sh4der_music.h"
+#include "sh4der_assetopen.h"
 
 #define CV_SONG_FILE    "/cd/CVDASH.ADP"    /* the run's song */
 #define CV_SFX_DIR      "/cd/CVSFX/"
@@ -70,8 +71,17 @@ static int song_tried;                      /* 1 while this run's start has been
 static uint64_t want_ms;                    /* when this run's start was first asked for */
 static int why_told;
 
+/* path through the file loader: the disc's file, or the same file in the PC folder. A file that
+   is in neither keeps its disc path, so the messages name it as before. */
+static const char *cv_file(const char *path, char out[SH4DER_ASSET_PATH_MAX]) {
+    if (sh4der_asset_path(path, out, SH4DER_ASSET_PATH_MAX) == 0)
+        return out;
+    return path;
+}
+
 void cv_audio_init(void) {
     char path[40];
+    char found[SH4DER_ASSET_PATH_MAX];
     unsigned i, loaded = 0u;
 
     for (i = 0; i < SFX_N; i++) sfx[i] = SFXHND_INVALID;
@@ -82,7 +92,7 @@ void cv_audio_init(void) {
     for (i = 0; i < CV_FX_VOICES; i++) fx_chn[i] = snd_sfx_chn_alloc();
     for (i = 0; i < SFX_N; i++) {
         snprintf(path, sizeof path, CV_SFX_DIR "%s.WAV", sfx_kind[i].name);
-        sfx[i] = snd_sfx_load(path);
+        sfx[i] = snd_sfx_load(cv_file(path, found));
         if (sfx[i] == SFXHND_INVALID) printf("convoydash: %s is missing or did not load; silent\n", path);
         else loaded++;
     }
@@ -114,9 +124,19 @@ static void engine(int gear) {
     (void)snd_sfx_play_ex(&d);
 }
 
+/* the song's path through the file loader, found once */
+static const char *cv_song(void) {
+    static char found[SH4DER_ASSET_PATH_MAX];
+    static const char *path;
+
+    if (path == NULL)
+        path = cv_file(CV_SONG_FILE, found);
+    return path;
+}
+
 /* the song on for a run, off for everything else */
 static void music_want(int on, uint64_t now) {
-    const char *paths[1] = { CV_SONG_FILE };
+    const char *paths[1] = { cv_song() };
 
     if (!on) {
         if (song_on) (void)sh4der_music_fade_out(&music, CV_OVER_FADE_MS);

@@ -64,6 +64,11 @@
 #include "sh4der_suite.h"
 #define SH4DER_FAULT_IMPL
 #include "sh4der_fault.h"
+#include "sh4der_assetopen.h"
+
+/* The PC folder the files are read from when they are not on a disc: the folder build.py --stage
+   fills, reached through dcload from a dc-tool-ip started on D:. */
+#define PD_PC_ROOT "/pc/Workspace-Claude/dc-homebrew/sh4der-pvr/build/thepaperdancers/disc"
 
 #ifdef PD_TITLE_ART
 #include "sh4der_ca.h"
@@ -322,6 +327,9 @@ int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
 
+#ifndef SH4DER_ASSET_DISC_ONLY
+    sh4der_asset_pc_root(PD_PC_ROOT);   /* a file not on the disc: from the PC */
+#endif
     suite_init();                           /* on the suite disc: the menu's binary into RAM, before anything else */
     suite_leave_hook(hooks_off);
     if (!boot()) {
