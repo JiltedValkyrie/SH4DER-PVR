@@ -1,7 +1,7 @@
 ---
 title: Setup
 tags: [start, build, test]
-updated: 2026-12-06
+updated: 2026-12-14
 sources: [AGENTS.md, Makefile, tools/check_sh4zam.py]
 ---
 # Setup
@@ -67,6 +67,50 @@ They are listed in [`AGENTS.md`](../../AGENTS.md), "Files". [Your first hour](fi
 - Test on a real console. An emulator shows the picture but not the speed of the console (see [Benchmarking](../methods/benchmarking.md)).
 - Put each disc image you build in `out/cdi` at the top of the repository (the Makefile's `CDI_DIR`), and never overwrite one.
 - For the toolchain, the KOS flags and the lessons of building for a Dreamcast at all, read `third_party/dc-forerunner/DREAMCAST_MAGIC.md`.
+
+## Rules for every code change
+
+These apply to the library and to every game or demo that uses it. The KallistiOS calls they replace are general-purpose and slow on the SH-4. SH4ZAM, SH4DER-PVR and KOSMOS Maths exist to do the same jobs fast.
+
+### Five checks on every change
+
+Every code change gets all five checks before it is reviewed or committed:
+
+| Check | What it looks for |
+| --- | --- |
+| SH4ZAM | Every maths step and RAM copy goes through `shz_` calls, never `<math.h>` |
+| SH4DER-PVR | Video memory transfers, scene waits and clears go through the library's calls |
+| KOSMOS Maths | Anything SH4ZAM lacks comes from a `ksma_` routine, such as `ksma_sqsend` |
+| Speed | No float divide, libm call, `printf` or `snprintf` in a frame; anything fixed is worked out at load time |
+| Readability | Lines up to 100 characters, one statement and one struct field per line, named constants, small functions with clear names |
+
+When a game first takes up the library, sweep the whole game with these checks straight away, not file by file as they are touched.
+
+### Never memcpy or memset
+
+`memcpy`, `memmove` and `memset` are never used. Use the SH4DER-PVR routine for the job. Where none fits, use the SH4ZAM one:
+
+| Job | Use |
+| --- | --- |
+| Copy between RAM and video memory, either way | SH4DER-PVR's PVR DMA (`sh4der_pvrx_txr_upload`, `sh4der_pvrx_vram_download_start`) or the DMA queue |
+| Fill a texture in video memory | `sh4der_pvrx_txr_clear` |
+| Copy in RAM | `shz_memcpy`, or `shz_memcpy2`, `4`, `8` or `32` when the alignment is known |
+| Fill RAM | `shz_memset8` or `shz_memset2_16` |
+
+### Never pvr_prim for geometry
+
+`pvr_prim` copies one vertex at a time and is far too slow for geometry. Send it this way:
+
+1. Build the geometry as triangle strips, not separate triangles.
+2. Pack the vertices once per update, not per frame.
+3. Stream them to the PVR through the store queues with `ksma_sqsend` (KOSMOS Maths, `ksma_sqsend.h`, which gives the call order).
+
+### Moving textures with the DMA queue
+
+Textures that move while the game runs go through the DMA queue (`sh4der_dmaq.h`):
+
+- On the PVR's channel, pause the queue with `sh4der_dmaq_pause` before every disc read, and resume it with `sh4der_dmaq_resume` once the read has finished. A copy beside a disc read can hang the read.
+- Where the queue can't be paused around a disc read, run it on channel 3. Its default budget (`SH4DER_DMAQ_CH3_BUDGET`, 32 KB in each gap between scenes) keeps each frame's copying inside 16.67 ms.
 
 ## Pitfalls
 
