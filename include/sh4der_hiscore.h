@@ -2,6 +2,7 @@
 
    include/sh4der_hiscore.h
    Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
+   Needs: SH4ZAM
 
    A game keeps its best scores in a table of up to SH4DER_HISCORE_ROWS_MAX rows, best first. A row is three initials,
    a score, and SH4DER_HISCORE_EXTRA bytes that mean whatever the game says (a difficulty, a level reached, the number
@@ -41,6 +42,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <sh4zam/shz_mem.h>
 
 #define SH4DER_HISCORE_ROWS_MAX  10u     /* the most rows of a table */
 #define SH4DER_HISCORE_EXTRA     5u      /* the game's own bytes per row */
@@ -111,8 +113,8 @@ static inline int sh4der_hiscore_insert(sh4der_hiscore_t *t, const char initials
     if (r < 0) return -1;
     for (i = t->rows - 1u; i > (unsigned)r; i--) t->row[i] = t->row[i - 1u];
     memset(&t->row[r], 0, sizeof t->row[r]);
-    memcpy(t->row[r].initials, initials, 3u);
-    if (extra) memcpy(t->row[r].extra, extra, SH4DER_HISCORE_EXTRA);
+    shz_memcpy(t->row[r].initials, initials, 3u);
+    if (extra) shz_memcpy(t->row[r].extra, extra, SH4DER_HISCORE_EXTRA);
     t->row[r].score = score;
     if (t->count < t->rows) t->count++;
     return r;
@@ -151,15 +153,15 @@ static inline unsigned sh4der_hiscore_encode(const sh4der_hiscore_t *t, const ch
     unsigned i;
 
     memset(out, 0, len);
-    memcpy(out, magic, 4u);
+    shz_memcpy(out, magic, 4u);
     out[4] = (uint8_t)n;
     for (i = 0; i < n; i++) {
         uint8_t *r = out + SH4DER_HISCORE_HEAD + i * SH4DER_HISCORE_ROW;
 
-        memcpy(r, t->row[i].initials, 3u);
+        shz_memcpy(r, t->row[i].initials, 3u);
         r[3] = t->row[i].extra[0];
         sh4der_hiscore_put32_(r + 4, t->row[i].score);
-        memcpy(r + 8, t->row[i].extra + 1, SH4DER_HISCORE_EXTRA - 1u);
+        shz_memcpy(r + 8, t->row[i].extra + 1, SH4DER_HISCORE_EXTRA - 1u);
     }
     sh4der_hiscore_put32_(out + 8, sh4der_hiscore_crc32(out + SH4DER_HISCORE_HEAD, t->rows * SH4DER_HISCORE_ROW));
     return len;
@@ -187,7 +189,7 @@ static inline int sh4der_hiscore_decode(sh4der_hiscore_t *t, const char magic[4]
         }
         got.row[i].extra[0] = r[3];
         got.row[i].score = sh4der_hiscore_get32_(r + 4);
-        memcpy(got.row[i].extra + 1, r + 8, SH4DER_HISCORE_EXTRA - 1u);
+        shz_memcpy(got.row[i].extra + 1, r + 8, SH4DER_HISCORE_EXTRA - 1u);
     }
     got.rows = t->rows;
     got.count = (uint8_t)n;
@@ -288,11 +290,11 @@ static inline void sh4der_hiscore_lcd_table(uint8_t *pix, const sh4der_hiscore_t
         char s[12], num[8];
         int k, n;
 
-        memcpy(s, t->row[i].initials, 3u);
+        shz_memcpy(s, t->row[i].initials, 3u);
         sh4der_hiscore_number(num, t->row[i].score > 999999u ? 999999u : t->row[i].score);
         n = (int)strlen(num);
         for (k = 3; k < 9 - n; k++) s[k] = ' ';
-        memcpy(s + 9 - n, num, (size_t)n + 1u);
+        shz_memcpy(s + 9 - n, num, (size_t)n + 1u);
         sh4der_hiscore_lcd_text(pix, 2, 1 + (int)i * 6, s, 1);
     }
 }

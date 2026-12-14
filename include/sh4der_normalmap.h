@@ -69,6 +69,7 @@
 
 #include <stdint.h>
 #include <string.h>
+#include <sh4zam/shz_mem.h>
 #include "sh4der_core.h"
 #include "sh4der_guard.h"
 
@@ -250,7 +251,7 @@ static inline void sh4der_normalmap_grey_palette(unsigned bank) {
     0, sending nothing, for a header that was never compiled: then send no strip under it either. */
 static inline int sh4der_normalmap_send_header(const pvr_poly_hdr_t *hdr) {
     uint32_t words[8];
-    memcpy(words, hdr, sizeof(words));   /* a header is eight 32-bit words; copy, never cast */
+    shz_memcpy4(words, hdr, sizeof(words));   /* a header is eight 32-bit words; copy, never cast */
     if (!sh4der_poly_hdr_ok(words))
         return 0;
     pvr_prim((void *)hdr, sizeof(*hdr));

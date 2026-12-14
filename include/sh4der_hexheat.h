@@ -85,6 +85,7 @@
 #define SH4DER_HEXHEAT_H
 #include <stdint.h>
 #include <string.h>
+#include <sh4zam/shz_mem.h>
 #include "sh4der_core.h"
 
 #ifndef SH4DER_HEXHEAT_S
@@ -221,7 +222,9 @@ static inline int sh4der_hexheat_view_look(sh4der_hexheat_view_t *v, const float
     sh4der_cross_(f, up, r);
     if (!(sh4der_len3_(r[0], r[1], r[2]) > 1e-12f)) return 0;
     sh4der_norm3_(r);
-    memcpy(v->eye, eye, sizeof v->eye); memcpy(v->fwd, f, sizeof v->fwd); memcpy(v->right, r, sizeof v->right);
+    shz_memcpy4(v->eye, eye, sizeof v->eye);
+    shz_memcpy4(v->fwd, f, sizeof v->fwd);
+    shz_memcpy4(v->right, r, sizeof v->right);
     sh4der_cross_(f, r, v->down);
     sh4der_sincos_(fov * 0.5f, &sn, &cs);
     v->focal = screen_h * 0.5f * sh4der_div_(cs, sn);

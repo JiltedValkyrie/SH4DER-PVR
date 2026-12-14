@@ -89,7 +89,7 @@ int sh4der_hiscore_save(sh4der_hiscore_t *table, const sh4der_hiscore_file_t *fi
     pkg.icon_cnt = 1;
     pkg.icon_anim_speed = 0;
     pkg.eyecatch_type = VMUPKG_EC_NONE;
-    memcpy(pkg.icon_pal, file->icon_pal, sizeof pkg.icon_pal);
+    shz_memcpy2(pkg.icon_pal, file->icon_pal, sizeof pkg.icon_pal);
     pkg.icon_data = (uint8_t *)file->icon;
     pkg.eyecatch_data = NULL;
     pkg.data_len = (int)sh4der_hiscore_encode(table, file->magic, data);
@@ -135,7 +135,7 @@ void sh4der_hiscore_screens(sh4der_hiscore_lcd_fn draw, void *user, float now_s)
             sh4der_hiscore_lcd_pack(pix, raw);
             if (!v->fresh && !memcmp(raw, v->shown, sizeof raw)) continue;
             if (vmu_draw_lcd(dev, raw) != MAPLE_EOK) continue;     /* busy: tried again next frame */
-            memcpy(v->shown, raw, sizeof raw);
+            shz_memcpy(v->shown, raw, sizeof raw);
             v->sent_s = now_s;
             v->fresh = 0;
         }

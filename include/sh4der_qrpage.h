@@ -20,6 +20,7 @@
    Maturity: wiki/features.md
    Needs:      Project Nayuki's qrcodegen.c and qrcodegen.h (MIT), included before this header. Where they come from: see
                "THE ENCODER IS NOT OURS" below. Include sh4der_page.h first (the page kit's text and rectangles).
+               SH4ZAM, for the copies.
 
    The names are the QR set's own (qr_*, QR_*).
 
@@ -61,6 +62,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sh4zam/shz_mem.h>
 
 #ifndef SH4DER_PAGE_H
 #error "sh4der_qrpage.h: include qrcodegen.h, then sh4der_page.h, before this header"
@@ -91,8 +93,13 @@ static void qr_fill(const qr_set_t *s, unsigned k, char out[QR_PAYLOAD_MAX + 1u]
     r = pg_crc(0, id, 6u);
     for (i = 0; i < n; i++) { r = r * 1103515245u + 12345u; data[i] = alnum[(r >> 16) % 62u]; }
     snprintf(crc, sizeof crc, "%08lx", (unsigned long)pg_crc(0, data, n) & 0xfffffffful);
-    memcpy(out, "q1 ", 3u); memcpy(out + 3, id, 6u); out[9] = ' '; memcpy(out + 10, crc, 8u); out[18] = '|';
-    memcpy(out + 19, data, n); out[19u + n] = '\0';
+    shz_memcpy(out, "q1 ", 3u);
+    shz_memcpy(out + 3, id, 6u);
+    out[9] = ' ';
+    shz_memcpy(out + 10, crc, 8u);
+    out[18] = '|';
+    shz_memcpy(out + 19, data, n);
+    out[19u + n] = '\0';
 }
 
 /* The code of a payload, in the encoder's own form. 0 when the encoder refuses. */
@@ -100,7 +107,7 @@ static int qr_encode(const qr_set_t *s, const char *payload, uint8_t code[QR_BUF
     uint8_t temp[QR_BUF];
     const size_t n = strlen(payload);
 
-    memcpy(temp, payload, n);
+    shz_memcpy(temp, payload, n);
     return qrcodegen_encodeBinary(temp, n, code, qrcodegen_Ecc_MEDIUM, s->ver, s->ver, qrcodegen_Mask_AUTO, false) ? 1 : 0;
 }
 
