@@ -156,6 +156,8 @@ test: check-sh4zam check-tuning test-demo $(addprefix $(BUILD)/,$(TESTS)) $(BUIL
 	$(PYTHON) tools/check_nodes.py
 	$(PYTHON) tools/check_waits.py --self-test
 	$(PYTHON) tools/check_waits.py
+	$(PYTHON) tools/check_slowcalls.py --self-test
+	$(PYTHON) tools/check_slowcalls.py
 	$(PYTHON) tools/check_clears.py --self-test
 	$(PYTHON) tools/check_clears.py
 	$(PYTHON) tools/check_sends.py
