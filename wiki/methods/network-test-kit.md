@@ -2,20 +2,21 @@
 title: Network test kit
 tags: [method, test, network, screenshot]
 updated: 2026-12-13
-sources: [tools/netload/sh4der_netload.h, tools/netload/sh4der_netrun.h, tools/netload/sh4der_testmenu.h, tools/netload.py, tools/shot565.py, tools/shotstitch.py]
+sources: [tools/netload/sh4der_netload.h, tools/netload/sh4der_assetopen.h, tools/netload/sh4der_netrun.h, tools/netload/sh4der_testmenu.h, tools/netload.py, tools/shot565.py, tools/shotstitch.py]
 ---
 # Network test kit
 
 **What you will learn:** how a console test takes its next program over the network without a reset, sends its result lines and screenshots back to the PC, and ends cleanly.
 **For:** a programmer running test programs on a Dreamcast with a broadband adapter and dcload-ip.
 
-The kit is for test builds only, made with `NETRUN=1` (each demo's `build.py --netrun`). It is never on a disc and is not part of the visual effects library. Its code is in `tools/netload/`.
+The kit is for test builds only, made with `NETRUN=1` (each demo's `build.py --netrun`). It is never on a disc and is not part of the visual effects library. Its code is in `tools/netload/`. The one exception is the file opener, which a disc build keeps with its PC side left out.
 
 | Part | Files | What it does |
 | --- | --- | --- |
 | Loader | `sh4der_netload.h`, `sh4der_netload.c`, PC side `tools/netload.py` | Takes the next program over UDP, checks it, starts it at a safe point; sends result lines and screenshots to the PC |
 | Test exit | `sh4der_netrun.h`, PC side `tools/netrun_dcload.py` | Switches off what a finished test left on and starts dcload-ip again, so the console takes the next program |
 | Test menu | `sh4der_testmenu.h` | A page that lists a program's tests; holding A, B, X and Y returns to it from any test |
+| File opener | `sh4der_assetopen.h`, `sh4der_assetopen.c` | Opens each file from the disc, or from the PC through dcload when it is not on the disc |
 
 ## Sending the next program
 
@@ -45,6 +46,18 @@ The PC tools need Pillow and check themselves with `--self-test`:
 | --- | --- |
 | `tools/shot565.py <files or folders>` | Makes a PNG of each `.raw` and `.raw32` file, next to it. `--width` when the screen is not 640 wide. |
 | `tools/shotstitch.py <top-left> <top-right> <bottom-left> <bottom-right> <out.png>` | Joins four quarter shots with no overlap into one picture twice as wide and twice as high: four 640 x 480 quarters of one still picture make 1280 x 960. Each quarter can be `.raw`, `.raw32` or a PNG. |
+
+## Reading files from the disc or the PC
+
+A program that sends every file open through one call can run from a disc, or over dcload-ip with its files still on the PC, with no rebuild. The call (`sh4der_assetopen.h`) first tries the file on the disc, `/cd/<path>`. When that fails, it tries the same path in a folder on the PC, through dcload, without printing an error.
+
+1. Open every file through `sh4der_asset_open(path, mode)`, which works like KallistiOS's `fs_open`, or `sh4der_asset_fopen(path, mode)`, which works like `fopen`. A path is on the disc when it starts with `/cd/` or has no leading `/`: `"/cd/maps/a10.bin"` and `"maps/a10.bin"` are the same file. Any other path, such as `/pc/...` or `/rd/...`, is opened as it is, with no fallback. To keep a file on the disc only (a disc swap, for example), open it with `fopen` directly. Link `tools/netload/sh4der_assetopen.c`.
+2. Name the PC folder once at start-up with `sh4der_asset_pc_root("/pc/j/dev/game/disc")`, or build with `-DSH4DER_ASSET_PC_ROOT='"/pc/j/dev/game/disc"'`. The folder holds the same files the disc would. Write it with `/pc/`, a lower-case drive letter and no colon, and start `dc-tool-ip` from a drive where that letter links to the right drive (see the note on `/pc` paths under "Taking screenshots" above).
+3. For a release disc, build with `-DSH4DER_ASSET_DISC_ONLY`. The PC side is then left out, so the disc never touches the network.
+
+The first file read from the disc prints `files: reading from the disc (/cd)`. The first file read from the PC prints `files: not on the disc, reading from the PC (<folder>)`. No other line is printed, so the log shows where the program reads from without a line per file. `sh4der_asset_last()` says where the last file came from.
+
+Only a file opened for reading falls back to the PC. A file opened for writing is opened where its path says.
 
 ## Ending a test
 
