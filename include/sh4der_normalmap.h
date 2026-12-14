@@ -108,10 +108,6 @@ static inline float sh4der_normalmap_atan2_(float y, float x) {
     return shz_atan2f(y, x);
 }
 
-static inline float sh4der_normalmap_sqrt_(float x) {
-    return shz_sqrtf(x);
-}
-
 static inline float sh4der_normalmap_clamp_(float x, float lo, float hi) {
     return shz_clampf(x, lo, hi);
 }
@@ -127,7 +123,7 @@ static inline unsigned sh4der_normalmap_byte_(float x) {
 /** \brief The normal map texel of a surface normal (nx, ny, nz) in the texture's frame: x along +u, y up the image (-v), z out of the surface. Any length
     (it is normalised by the angles); a normal below the surface plane is clamped to the edge. */
 static inline uint16_t sh4der_normalmap_texel(float nx, float ny, float nz) {
-    const float planar = sh4der_normalmap_sqrt_(sh4der_len2_(nx, ny));
+    const float planar = shz_sqrtf(sh4der_len2_(nx, ny));
     float alt = sh4der_normalmap_atan2_(planar, nz);
     float az = planar > 1.0e-12f ? sh4der_normalmap_atan2_(ny, nx) : 0.0f;
     unsigned s, r;

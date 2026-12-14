@@ -509,7 +509,9 @@ static inline void sh4der_impact_sheet(uint16_t *out) {
 /** \brief Loads the sheet into the caller's video memory (SH4DER_IMPACT_SHEET^2 x 2 B, twiddled on the way) and compiles
     the three headers (texture alpha x vertex colour, bilinear, depth tested "equal or nearer", no culling: added and
     blended on the translucent list, never writing depth; the third on the punch-through list). Call after pvr_init, and
-    again after the memory moved. Returns 1, or 0 for NULL (the draws then draw nothing). */
+    again after the memory moved. The sheet goes in by PVR DMA, which the transfer queue
+    (sh4der_dmaq) holds from its init: call this before sh4der_dmaq_init, between scenes.
+    Returns 1, or 0 for NULL or a refused copy (the draws then draw nothing). */
 int sh4der_impact_init(void *vram);
 
 /** \brief Inside the caller's translucent list, after the world: the blended marks, the blended particles, then the added

@@ -628,13 +628,14 @@ $(BUILD)/libsh4der_core.a: $(SRC) $(HDR)
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_psm_a.c -o $(BUILD)/sh4der_psm_a.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_impact.c -o $(BUILD)/sh4der_impact.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_emit.c -o $(BUILD)/sh4der_emit.o
+	$(DC_CC) $(DC_FLAGS) -c src/sh4der_depthfade.c -o $(BUILD)/sh4der_depthfade.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_splash.c -o $(BUILD)/sh4der_splash.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_puddle.c -o $(BUILD)/sh4der_puddle.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4dow_dc.c -o $(BUILD)/sh4dow_dc.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4dow_foot.c -o $(BUILD)/sh4dow_foot.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_hiscore.c -o $(BUILD)/sh4der_hiscore.o
 	$(DC_CC) $(DC_FLAGS) -c src/sh4der_rumble.c -o $(BUILD)/sh4der_rumble.o
-	$(DC_AR) rcs $@ $(BUILD)/sh4dow_dc.o $(BUILD)/sh4dow_foot.o $(BUILD)/sh4der_ca.o $(BUILD)/sh4der_shafts.o $(BUILD)/sh4der_frame.o $(BUILD)/sh4der_core.o $(BUILD)/sh4der_blade.o $(BUILD)/sh4der_holo.o $(BUILD)/sh4der_bloom.o $(BUILD)/sh4der_glow.o $(BUILD)/sh4der_warp.o $(BUILD)/sh4der_trail.o $(BUILD)/sh4der_lens.o $(BUILD)/sh4der_focus.o $(BUILD)/sh4der_visor.o $(BUILD)/sh4der_torch.o $(BUILD)/sh4der_spark.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/sh4der_pvrx.o $(BUILD)/sh4der_dmaq.o $(BUILD)/sh4der_psm_a.o $(BUILD)/sh4der_impact.o $(BUILD)/sh4der_bolt.o $(BUILD)/sh4der_motes.o $(BUILD)/sh4der_emit.o $(BUILD)/sh4der_splash.o $(BUILD)/sh4der_puddle.o $(BUILD)/sh4der_hiscore.o $(BUILD)/sh4der_rumble.o
+	$(DC_AR) rcs $@ $(BUILD)/sh4dow_dc.o $(BUILD)/sh4dow_foot.o $(BUILD)/sh4der_ca.o $(BUILD)/sh4der_shafts.o $(BUILD)/sh4der_frame.o $(BUILD)/sh4der_core.o $(BUILD)/sh4der_blade.o $(BUILD)/sh4der_holo.o $(BUILD)/sh4der_bloom.o $(BUILD)/sh4der_glow.o $(BUILD)/sh4der_warp.o $(BUILD)/sh4der_trail.o $(BUILD)/sh4der_lens.o $(BUILD)/sh4der_focus.o $(BUILD)/sh4der_visor.o $(BUILD)/sh4der_torch.o $(BUILD)/sh4der_spark.o $(BUILD)/sh4der_pl4nar.o $(BUILD)/sh4der_pvrx.o $(BUILD)/sh4der_dmaq.o $(BUILD)/sh4der_psm_a.o $(BUILD)/sh4der_impact.o $(BUILD)/sh4der_bolt.o $(BUILD)/sh4der_motes.o $(BUILD)/sh4der_emit.o $(BUILD)/sh4der_splash.o $(BUILD)/sh4der_puddle.o $(BUILD)/sh4der_hiscore.o $(BUILD)/sh4der_rumble.o $(BUILD)/sh4der_depthfade.o
 
 # Every disc image a build writes goes to CDI_DIR (out/cdi at the top of the repository; git ignores it).
 CDI_DIR ?= out/cdi
@@ -727,7 +728,7 @@ $(BUILD)/psm_town_test.elf: test/psm_town_test.c $(PSM_TOWN_DEPS) $(BUILD)/libsh
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f $(PSM_TOWN_INC) $< $(BUILD)/libsh4der_core.a -o $@
 # The texture load test (test/txr_upload_dc_test.c) copies each loaded texture back and prints its checksum.
 $(BUILD)/txr_upload_dc_test.elf: test/txr_upload_dc_test.c $(BUILD)/libsh4der_core.a
-	$(DC_CC) $(DC_FLAGS) $(DCE_INC) test/txr_upload_dc_test.c src/sh4der_depthfade.c $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) test/txr_upload_dc_test.c $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 
 $(BUILD)/%.elf: test/%.c $(BUILD)/libsh4der_core.a
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -DSH4DER_TEST_TOL=0.0005f -DSH4DOW_TEST_TOL=0.0005f $< $(BUILD)/libsh4der_core.a -o $@

@@ -113,6 +113,7 @@ The default values are in `include/sh4der_impact.h` (lines 102 to 113). The laye
 
 ## Pitfalls
 
+- **Load the sheet before the transfer queue starts.** The sheet goes into video memory by PVR DMA, and the transfer queue (`sh4der_dmaq`) holds that channel from `sh4der_dmaq_init` on, so the copy is refused. Call `sh4der_impact_init` before `sh4der_dmaq_init`, between scenes.
 - **Keep the focal length live.** A fixed focal length makes the pixel rules (the least and show sizes on screen, described under Variants) wrong as soon as the view changes, such as when the game switches between a window and full screen.
 - **The budget drops the oldest quads.** The draw sends only what the budget allows, so a crowd of hits quietly loses its oldest dust and holes. This is by design.
 - **Hits on one spot are the expensive case.** Translucent quads piled up in one 32 x 32 pixel block of the screen cost the PVR the most. Spread the hits out (a weapon's own scatter, the spread of its shots, helps), lower `SH4DER_IMPACT_BULLETS`, or use `sh4der_impact_near` to drop a hit next to a live one.

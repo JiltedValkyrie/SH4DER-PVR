@@ -134,16 +134,6 @@ typedef struct sh4der_torch_gate {
     int on;
 } sh4der_torch_gate_t;
 
-/** \brief sqrt for the one-off setup (SH4ZAM's root on the SH4ZAM path, sqrtf on the plain path). */
-static inline float sh4der_torch_sqrt_(float x) {
-    return shz_sqrtf(x);
-}
-
-/* The larger of two: SH4ZAM's on the SH4ZAM path. */
-static inline float sh4der_torch_max_(float a, float b) {
-    return shz_fmaxf(a, b);
-}
-
 /* Smoothstep: SH4ZAM's on the SH4ZAM path, written out on the plain one. */
 static inline float sh4der_torch_smooth_(float x, float e0, float e1) {
     return shz_smoothstepf(x, e0, e1);
@@ -153,7 +143,7 @@ static inline float sh4der_torch_smooth_(float x, float e0, float e1) {
 static inline float sh4der_torch_tan_of_cos2(float c2) {
     if (!(c2 < 1.0f))
         return 0.0f;   /* 0 degrees (and the root of 0 is not taken: FSRRA of 0 is not a number) */
-    return sh4der_torch_sqrt_(sh4der_div_(1.0f - c2, c2));
+    return shz_sqrtf(sh4der_div_(1.0f - c2, c2));
 }
 
 /** \brief The screen radii of a cone's circle: sx, sy are the projection's pixel scales (focal x xsq, focal, per axis); tan_r the tangent. */
@@ -273,8 +263,8 @@ unsigned sh4der_torch_carve_mesh_to(sh4der_torch_vert_t out[SH4DER_TORCH_VERTS],
 
 /** \brief The carve's outer share that covers the screen (0, 0) .. (w, h) from the centre (cx, cy): the far corner over the radii, + 5 %; never under SH4DER_TORCH_UMAX. */
 static inline float sh4der_torch_umax(float cx, float cy, float rx, float ry, float w, float h) {
-    const float dx = sh4der_div_(sh4der_torch_max_(cx, w - cx), rx), dy = sh4der_div_(sh4der_torch_max_(cy, h - cy), ry);
-    return sh4der_torch_max_(1.05f * sh4der_torch_sqrt_(dx * dx + dy * dy), SH4DER_TORCH_UMAX);
+    const float dx = sh4der_div_(shz_fmaxf(cx, w - cx), rx), dy = sh4der_div_(shz_fmaxf(cy, h - cy), ry);
+    return shz_fmaxf(1.05f * shz_sqrtf(dx * dx + dy * dy), SH4DER_TORCH_UMAX);
 }
 
 #ifdef _arch_dreamcast

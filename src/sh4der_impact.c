@@ -23,19 +23,39 @@
 #ifdef _arch_dreamcast
 
 #include <kos.h>
+#include <ksma_fill.h>
+#include <ksma_twiddle.h>
 #include "sh4der_impact.h"
+#include "sh4der_pvrx.h"
 
 static pvr_poly_hdr_t impact_hdr[3] __attribute__((aligned(32)));   /* by blend: ADD, BLEND, PUNCH */
 static uint16_t impact_sheet_ram[SH4DER_IMPACT_SHEET * SH4DER_IMPACT_SHEET] __attribute__((aligned(32)));
+static uint16_t impact_sheet_twid[SH4DER_IMPACT_SHEET * SH4DER_IMPACT_SHEET]
+    __attribute__((aligned(32)));
+
+/* The sheet in the PVR's twiddled order: texel (x, y) goes to the bits of y and x interleaved. */
+static void impact_sheet_twiddle(void) {
+    unsigned x, y;
+
+    for (y = 0; y < SH4DER_IMPACT_SHEET; y++)
+        for (x = 0; x < SH4DER_IMPACT_SHEET; x++)
+            impact_sheet_twid[ksma_twiddle_spread(y) | (ksma_twiddle_spread(x) << 1)] =
+                impact_sheet_ram[y * SH4DER_IMPACT_SHEET + x];
+}
 
 int sh4der_impact_init(void *vram) {
     static const int list[3] = { PVR_LIST_TR_POLY, PVR_LIST_TR_POLY, PVR_LIST_PT_POLY };
     pvr_poly_cxt_t c;
     unsigned k;
 
-    if (!vram) { memset(impact_hdr, 0, sizeof(impact_hdr)); return 0; }
+    if (!vram) { ksma_zero_bytes(impact_hdr, sizeof(impact_hdr)); return 0; }
     sh4der_impact_sheet(impact_sheet_ram);
-    pvr_txr_load_ex(impact_sheet_ram, (pvr_ptr_t)vram, SH4DER_IMPACT_SHEET, SH4DER_IMPACT_SHEET, PVR_TXRLOAD_16BPP);   /* twiddled */
+    impact_sheet_twiddle();
+    if (sh4der_pvrx_txr_upload((pvr_ptr_t)vram, impact_sheet_twid,
+                               sizeof(impact_sheet_twid)) != 0) {
+        ksma_zero_bytes(impact_hdr, sizeof(impact_hdr));
+        return 0;
+    }
     for (k = 0; k < 3u; k++) {
         pvr_poly_cxt_txr(&c, list[k], PVR_TXRFMT_ARGB4444, SH4DER_IMPACT_SHEET, SH4DER_IMPACT_SHEET, (pvr_ptr_t)vram, PVR_FILTER_BILINEAR);
         if (k == SH4DER_IMPACT_ADD) { c.blend.src = PVR_BLEND_SRCALPHA; c.blend.dst = PVR_BLEND_ONE; }
@@ -59,8 +79,11 @@ static unsigned impact_send(const sh4der_impact_t *im, const sh4der_spark_view_t
     int k, hdr_sent = 0;
 
     if (!sh4der_poly_hdr_ok((const uint32_t *)(const void *)&impact_hdr[blend])) return 0;
-    memset(&it, 0, sizeof it);
-    it.blend = blend; it.flat = flat;
+    it.blend = blend;
+    it.flat = flat;
+    it.slot = 0u;
+    it.layer = 0u;
+    it.i = 0u;
     while (sh4der_impact_next(im, view, budget, &it, q)) {
         float p[4][3];
 

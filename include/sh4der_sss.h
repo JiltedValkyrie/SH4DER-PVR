@@ -51,7 +51,7 @@
     Drawn: nothing by itself. Put the RGB in the PVR offset colour (the specular add of a
     textured header, pvr_poly_cxt_t gen.specular = 1) or add it to the vertex colour.
     It needs no video or sound memory: its only state is the parameter block. Each vertex takes a few dot products and
-    exponentials (sh4der_sss_exp_, a range reduction and a short series).
+    exponentials (sh4der_sss_exp_, KOSMOS Maths ksma_expf).
 
     No allocation, no globals. SH4ZAM for all maths (sh4der_core helpers).
 
@@ -70,7 +70,7 @@
 #ifndef SH4DER_SSS_H
 #define SH4DER_SSS_H
 
-#include <string.h>
+#include <ksma_exp.h>
 #include "sh4der_core.h"
 
 #ifdef __cplusplus
@@ -87,19 +87,11 @@ typedef struct {
     float wrap_offset;    /**< \brief wrap / (1 + wrap), set by sh4der_sss_init. */
 } sh4der_sss_t;
 
-/* exp(x) by range reduction, the same on both paths: x = k ln2 + r, |r| <= 0.347, Taylor to r^6 (relative error under 3e-7), 2^k from the exponent bits.
-   Not shz_expf: its fast form reads exp(-0.012) = 0.963 (sh4der_look.h), so a path of 0 lost 4 % of the light. x is held to -87 .. 88 (no denormal, no infinity).
-   Hand loop: SH4ZAM has no exact form. memcpy, not a pointer cast: the bits of a float on the stack. */
+/* exp(x), the same on both paths and accurate near 0 (KOSMOS Maths: relative error under 2e-7 near 0;
+   SH4ZAM's shz_expf reads exp(-0.012) = 0.963, so a path of 0 lost 4 % of the light). x is held to
+   -87.3 .. 88: below that the result is the smallest normal float, above it 2^127. */
 static inline float sh4der_sss_exp_(float x) {
-    float r, s;
-    int32_t k;
-    uint32_t bits;
-    x = x < -87.0f ? -87.0f : x > 88.0f ? 88.0f : x;
-    k = (int32_t)(x * 1.44269504f + (x < 0.0f ? -0.5f : 0.5f));
-    r = x - (float)k * 0.693147181f;
-    bits = (uint32_t)(k + 127) << 23;
-    memcpy(&s, &bits, sizeof(s));
-    return s * (1.0f + r * (1.0f + r * (0.5f + r * (1.0f / 6.0f + r * (1.0f / 24.0f + r * (1.0f / 120.0f + r * (1.0f / 720.0f)))))));
+    return ksma_expf(x);
 }
 
 /** \brief Fill p. wrap >= 0 (0: only light straight behind counts); distortion any (0: none). */

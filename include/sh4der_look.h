@@ -75,6 +75,7 @@
 #define SH4DER_LOOK_H
 
 #include <stdint.h>
+#include <ksma_exp.h>
 #include "sh4der_core.h"
 
 #ifdef __cplusplus
@@ -154,9 +155,9 @@ static inline float sh4der_look_ln_(float x) {   /* x > 0: x = m 2^k with m in [
     z2 = z * z;
     return k * 0.69314718f + 2.0f * z * (1.0f + z2 * (1.0f / 3.0f + z2 * (1.0f / 5.0f + z2 * (1.0f / 7.0f))));
 }
-static inline float sh4der_look_exp_(float x) {   /* |x| <= 1 (the gains are 0.75 .. 1.5): Taylor to x^6, error under 2e-4 at |x| = 1 */
+static inline float sh4der_look_exp_(float x) {   /* |x| <= 1 (the gains are 0.75 .. 1.5) */
     x = x < -1.0f ? -1.0f : x > 1.0f ? 1.0f : x;
-    return 1.0f + x * (1.0f + x * (0.5f + x * (1.0f / 6.0f + x * (1.0f / 24.0f + x * (1.0f / 120.0f + x * (1.0f / 720.0f))))));
+    return ksma_expf(x);
 }
 
 /** \brief An RGB565 pixel's luma bin, 0..SH4DER_LOOK_BINS-1 (Rec. 601 weights 77 / 150 / 29). */

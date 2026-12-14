@@ -109,17 +109,10 @@ static inline void sh4der_shake_add(sh4der_shake_t *sum, const sh4der_shake_t *a
     sum->offset[0] += a->offset[0]; sum->offset[1] += a->offset[1]; sum->offset[2] += a->offset[2]; sum->roll += a->roll;
 }
 
-/* The sine of an angle in turns (any sign), through SH4ZAM's 16-bit angle form: FSCA in SH4ZAM's own asm, the same instruction
-   and the same 1 / 65536 of a turn as shz_sincosf. With -ffast-math shz_sincosf goes through GCC's sin and cos builtins, and
-   sh-elf-gcc 15.2 fails in reload (an internal compiler error) where several of them are live in one function, as here. */
-static inline float sh4der_shake_sin_(float turns) {
-    return shz_sincosu16((uint16_t)(uint32_t)(sh4der_frac_(turns) * 65536.0f)).sin;
-}
-
 /* One axis of the shake: two sines, each with a phase from the seed and a slot (sh4der_motes_hash01: stateless), the second at 1.73 times the first and a little less strong, in -1 .. 1. */
 static inline float sh4der_shake_axis_(float t, float freq, uint32_t seed, uint32_t axis) {
-    const float s1 = sh4der_shake_sin_(freq * t + sh4der_motes_hash01(seed, axis * 2u));
-    const float s2 = sh4der_shake_sin_(freq * 1.73f * t + sh4der_motes_hash01(seed, axis * 2u + 1u));
+    const float s1 = shz_sinf(SHZ_F_TAU * sh4der_frac_(freq * t + sh4der_motes_hash01(seed, axis * 2u)));
+    const float s2 = shz_sinf(SHZ_F_TAU * sh4der_frac_(freq * 1.73f * t + sh4der_motes_hash01(seed, axis * 2u + 1u)));
 
     return sh4der_lerp_(s2, s1, 0.62f);
 }

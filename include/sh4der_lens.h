@@ -187,10 +187,6 @@ typedef struct sh4der_lens_flash {
 /* ------------------------------------------------------------------------ */
 /* Helpers (inline; a trailing underscore: not for callers). */
 
-static inline float sh4der_lens_sqrt_(float x) {
-    return shz_sqrtf(x);
-}
-
 static inline float sh4der_lens_abs_(float x) { return x < 0.0f ? -x : x; }
 
 /* The first-order step, as sh4der_look.h. */
@@ -240,7 +236,7 @@ static inline void sh4der_lens_vig_centre(sh4der_lens_vig_t *v, float cx, float 
 /** \brief The metric radius of a point `dx, dy` from the vignette's centre (1 at the middle of a screen edge, ROUND 0,
     the centre in the middle). */
 static inline float sh4der_lens_vig_r(const sh4der_lens_vig_t *v, float dx, float dy) {
-    return sh4der_lens_sqrt_(sh4der_len2_(dx * v->kx, dy)) * sh4der_div_(2.0f, v->h);
+    return shz_sqrtf(sh4der_len2_(dx * v->kx, dy)) * sh4der_div_(2.0f, v->h);
 }
 
 /** \brief The vignette's grey multiplier 0..1 (before tint) at metric radius r: from INNER to OUTER along the
@@ -482,7 +478,7 @@ typedef struct sh4der_lens_grain {
     Returns 1 when a wedge was made or refreshed, 0 for no direction. Merges with a live wedge within MERGE_COS, else takes a
     free slot, else the oldest. */
 static inline int sh4der_lens_hit_add(sh4der_lens_hit_t *slots, unsigned n, float right, float fwd) {
-    const float m = sh4der_lens_sqrt_(sh4der_len2_(right, fwd));
+    const float m = shz_sqrtf(sh4der_len2_(right, fwd));
     float dx, dy, best = -2.0f;
     unsigned i, pick = 0, oldest = 0;
     int found = -1;

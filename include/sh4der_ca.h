@@ -124,10 +124,6 @@ static inline unsigned sh4der_ca_bytes(const sh4der_ca_size_t *s) { return s->w 
 /** \brief How many KB are short when `need` bytes are wanted and `have` are free (0: it fits). Rounded up. */
 static inline unsigned sh4der_ca_short_kb(unsigned need, unsigned have) { return need > have ? (need - have + 1023u) / 1024u : 0u; }
 
-static inline float sh4der_ca_sqrt_(float x) {
-    return shz_sqrtf(x);
-}
-
 /** \brief A channel's push for a screen of w x h pixels at `strength` (1 = the shipped split): the k in scale = 1 - k x r2.
     k = mult x SPLIT_PX x strength / (2 x half diagonal), with mult 2 for red, 1 for green, 0 for blue: the intended corner
     shift is SPLIT_PX x strength pixels for red, half of that for green, none for blue. (The factor 2 in mult cancels the 2
@@ -135,7 +131,7 @@ static inline float sh4der_ca_sqrt_(float x) {
     3 x strength, green 1.5 x strength, blue 0.) Once a mesh. */
 static inline float sh4der_ca_push(int chan, float strength, float w, float h) {
     const float mult = chan == SH4DER_CA_RED ? 2.0f : chan == SH4DER_CA_GREEN ? 1.0f : 0.0f;
-    const float half_diag = 0.5f * sh4der_ca_sqrt_(w * w + h * h);
+    const float half_diag = 0.5f * shz_sqrtf(w * w + h * h);
     if (!(half_diag > 0.0f) || !(strength > 0.0f))
         return 0.0f;
     return sh4der_div_(mult * SH4DER_CA_SPLIT_PX * strength, 2.0f * half_diag);

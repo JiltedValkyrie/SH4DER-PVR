@@ -5,12 +5,13 @@
    See ../LICENSE.
    Needs: SH4ZAM, KallistiOS
 
-   What it does. The depth fade, emit, lens grain, splash and trail setups each put a texture into
-   video memory. This program runs each setup, copies the texture back into RAM by PVR DMA and
-   prints one line with its size, a checksum of its bytes and the number of bytes that are not
-   zero. Build it once from each of two versions of the library and run both: the lines must be
-   identical, which shows both versions put the same texels in video memory. It draws nothing and
-   takes no screenshot. It frees what it made, shuts the PVR down and returns from main.
+   What it does. The depth fade, emit, lens grain, splash, trail and impact setups each put a
+   texture into video memory. This program runs each setup, copies the texture back into RAM by
+   PVR DMA and prints one line with its size, a checksum of its bytes and the number of bytes that
+   are not zero. Build it once from each of two versions of the library and run both: the lines
+   must be identical, which shows both versions put the same texels in video memory. It draws
+   nothing and takes no screenshot. It frees what it made, shuts the PVR down and returns from
+   main.
 
    Build: make build/txr_upload_dc_test.elf SH4ZAM=<checkout>
    Run: start dc-tool-ip from D:\ with -t <console address> -x build\txr_upload_dc_test.elf, and
@@ -22,6 +23,7 @@
 #include <stdio.h>
 #include "sh4der_depthfade.h"
 #include "sh4der_emit.h"
+#include "sh4der_impact.h"
 #include "sh4der_lens.h"
 #include "sh4der_motes.h"
 #include "sh4der_splash.h"
@@ -39,6 +41,7 @@
 #define DOT_BYTES         (SH4DER_EMIT_DOT_SIDE * SH4DER_EMIT_DOT_SIDE * 2u)
 #define MASK_BYTES        (SH4DER_MOTES_MASK_SIDE * SH4DER_MOTES_MASK_SIDE * 2u)
 #define ATLAS_BYTES       (SH4DER_SPLASH_ATLAS_SIDE * SH4DER_SPLASH_ATLAS_SIDE * 2u)
+#define SHEET_BYTES       (SH4DER_IMPACT_SHEET * SH4DER_IMPACT_SHEET * 2u)
 #define GRAIN_BYTES(t)    ((t) * (t) * 2u)
 
 static uint8_t readback[READBACK_MAX] __attribute__((aligned(32)));
@@ -146,6 +149,18 @@ static void test_grain_load(void) {
     sh4der_lens_grain_free(&g);
 }
 
+static void test_impact(void) {
+    pvr_ptr_t sheet = pvr_mem_malloc(SHEET_BYTES);
+
+    if (!sheet || sh4der_impact_init(sheet) == 0) {
+        printf("txr test: impact init refused\n");
+        failures++;
+    }
+    report("impact sheet", sheet, SHEET_BYTES);
+    if (sheet)
+        pvr_mem_free(sheet);
+}
+
 int main(void) {
     pvr_init_defaults();
     sh4der_pvrx_wait_hook(1);
@@ -157,6 +172,7 @@ int main(void) {
     test_grain("grain chroma", SH4DER_LENS_GRAIN_TILE, SH4DER_LENS_GRAIN_CHROMA);
     test_grain("grain soft", SH4DER_LENS_GRAIN_TILE, SH4DER_LENS_GRAIN_SOFT);
     test_grain_load();
+    test_impact();
     printf("txr test: done, %d failures, shutting down\n", failures);
     sh4der_pvrx_wait_idle();
     sh4der_pvrx_wait_hook(0);
