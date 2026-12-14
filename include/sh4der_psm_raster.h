@@ -212,7 +212,8 @@ static inline int sh4der_psm_raster_begin(sh4der_psm_raster_t *r, const sh4der_p
     r->depth = 0;
     r->size = 0u;
     r->key_scale = 0.0f;
-    ksma_zero_bytes(r->m, sizeof(r->m));   /* a refused begin leaves the map empty: zeros, not unset */
+    /* a refused begin leaves the map empty: zeros, not unset */
+    ksma_zero_bytes(r->m, sizeof(r->m));
     if (!map || !depth || size < 2u || size > SH4DER_PSM_RASTER_SIZE_MAX) return 0;
     if (!sh4der_finite_(key_lo) || !sh4der_finite_(key_hi) || !(key_hi > key_lo)) return 0;
     shz_memcpy4(&r->map, map, sizeof(r->map));
