@@ -110,7 +110,8 @@ static inline float sh4der_sss_back(const sh4der_sss_t *p, const float view[3], 
 static inline void sh4der_sss_absorb(const float tint[3], const float absorption[3], float path, float out[3]) {
     unsigned i;
     if (path < 0) path = 0;
-    for (i = 0; i < 3; ++i) out[i] = tint[i] * ksma_expf(-absorption[i] * path); /* hand: scalar products around SH4ZAM exp */
+    for (i = 0; i < 3; ++i)
+        out[i] = tint[i] * ksma_expf(-absorption[i] * path);   /* hand: scalar products */
 }
 
 /** \brief Transmitted RGB for one vertex (see the file comment). path: the caller's thickness
