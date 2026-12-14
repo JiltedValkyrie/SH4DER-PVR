@@ -739,6 +739,12 @@ $(BUILD)/%.elf: test/%.c $(BUILD)/libsh4der_core.a
 $(BUILD)/upload_dc_test.elf: test/upload_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -Itools/netload test/upload_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 
+# The queued glow test (test/glow_queue_dc_test.c) queues one new map a frame on the transfer
+# queue, prints a line for each frame, saves the first frames as screenshots, and returns from main.
+$(BUILD)/glow_queue_dc_test.elf: test/glow_queue_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -Itools/netload test/glow_queue_dc_test.c $(NETKIT) \
+		$(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
+
 clean:
 	rm -rf $(BUILD)
 

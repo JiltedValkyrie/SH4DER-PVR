@@ -1,7 +1,7 @@
 ---
 title: "Bloom and God Rays"
 tags: [effect, glow, post]
-updated: 2026-12-06
+updated: 2026-12-14
 sources: [include/sh4der_glow.h, src/sh4der_glow.c, wiki/reference.md "The glow effect", wiki/reference.md "Glow tuning"]
 ---
 # Bloom and God Rays
@@ -23,8 +23,8 @@ Bright parts of the picture bleed light into the darker parts round them, the wa
 
 | Part | What it does |
 |---|---|
-| **Bloom** | The bright map, held in a 128 x 64 RGB565 texture, added over the screen with filtering so it looks smooth. |
-| **Halo** | A 20 x 15 shrunk copy of the map, held in a 32 x 16 texture, added over the screen for a wide soft glow. `radius` sets how much of the strength goes to the halo. |
+| **Bloom** | The bright map, held in two 128 x 64 RGB565 textures, added over the screen with filtering so it looks smooth. |
+| **Halo** | A 20 x 15 shrunk copy of the map, held in two 32 x 16 textures, added over the screen for a wide soft glow. `radius` sets how much of the strength goes to the halo. |
 | **Darken** | A layer that multiplies the screen darker, drawn under the bloom. It is balanced so a neutral scene keeps its average brightness: the dark round a light settles a little darker, so the light stands out more. |
 | **God rays** | Several copies of the map, each scaled up about the sun's place on screen. Each copy is weaker than the one before, and the rays also fade with distance from the sun. |
 | **Shaft** | One copy of the map scaled about a chosen point in one big step, so its dark gaps look like shadows cast through the light. |
@@ -46,7 +46,14 @@ Header: [include/sh4der_glow.h](../../include/sh4der_glow.h). Guide: [what do yo
    - Call `sh4der_glow_halo(h.glow[seen], radius, &big, &small)`, with the `radius` that frame was drawn with. It gives the two weights the next call needs: `big`, the bloom's weight, and `small`, the halo's weight. (The demo works out these two weights inside its own function `bloom_unfeed` instead of calling `sh4der_glow_halo`, with the same sums for a strength and radius from 0 to 1.)
    - Call `sh4der_glow_unfeed(grid, 80, 60, g.stage, 128, g.stage_small, 32, big, small)`. `g.stage` and `g.stage_small` are the maps the last upload loaded, 128 and 32 texels to a row. Skip this call when `h.glow[seen]` is 0.
    - Call `sh4der_frame_degain(grid, 80 * 60, h.gain[seen])` to take off the frame's own gain. A gain of 1 changes nothing.
-3. **Build and load the map:** `sh4der_glow_upload(&g, grid, &map_mean)`. It builds the map and its shrunk copy, copies them into video memory by PVR-DMA, and writes the average brightness of the map now in video memory to `map_mean` (pass NULL if you do not need it). It returns 0 when both copies ended, and -1 when one was refused. It waits for the last frame's drawing to finish before it copies, because that frame reads these textures. Call it once per frame, between scenes, before the next scene begins. If a copy is refused (the [transfer queue](dmaq.md) holds the channel), the last frame's map stays on screen.
+3. **Build and load the map.** There are two ways. Use one of them in a program.
+   - **Blocking (simple):** `sh4der_glow_upload(&g, grid, &map_mean)`. It builds the map and its shrunk copy, copies them by PVR-DMA into the video memory textures the draw is not using, and writes the average brightness of the map now in video memory to `map_mean` (pass NULL if you do not need it). It returns 0 when both copies ended, and -1 when one was refused. It waits for the last frame's drawing to finish before it copies, because that frame reads these textures. Call it once per frame, between scenes, before the next scene begins. If a copy is refused (the [transfer queue](dmaq.md) holds the channel), the last frame's map stays on screen.
+   - **Queued (the copies run in the background):** call these three, in this order, once per frame between scenes. The `_static` versions use the game's one [transfer queue](dmaq.md).
+     1. `sh4der_glow_queue_poll_static(&g)` checks the queued copies. It returns 1 while they still run, so skip the next two calls for this frame. Once they have ended, the draw switches to the copies that went in. It returns 0 when both went in, and -1 when one did not.
+     2. `map_mean = sh4der_glow_build(&g, grid)` builds the map and its shrunk copy in RAM, and returns the average brightness of the new map.
+     3. `sh4der_glow_queue_upload_static(&g, map_mean)` puts both copies on the queue and returns at once. Each copy fills the texture the draw is not using, so the picture on screen does not change until the poll switches to the new one.
+
+   In both ways `g.mean` holds the average brightness of the map in video memory. Pass it to step 4 as `map_mean`, so the darken matches the map the frame draws.
 4. **Work out the weights:** `sh4der_glow_halo(strength, radius, &big, &small)` gives the bloom's and the halo's weights. `darken = sh4der_glow_darken(frame_mean, map_mean, strength)` gives the darken. `sh4der_glow_mean_luma` gives `frame_mean` from the grid.
 5. **Draw it in the translucent list** (the list of blended polygons, see the [glossary](../glossary.md)), **after the world:** `sh4der_glow_draw_halo(&g, x, y, w, h, z, strength, radius, darken)` over the screen rectangle. It draws the darken at depth z (only when darken is above 0), the bloom (the map at weight `big`) at z + 0.25, and the halo (the shrunk copy at weight `small`) at z + 0.5. A layer whose weight is 0 is skipped.
 6. **God rays (optional):** find the sun's place on screen `(su, sv)`, each 0 to 1 across the screen. Then call `sh4der_glow_draw_rays(&g, x, y, w, h, z, su, sv, share, rays)`, where `share` is how much of the sun is in view (0 to 1) and `rays` is 1 to 6. For a single shaft instead, call `sh4der_glow_draw_shaft(&g, x, y, w, h, z, au, av, scale, weight)`.
@@ -73,7 +80,7 @@ The README section "Glow tuning" has the whole table.
 | `SH4DER_GLOW_SUN_EDGE` | 0.25 | When the sun is this far off screen (in screen heights), draw no rays |
 | `SH4DER_GLOW_MESH_X`, `_Y` | 8, 6 | Grid cells in each ray or shaft copy |
 
-Fixed sizes: the grid is `SH4DER_GLOW_GRID_X` x `_Y` (80 x 60) inside a `SH4DER_GLOW_TEX_W` x `_H` (128 x 64) texture, and the shrunk copy is 20 x 15 inside a 32 x 16 texture. The glow's state (the `sh4der_glow_t` struct) holds 16 KB + 1 KB of RAM for building the maps, and the two textures take 16 KB and 1 KB of video memory.
+Fixed sizes: the grid is `SH4DER_GLOW_GRID_X` x `_Y` (80 x 60) inside a `SH4DER_GLOW_TEX_W` x `_H` (128 x 64) texture, and the shrunk copy is 20 x 15 inside a 32 x 16 texture. The glow's state (the `sh4der_glow_t` struct) holds 32 KB + 2 KB of RAM for building the maps (two buffers per map), and the four textures (two per map) take 32 KB and 2 KB of video memory.
 
 ## Pitfalls
 

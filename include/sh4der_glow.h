@@ -44,13 +44,21 @@
       from the sun (sh4der_glow_ray_colour, Gouraud across the quad) and with
       the sun's on-screen share and off-screen edge (sh4der_glow_sun_fade).
 
-    The CPU path (sh4der_glow_upload) builds the map from the grid and copies
-    it into video memory by PVR-DMA (sh4der_pvrx_txr_upload). The GPU path (render
-    the frame small, multiply it with itself) is an alternative with the same maths.
+    Two ways load the map into video memory. sh4der_glow_upload builds the map and copies
+    it with one blocking call (PVR-DMA, sh4der_pvrx_txr_upload). The queued path builds the
+    map with sh4der_glow_build and puts both copies on a transfer queue
+    (sh4der_glow_queue_upload), which returns at once. Each map has two textures in video
+    memory. A copy always fills the one the draw is not using, and the draw switches to it
+    when sh4der_glow_queue_poll reports both copies ended. The GPU path (render the frame
+    small, multiply it with itself) is an alternative with the same maths.
 
-    Order, per frame: sh4der_glow_upload (it writes map_mean), then
+    Order, per frame, on the queued path: sh4der_glow_queue_poll_static first. When it does
+    not return 1, call sh4der_glow_build and then sh4der_glow_queue_upload_static. Then
     sh4der_glow_draw_halo for the darken and the bloom, then
-    sh4der_glow_draw_rays or sh4der_glow_draw_shaft if wanted.
+    sh4der_glow_draw_rays or sh4der_glow_draw_shaft if wanted. On the blocking path, call
+    sh4der_glow_upload (it writes map_mean) before the draws.
+    The `_static` functions use the game's one transfer queue. The other queued functions
+    take the queue as an argument.
 
     Every step here is integer or a short series; the luma weights are the
     look's (Rec. 601, 77 / 150 / 29). The smooth step on 0..1 is the library's
@@ -211,6 +219,48 @@ static inline void sh4der_glow_shrink4(const uint16_t *src, unsigned src_stride,
         }
 }
 
+/** \brief The number of cells in the luma grid (GRID_X x GRID_Y). */
+#define SH4DER_GLOW_GRID_CELLS (SH4DER_GLOW_GRID_X * SH4DER_GLOW_GRID_Y)
+
+/** \brief One texel of the new map, eased toward the old texel: each channel takes keep / 256
+    of `old` and the rest from `t`. keep 0 gives `t`. */
+static inline uint16_t sh4der_glow_ease(uint16_t old, uint16_t t, unsigned keep) {
+    const unsigned o = old;
+    const unsigned n = 256u - keep;
+    const unsigned r = ((((o >> 11) & 31u) * keep + ((t >> 11) & 31u) * n + 128u) >> 8);
+    const unsigned green = ((((o >> 5) & 63u) * keep + ((t >> 5) & 63u) * n + 128u) >> 8);
+    const unsigned b = (((o & 31u) * keep + (t & 31u) * n + 128u) >> 8);
+
+    return (uint16_t)(r << 11 | green << 5 | b);
+}
+
+/** \brief Builds the map and its shrink in RAM from the luma grid. No video memory is touched.
+    Each grid cell becomes its texel (sh4der_glow_texel) and, when keep is not 0, is eased
+    toward the same cell of `stage` (sh4der_glow_ease). The map goes to `next`, TEX_W texels a
+    row, and only its GRID_X x GRID_Y corner is written. The shrink goes to `next_small`.
+    `stage` is read only when keep is not 0, so it may be NULL then. Returns the map's mean
+    luma (0..1), the value the darken needs once this map is on screen. */
+static inline float sh4der_glow_build_map(const uint8_t lut[256], const uint16_t *grid,
+                                          unsigned keep, const uint16_t *stage,
+                                          uint16_t *next, uint16_t *next_small) {
+    unsigned long sum = 0;
+    unsigned x, y;
+
+    for (y = 0; y < SH4DER_GLOW_GRID_Y; y++) {
+        for (x = 0; x < SH4DER_GLOW_GRID_X; x++) {
+            const unsigned i = y * SH4DER_GLOW_TEX_W + x;
+            uint16_t t = sh4der_glow_texel(grid[y * SH4DER_GLOW_GRID_X + x], lut);
+
+            if (keep)
+                t = sh4der_glow_ease(stage[i], t, keep);
+            next[i] = t;
+            sum += sh4der_glow_luma8_(t);
+        }
+    }
+    sh4der_glow_shrink4(next, SH4DER_GLOW_TEX_W, next_small, SH4DER_GLOW_SMALL_TEX_W);
+    return sh4der_div_((float)sum, 255.0f * (float)SH4DER_GLOW_GRID_CELLS);
+}
+
 /** \brief Mean luma (0..1) of n RGB565 texels: the map_mean for sh4der_glow_darken. */
 static inline float sh4der_glow_mean_luma(const uint16_t *px, unsigned n) {
     unsigned long sum = 0;
@@ -289,15 +339,38 @@ static inline uint32_t sh4der_glow_argb(float c) {
     return 0xff000000u | (v << 16) | (v << 8) | v;
 }
 
-#ifdef _arch_dreamcast
 /* ------------------------------------------------------------------------ */
-/* The Dreamcast side (src/sh4der_glow.c): the textures, the headers, the quads. */
+/* The texture and queue side (src/sh4der_glow.c): the textures, the headers, the queued copies
+   and the quads. The PC builds (the host tests) see stand-ins for the PVR types. On the PC the
+   draw functions below are declared but not defined. */
 
+#ifdef _arch_dreamcast
 #include <dc/pvr.h>
+#else
+typedef void *pvr_ptr_t;
+typedef struct {
+    uint32_t word[8];
+} pvr_poly_hdr_t;
+#endif
+
+#include "sh4der_dmaq.h"
 
 typedef struct sh4der_glow {
-    pvr_ptr_t big, small;                      /**< \brief The map (128 x 64) and the shrink (32 x 16) in texture RAM. */
-    pvr_poly_hdr_t hdr_big, hdr_small, hdr_darken;   /**< \brief Textured ADD, textured ADD (shrink), MULTIPLY colour. */
+    /** \brief The map (128 x 64) in video memory: two textures. The draw uses one, and a
+        queued copy fills the other. */
+    pvr_ptr_t big[2];
+    /** \brief The shrink (32 x 16) in video memory: two textures, used like the map's. */
+    pvr_ptr_t small[2];
+    /** \brief One textured ADD header for each map texture. */
+    pvr_poly_hdr_t hdr_big[2];
+    /** \brief One textured ADD header for each shrink texture. */
+    pvr_poly_hdr_t hdr_small[2];
+    /** \brief The MULTIPLY colour header of the darken layer. */
+    pvr_poly_hdr_t hdr_darken;
+    /** \brief The map texture the draw uses now, 0 or 1. */
+    uint8_t shown_big;
+    /** \brief The shrink texture the draw uses now, 0 or 1. */
+    uint8_t shown_small;
     uint8_t lut[256];                          /**< \brief The weights (sh4der_glow_lut). */
     /* Two RAM buffers for each map, 32-byte aligned: the big map is 16 KB, the small 1 KB. The
        stage pointers name what each texture holds now; the next pointers name the buffer the
@@ -313,24 +386,78 @@ typedef struct sh4der_glow {
     float mean;
     uint8_t keep;                              /**< \brief Weight of the previous map kept on each upload, 0 .. 255 out of 256: 0 = none (the start), 128 = half. The read is of a frame
                                                     that carries the glow and is one or two frames old; an eased map does not pulse with it. */
+    /** \brief The queued copy of the map: 0 running, 1 ended, -1 failed. */
+    volatile int32_t big_done;
+    /** \brief The queued copy of the shrink: 0 running, 1 ended, -1 failed. */
+    volatile int32_t small_done;
+    /** \brief The mean of the queued map. It becomes `mean` when the map copy has ended. */
+    float queued_mean;
+    /** \brief 1 from sh4der_glow_queue_upload until sh4der_glow_queue_poll stops returning 1. */
+    uint8_t queued;
 } sh4der_glow_t;
 
 /** \brief Load time: the two textures, filled with zero bytes, and the three headers.
     Returns 0 when VRAM is short (nothing held). */
 int sh4der_glow_init(sh4der_glow_t *g);
 
-/** \brief Free both textures. */
+/** \brief Free all four textures. Not while a queued copy may still run: call
+    sh4der_glow_queue_poll_static until it returns 0 or -1 first. */
 void sh4der_glow_free(sh4der_glow_t *g);
 
-/** \brief Each frame, between scenes: grid (GRID_X x GRID_Y RGB565, the frame's luma read)
-    to the map and the shrink, copied into video memory by PVR-DMA (sh4der_pvrx_txr_upload).
-    *map_mean (NULL allowed) gets the mean luma (0..1) of the map now in video memory, the
-    map_mean argument of sh4der_glow_darken. Returns 0 when both copies ended. -1 when a copy
-    was refused or g or grid is NULL: a texture whose copy was refused keeps its last picture,
-    and the stage and the mean stay in step with what video memory holds. */
+/** \brief Blocking path, once per frame between scenes: builds the map (sh4der_glow_build) and
+    copies the map and the shrink into the textures the draw is not using, by PVR-DMA
+    (sh4der_pvrx_txr_upload). Each copy waits for the last finished scene to finish drawing
+    first. The draw switches to each copy that ends. grid is the frame's luma read, GRID_X x
+    GRID_Y RGB565. *map_mean (NULL allowed) gets the mean luma (0..1) of the map the draw uses
+    now, the map_mean argument of sh4der_glow_darken. Returns 0 when both copies ended. Returns
+    -1 when a copy was refused, when g or grid is NULL, or when a queued upload is still
+    pending. A copy that was refused leaves the picture the draw uses as it was. */
 int sh4der_glow_upload(sh4der_glow_t *g,
                        const uint16_t grid[SH4DER_GLOW_GRID_X * SH4DER_GLOW_GRID_Y],
                        float *map_mean);
+
+/** \brief Queued path, step 1: build the map and its shrink from the grid into `next` and
+    `next_small`, and return the map's mean luma (0..1). Nothing is copied. Pass the result to
+    sh4der_glow_queue_upload. Do not call it while sh4der_glow_queue_poll returns 1, because
+    the queued copies still read those buffers. g and grid must not be NULL. */
+float sh4der_glow_build(sh4der_glow_t *g,
+                        const uint16_t grid[SH4DER_GLOW_GRID_X * SH4DER_GLOW_GRID_Y]);
+
+/** \brief The push function of a transfer queue: it adds one job and returns the job's ticket,
+    or a negative SH4DER_DMAQ_ value when the job is refused. The game's queue is pushed through
+    sh4der_dmaq_push (sh4der_glow_queue_upload_static does that). A host test passes
+    sh4der_dmaq_push_job with its own queue. */
+typedef int (*sh4der_glow_push_t)(void *ctx, const sh4der_dmaq_job_t *job);
+
+/** \brief Queued path, step 2: put both copies on a transfer queue. One job copies `next` into
+    the map texture the draw is not using, and one copies `next_small` into the shrink texture
+    the draw is not using. `push` and `ctx` say which queue gets the jobs. The call returns at
+    once: nothing waits for the copies, which run in the background. Call it between scenes,
+    right after sh4der_glow_build, with the mean that build returned.
+    The draw keeps its textures, and `mean` keeps its value, until sh4der_glow_queue_poll
+    reports both copies ended. Then the draw switches to the new textures.
+    Returns 0 when both copies are queued. Returns -1 when nothing was queued: the queue refused
+    the job (it is off, halted or full), or a queued upload is still pending. It also returns
+    -1 when only the map copy got in. Then sh4der_glow_queue_poll reports the failure. */
+int sh4der_glow_queue_upload(sh4der_glow_t *g, sh4der_glow_push_t push, void *ctx, float mean);
+
+/** \brief Queued path, step 3: call it each frame between scenes, before sh4der_glow_build.
+    `channel_busy` is 1 while the copy channel moves a piece.
+    Returns 1 while the queued copies still run. Then skip the build and the queue this frame.
+    Returns 0 when no upload is pending, or when both copies ended and copied. Each copy that
+    went in becomes the texture the draw uses, and `mean` is updated when the map went in.
+    Returns -1 when both copies ended and one failed. The copy that went in becomes the texture
+    the draw uses, and the failed one keeps its last picture. While `channel_busy` is 1 after a
+    failure, the function returns 1, because the failed copy may still read its RAM buffer. */
+int sh4der_glow_queue_poll(sh4der_glow_t *g, int channel_busy);
+
+/** \brief sh4der_glow_queue_upload on the game's transfer queue, with its push through
+    sh4der_dmaq_push. Dreamcast only. */
+int sh4der_glow_queue_upload_static(sh4der_glow_t *g, float mean);
+
+/** \brief sh4der_glow_queue_poll with `channel_busy` from sh4der_dmaq_channel_busy. Dreamcast
+    only. */
+int sh4der_glow_queue_poll_static(sh4der_glow_t *g);
 
 /** \brief The darken layer and the bloom over the rectangle (x, y, w, h), layers at z, z + 0.25, z + 0.5 (autosort). */
 void sh4der_glow_draw_halo(const sh4der_glow_t *g, float x, float y, float w, float h, float z, float strength, float radius, float darken);
@@ -341,7 +468,6 @@ void sh4der_glow_draw_rays(const sh4der_glow_t *g, float x, float y, float w, fl
 /** \brief A shaft: ONE copy of the map scaled by `scale` (under 1: pushed out from the anchor) about the anchor (au, av), 0..1 of the rectangle, at `weight` 0..1.
     One big step keeps the bright pattern's shape, so its dark gaps read as shadows cast through the light. */
 void sh4der_glow_draw_shaft(const sh4der_glow_t *g, float x, float y, float w, float h, float z, float au, float av, float scale, float weight);
-#endif
 
 #ifdef __cplusplus
 }
