@@ -83,6 +83,7 @@
 #define SH4DER_FAULT_H
 
 #include <stdint.h>
+#include <ksma_fill.h>
 #include <string.h>
 
 #define SH4DER_FAULT_COLS 64u                 /* characters a line: the demos' text width */
@@ -293,13 +294,14 @@ static inline unsigned sh4der_fault_scan_stack(uint32_t sp, unsigned words, int 
 }
 
 /* The report and the breadcrumbs as lines of text, SH4DER_FAULT_COLS wide at most. Returns the number of lines
-   (SH4DER_FAULT_ROWS at most). `c` may be NULL. No library call but memset: safe wherever the report is taken. */
+   (SH4DER_FAULT_ROWS at most). `c` may be NULL. No library call but the byte fill: safe
+   wherever the report is taken. */
 static inline unsigned sh4der_fault_format(const sh4der_fault_report_t *r, const sh4der_fault_crumbs_t *c, char ln[SH4DER_FAULT_ROWS][SH4DER_FAULT_COLS + 1u]) {
     static const char *const title[5] = { "*** EXCEPTION ***", "*** EXCEPTION in an interrupt handler ***", "*** HANG ***", "*** ASSERT ***", "*** EXIT ***" };
     sh4der_fault_line_t l;
     unsigned n = 0, i;
 
-    memset(ln, 0, SH4DER_FAULT_ROWS * (SH4DER_FAULT_COLS + 1u));
+    ksma_zero_bytes(ln, SH4DER_FAULT_ROWS * (SH4DER_FAULT_COLS + 1u));
     sh4der_fault_line_begin(&l, ln[n++]);
     sh4der_fault_put_s(&l, title[r->kind >= 0 && r->kind <= 4 ? r->kind : 0]);
     sh4der_fault_put_s(&l, "  demo stopped");
@@ -513,7 +515,7 @@ static void sh4der_fault_exception_(irq_t code, irq_context_t *cx, void *data) {
 
     if (sh4der_fault_shown_) for (;;) {}                            /* a fault while showing a fault: stay where we are */
     sh4der_fault_shown_ = 1;
-    memset(r, 0, sizeof *r);
+    KSMA_ZERO_OBJECT(r);
     r->kind = data ? SH4DER_FAULT_DOUBLE : SH4DER_FAULT_EXCEPTION;
     r->code = (uint32_t)code;
     r->tea = SH4DER_FAULT_TEA;
@@ -532,7 +534,7 @@ static void sh4der_fault_vblank_(uint32_t code, void *data) {
     if (!sh4der_fault_crumbs_ || !sh4der_fault_watch_step(&sh4der_fault_watch_, sh4der_fault_crumbs_->beat, SH4DER_FAULT_HANG_VBLANKS)) return;
     if (sh4der_fault_shown_) return;
     sh4der_fault_shown_ = 1;
-    memset(r, 0, sizeof *r);
+    KSMA_ZERO_OBJECT(r);
     r->kind = SH4DER_FAULT_HANG;
     r->stale = sh4der_fault_watch_.stale;
     r->istnrm = SH4DER_FAULT_ISTNRM; r->istext = SH4DER_FAULT_ISTEXT; r->isterr = SH4DER_FAULT_ISTERR;
@@ -568,7 +570,7 @@ static void sh4der_fault_assert_(const char *file, int line, const char *expr, c
     (void)msg;
     if (sh4der_fault_shown_) for (;;) {}
     sh4der_fault_shown_ = 1;
-    memset(r, 0, sizeof *r);
+    KSMA_ZERO_OBJECT(r);
     r->kind = SH4DER_FAULT_ASSERT;
     sh4der_fault_text_(r, 0u, expr ? expr : "(no expression)", NULL, 0, 0);
     sh4der_fault_text_(r, 1u, file ? file : "?", NULL, 0, 0);
@@ -591,7 +593,7 @@ static void sh4der_fault_exit_(void) {
         sh4der_fault_vblank_id_ = -1;
         return;                                    /* the exit goes on, back to the loader */
     }
-    memset(r, 0, sizeof *r);
+    KSMA_ZERO_OBJECT(r);
     r->kind = SH4DER_FAULT_EXIT;
     sh4der_fault_text_(r, 0u, "the program returned from main or called exit", NULL, 0, 0);
     sh4der_fault_text_(r, 1u, "(not a crash of the CPU: look for an early return)", NULL, 0, 0);
@@ -602,7 +604,7 @@ int sh4der_fault_init(sh4der_fault_crumbs_t *crumbs) {
     int bad = 0;
 
     sh4der_fault_crumbs_ = crumbs;
-    memset(&sh4der_fault_watch_, 0, sizeof sh4der_fault_watch_);
+    KSMA_ZERO_OBJECT(&sh4der_fault_watch_);
     if (crumbs) sh4der_fault_watch_.last = crumbs->beat;
     sh4der_fault_main_ = thd_get_current();
     sh4der_fault_interlace_ = (vid_mode->flags & VID_INTERLACE) != 0;

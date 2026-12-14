@@ -86,6 +86,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <sh4zam/shz_mem.h>
+#include <ksma_fill.h>
 #include "sh4der_core.h"
 
 #ifndef SH4DER_HEXHEAT_S
@@ -198,7 +199,7 @@ static inline float sh4der_hexheat_grad_(void) {
 }
 static inline float sh4der_hexheat_wrap_(float v, float len) { return v - len * sh4der_floor_(sh4der_div_(v, len)); }   /* v into 0 .. len */
 
-static inline void sh4der_hexheat_reset(sh4der_hexheat_t *x) { memset(x, 0, sizeof *x); }
+static inline void sh4der_hexheat_reset(sh4der_hexheat_t *x) { KSMA_ZERO_OBJECT(x); }
 
 /* The lattice: the home of cell (q, r) on the screen, pixels. From the two integers alone: a home cannot move. */
 static inline void sh4der_hexheat_home(int q, int r, float *x, float *y) {

@@ -55,6 +55,7 @@
 #define SH4DER_VIEWCULL_H
 
 #include <stdint.h>
+#include <ksma_fill.h>
 #include <string.h>
 #include "sh4der_core.h"
 #include <ksma_planes.h>   /* KOSMOS Maths: six planes against a batch of spheres, FTRV + 2 FIPR (sh4der_viewcull_sph_*) */
@@ -236,7 +237,7 @@ static inline unsigned sh4der_viewcull_sph_test(const sh4der_viewcull_sph_t *s, 
     unsigned i, m = 0;
 
     if (!n) return 0u;
-    if (!s->ok) { memset(seen, 1, n); return n; }
+    if (!s->ok) { ksma_fill_bytes(seen, 1u, n); return n; }
     ksma_planes6_load(&s->six);
     ksma_planes6_cull_batch(seen, &s->six, &sph[0][0], 4u * sizeof(float), n);
     for (i = 0; i < n; i++) { seen[i] = (uint8_t)!seen[i]; m += seen[i]; }

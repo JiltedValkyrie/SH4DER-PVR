@@ -16,6 +16,7 @@
 */
 
 #include <string.h>
+#include <ksma_fill.h>
 #include "../include/sh4der_glow.h"
 
 #ifdef _arch_dreamcast
@@ -69,7 +70,7 @@ static void glow_header_txr(pvr_poly_hdr_t *hdr, pvr_ptr_t tex, int w, int h) {
    Returns 0, and frees what it took, when allocation fails. Call once at setup. */
 int sh4der_glow_init(sh4der_glow_t *g) {
     pvr_poly_cxt_t c;
-    memset(g, 0, sizeof(*g));
+    KSMA_ZERO_OBJECT(g);
     g->big = pvr_mem_malloc(SH4DER_GLOW_TEX_W * SH4DER_GLOW_TEX_H * 2);
     g->small = pvr_mem_malloc(SH4DER_GLOW_SMALL_TEX_W * SH4DER_GLOW_SMALL_TEX_H * 2);
     if (!g->big || !g->small) {

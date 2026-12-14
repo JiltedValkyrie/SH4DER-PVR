@@ -54,6 +54,7 @@
 #define SH4DER_PAGE_H
 
 #include <stdarg.h>
+#include <ksma_fill.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -103,7 +104,7 @@ static void pg_init(void) {
     unsigned c, x, y;
 
     for (c = 32u; c < 127u; c++) {
-        memset(src, 0, sizeof src);
+        ksma_zero_bytes(src, sizeof src);
         bfont_draw(src, 12u, true, c);
         for (y = 0; y < PG_CH; y++) {
             for (x = 0; x < PG_CW; x++) {
@@ -218,7 +219,7 @@ static const uint16_t pg_colour[PG_SERIES] = { PG_RGB(255, 255, 255), PG_RGB(255
 static pg_plot_t *pg_plot(const char *title, const char *xlabel, const char *ylabel, int bars) {
     pg_plot_t *p = pg_nplots < PG_PLOTS ? &pg_plots[pg_nplots++] : &pg_spare;
 
-    memset(p, 0, sizeof *p);
+    KSMA_ZERO_OBJECT(p);
     snprintf(p->title, sizeof p->title, "%s", title);
     snprintf(p->xlabel, sizeof p->xlabel, "%s", xlabel);
     snprintf(p->ylabel, sizeof p->ylabel, "%s", ylabel);

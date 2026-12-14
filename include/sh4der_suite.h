@@ -98,6 +98,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <ksma_fill.h>
 #include <string.h>
 
 #include "sh4der_menu.h"                    /* the hold of A (tap or held), the place in the spare word */
@@ -306,7 +307,7 @@ static void *suite_load(const char *path, size_t *size) {
     if (total < 1024 || (size_t)total > SUITE_IMAGE_MAX) { fs_close(f); return NULL; }
     p = memalign(32, ((size_t)total + 35u) & ~(size_t)31u);
     if (!p) { fs_close(f); return NULL; }
-    memset(p + ((size_t)total & ~(size_t)3u), 0, 4u);
+    ksma_zero_bytes(p + ((size_t)total & ~(size_t)3u), 4u);
     while (got < total && (n = fs_read(f, p + got, (size_t)(total - got))) > 0) got += n;
     fs_close(f);
     if (got != total) { free(p); return NULL; }
@@ -435,7 +436,7 @@ static void suite_bar_text_(const char *s) {
         const unsigned c = (unsigned char)*s;
 
         if (c <= 32u || c > 126u) continue;
-        memset(src, 0, sizeof src);
+        ksma_zero_bytes(src, sizeof src);
         bfont_draw(src, 12u, true, c);
         for (j = 0; j < 16u; j++)
             for (i = 0; i < 8u; i++) {

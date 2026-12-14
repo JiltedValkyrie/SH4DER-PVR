@@ -23,6 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "sh4der_hiscore.h"
+#include <ksma_fill.h>
 
 #define HISCORE_BLOCK 512u      /* bytes per block of the card */
 
@@ -65,7 +66,7 @@ int sh4der_hiscore_load(sh4der_hiscore_t *table, const sh4der_hiscore_file_t *fi
         if (vmufs_free_blocks(dev) < (int)((need + HISCORE_BLOCK - 1u) / HISCORE_BLOCK)) table->status = SH4DER_HISCORE_FULL;
         return table->status;
     }
-    memset(&pkg, 0, sizeof pkg);
+    KSMA_ZERO_OBJECT(&pkg);
     if (pkg_fits(buf, size) && vmu_pkg_parse(buf, (size_t)size, &pkg) == 0 && pkg.data && pkg.data_len >= 0)
         sh4der_hiscore_decode(table, file->magic, pkg.data, (unsigned)pkg.data_len);
     free(buf);
@@ -82,7 +83,7 @@ int sh4der_hiscore_save(sh4der_hiscore_t *table, const sh4der_hiscore_file_t *fi
     dev = maple_enum_type(0, MAPLE_FUNC_MEMCARD);
     if (!dev) return table->status = SH4DER_HISCORE_NO_CARD;
 
-    memset(&pkg, 0, sizeof pkg);
+    KSMA_ZERO_OBJECT(&pkg);
     strncpy(pkg.desc_short, file->desc_short, sizeof pkg.desc_short - 1u);
     strncpy(pkg.desc_long, file->desc_long, sizeof pkg.desc_long - 1u);
     strncpy(pkg.app_id, file->app_id, sizeof pkg.app_id - 1u);

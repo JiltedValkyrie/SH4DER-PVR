@@ -43,6 +43,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <sh4zam/shz_mem.h>
+#include <ksma_fill.h>
 
 #define SH4DER_HISCORE_ROWS_MAX  10u     /* the most rows of a table */
 #define SH4DER_HISCORE_EXTRA     5u      /* the game's own bytes per row */
@@ -89,7 +90,7 @@ typedef struct sh4der_hiscore_file {
 static inline void sh4der_hiscore_init(sh4der_hiscore_t *t, unsigned rows) {
     const int status = t->status;
 
-    memset(t, 0, sizeof *t);
+    KSMA_ZERO_OBJECT(t);
     t->rows = (uint8_t)(rows < 1u ? 1u : rows > SH4DER_HISCORE_ROWS_MAX ? SH4DER_HISCORE_ROWS_MAX : rows);
     t->status = status;
 }
@@ -112,7 +113,7 @@ static inline int sh4der_hiscore_insert(sh4der_hiscore_t *t, const char initials
 
     if (r < 0) return -1;
     for (i = t->rows - 1u; i > (unsigned)r; i--) t->row[i] = t->row[i - 1u];
-    memset(&t->row[r], 0, sizeof t->row[r]);
+    KSMA_ZERO_OBJECT(&t->row[r]);
     shz_memcpy(t->row[r].initials, initials, 3u);
     if (extra) shz_memcpy(t->row[r].extra, extra, SH4DER_HISCORE_EXTRA);
     t->row[r].score = score;
@@ -152,7 +153,7 @@ static inline unsigned sh4der_hiscore_encode(const sh4der_hiscore_t *t, const ch
     const unsigned len = sh4der_hiscore_data_len(t), n = t->count <= t->rows ? t->count : t->rows;
     unsigned i;
 
-    memset(out, 0, len);
+    ksma_zero_bytes(out, len);
     shz_memcpy(out, magic, 4u);
     out[4] = (uint8_t)n;
     for (i = 0; i < n; i++) {
@@ -179,7 +180,7 @@ static inline int sh4der_hiscore_decode(sh4der_hiscore_t *t, const char magic[4]
     if (n > t->rows || d[5] || d[6] || d[7]) return 0;
     if (sh4der_hiscore_get32_(d + 8) != sh4der_hiscore_crc32(d + SH4DER_HISCORE_HEAD, t->rows * SH4DER_HISCORE_ROW)) return 0;
     for (i = SH4DER_HISCORE_HEAD + n * SH4DER_HISCORE_ROW; i < sh4der_hiscore_data_len(t); i++) if (d[i]) return 0;
-    memset(&got, 0, sizeof got);
+    KSMA_ZERO_OBJECT(&got);
     for (i = 0; i < n; i++) {
         const uint8_t *r = d + SH4DER_HISCORE_HEAD + i * SH4DER_HISCORE_ROW;
 
@@ -216,7 +217,7 @@ static inline void sh4der_hiscore_icon_pack(const char *const rows[32], uint8_t 
 /* ---- a picture for the card's screen: SH4DER_HISCORE_LCD_W x _LCD_H bytes, one per pixel, 0 off ------------------ */
 
 static inline void sh4der_hiscore_lcd_clear(uint8_t *pix) {
-    memset(pix, 0, (size_t)(SH4DER_HISCORE_LCD_W * SH4DER_HISCORE_LCD_H));
+    ksma_zero_bytes(pix, (size_t)(SH4DER_HISCORE_LCD_W * SH4DER_HISCORE_LCD_H));
 }
 
 /* One pixel on; a place off the screen is ignored. */
@@ -304,7 +305,7 @@ static inline void sh4der_hiscore_lcd_table(uint8_t *pix, const sh4der_hiscore_t
 static inline void sh4der_hiscore_lcd_pack(const uint8_t *pix, uint8_t *out) {
     int x, y;
 
-    memset(out, 0, (size_t)SH4DER_HISCORE_LCD_BYTES);
+    ksma_zero_bytes(out, (size_t)SH4DER_HISCORE_LCD_BYTES);
     for (y = 0; y < SH4DER_HISCORE_LCD_H; y++)
         for (x = 0; x < SH4DER_HISCORE_LCD_W; x++)
             if (pix[y * SH4DER_HISCORE_LCD_W + x]) {

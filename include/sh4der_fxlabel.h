@@ -76,6 +76,7 @@
 #define SH4DER_FXLABEL_H
 
 #include <stdint.h>
+#include <ksma_fill.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -159,7 +160,7 @@ static inline int fx_place_(fx_text_t *t, unsigned *line, unsigned maxl, const c
 static inline void fx_layout_how_(fx_text_t *t, fx_item_t_ *it, unsigned n, unsigned maxl) {
     unsigned i, j, line = 0;
 
-    memset(t, 0, sizeof *t);
+    KSMA_ZERO_OBJECT(t);
     t->total = n; t->lines = n ? 1u : 0u;
     for (i = 0; i < n; i++) it[i].used = 0;
     for (i = 0; i < n; i++) {
@@ -188,7 +189,7 @@ static inline void fx_layout_(fx_text_t *t, fx_item_t_ *it, unsigned n, int wide
     const char *gap = wide ? "  " : " ";
     unsigned i, j, line = 0;
 
-    memset(t, 0, sizeof *t);
+    KSMA_ZERO_OBJECT(t);
     t->total = n; t->lines = n ? 1u : 0u;
     for (i = 0; i < n; i++) it[i].used = 0;
     for (i = 0; i < n; i++) {
