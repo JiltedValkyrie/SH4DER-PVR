@@ -401,10 +401,53 @@ static inline void sh4der_pvrx_ta_since(const sh4der_pvrx_ta_t *now, const sh4de
     for (i = 0; i < SH4DER_PVRX_TA_EVENTS; i++) out->n[i] = now->n[i] - base->n[i];
 }
 
-/** \brief 1 when the TA ran out of room in these counts: the vertex buffer (PARAM), the bin pool (OPB) or the input
-    queue. What was sent last in that frame is lost: KallistiOS drops nothing and says nothing. The ISP event is not
-    in it: the render goes on with nothing lost. The OPB event may also be raised when a scene's buffers are switched,
-    with nothing lost: wiki/effects/pvrx.md says how to tell the two apart. */
+/** \brief The TA registers read when an OPB event comes, to tell a buffer switch from a real
+    overflow. */
+typedef struct sh4der_pvrx_ta_regs {
+    uint32_t opb_pos;       /**< PVR_TA_OPB_POS as read: the next spare block, in 4-byte words */
+    uint32_t opb_init;      /**< PVR_TA_OPB_INIT: where the spare area starts, in bytes */
+    uint32_t vtx_pos;       /**< PVR_TA_VERTBUF_POS: the next free byte of the vertex buffer */
+    uint32_t vtx_start;     /**< PVR_TA_VERTBUF_START: where the vertex buffer starts */
+} sh4der_pvrx_ta_regs_t;
+
+/** \brief PVR_TA_OPB_POS counts 4-byte words: shifted left by this, it is a byte address. */
+#define SH4DER_PVRX_OPB_POS_SHIFT 2u
+
+/** \brief 1 when an OPB event was raised by KallistiOS switching the TA to its other buffer
+    set, with nothing lost. At the switch KallistiOS writes the new set's OPB registers and
+    restarts the TA; the event comes from that switch, so when it is read the TA has taken no
+    spare block (the position is at INIT) and no vertex (the vertex position is at its start).
+    A real overflow normally takes vertices first, so it does not match. The case where it is
+    read only after the switch, and so does match, is the limit given at
+    sh4der_pvrx_ta_opb_switches. */
+static inline int sh4der_pvrx_ta_opb_at_switch(const sh4der_pvrx_ta_regs_t *r) {
+    const int no_block = (r->opb_pos << SH4DER_PVRX_OPB_POS_SHIFT) == r->opb_init;
+    const int no_vertex = r->vtx_pos == r->vtx_start;
+
+    return no_block && no_vertex;
+}
+
+/** \brief Counts event `i` (0 to SH4DER_PVRX_TA_EVENTS - 1) in `t`. An OPB event raised at a
+    buffer switch (sh4der_pvrx_ta_opb_at_switch on `r`) is counted in `*switches` instead.
+    `r` is read only for the OPB event. Returns 1 when the event was counted in `t`, 0 when it
+    went to `*switches` or `i` is out of range. */
+static inline int sh4der_pvrx_ta_count(sh4der_pvrx_ta_t *t, uint32_t *switches, unsigned i,
+                                       const sh4der_pvrx_ta_regs_t *r) {
+    if (i >= SH4DER_PVRX_TA_EVENTS)
+        return 0;
+    if (i == SH4DER_PVRX_TA_OPB && sh4der_pvrx_ta_opb_at_switch(r)) {
+        (*switches)++;
+        return 0;
+    }
+    t->n[i]++;
+    return 1;
+}
+
+/** \brief 1 when the TA ran out of room in these counts: the vertex buffer (PARAM), the bin
+    pool (OPB) or the input queue. What was sent last in that frame is lost: KallistiOS drops
+    nothing and says nothing. The ISP event is not in it: the render goes on with nothing lost.
+    The OPB events that KallistiOS's buffer switch raises are not in the counts at all
+    (sh4der_pvrx_ta_opb_switches counts them): wiki/effects/pvrx.md. */
 static inline int sh4der_pvrx_ta_overflow(const sh4der_pvrx_ta_t *t) {
     return (t->n[SH4DER_PVRX_TA_PARAM] | t->n[SH4DER_PVRX_TA_OPB] | t->n[SH4DER_PVRX_TA_INPUT_OVERFLOW]) != 0u;
 }
@@ -673,8 +716,15 @@ void sh4der_pvrx_dma_claim(int on);
 void sh4der_pvrx_ta_errors_hook(int on);
 
 /** \brief The counts now. Take one at a frame's start and one at its end, then
-    sh4der_pvrx_ta_since and sh4der_pvrx_ta_overflow. */
+    sh4der_pvrx_ta_since and sh4der_pvrx_ta_overflow. OPB events raised by KallistiOS's buffer
+    switch are not in them (sh4der_pvrx_ta_opb_switches). */
 void sh4der_pvrx_ta_errors(sh4der_pvrx_ta_t *out);
+
+/** \brief The OPB events left out of the counts because KallistiOS's buffer switch raised them
+    (sh4der_pvrx_ta_opb_at_switch), since the program started; it wraps. Nothing was lost in
+    them. Limit: a real overflow in a frame's last list whose event waits in the same interrupt
+    as that list's done event is read after the switch, and is counted here too. */
+unsigned long sh4der_pvrx_ta_opb_switches(void);
 
 /** \brief The PVR core's REVISION (0x005F8004) and the system bus's SB_REVISION
     (0x005F689C). Two reads, nothing written; the PVR need not be started. */

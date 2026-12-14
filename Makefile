@@ -747,10 +747,35 @@ $(BUILD)/upload_dc_test.elf: test/upload_dc_test.c $(NETKIT) $(BUILD)/libsh4der_
 $(BUILD)/near_clip_dc_test.elf: test/near_clip_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a
 	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -Itools/netload -idirafter $(KOSMATHS)/tests/sh4 		test/near_clip_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 
+# OPB_DIAG=1 builds the object-buffer overflow report (test/opb_diag.h) into the queued glow
+# test and the regression test. Make does not notice a change of OPB_DIAG: when switching it,
+# also give -W with the test's source file.
+OPB_DIAG ?=
+OPB_DIAG_DEF = $(if $(OPB_DIAG),-DOPB_DIAG)
+
 # The queued glow test (test/glow_queue_dc_test.c) queues one new map a frame on the transfer
 # queue, prints a line for each frame, saves the first frames as screenshots, and returns from main.
-$(BUILD)/glow_queue_dc_test.elf: test/glow_queue_dc_test.c $(NETKIT) $(BUILD)/libsh4der_core.a
-	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -Itools/netload test/glow_queue_dc_test.c $(NETKIT) \
+$(BUILD)/glow_queue_dc_test.elf: test/glow_queue_dc_test.c test/opb_diag.c test/opb_diag.h \
+		$(NETKIT) $(BUILD)/libsh4der_core.a
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) $(OPB_DIAG_DEF) -Itools/netload test/glow_queue_dc_test.c \
+		test/opb_diag.c $(NETKIT) $(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
+
+# The regression test (test/regress_dc_test.c) draws each effect for a fixed number of frames,
+# saves one screenshot per scene through dcload, prints one line per scene, and returns from main.
+# It is built with the render-to-texture begin of the wait guard (SH4DER_PVRX_HAVE_RTT), so
+# sh4der_pvrx.c is compiled here with that flag and linked in place of the archive's copy.
+# REGRESS_FLAGS adds more flags to the test's own compile only (for example -Werror); the shared
+# screenshot code is not built with them. The test is built without interprocedural constant
+# propagation (-fno-ipa-cp): with it, GCC stops with an internal error in the reload pass on
+# sh4der_bolt.h (bolt_init).
+REGRESS_FLAGS ?=
+$(BUILD)/regress_dc_test.o: test/regress_dc_test.c test/opb_diag.h
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) -fno-ipa-cp $(REGRESS_FLAGS) $(OPB_DIAG_DEF) \
+		-DSH4DER_PVRX_HAVE_RTT -Itools/netload -c test/regress_dc_test.c -o $@
+$(BUILD)/regress_dc_test.elf: $(BUILD)/regress_dc_test.o test/opb_diag.c $(NETKIT) \
+		src/sh4der_pvrx.c $(BUILD)/libsh4der_core.a
+	$(DC_CC) $(DC_FLAGS) $(DCE_INC) $(OPB_DIAG_DEF) -DSH4DER_PVRX_HAVE_RTT -Itools/netload \
+		$(BUILD)/regress_dc_test.o test/opb_diag.c $(NETKIT) src/sh4der_pvrx.c \
 		$(BUILD)/libsh4der_core.a $(SH4ZAM_LIB) -o $@
 
 clean:

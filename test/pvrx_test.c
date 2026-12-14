@@ -6,9 +6,11 @@
    Host check of pvrx's pure parts: the wait's count compare across a wrap; the
    download's alignment test, rounding and the two address words (the values the
    console ran with); the TA counters' difference across a wrap, the overflow
-   flag and the any flag; the revision table (our console's reads give 2.42);
-   the clip's tiles from pixels, its eight words and its refusals; the dummy
-   triangle has area by the guard and lies off the screen's left edge; the wait
+   flag and the any flag; the OPB events at a buffer switch counted apart from
+   real overflows (register values read on the console); the revision table
+   (our console's reads give 2.42); the clip's tiles from pixels, its eight
+   words and its refusals; the dummy triangle has area by the guard and lies
+   off the screen's left edge; the wait
    guard over made-up begin, wait and finish sequences with a made-up clock, and
    its overlay line. The Dreamcast side (the hooks, the registers) is not run here.
 */
@@ -181,6 +183,55 @@ static int ta_counts(void) {
     return 0;
 }
 
+/* The OPB events at a buffer switch, with register values read on the console, against real
+   overflows: only the real ones are counted, the switch events go to their own count. */
+static int ta_switch(void) {
+    /* Switch back to set 0 with a spare area (KallistiOS's defaults): POS << 2 is set 0's INIT,
+       and the vertex position is at set 0's start. */
+    const sh4der_pvrx_ta_regs_t to_set0 = { 0x00022580u, 0x00089600u, 0x00000000u, 0x00000000u };
+    /* Switch to set 1 with no spare area (overflow count 0): POS << 2 is INIT, which is END. */
+    const sh4der_pvrx_ta_regs_t to_set1 = { 0x001241a0u, 0x00490680u, 0x00400000u, 0x00400000u };
+    /* A real overflow: blocks taken up to set 0's END (0x0a5800), vertices taken. */
+    const sh4der_pvrx_ta_regs_t full = { 0x00029600u, 0x00089600u, 0x00001234u, 0x00000000u };
+    /* A real overflow with no spare area: no block could be taken, but vertices were. */
+    const sh4der_pvrx_ta_regs_t full_no_spare = { 0x001241a0u, 0x00490680u, 0x00400040u,
+                                                  0x00400000u };
+    /* Blocks taken but no vertex yet cannot be a switch either. */
+    const sh4der_pvrx_ta_regs_t blocks_only = { 0x00022590u, 0x00089600u, 0x00000000u,
+                                                0x00000000u };
+    const sh4der_pvrx_ta_regs_t zero = { 0u, 0u, 0u, 0u };
+    sh4der_pvrx_ta_t t = { { 0u } };
+    uint32_t switches = 0u;
+
+    if (!sh4der_pvrx_ta_opb_at_switch(&to_set0)) return fail("switch to set 0 not seen");
+    if (!sh4der_pvrx_ta_opb_at_switch(&to_set1)) return fail("switch with no spare area not seen");
+    if (sh4der_pvrx_ta_opb_at_switch(&full)) return fail("a full spare area taken for a switch");
+    if (sh4der_pvrx_ta_opb_at_switch(&full_no_spare))
+        return fail("an overflow with vertices taken, read as a switch");
+    if (sh4der_pvrx_ta_opb_at_switch(&blocks_only)) return fail("blocks taken, read as a switch");
+
+    if (sh4der_pvrx_ta_count(&t, &switches, SH4DER_PVRX_TA_OPB, &to_set0) != 0)
+        return fail("a switch event counted");
+    if (sh4der_pvrx_ta_count(&t, &switches, SH4DER_PVRX_TA_OPB, &to_set1) != 0)
+        return fail("a switch event with no spare area counted");
+    if (sh4der_pvrx_ta_count(&t, &switches, SH4DER_PVRX_TA_OPB, &full) != 1)
+        return fail("a real overflow left out");
+    if (sh4der_pvrx_ta_count(&t, &switches, SH4DER_PVRX_TA_OPB, &full_no_spare) != 1)
+        return fail("a real overflow with no spare area left out");
+    if (t.n[SH4DER_PVRX_TA_OPB] != 2u) return fail("OPB count is not the two real overflows");
+    if (switches != 2u) return fail("switch count is not the two switch events");
+
+    /* The other events are counted whatever the registers say: the handler reads none for them. */
+    if (sh4der_pvrx_ta_count(&t, &switches, SH4DER_PVRX_TA_PARAM, &zero) != 1)
+        return fail("a vertex buffer overflow left out");
+    if (t.n[SH4DER_PVRX_TA_PARAM] != 1u || switches != 2u)
+        return fail("PARAM counted in the wrong place");
+    if (sh4der_pvrx_ta_count(&t, &switches, SH4DER_PVRX_TA_EVENTS, &full) != 0)
+        return fail("an event past the six counted");
+    if (!sh4der_pvrx_ta_overflow(&t)) return fail("real overflows, the overflow flag clear");
+    return 0;
+}
+
 static int revision(void) {
     if (strcmp(sh4der_pvrx_revision_name(0x0011u, 0x0bu), "2.42")) return fail("our console's reads are not 2.42");
     if (strcmp(sh4der_pvrx_revision_name(0x17fd0011u, 0xffffff0bu), "2.42")) return fail("the high bits count");
@@ -237,6 +288,7 @@ int main(void) {
     bad += wait_guard();
     bad += dma_words();
     bad += ta_counts();
+    bad += ta_switch();
     bad += revision();
     bad += clip();
     if (bad) return 1;

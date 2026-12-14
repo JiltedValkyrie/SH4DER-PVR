@@ -475,25 +475,42 @@ int sh4der_pvrx_txr_clear(pvr_ptr_t dst, uint32_t bytes) {
    Source: demo/psm/patches/auto.diff (auto_evt_hnd, auto_hook, auto_evt_now), the town's autorun counters; the same
    handler as demo/psm/patches/hud1.diff diag_evt_hnd.
    Note: KallistiOS 568c3404 hooks these events only under PVR_RENDER_DBG and only logs them:
-   an overflow drops nothing and sets no flag.
+   an overflow drops nothing and sets no flag. KallistiOS's switch to its other buffer set
+   (pvr_sync_reg_buffer) raises the OPB event with nothing lost; the handler reads four TA
+   registers and counts that one apart (sh4der_pvrx_ta_opb_at_switch).
    Replaces: nothing a program can read.
    Fallback: not hooked, the counts stay 0.
    Opt-in, and only after pvr_init and the program's load: a program that hooked these events earlier hung at its first
    frame (wiki/hardware/ledger-pvr.md). */
 
-static volatile uint32_t ta_evt[SH4DER_PVRX_TA_EVENTS];
+/* Written only in the interrupt; read through volatile pointers. */
+static sh4der_pvrx_ta_t ta_evt;
+static uint32_t ta_opb_switch;
 static asic_evt_handler_entry_t ta_prev[SH4DER_PVRX_TA_EVENTS];
 static int ta_hooked;
 
-/* The count, then KallistiOS's handler if it has one. */
+/* The four TA registers that tell an OPB event at a buffer switch from a real overflow. */
+static void ta_read_regs(sh4der_pvrx_ta_regs_t *r) {
+    r->opb_pos = PVR_GET(PVR_TA_OPB_POS);
+    r->opb_init = PVR_GET(PVR_TA_OPB_INIT);
+    r->vtx_pos = PVR_GET(PVR_TA_VERTBUF_POS);
+    r->vtx_start = PVR_GET(PVR_TA_VERTBUF_START);
+}
+
+/* The count (an OPB event at a buffer switch counts apart), then KallistiOS's handler if it
+   has one. */
 static void ta_evt_hnd(uint32_t code, void *data) {
     const unsigned i = (unsigned)(code - ASIC_EVT_PVR_ISP_OUTOFMEM);
+    sh4der_pvrx_ta_regs_t r = { 0u, 0u, 0u, 0u };
 
     (void)data;
-    if (i < SH4DER_PVRX_TA_EVENTS) {
-        ta_evt[i]++;
-        if (ta_prev[i].hdl) ta_prev[i].hdl(code, ta_prev[i].data);
-    }
+    if (i >= SH4DER_PVRX_TA_EVENTS)
+        return;
+    if (i == SH4DER_PVRX_TA_OPB)
+        ta_read_regs(&r);
+    (void)sh4der_pvrx_ta_count(&ta_evt, &ta_opb_switch, i, &r);
+    if (ta_prev[i].hdl)
+        ta_prev[i].hdl(code, ta_prev[i].data);
 }
 
 void sh4der_pvrx_ta_errors_hook(int on) {
@@ -510,9 +527,17 @@ void sh4der_pvrx_ta_errors_hook(int on) {
 }
 
 void sh4der_pvrx_ta_errors(sh4der_pvrx_ta_t *out) {
+    const volatile uint32_t *n = ta_evt.n;
     unsigned i;
 
-    for (i = 0; i < SH4DER_PVRX_TA_EVENTS; i++) out->n[i] = ta_evt[i];
+    for (i = 0; i < SH4DER_PVRX_TA_EVENTS; i++)
+        out->n[i] = n[i];
+}
+
+unsigned long sh4der_pvrx_ta_opb_switches(void) {
+    const volatile uint32_t *n = &ta_opb_switch;
+
+    return *n;
 }
 
 /* ---- 4. the revision -------------------------------------------------------------------------------------------------

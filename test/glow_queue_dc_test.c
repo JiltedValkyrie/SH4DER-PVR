@@ -17,7 +17,14 @@
    comes back on its own. If a copy does not stop, the program says so, and it returns without
    shutting the PVR down: the console then needs its own check (see the end of main).
 
+   Built with OPB_DIAG=1, the program also prints the object-buffer overflow report
+   (test/opb_diag.h): after the last frame, one line for each frame about TA event 0x0203,
+   ASIC_EVT_PVR_OPB_OUTOFMEM in KallistiOS dc/asic.h. The PVR keeps KallistiOS's default
+   settings (pvr_default_params) with or without the report.
+
    Build: make build/glow_queue_dc_test.elf SH4ZAM=<checkout>
+   With the overflow report: add OPB_DIAG=1 to that line. Make does not notice a change of
+   OPB_DIAG, so when switching it on or off also add -W test/glow_queue_dc_test.c.
    Run: start dc-tool-ip from D:\ with -t <console address> -x build\glow_queue_dc_test.elf, and
    send its output to a log file on J:. The screenshots are written to
    J:\dev\kosmos-scratch\pvr-shots\glowq-f<frame>.raw
@@ -31,6 +38,7 @@
 #include "sh4der_pvrx.h"
 #include "sh4der_dmaq.h"
 #include "sh4der_netload.h"
+#include "opb_diag.h"
 
 #define FRAMES          24u
 #define SHOT_FRAMES     6u
@@ -53,6 +61,8 @@ static pvr_poly_hdr_t clear_hdr;
 static uint16_t grid[GRID_CELLS];
 static uint16_t readback[READBACK_TEXELS] __attribute__((aligned(32)));
 static sh4der_pvrx_ta_t ta_prev;
+static sh4der_pvrx_ta_t ta_begin;   /* the TA error counts before the first frame */
+static sh4der_pvrx_ta_t ta_run;     /* the TA error counts of all the frames */
 static char shot_names[SHOT_FRAMES][NAME_LEN];
 
 /* Fills the luma grid with vertical stripes of 8 cells. The stripes move one cell each frame, so
@@ -76,14 +86,18 @@ static void fill_grid(unsigned frame) {
 static void draw_frame(int *op, int *tr) {
     *op = pvr_list_begin(PVR_LIST_OP_POLY);
     if (*op == 0) {
+        opb_diag_list_open(PVR_LIST_OP_POLY);
         sh4der_pvrx_clear(&clear_hdr, 0.0f, 0.0f, SCREEN_W, SCREEN_H, CLEAR_ARGB);
         pvr_list_finish();
+        opb_diag_list_closed();
     }
     *tr = pvr_list_begin(PVR_LIST_TR_POLY);
     if (*tr == 0) {
+        opb_diag_list_open(PVR_LIST_TR_POLY);
         sh4der_glow_draw_halo(&glow, 0.0f, 0.0f, SCREEN_W, SCREEN_H, DRAW_Z, GLOW_STRENGTH,
                               SH4DER_GLOW_RADIUS, 0.0f);
         pvr_list_finish();
+        opb_diag_list_closed();
     }
 }
 
@@ -146,6 +160,8 @@ static void run_frames(void) {
         float mean;
 
         sh4der_pvrx_wait_idle();
+        /* The overflow report counts events in frame f from here on (test/opb_diag.h). */
+        opb_diag_frame_start(f);
         /* The events read here belong to the frame before this one. */
         if (f >= 1u)
             print_ta_events(f - 1u, &ta_prev);
@@ -209,6 +225,7 @@ int main(void) {
     }
     sh4der_pvrx_wait_hook(1);
     sh4der_pvrx_ta_errors_hook(1);
+    opb_diag_hook(1);
     printf("glow queue test: pvr up\n");
     if (sh4der_glow_init(&glow) == 0) {
         printf("glow queue test: glow init FAILED\n");
@@ -222,6 +239,7 @@ int main(void) {
         sh4der_dmaq_budget(SH4DER_DMAQ_CH3_BUDGET);
     if (!ok) {
         sh4der_glow_free(&glow);
+        opb_diag_hook(0);
         sh4der_pvrx_ta_errors_hook(0);
         sh4der_pvrx_wait_hook(0);
         pvr_shutdown();
@@ -229,15 +247,20 @@ int main(void) {
     }
     sh4der_pvrx_clear_hdr(&clear_hdr, PVR_LIST_OP_POLY);
     sh4der_pvrx_ta_errors(&ta_prev);
+    ta_begin = ta_prev;
     glow.keep = 0u;
     name_shots();
     sh4der_netshot_files(SHOT_PREFIX);
     printf("glow queue test: %u frames\n", FRAMES);
 
+    opb_diag_scene_start();
     run_frames();
 
     sh4der_pvrx_wait_idle();
+    opb_diag_scene_end(FRAMES);
     print_ta_events(FRAMES - 1u, &ta_prev);
+    sh4der_pvrx_ta_since(&ta_prev, &ta_begin, &ta_run);
+    opb_diag_scene_print("glow queue", FRAMES, ta_run.n[SH4DER_PVRX_TA_OPB]);
     drained = drain_queue();
     printf("glow queue test: queue drained %d, copies ended %lu, failed %lu\n", drained,
            (unsigned long)sh4der_dmaq_state()->copied,
@@ -251,9 +274,11 @@ int main(void) {
            printed line gives the two results. */
         printf("glow queue test: FAILED, copy not stopped (drained %d, channel released %d), "
                "console needs its own check\n", drained, released);
+        opb_diag_hook(0);
         return 1;
     }
     sh4der_glow_free(&glow);
+    opb_diag_hook(0);
     sh4der_pvrx_ta_errors_hook(0);
     sh4der_pvrx_wait_hook(0);
     pvr_shutdown();
