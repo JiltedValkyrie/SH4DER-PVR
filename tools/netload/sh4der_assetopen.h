@@ -15,7 +15,8 @@
       leading '/': "/cd/maps/a10.bin" and "maps/a10.bin" are the same file. Any other path
       ("/pc/...", "/rd/...") is opened as it is, with no fallback.
    2. Set the PC folder once at start-up with sh4der_asset_pc_root("/pc/j/dev/game/disc"), or
-      build with -DSH4DER_ASSET_PC_ROOT='"/pc/j/dev/game/disc"'. Write it as /pc/ plus a
+      build with -DSH4DER_ASSET_PC_ROOT='"/pc/j/dev/game/disc"' (under MSYS2, use the call:
+      MSYS2 rewrites a /pc path in a define into C:/msys64/pc/...). Write it as /pc/ plus a
       lower-case drive letter with no colon. A Windows dc-tool-ip opens a /pc path on the drive
       it was started from, so start it from a drive where "j" links to J:
       (wiki/methods/network-test-kit.md).
@@ -29,6 +30,7 @@
 #ifndef SH4DER_ASSETOPEN_H
 #define SH4DER_ASSETOPEN_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #define SH4DER_ASSET_PATH_MAX 256u         /* longest full path, with its ending zero */
