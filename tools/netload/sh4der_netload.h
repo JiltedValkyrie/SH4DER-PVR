@@ -29,7 +29,9 @@
       sh4der_netshot_files(prefix) it is written as a file on the PC through dcload instead,
       and tools/shot565.py makes a PNG of it. The program links src/sh4der_pvrx.c for the
       copy. A shot takes the program away from its frames for a while, so take it outside
-      anything being timed.
+      anything being timed. A program running the DMA queue (sh4der_dmaq) on the PVR's
+      channel makes every shot fail, because the queue owns that channel; run the queue on
+      SH4DER_DMAQ_CH3 in a build that takes shots.
 
    The DMA state a program leaves behind is reset twice: just before the jump, and at the new
    program's sh4der_netload_start, which first shows what it found. KallistiOS takes the BIOS's

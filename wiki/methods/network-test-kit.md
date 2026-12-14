@@ -36,7 +36,7 @@ A program that never returns from `main`, such as a menu loop with no way out, k
 1. Stop any dc-tool-ip still running on the PC. Only one may run at a time.
 2. On the PC, start a fresh dc-tool-ip from `D:\`: `J:\dev\tools\dc-tool-ip\dc-tool-ip.exe -t <console address> -x <file.elf>`. Starting it from `D:\` makes the `/pc/j/` paths reach `J:\`.
 3. Run it in the background and send its output to a log file on `J:`, so the console's lines stay on the PC.
-4. Each send needs a fresh dc-tool-ip. If the console does not answer, reset it.
+4. Each send needs a fresh dc-tool-ip.
 
 ## Lines and screenshots
 
@@ -68,6 +68,10 @@ The PC tools need Pillow and check themselves with `--self-test`:
 | `tools/shotstitch.py <top-left> <top-right> <bottom-left> <bottom-right> <out.png>` | Joins four quarter shots with no overlap into one picture twice as wide and twice as high. Each quarter can be `.raw`, `.raw32` or a PNG |
 
 A screenshot stops the program while the copy and the write take. Take it outside any code that is timed.
+
+The DMA queue (`sh4der_dmaq`) owns whichever channel it runs on. Run on the PVR's channel, it refuses the copy a screenshot needs, so every shot fails. In a build that takes screenshots, run the queue on `SH4DER_DMAQ_CH3`.
+
+Every dcload call (a `printf`, a file open, a write, a close) keeps the console's interrupts off until the PC has answered, which takes a few milliseconds and sometimes over 20. `sh4der_netshot` writes its file in pieces of 4 KB, so the program's interrupts can run between them. Write any big file the same way. The measured call times are in the hardware ledger (`wiki/hardware/ledger-pvr.md`).
 
 ## Reading files from the disc or the PC
 
