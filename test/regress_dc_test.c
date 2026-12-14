@@ -22,6 +22,9 @@
    Build: make build/regress_dc_test.elf SH4ZAM=<checkout>
    With the overflow report: add OPB_DIAG=1 to that line. Make does not notice a change of
    OPB_DIAG, so when switching it on or off also add -W test/regress_dc_test.c.
+   Two more options go in REGRESS_FLAGS, with the same -W: -DREGRESS_ONLY=torch:vhs runs only
+   the named scenes (names as in the scene table, separated by colons), and -DOPB_SPARE_SETS=<n>
+   sets the spare sets of tile bins (3 when not given).
    Run: start dc-tool-ip from D:\ with -t <console address> -x build\regress_dc_test.elf, and send
    its output to a log file on J:. The screenshots are
    J:\dev\kosmos-scratch\pvr-shots\regress-<scene>.raw
@@ -30,6 +33,7 @@
 #include <kos.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include "sh4der_pvrx.h"
 #include "sh4der_sqsend.h"
 #include "sh4der_netload.h"
@@ -73,7 +77,9 @@
 #define OPB_OPAQUE_BINS     PVR_BINSIZE_32
 #define OPB_TRANSLUCENT_BINS PVR_BINSIZE_16
 #define OPB_PUNCH_BINS      PVR_BINSIZE_8    /* the punch-through list needs bins to draw */
+#ifndef OPB_SPARE_SETS
 #define OPB_SPARE_SETS      3                /* spare sets of tile bins, as pvr_default_params */
+#endif
 
 /* The test picture: a light square with a dark block in front of it. */
 #define PICTURE_SUN_X0      272.0f
@@ -2979,6 +2985,44 @@ static void run_scene(const regress_scene_t *s) {
     s->teardown();
 }
 
+#ifdef REGRESS_ONLY
+#define REGRESS_TEXT_(...)  #__VA_ARGS__
+#define REGRESS_TEXT(...)   REGRESS_TEXT_(__VA_ARGS__)
+#define REGRESS_SCENES      REGRESS_TEXT(REGRESS_ONLY)   /* torch:vhs gives "torch:vhs" */
+#endif
+
+/* 1 when the scene runs: always without REGRESS_ONLY, otherwise when its name is in the list. */
+static int scene_selected(const char *name) {
+#ifdef REGRESS_ONLY
+    const char *p = REGRESS_SCENES;
+    const size_t n = strlen(name);
+
+    for (;;) {
+        const char *end = strchr(p, ':');
+        const size_t len = end ? (size_t)(end - p) : strlen(p);
+
+        if (len == n && strncmp(p, name, n) == 0)
+            return 1;
+        if (!end)
+            return 0;
+        p = end + 1;
+    }
+#else
+    (void)name;
+    return 1;
+#endif
+}
+
+/* The number of scenes that run. */
+static unsigned scenes_selected(void) {
+    unsigned n = 0u;
+    unsigned s;
+
+    for (s = 0u; s < SCENE_COUNT; s++)
+        n += (unsigned)scene_selected(scenes[s].name);
+    return n;
+}
+
 int main(void) {
     unsigned s;
 
@@ -2987,9 +3031,11 @@ int main(void) {
         return 1;
     }
     sh4der_netshot_files(SHOT_PREFIX);
-    printf("regress test: pvr up, %u scenes, %u frames per scene\n", SCENE_COUNT,
-           FRAMES_PER_SCENE);
+    printf("regress test: pvr up, %u of %u scenes, %u frames per scene, %d spare bin sets\n",
+           scenes_selected(), SCENE_COUNT, FRAMES_PER_SCENE, OPB_SPARE_SETS);
     for (s = 0u; s < SCENE_COUNT; s++) {
+        if (!scene_selected(scenes[s].name))
+            continue;
         if (scenes[s].restart_autosort_off && !pvr_restart(1)) {
             report_failure(scenes[s].name, "pvr_init after the restart");
             break;
