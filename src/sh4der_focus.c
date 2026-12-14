@@ -20,6 +20,7 @@
 
 #ifdef _arch_dreamcast
 
+#include <ksma_sqsend.h>
 #include "../include/sh4der_pvrx.h"
 
 /* Allocates the blur texture (SH4DER_FOCUS_TEX_BYTES) and compiles its header for the translucent list: SRC_ALPHA / INV_SRC_ALPHA
@@ -61,26 +62,20 @@ int sh4der_focus_upload(sh4der_focus_gpu_t *g, const uint16_t *blurred) {
    colour; the colour's alpha is the blur amount). z is the list's depth value. Call between the translucent list's begin and end. */
 void sh4der_focus_submit(const sh4der_focus_gpu_t *g, const sh4der_focus_mask_t *m, float z) {
     unsigned i, j, k;
-    pvr_vertex_t pv;
+    uint32_t sq = ksma_sqsend_begin();
 
-    pvr_prim(&g->hdr, sizeof(g->hdr));
+    sq = ksma_sqsend_hdr(sq, &g->hdr);
     for (j = 0; j < SH4DER_FOCUS_GRID_Y; j++) {
         for (i = 0; i <= SH4DER_FOCUS_GRID_X; i++) {
             for (k = 0; k < 2; k++) {
                 sh4der_focus_vtx_t v;
                 sh4der_focus_vertex(m, i, j, k, &v);
-                pv.flags = v.eol ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-                pv.x = v.x;
-                pv.y = v.y;
-                pv.z = z;
-                pv.u = v.u;
-                pv.v = v.v;
-                pv.argb = v.argb;
-                pv.oargb = 0;
-                pvr_prim(&pv, sizeof(pv));
+                sq = ksma_sqsend_vtx(sq, v.eol ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX, v.x, v.y, z,
+                                     v.u, v.v, v.argb);
             }
         }
     }
+    ksma_sqsend_end(sq);
 }
 
 #endif /* _arch_dreamcast */

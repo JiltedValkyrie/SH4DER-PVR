@@ -80,7 +80,6 @@ ALLOWANCE = {
     ("src/sh4der_ca.c", "pvr_prim"): 3,
     ("src/sh4der_depthfade.c", "pvr_prim"): 3,
     ("src/sh4der_emit.c", "pvr_prim"): 1,
-    ("src/sh4der_focus.c", "pvr_prim"): 2,
     ("src/sh4der_impact.c", "pvr_prim"): 2,
     ("src/sh4der_lens.c", "memcpy"): 1,
     ("src/sh4der_lens.c", "pvr_prim"): 2,
