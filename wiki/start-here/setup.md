@@ -93,7 +93,7 @@ When a game first takes up the library, sweep the whole game with these checks s
 | Job | Use |
 | --- | --- |
 | Copy between RAM and video memory, either way | SH4DER-PVR's PVR DMA (`sh4der_pvrx_txr_upload`, `sh4der_pvrx_vram_download_start`) or the DMA queue |
-| Fill a texture in video memory | `sh4der_pvrx_txr_clear` |
+| Fill a texture in video memory | `sh4der_pvrx_txr_clear`, which fills through the store queues at setup or between scenes. A fill moves no data, so it is the one write into video memory that does not go by PVR DMA. It refuses while a PVR DMA transfer runs; with the DMA queue on, call `sh4der_dmaq_wait` first |
 | Copy in RAM | `shz_memcpy`, or `shz_memcpy2`, `4`, `8` or `32` when the alignment is known |
 | Fill RAM | `shz_memset8` or `shz_memset2_16` |
 
