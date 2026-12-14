@@ -89,6 +89,7 @@
 #define SH4DER_FOGCURVE_H
 
 #include <stdint.h>
+#include <sh4zam/shz_mem.h>
 #include "sh4der_core.h"
 
 #ifdef _arch_dreamcast
@@ -294,9 +295,8 @@ static inline uint32_t sh4der_fogcurve_oargb(float amount) {
     table by the fog colour's alpha, so the alpha is set to 1 first; the colour is then written as exact bytes. */
 static inline void sh4der_fogcurve_load(const float tbl[SH4DER_FOGCURVE_TABLE], float far, uint32_t rgb) {
     float copy[SH4DER_FOGCURVE_TABLE];
-    unsigned k;
 
-    for (k = 0; k < SH4DER_FOGCURVE_TABLE; k++) copy[k] = tbl[k];
+    shz_memcpy(copy, tbl, sizeof(copy));
     pvr_fog_table_color(1.0f, 1.0f, 1.0f, 1.0f);
     PVR_SET(PVR_FOG_TABLE_COLOR, 0xff000000u | (rgb & 0xffffffu));
     pvr_fog_far_depth(far);
