@@ -20,6 +20,12 @@
 #include "../demo/psm/psm_sky.h"
 #include "../demo/psm/psm_send.h"
 
+/* The sun is held to a hundredth of a degree. The clock is quantised to the sun's step, so the
+   angle can differ from psm_sun_at(clock) in the last few bits, depending on the compiler. */
+#define SUN_SAME_TOL 0.01f
+#define SUN_SAME(state, a, e) \
+    (fabsf((state).az - (a)) < SUN_SAME_TOL && fabsf((state).el - (e)) < SUN_SAME_TOL)
+
 static int fails;
 #define CHECK(c) do { if (!(c)) { fails++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
@@ -186,7 +192,7 @@ static void clock_pad(void) {
 
     psm_state_town(&st);
     psm_sun_at(14.0f, &az, &el);
-    CHECK(st.scene == 1 && st.clock == 14.0f && st.az == az && st.el == el && !st.sun_free);
+    CHECK(st.scene == 1 && st.clock == 14.0f && SUN_SAME(st, az, el) && !st.sun_free);
     CHECK(st.x == 0.0f && st.z == 14.0f && st.yaw == 0.0f && fabsf(st.pitch - 4.0f * 0.01745329f) < 1e-6f);
 #if PSM_SUN_FIXED
     /* the static sun (PSM_SUN_FIXED, the owner's, 2026-11-28): no tap, trigger, clock speed, preset or row moves it */
@@ -197,7 +203,7 @@ static void clock_pad(void) {
     in_(&st, NULL, 0u, 0, 0, 0, 1.0f, 0.5f);                                  /* the R trigger */
     st.tspeed = 3u;
     for (i = 0; i < 600u; i++) psm_town_update(&scene, &st, 0.1f);
-    CHECK(st.clock == 14.0f && st.az == az && st.el == el && !st.sun_free);
+    CHECK(st.clock == 14.0f && SUN_SAME(st, az, el) && !st.sun_free);
     in_(&st, NULL, PSM_BTN_START, 0, 0, 0, 0, 0.016f);                       /* the panel: FREEZE on, PRESETS the next one */
     in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
     st.row = PSM_ROW_FREEZE;
@@ -208,7 +214,8 @@ static void clock_pad(void) {
     in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
     in_(&st, NULL, PSM_BTN_B, 0, 0, 0, 0, 0.016f);
     in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
-    CHECK(st.freeze && st.tpreset == 1u && st.clock == 14.0f && st.az == az && st.el == el && st.warp == 0 && !st.menu);
+    CHECK(st.freeze && st.tpreset == 1u && st.clock == 14.0f && SUN_SAME(st, az, el) &&
+          st.warp == 0 && !st.menu);
     c0 = st.cast_t;
     psm_town_update(&scene, &st, 1.0f);
     CHECK(st.cast_t == c0 && st.clock == 14.0f);                              /* frozen: the cast stops, the clock stands */
@@ -222,12 +229,12 @@ static void clock_pad(void) {
     in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
     in_(&st, NULL, PSM_BTN_START, 0, 0, 0, 0, 0.016f);
     in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
-    CHECK(!st.sun_free && st.clock == 14.0f && st.az == az && st.el == el && !st.menu);
+    CHECK(!st.sun_free && st.clock == 14.0f && SUN_SAME(st, az, el) && !st.menu);
 #else
     in_(&st, NULL, PSM_BTN_RIGHT, 0, 0, 0, 0, 0.016f);                       /* a tap: a quarter of an hour, the sun on it */
     in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
     psm_sun_at(14.25f, &az, &el);
-    CHECK(st.clock == 14.25f && st.az == az && st.el == el);
+    CHECK(st.clock == 14.25f && SUN_SAME(st, az, el));
     for (i = 0; i <= 60u; i++) in_(&st, NULL, PSM_BTN_LEFT, 0, 0, 0, 0, i ? 1.0f / 60.0f : 0.0f);   /* held 1 s: 8 steps */
     in_(&st, NULL, 0u, 0, 0, 0, 0, 0.016f);
     CHECK(fabsf(st.clock - 12.25f) < 1e-4f);
