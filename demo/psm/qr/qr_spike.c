@@ -20,6 +20,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdarg.h>
 
 #define SH4DER_FAULT_IMPL
@@ -78,6 +79,7 @@ int main(int argc, char **argv) {
 
     (void)pg_plot; (void)pg_series; (void)pg_point;        /* the page kit's graphs: not used here */
     suite_init();                          /* the suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     vid_set_mode(DM_640x480, PM_RGB565);
     if (sh4der_fault_init(&crumbs) < 0) say("fault catcher: a hook was refused");
     pg_init();

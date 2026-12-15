@@ -2,6 +2,7 @@
  * KOS path: maple controller status (maple_enum_type + maple_dev_status), timer_us_gettime64, pvr_get_stats,
  * pvr_mem_available, mallinfo + sbrk for free main memory. No per-frame printf (serial is 115200 baud). */
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <malloc.h>
 #include <unistd.h>
 #include <arch/arch.h>
@@ -323,6 +324,7 @@ int main(int argc, char **argv) {
     if (suite_init() && suite_chained()) suite_exit(SUITE_OK);   /* "run all": a live program has no pages, so it is passed over */
 #endif
     (void)argc; (void)argv;
+    sh4der_reset_install();
     printf("pl4nar reflection demo v%s b%d\n", DEMO_VERSION, DEMO_BUILD);
     gfx_init();
     demo_init();

@@ -73,6 +73,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdarg.h>
 
 #include <ksma_pvr.h>
@@ -1551,6 +1552,7 @@ int main(int argc, char **argv) {
     int tiled = 0, redraw = 1;
 
     suite_init();                          /* the suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     run();
     vid_set_mode(DM_640x480, PM_RGB565);
     pg_init();

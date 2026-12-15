@@ -17,6 +17,7 @@
 #include "sh4dow_dc.h"
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <dc/perfctr.h>
 
 typedef shz_vec3_t proj_t;
@@ -285,6 +286,7 @@ int main(int argc, char **argv) {
     int i, shaded = 0;
 
     (void)argc; (void)argv;
+    sh4der_reset_install();
     if(!perf_cntr_timer_enabled())
         perf_cntr_timer_enable();
     scene();

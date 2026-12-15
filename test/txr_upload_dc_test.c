@@ -19,6 +19,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdint.h>
 #include <stdio.h>
 #include "sh4der_depthfade.h"
@@ -164,6 +165,7 @@ static void test_impact(void) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     pvr_init_defaults();
     sh4der_pvrx_wait_hook(1);
     printf("txr test: pvr up\n");

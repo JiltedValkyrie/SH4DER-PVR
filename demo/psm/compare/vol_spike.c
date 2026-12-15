@@ -39,6 +39,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdarg.h>
 
 #define SH4DER_FAULT_IMPL
@@ -809,6 +810,7 @@ static void run(void) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     unsigned page = 0, pages, held = ~0u;
 
     run();

@@ -29,6 +29,7 @@
 #include <string.h>
 #include <malloc.h>
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <dc/minifont.h>
 #include "sh4der_torch.h"
 #include "sh4der_normalmap.h"
@@ -1951,6 +1952,7 @@ int main(int argc, char **argv) {
     sh4der_asset_pc_root(TW_PC_ROOT);   /* a file not on the disc: from the PC */
 #endif
     suite_init();   /* on the test suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     if (suite_present()) sh4der_waitrun_init(&wr_run, SH4DER_WAITRUN_SECONDS);   /* from the suite's menu: a timed run that ends on a results page */
     pvr_init_params_t init = pvr_default_params;
     uint64_t previous, cpu_t0, waited = 0;   /* waited: us spent blocked on the PVR this frame, not CPU work */

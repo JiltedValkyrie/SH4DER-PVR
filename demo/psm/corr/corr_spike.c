@@ -33,6 +33,7 @@
    (../psm_suite.h) it goes back to the menu. Only a real console's run is evidence. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdarg.h>
 #include <stdio.h>
 
@@ -678,6 +679,7 @@ int main(int argc, char **argv) {
     int redraw = 1, fault_on = 0;
 
     suite_init();
+    sh4der_reset_install();
     vid_set_mode(DM_640x480, PM_RGB565);
     pg_init();
     vid_clear(0, 0, 0);

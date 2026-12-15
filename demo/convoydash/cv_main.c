@@ -38,6 +38,7 @@
    title screen offers MAIN MENU beside START RACE (cv_play.c). On a disc of the game's own Start starts a run. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <string.h>
 #include <sh4zam/shz_sh4zam.h>
 
@@ -239,6 +240,7 @@ int main(int argc, char **argv) {
     sh4der_asset_pc_root(CV_PC_ROOT);   /* a file not on the disc: from the PC */
 #endif
     suite_init();                           /* on the suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     if (!boot()) {
         teardown();
         if (suite_present()) suite_exit(SUITE_OK);

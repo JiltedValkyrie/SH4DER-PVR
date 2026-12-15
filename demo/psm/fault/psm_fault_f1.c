@@ -18,6 +18,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 
 #define SH4DER_FAULT_IMPL
 #define SH4DER_FAULT_TEST
@@ -77,6 +78,7 @@ static int load(void) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     uint32_t frame = 0;
 
     pvr_init_defaults();

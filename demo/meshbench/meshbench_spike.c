@@ -38,6 +38,7 @@
    The result is printed as text (NETRUN) or shown on pages; Start runs everything again. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <dc/cache.h>
 #include <assert.h>
 #include <stdint.h>
@@ -1192,7 +1193,7 @@ static void report(void) {
     pg_nlines = 0u;
     say("MESH SPIKE: %u triangles x %u copies, 4 ROWS", (unsigned)MB_TRIS, (unsigned)MB_COPIES);
     if (rows_ran == 0u)
-        say("No row finished: stopped from the menu chord.");
+        say("No row finished: stopped by the hold of A.");
     if ((rows_ran & ROW_BIT(1u)) && ocram_ok) {
         const uint64_t ram = two(&ocram_runs[0], &ocram_runs[2], 1);
         const uint64_t oc = two(&ocram_runs[1], &ocram_runs[3], 1);
@@ -1259,7 +1260,7 @@ static uint32_t entry_rows(unsigned entry) {
     return entry == 0u ? ROWS_ALL : ROW_BIT(entry);
 }
 
-/* Shows the result until Start (1: run the same entry again) or the chord (0: the menu). */
+/* Shows the result until Start (1: run the same entry again) or a hold of A (0: the menu). */
 static int result_page(void) {
     unsigned page = 0u;
     uint32_t prev = tm_buttons();
@@ -1281,7 +1282,7 @@ static int result_page(void) {
             redraw = 1;
         if (redraw) {
             pg_draw(page % pages, "MESH SPIKE",
-                    suite_keys_text("A/B pages, Start: again, A+B+X+Y: menu"));
+                    suite_keys_text("A/B pages, Start: again, hold A: menu"));
             redraw = 0;
         }
         if (!shot) {
@@ -1307,6 +1308,7 @@ int main(int argc, char **argv) {
     sh4der_netload_mark("main started");
 #endif
     suite_init();
+    sh4der_reset_install();
     sh4der_fault_init(&crumbs);
 #if NETRUN
     sh4der_netload_start(net_cleanup);

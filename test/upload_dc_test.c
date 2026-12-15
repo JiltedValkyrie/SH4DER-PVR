@@ -27,6 +27,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <ksma_sqsend.h>
@@ -575,6 +576,7 @@ static void scene_free(void) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     int ok = 1;
     unsigned s;
     unsigned i;

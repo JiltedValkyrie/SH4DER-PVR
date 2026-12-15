@@ -48,6 +48,7 @@
 #ifdef _arch_dreamcast
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include "../../include/sh4der_pvrx.h"
 #include <malloc.h>
 #include <dc/minifont.h>
@@ -931,6 +932,7 @@ int main(int argc, char **argv) {
        default 16-word blocks for the two lists, PSM_OPB_EXTRA times that again as the overflow pool */
     init.vertex_buf_size = PSM_TA_VBUF;
     suite_init();                            /* the suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
 #ifdef PSM_VIEWCOST
 vc_rerun:                                    /* Start on the last result page comes back here (vc_pages, vc_again) */
     hud_tick = HUD_EVERY; win_frames = 0; win_rnd_ns = 0; win_us[0] = win_us[1] = win_us[2] = win_us[3] = 0;

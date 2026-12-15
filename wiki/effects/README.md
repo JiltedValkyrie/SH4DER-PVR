@@ -84,6 +84,7 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [PVR Extensions](pvrx.md) | Extras on top of KallistiOS's graphics driver: a wait for the end of a render that wakes up at once, a copy from video memory to RAM by DMA, counts of the tile accelerator's errors, the graphics chip's revision number, and a change of the clip rectangle |
 | [QR test page [qrpage]](qrpage.md) | A page of QR codes with known contents, shown on a result page and read back from a photograph to check the screen |
 | [Rain Splashes](splash.md) | Little crowns of water where rain lands, from the emitter's own drops and a few extra |
+| [Reset buttons [reset]](reset.md) | Hold A, B, X, Y and Start on any controller to end the program and go back to the loader, with the fault catcher turned off first (a helper) |
 | [Result pages [page]](page.md) | Result pages for the console tests: text with a checksum line (so a photo of the screen can be checked) and graphs, drawn straight into the screen after the graphics chip is shut down |
 | [Rising Lights](rise.md) | Lights that lift off, drift up and become stars |
 | [Screen Distortion](warp.md) | Draws the finished picture again through a bent grid of triangles: a shockwave, heat haze, an underwater wobble, a speed blur, big pixels, or a dither pattern |

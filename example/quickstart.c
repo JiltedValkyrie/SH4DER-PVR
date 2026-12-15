@@ -1,9 +1,11 @@
 #include <stdio.h>
+#include "sh4der_reset.h"
 #include "sh4dow_dc.h"
 
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     /* Posed joints in the vertices' space, their sphere radii, their bone ids: a head, a neck, a chest. */
     const sh4dow_limb_t limbs[3] = {
         { { 0.0f, 0.0f, 1.70f }, 0.10f, 12, SH4DOW_LIMB_HEAD },

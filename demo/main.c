@@ -36,6 +36,7 @@
    All maths is SH4ZAM (the view transform: XMTRX, one FTRV a vertex); all drawing is KallistiOS PVR. A serial line every two seconds
    carries the numbers. */
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <dc/minifont.h>
 #include <stdio.h>
 #include <string.h>
@@ -1012,6 +1013,7 @@ static void input(float dt) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     pvr_init_defaults();
     BOOT_TRACE("pvr up");
     pvr_set_bg_color(0.20f, 0.38f, 0.72f);   /* a deeper sky: under the bloom threshold, so only the sun and the lamps glow */

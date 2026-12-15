@@ -53,6 +53,7 @@
    milliseconds. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <dc/sound/sound.h>
 #include <dc/sound/sfxmgr.h>
 #include <dc/sound/stream.h>
@@ -882,6 +883,7 @@ int main(int argc, char **argv) {
     sh4der_asset_pc_root(BI_PC_ROOT);   /* a file not on the disc: from the PC */
 #endif
     suite_init();                           /* on a disc with a menu: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     suite_leave_hook(unhook);
     sh4der_rumble_init();
     memset(&params, 0, sizeof params);

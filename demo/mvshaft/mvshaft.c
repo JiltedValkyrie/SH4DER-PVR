@@ -24,6 +24,7 @@
    the air on and off. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <dc/minifont.h>
 #include <stdint.h>
 #include <sh4zam/shz_sh4zam.h>
@@ -635,6 +636,7 @@ static void read_pad(uint32_t *prev) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     pvr_init_params_t params = {
         .opb_sizes = { PVR_BINSIZE_32, PVR_BINSIZE_32, PVR_BINSIZE_16, PVR_BINSIZE_0,
                        PVR_BINSIZE_0 },

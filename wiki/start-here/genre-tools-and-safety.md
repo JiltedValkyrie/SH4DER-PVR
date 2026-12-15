@@ -2,7 +2,7 @@
 title: "Genre guide: tools and safety"
 tags: [start, guide, safety, tools, pvr, hardware]
 updated: 2026-12-06
-sources: [demo/psm/psm_dc.c, include/sh4der_guard.h, include/sh4der_waitrun.h, include/sh4der_fault.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, include/sh4der_ramp.h, include/sh4der_viewcull.h, include/sh4der_colour.h, include/sh4der_campath.h, include/sh4der_fxcam.h, include/sh4der_costsweep.h, include/sh4der_split.h, include/sh4der_frame.h, include/sh4der_core.h, tools/ao_bake_core.h, README.md, AGENTS.md, wiki/effects/guard.md, wiki/effects/fault.md, wiki/effects/tilecut.md, wiki/effects/pvrx.md, wiki/effects/waitrun.md, wiki/effects/ramp.md, wiki/effects/viewcull.md, wiki/effects/colour.md, wiki/effects/campath.md, wiki/effects/fxcam.md, wiki/effects/costsweep.md, wiki/effects/split.md, wiki/effects/frame.md, wiki/effects/core.md, wiki/effects/aobake.md, wiki/methods/small-world.md, wiki/methods/fault-catcher.md, include/sh4der_quaddiv.h, wiki/effects/quaddiv.md, include/sh4der_passcol.h, wiki/effects/passcol.md]
+sources: [demo/psm/psm_dc.c, include/sh4der_guard.h, include/sh4der_waitrun.h, include/sh4der_fault.h, include/sh4der_tilecut.h, include/sh4der_pvrx.h, include/sh4der_ramp.h, include/sh4der_viewcull.h, include/sh4der_colour.h, include/sh4der_campath.h, include/sh4der_fxcam.h, include/sh4der_costsweep.h, include/sh4der_split.h, include/sh4der_frame.h, include/sh4der_core.h, tools/ao_bake_core.h, README.md, AGENTS.md, wiki/effects/guard.md, wiki/effects/fault.md, wiki/effects/tilecut.md, wiki/effects/pvrx.md, wiki/effects/waitrun.md, wiki/effects/ramp.md, wiki/effects/viewcull.md, wiki/effects/colour.md, wiki/effects/campath.md, wiki/effects/fxcam.md, wiki/effects/costsweep.md, wiki/effects/split.md, wiki/effects/frame.md, wiki/effects/core.md, wiki/effects/aobake.md, wiki/methods/small-world.md, wiki/methods/fault-catcher.md, include/sh4der_quaddiv.h, wiki/effects/quaddiv.md, include/sh4der_passcol.h, wiki/effects/passcol.md, include/sh4der_reset.h, wiki/effects/reset.md]
 ---
 # Genre guide: tools and safety
 
@@ -34,6 +34,13 @@ This guide is about safety and speed more than about pictures. Most of the parts
 **Use it when:** a test program dies and leaves nothing on the screen.
 **How to use it:** call `sh4der_fault_init` after `pvr_init`, and call `sh4der_fault_beat` once per frame. A hang is reported after `SH4DER_FAULT_HANG_VBLANKS` 120 vertical blanks without a beat. Keep `SH4DER_FAULT_TEST` out of builds for players, because it forces faults.
 **Read more:** [header](../../include/sh4der_fault.h), [effect page](../effects/fault.md), [the fault catcher method](../methods/fault-catcher.md).
+
+### Reset buttons [reset]
+
+**What it looks like:** nothing on screen until you use it. Holding A, B, X, Y and Start together on any controller ends the program, and the console goes back to dcload-ip.
+**Use it when:** a program runs on a development console and has no way out of its own.
+**How to use it:** include `sh4der_reset.h` after `<kos.h>` and call `sh4der_reset_install()` once at the top of `main`, after `suite_init` when the program has it. The reset turns the fault catcher off before it exits, so no exit screen is shown.
+**Read more:** [header](../../include/sh4der_reset.h), [effect page](../effects/reset.md).
 
 ### Tile-cut pass [tilecut]
 

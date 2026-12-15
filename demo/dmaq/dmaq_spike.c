@@ -33,6 +33,7 @@
    The result page: A and B turn pages; Start runs the sweep again. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -897,7 +898,7 @@ static void report(void) {
     if (rows_run == N_BUDGETS)
         plot_rows();
     if (tm_stop)
-        say("Stopped from the menu chord.");
+        say("Stopped by the hold of A.");
 }
 
 /* The sweep: every mode in turn. It stops after a row that could not give the channel
@@ -943,7 +944,7 @@ static void show_video(void) {
     pg_init();
 }
 
-/* Shows the result until Start (1: run the same entry again) or the chord (0: the menu). */
+/* Shows the result until Start (1: run the same entry again) or a hold of A (0: the menu). */
 static int result_page(void) {
     unsigned page = 0u;
     uint32_t prev = tm_buttons();
@@ -964,7 +965,7 @@ static int result_page(void) {
             redraw = 1;
         if (redraw) {
             pg_draw(page % pages, "DMA QUEUE, BUDGET SWEEP",
-                    suite_keys_text("A/B pages, Start: again, A+B+X+Y: menu"));
+                    suite_keys_text("A/B pages, Start: again, hold A: menu"));
             redraw = 0;
         }
         prev = now;
@@ -981,6 +982,7 @@ int main(int argc, char **argv) {
     sh4der_netload_mark("main started");
 #endif
     suite_init();
+    sh4der_reset_install();
     sh4der_fault_init(&crumbs);
 #if NETRUN
     sh4der_netload_start(net_cleanup);

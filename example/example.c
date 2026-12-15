@@ -8,6 +8,7 @@
 */
 
 #include <stdio.h>
+#include "sh4der_reset.h"
 #include "sh4dow_dc.h"
 
 typedef struct {
@@ -21,6 +22,7 @@ enum { HEAD, NECK, CHEST, HAND = 9 };
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     /* Posed joints and sphere radii, in the vertices' space. */
     const sh4dow_limb_t limbs[3] = {
         { { 0.0f, 0.0f, 1.70f }, 0.10f, HEAD,  SH4DOW_LIMB_HEAD },

@@ -1,9 +1,11 @@
 #include <stdio.h>
+#include "sh4der_reset.h"
 #include "sh4dow_dc.h"
 
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     /* A skeleton's bind pose node spheres, model space, Z up, +Y left: pelvis, left foot, right foot. Height 0 to 1. */
     const float node[3][3] = { { 0.0f, 0.0f, 0.50f }, { 0.0f, 0.10f, 0.04f }, { 0.0f, -0.10f, 0.04f } };
     const float node_radius[3] = { 0.12f, 0.05f, 0.05f };

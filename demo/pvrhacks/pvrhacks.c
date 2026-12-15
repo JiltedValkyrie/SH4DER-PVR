@@ -92,6 +92,7 @@
  */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <dc/minifont.h>
 #include <stdarg.h>
 #include <string.h>
@@ -1226,6 +1227,7 @@ int main(int argc, char **argv) {
 
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
 #ifndef SH4DER_ASSET_DISC_ONLY
     sh4der_asset_pc_root(PH_PC_ROOT);   /* a file not on the disc: from the PC */
 #endif

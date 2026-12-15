@@ -54,6 +54,7 @@
    unchanged. On a disc of the game's own there is no menu and the plane choice has no MAIN MENU. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <sh4zam/shz_sh4zam.h>
 
 #include "pd.h"
@@ -331,6 +332,7 @@ int main(int argc, char **argv) {
     sh4der_asset_pc_root(PD_PC_ROOT);   /* a file not on the disc: from the PC */
 #endif
     suite_init();                           /* on the suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     suite_leave_hook(hooks_off);
     if (!boot()) {
         teardown();

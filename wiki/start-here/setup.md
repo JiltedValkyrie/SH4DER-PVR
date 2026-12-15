@@ -67,6 +67,7 @@ They are listed in [`AGENTS.md`](../../AGENTS.md), "Files". [Your first hour](fi
 - Test on a real console. An emulator shows the picture but not the speed of the console (see [Benchmarking](../methods/benchmarking.md)).
 - Put each disc image you build in `out/cdi` at the top of the repository (the Makefile's `CDI_DIR`), and never overwrite one.
 - For the toolchain, the KOS flags and the lessons of building for a Dreamcast at all, read `third_party/dc-forerunner/DREAMCAST_MAGIC.md`.
+- To leave a program on the console without a power cycle, hold A, B, X, Y and Start together. A program gets this by including `sh4der_reset.h` and calling `sh4der_reset_install()` once at the top of `main`; every program in this repository does. The console goes back to dcload-ip. See [reset buttons](../effects/reset.md).
 
 ## Rules for every code change
 

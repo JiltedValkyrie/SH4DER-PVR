@@ -35,6 +35,7 @@
    longer than LIMIT_NS. The fault catcher (include/sh4der_fault.h) is in. Only a real console's run is evidence. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdarg.h>
 #include <stdio.h>
 
@@ -759,6 +760,7 @@ int main(int argc, char **argv) {
     sh4der_asset_pc_root(HERO_PC_ROOT);   /* a file not on the disc: from the PC */
 #endif
     suite_init();
+    sh4der_reset_install();
     vid_set_mode(DM_640x480, PM_RGB565);
     pg_init();
     vid_clear(0, 0, 0);

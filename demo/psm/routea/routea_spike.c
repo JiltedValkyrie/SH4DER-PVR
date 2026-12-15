@@ -30,6 +30,7 @@
    Build: python demo/psm/routea/build.py --tag <new tag> [--elf-only]. A plain ELF: it also runs from the suite's menu. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdarg.h>
 
 #define SH4DER_FAULT_IMPL
@@ -591,6 +592,7 @@ int main(int argc, char **argv) {
     int redraw = 1;
 
     suite_init();                           /* on the suite's disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     vid_set_mode(DM_640x480, PM_RGB565);
     pg_init();
     view_make();

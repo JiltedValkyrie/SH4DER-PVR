@@ -31,6 +31,7 @@
  */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <string.h>
 
 #include <sh4zam/shz_sh4zam.h>
@@ -432,6 +433,7 @@ int main(int argc, char **argv) {
     (void)argv;
 
     suite_init();                       /* on the suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     pg_init();
     init.vertex_buf_size = 1024 * 1024; /* the room alone is about 270 KB of vertices and the shells more */
     init.opb_overflow_count = 4;

@@ -36,6 +36,7 @@
  * row, up / down steps it (stops at the ends), A steps up and wraps, LT / RT lower / raise the camera, the stick looks,
  * X pauses the time, Start resets the view. */
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <dc/minifont.h>
 #include <dc/vblank.h>
 #include "sh4der_water.h"
@@ -654,6 +655,7 @@ int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
     suite_init();   /* on the test suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     if (suite_present()) sh4der_waitrun_init(&wr_run, SH4DER_WAITRUN_SECONDS);   /* from the suite's menu: a timed run that ends on a results page */
     pvr_init_params_t init = pvr_default_params;
     pvr_stats_t stats;

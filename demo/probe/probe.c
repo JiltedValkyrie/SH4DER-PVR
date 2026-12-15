@@ -40,6 +40,7 @@
    the label, PVR_SET for the two clamp registers KallistiOS has no call for.
    All maths is SH4ZAM (shz_sinf, shz_sincosf); the pixel compare is integer arithmetic on read-back bytes. */
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <dc/minifont.h>
 #include <stdio.h>
 #include <string.h>
@@ -771,6 +772,7 @@ static void probe_draw(int s, unsigned frame) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     /* opaque, opaque modifier, translucent, translucent modifier bins on; punch-through off (nothing here uses it) */
     pvr_init_params_t init = {
         { PVR_BINSIZE_16, PVR_BINSIZE_16, PVR_BINSIZE_16, PVR_BINSIZE_16, PVR_BINSIZE_0 },

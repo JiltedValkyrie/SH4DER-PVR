@@ -2755,6 +2755,14 @@ A program compiles `src/sh4der_rumble.c` with its own sources. Call it from the 
 | SH4DER_RUMBLE_FREQ | 26 | The motor's vibration frequency setting, 4 to 59 on most packs |
 | SH4DER_RUMBLE_STOP_MS | 50 | The longest sh4der_rumble_stop waits for the controller bus, ms |
 
+## The reset buttons (leave a program from the controller)
+
+`include/sh4der_reset.h`, header only. Holding A, B, X, Y and Start together on any controller (KallistiOS's `CONT_RESET_BUTTONS`) ends the program and goes back to the loader, dcload-ip on a development console. wiki/effects/reset.md is the guide.
+
+- **Install.** `sh4der_reset_install()` once at the top of `main`, after `suite_init` when the program has it. It returns 0, or -1 when KallistiOS could not add the callback. On a host it does nothing and returns 0.
+- **What runs.** KallistiOS's controller driver calls the reset on its own worker thread. It calls `sh4der_fault_disarm()` when the fault catcher is linked, then `arch_exit()`, which runs the `atexit` handlers, shuts KallistiOS down and returns to the loader.
+- **Clean-up.** Code after the program's frame loop does not run. Put anything that must happen on the way out in an `atexit` handler.
+
 
 ## The menu logic
 
@@ -2800,7 +2808,7 @@ Not for: drawing (the caller's), or a list of more than 511 rows.
 
 ## The fault catcher
 
-`include/sh4der_fault.h`, header only: the Dreamcast part is under `_arch_dreamcast`, and one file defines `SH4DER_FAULT_IMPL`. After `pvr_init` (and again after any later one), keep one `sh4der_fault_crumbs_t` and call `sh4der_fault_init(&crumbs)`; once a frame `sh4der_fault_beat`, then the setters for the stage and the counts. On an exception, an assert, an exit or `SH4DER_FAULT_HANG_VBLANKS` vblanks with no beat, it writes the registers, the return addresses found on the stack and the breadcrumbs over the frame buffer in minifont. A hang is caught only while interrupts run. Never build `SH4DER_FAULT_TEST` (its forced faults) into a program for players. `test/fault_test.c` tests the formatting on the host. PROTOTYPE: no console run has shown it catching a fault; PVR-183 and PVR-208 froze with no HANG screen (MEASURED, one run each, the cause OPEN). wiki/effects/fault.md and wiki/methods/fault-catcher.md.
+`include/sh4der_fault.h`, header only: the Dreamcast part is under `_arch_dreamcast`, and one file defines `SH4DER_FAULT_IMPL`. After `pvr_init` (and again after any later one), keep one `sh4der_fault_crumbs_t` and call `sh4der_fault_init(&crumbs)`; once a frame `sh4der_fault_beat`, then the setters for the stage and the counts. On an exception, an assert, an exit or `SH4DER_FAULT_HANG_VBLANKS` vblanks with no beat, it writes the registers, the return addresses found on the stack and the breadcrumbs over the frame buffer in minifont. A hang is caught only while interrupts run. Never build `SH4DER_FAULT_TEST` (its forced faults) into a program for players. Before a planned exit, `sh4der_fault_disarm()` turns off the exit screen and the hang watchdog, so the exit goes back to the loader; the reset buttons (`sh4der_reset.h`) call it. `test/fault_test.c` tests the formatting on the host. PROTOTYPE: no console run has shown it catching a fault; PVR-183 and PVR-208 froze with no HANG screen (MEASURED, one run each, the cause OPEN). wiki/effects/fault.md and wiki/methods/fault-catcher.md.
 
 ### Fault tuning
 

@@ -37,6 +37,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <arch/dmac.h>
 #include <dc/asic.h>
 #include <dc/cache.h>
@@ -1021,6 +1022,7 @@ static void group4(void) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     static const char *const next[4] = { "START: VRAM by cache", "START: G2 DMA", "START: G2 to VRAM", "(end)" };
     static void (*const group[3])(void) = { group2, group3, group4 };
     unsigned page = 0, pages, held = ~0u, done = 1;

@@ -28,6 +28,7 @@ This folder is the whole library, with SH4ZAM (the maths) and KallistiOS (the dr
 - **A program includes the library; the library never includes a program.**
 - **Test:** would a different program want this file? Then it is not a program-specific file.
 - **Every console test gives the console back to dcload-ip.** Nobody should have to reset the console. A test, spike or demo shuts down what it started and returns from `main` once its checks and screenshots are done, so dcload-ip comes back and the next program is sent with dc-tool-ip. Do not use `tools/netload.py` or wait for a program over UDP. Result lines go out with `printf` through dcload, and screenshots are files through dcload (`sh4der_netshot_files`). A test with a menu has an entry that quits the same way.
+- **Every Dreamcast program installs the reset buttons.** Include `sh4der_reset.h` after `<kos.h>` and call `sh4der_reset_install()` once at the top of `main`.
 - **Anything in the library may be used.** A client may call any header in `include/` or `tools/` as soon as it is in the repository. A row in `wiki/features.md`, the README or any other list is documentation, not permission: a missing row is a gap in the docs to report, never a reason to wait. Its maturity there says how far it has been run on a console, not whether it may be used.
 
 ## Writing standard: standing rule for every agent

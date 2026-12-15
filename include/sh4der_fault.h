@@ -403,6 +403,12 @@ static inline unsigned sh4der_fault_format(const sh4der_fault_report_t *r, const
    heartbeat). Call after pvr_init. 0, or -1 when a hook was refused. */
 int sh4der_fault_init(sh4der_fault_crumbs_t *crumbs);
 
+/* Stand the catcher down before a planned exit: the hang watchdog stays quiet, and the exit
+   shows no exit screen and goes back to the loader. An exception or a failed assert before the
+   exit is still reported. The controller reset (sh4der_reset.h) calls it. Weak, so that header
+   can call it only when the catcher is linked. */
+void sh4der_fault_disarm(void) __attribute__((weak));
+
 #ifdef SH4DER_FAULT_TEST
 /* TEST HOOK: fault or hang on purpose, to see the screens on a console. */
 enum { SH4DER_FAULT_TEST_ADDRESS = 0, SH4DER_FAULT_TEST_ILLEGAL = 1, SH4DER_FAULT_TEST_SPIN = 2, SH4DER_FAULT_TEST_BLOCK = 3, SH4DER_FAULT_TEST_ASSERT = 4 };
@@ -435,6 +441,7 @@ static sh4der_fault_watch_t sh4der_fault_watch_;
 static kthread_t *sh4der_fault_main_;
 static int sh4der_fault_interlace_;
 static volatile int sh4der_fault_shown_;
+static volatile int sh4der_fault_disarmed_;         /* 1 after sh4der_fault_disarm */
 static int sh4der_fault_vblank_id_ = -1;            /* the watchdog's vblank handler, removed on a quiet exit */
 static sh4der_fault_report_t sh4der_fault_rep_;
 static char sh4der_fault_ln_[SH4DER_FAULT_ROWS][SH4DER_FAULT_COLS + 1u];
@@ -533,6 +540,7 @@ static void sh4der_fault_vblank_(uint32_t code, void *data) {
     (void)code; (void)data;
     if (!sh4der_fault_crumbs_ || !sh4der_fault_watch_step(&sh4der_fault_watch_, sh4der_fault_crumbs_->beat, SH4DER_FAULT_HANG_VBLANKS)) return;
     if (sh4der_fault_shown_) return;
+    if (sh4der_fault_disarmed_) return;
     sh4der_fault_shown_ = 1;
     KSMA_ZERO_OBJECT(r);
     r->kind = SH4DER_FAULT_HANG;
@@ -588,7 +596,7 @@ static void sh4der_fault_exit_(void) {
 
     if (sh4der_fault_shown_) return;
     sh4der_fault_shown_ = 1;
-    if (!SH4DER_FAULT_EXIT_SCREEN) {
+    if (!SH4DER_FAULT_EXIT_SCREEN || sh4der_fault_disarmed_) {
         if (sh4der_fault_vblank_id_ >= 0) vblank_handler_remove(sh4der_fault_vblank_id_);
         sh4der_fault_vblank_id_ = -1;
         return;                                    /* the exit goes on, back to the loader */
@@ -600,6 +608,10 @@ static void sh4der_fault_exit_(void) {
     sh4der_fault_show_(r);
 }
 
+void sh4der_fault_disarm(void) {
+    sh4der_fault_disarmed_ = 1;
+}
+
 int sh4der_fault_init(sh4der_fault_crumbs_t *crumbs) {
     int bad = 0;
 
@@ -609,6 +621,7 @@ int sh4der_fault_init(sh4der_fault_crumbs_t *crumbs) {
     sh4der_fault_main_ = thd_get_current();
     sh4der_fault_interlace_ = (vid_mode->flags & VID_INTERLACE) != 0;
     sh4der_fault_shown_ = 0;
+    sh4der_fault_disarmed_ = 0;
     bad |= irq_set_handler(EXC_UNHANDLED_EXC, sh4der_fault_exception_, NULL) < 0;
     bad |= irq_set_handler(EXC_DOUBLE_FAULT, sh4der_fault_exception_, (void *)1) < 0;
     if (sh4der_fault_vblank_id_ >= 0) vblank_handler_remove(sh4der_fault_vblank_id_);   /* a second init */

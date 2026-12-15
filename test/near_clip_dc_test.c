@@ -33,6 +33,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdint.h>
 #include <stdio.h>
 
@@ -319,6 +320,7 @@ static void run_scene(const char *name, uint32_t batch) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     uint32_t batch;
 
     nc_run_all();

@@ -29,6 +29,7 @@
  */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <string.h>
 
 #include <sh4zam/shz_sh4zam.h>
@@ -136,6 +137,7 @@ int main(int argc, char **argv) {
     (void)argv;
 
     suite_init();                       /* on the suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     pvr_init_defaults();                /* direct lists, no vertex DMA: the store-queue sender needs that */
     sh4der_pvrx_wait_hook(1);
     suite_leave_hook(leave_pvrx_);

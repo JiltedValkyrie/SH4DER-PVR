@@ -79,6 +79,7 @@ The copy back to RAM lets a game move a texture out of video memory when it runs
 | [Effects](wiki/effects/README.md) | One page per effect: what it does and how to use it |
 | [Reference](wiki/reference.md) | Every call and tuning table, the tests, the demos, the real-hardware rules |
 | [Glossary](wiki/glossary.md) | What the words mean |
+| [Reset buttons](wiki/effects/reset.md) | Hold A, B, X, Y and Start to leave a program and go back to the loader |
 
 ## Add it to a project
 
@@ -88,6 +89,8 @@ Each effect is one header in `include/`, plus a `.c` file in `src/` when it draw
 
 1. run `make dc SH4ZAM=/path/to/sh4zam` and link `build/libsh4der_core.a`; or
 2. compile `src/sh4der_core.c` and the `.c` files of the effects you use with `kos-cc` and the flags in the Makefile's `DC_FLAGS`.
+
+To let a player leave the program by holding A, B, X, Y and Start, include `sh4der_reset.h` after `<kos.h>` and call `sh4der_reset_install()` once at the top of `main` ([reset buttons](wiki/effects/reset.md)).
 
 ## Build and test
 

@@ -40,6 +40,7 @@
 */
 
 #include <kos.h>
+#include "../../../include/sh4der_reset.h"
 #include <math.h>
 #include <stdarg.h>
 #include "ab_model.h"
@@ -777,6 +778,7 @@ static void run_cached(void) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     unsigned page = 0, pages, held = ~0u;
     int part2 = 0;
 

@@ -32,6 +32,7 @@
    Build: python demo/psm/ao/build.py --spike hen --tag <new tag>. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdarg.h>
 
 #define SH4DER_FAULT_IMPL
@@ -603,6 +604,7 @@ int main(int argc, char **argv) {
     int redraw = 1;
 
     suite_init();                           /* the suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     vid_set_mode(DM_640x480, PM_RGB565);
     pg_init();
     perf_cntr_start(PRFC1, PMCR_ELAPSED_TIME_MODE, PMCR_COUNT_CPU_CYCLES);

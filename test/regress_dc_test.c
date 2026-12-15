@@ -31,6 +31,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -3026,6 +3027,7 @@ static unsigned scenes_selected(void) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     unsigned s;
 
     if (!pvr_start(0)) {

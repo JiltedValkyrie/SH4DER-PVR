@@ -56,6 +56,7 @@
    Build: python demo/psm/ao/build.py --spike ao4 --tag <new tag>. */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdarg.h>
 
 #define SH4DER_FAULT_IMPL
@@ -1061,6 +1062,7 @@ int main(int argc, char **argv) {
     int redraw = 1;
 
     suite_init();                           /* the suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     vid_set_mode(DM_640x480, PM_RGB565);
     pg_init();
     vid_clear(0, 0, 0);

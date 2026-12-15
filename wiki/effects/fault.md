@@ -66,6 +66,7 @@ The code is all in one header, [include/sh4der_fault.h](../../include/sh4der_fau
 - It cannot catch an exception while exceptions are blocked (the processor resets instead). It also cannot catch KallistiOS's own panic and abort, which have no hook.
 - CALLS lists return addresses found on the stack, and stale ones from earlier calls can be there too. Read the list as "these functions were called, but perhaps not all are still running".
 - If a second fault happens while the catcher is drawing, the program stops on the spot.
+- A planned exit shows the `*** EXIT ***` screen and stops there, unless `sh4der_fault_disarm()` is called first. The [reset buttons](reset.md) call it for you.
 
 ## See also
 

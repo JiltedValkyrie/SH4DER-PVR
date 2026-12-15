@@ -36,6 +36,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdarg.h>
 
 #define SH4DER_FAULT_IMPL
@@ -270,6 +271,7 @@ static void launch(unsigned i) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     static const char *const ended[3] = { "ended", "left by the player", "FAULT PAGE" };
     const unsigned from = suite_mail.index, status = suite_mail.status;
     const uint32_t place = suite_mail.spare;

@@ -8,6 +8,7 @@
 #include "sh4der_pvrx.h"
 #ifdef _arch_dreamcast
 #include <kos.h>
+#include "sh4der_reset.h"
 #include "sh4der_suite.h"
 #include "sh4der_waitrun.h"
 static sh4der_waitrun_t wr_run;
@@ -250,6 +251,7 @@ int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
     suite_init();   /* on the test suite disc: the menu's binary into RAM, before anything else */
+    sh4der_reset_install();
     if (suite_present()) sh4der_waitrun_init(&wr_run, SH4DER_WAITRUN_SECONDS);   /* from the suite's menu: a timed run that ends on a results page */
     ocean_settings_t s={0,0,-0.045f,1,1,1,1,1,1};
     if (suite_present()) ocean_preset_apply(&s,1);   /* the timed run uses PERFORMANT (about 2,000 water triangles): the QUALITY look is 8 frames a second and hides the wait */

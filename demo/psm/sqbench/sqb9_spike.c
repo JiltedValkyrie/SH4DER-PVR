@@ -25,6 +25,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -461,6 +462,7 @@ int main(int argc, char **argv) {
     int redraw = 1;
 
     suite_init();
+    sh4der_reset_install();
     vid_set_mode(DM_640x480, PM_RGB565);
     pg_init();
     run_all(&rev, &sb);

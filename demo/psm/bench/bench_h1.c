@@ -22,6 +22,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <arch/dmac.h>
 #include <dc/cache.h>
 #include <stdarg.h>
@@ -790,6 +791,7 @@ static void group3(void) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     static const char *const next[4] = { "START: DMA, bus", "START: OC-RAM", "(end)", "(end)" };
     unsigned page = 0, pages, held = ~0u, done = 1;
 

@@ -31,6 +31,7 @@
 */
 
 #include <kos.h>
+#include "sh4der_reset.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -216,6 +217,7 @@ static int release_channel(void) {
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
+    sh4der_reset_install();
     pvr_init_params_t params = pvr_default_params;
     int ok = 1;
     int drained;
