@@ -36,6 +36,16 @@
 #define WAIT_MS_MIN     1u        /* genwait reads a timeout of 0 as no timeout */
 #define IDLE_TRUST_US   20u       /* an idle channel means a piece ended once it is this old */
 #define BUSY_READ_US    50u       /* a begin reads the channel this often while it waits */
+#define SR_IMASK        0x000000f0u   /* the status register's interrupt mask bits */
+#define US_PER_MS       1000u
+
+/* How sh4der_dmaq_pause waits for the running piece (include/sh4der_dmaq.h). */
+#ifndef SH4DER_DMAQ_PAUSE_MODE
+#define SH4DER_DMAQ_PAUSE_MODE SH4DER_DMAQ_PAUSE_SPIN
+#endif
+_Static_assert(SH4DER_DMAQ_PAUSE_MODE >= SH4DER_DMAQ_PAUSE_SLEEP
+               && SH4DER_DMAQ_PAUSE_MODE <= SH4DER_DMAQ_PAUSE_SPIN,
+               "SH4DER_DMAQ_PAUSE_MODE is 1, 2 or 3");
 
 /* ---- channel 3 of the SH-4's DMA controller ---- */
 
@@ -72,6 +82,8 @@ static int on;
 static uint32_t way = SH4DER_DMAQ_PVR;   /* the channel in use, or held, or last used */
 static int held;                  /* 1: the queue is off but still holds its channel */
 static int sleepers;              /* threads asleep in sh4der_dmaq_wait */
+static int pause_sleepers;        /* threads asleep in sh4der_dmaq_pause */
+static int pause_wait_obj;        /* what those threads sleep on: only its address is used */
 static int budget_set;            /* 1: sh4der_dmaq_budget chose the budget */
 static uint32_t budget;           /* the budget sh4der_dmaq_budget chose; kept across init */
 static ch3_regs_t ch3_saved;      /* channel 3 as init found it */
@@ -200,6 +212,16 @@ static int wake_if_empty(void) {
     return 1;
 }
 
+/* Wake every pause that sleeps for the running piece, whether or not the queue is empty: the
+   pause waits for one piece, not for the queue. Each woken pause looks at the piece again and
+   sleeps again if it still runs. Interrupts off. 1 when it woke someone. */
+static int wake_paused(void) {
+    if (!pause_sleepers)
+        return 0;
+    genwait_wake_all(&pause_wait_obj);
+    return 1;
+}
+
 /* The running piece's end: the channel off, the piece counted. Interrupts off. */
 static void end_piece(void) {
     chan_end();
@@ -217,7 +239,7 @@ static int piece_idle(uint64_t now) {
    (already stopped) is cleared, and the queue halts. Otherwise the piece has ended when the
    channel reads idle, and is overdue when it does not: the queue halts. A running copy is
    never stopped. Interrupts off. */
-static void settle_piece(void) {
+static void settle_piece_now(void) {
     if (!q.piece)
         return;
     if (way == SH4DER_DMAQ_CH3 && (*reg(DMAC_DMAOR) & DMAOR_STOPPED)) {
@@ -237,11 +259,22 @@ static void settle_piece(void) {
 #endif
 }
 
+/* Settle the piece, then wake any pause sleeping for it: whoever settles a piece (a scene's
+   begin, a wait, a resume) also ends a sleeping pause's wait. Interrupts off. */
+static void settle_piece(void) {
+    settle_piece_now();
+    (void)wake_paused();
+}
+
 /* A piece's end taken: count it, start the next, wake a sleeper. Interrupts off. */
 static void piece_done(void) {
+    int woke;
+
     end_piece();
     kick();
-    if (wake_if_empty())
+    woke = wake_paused();
+    woke |= wake_if_empty();
+    if (woke)
         thd_schedule(true);       /* genwait does not reschedule: run the sleeper now */
 }
 
@@ -254,6 +287,8 @@ static void pvr_evt(uint32_t code, void *data) {
         return;                   /* not a piece of ours */
     if (sh4der_pvrx_vram_download_busy()) {
         q.ends_busy++;
+        if (wake_paused())        /* the pause looks again: the channel may read idle by then */
+            thd_schedule(true);
         return;
     }
     piece_done();
@@ -442,6 +477,7 @@ int sh4der_dmaq_shutdown(void) {
     sh4der_dmaq_drop(&q);
     if (sleepers)
         genwait_wake_all(&q);
+    (void)wake_paused();              /* a pause still asleep wakes, sees the queue off, returns */
     irq_restore(old);
     if (way == SH4DER_DMAQ_PVR) {
         asic_evt_disable(EVT_PVR_DMA_END, ASIC_IRQ_DEFAULT);
@@ -501,7 +537,7 @@ int sh4der_dmaq_wait(uint32_t timeout_us) {
         irq_restore(old);
         return SH4DER_DMAQ_MISUSE;
     }
-    sh4der_dmaq_gap_lift(&q);     /* loading: every copy, with no budget, until the next scene */
+    sh4der_dmaq_gap_lift(&q);     /* no budget until the next scene: nothing is drawn meanwhile */
     kick();
     while (sh4der_dmaq_count(&q) != 0u) {
         const uint64_t spent = now_us() - t0;
@@ -527,13 +563,86 @@ int sh4der_dmaq_wait(uint32_t timeout_us) {
     return r;
 }
 
+/* 1 when the caller may sleep: not in an interrupt, and interrupts were on when it called
+   (`caller` is the status register irq_disable saved). A thread that sleeps with interrupts
+   off would keep them off until something else runs. */
+static int may_sleep(irq_mask_t caller) {
+    return !irq_inside_int() && (caller & SR_IMASK) != SR_IMASK;
+}
+
+/* How long a sleeping pause may sleep before it must look at the piece again, in ms; 0 is
+   no limit. With the time limit, the sleep ends when the piece becomes overdue. */
+static unsigned int pause_sleep_ms(uint64_t now) {
+    uint64_t left;
+
+    if (SH4DER_DMAQ_PAUSE_MODE == SH4DER_DMAQ_PAUSE_SLEEP_ONLY)
+        return 0u;
+    left = SH4DER_DMAQ_STALL_US - (now - q.piece_us);
+    if (now - q.piece_us >= SH4DER_DMAQ_STALL_US)
+        left = 0u;
+    return (unsigned int)(left / US_PER_MS) + WAIT_MS_MIN;   /* rounded up, never 0 */
+}
+
+/* Sleep until the running piece ends: its end interrupt, or anything that settles it, wakes
+   this thread (wake_paused). The look at the piece and the sleep happen with interrupts off,
+   so an end cannot come between them unseen: genwait queues this thread before interrupts
+   come back. In SH4DER_DMAQ_PAUSE_SLEEP the sleep also ends when the piece becomes overdue,
+   and the piece is then settled (the queue halts). In SH4DER_DMAQ_PAUSE_SLEEP_ONLY there is
+   no time limit; sh4der_dmaq_shutdown wakes a pause still asleep. */
+static void pause_sleep(void) {
+    const int time_limit = SH4DER_DMAQ_PAUSE_MODE == SH4DER_DMAQ_PAUSE_SLEEP;
+    const irq_mask_t old = irq_disable();
+    const uint64_t t0 = now_us();
+
+    while (on) {
+        const uint64_t now = now_us();
+        const uint32_t step = sh4der_dmaq_pause_step_(&q, now, piece_idle(now), time_limit);
+
+        if (step == SH4DER_DMAQ_STEP_DONE)
+            break;
+        if (step == SH4DER_DMAQ_STEP_SETTLE) {
+            settle_piece();
+            break;
+        }
+        q.pause_sleeps++;
+        pause_sleepers++;
+        (void)genwait_wait(&pause_wait_obj, "sh4der_dmaq_pause", pause_sleep_ms(now));
+        pause_sleepers--;
+        q.pause_wakes++;
+    }
+    sh4der_dmaq_pause_waited(&q, (uint32_t)(now_us() - t0));
+    wake_if_empty();
+    irq_restore(old);
+}
+
+/* The pause's wait for a running piece, as the build chose (SH4DER_DMAQ_PAUSE_MODE). */
+static void pause_wait_piece(irq_mask_t caller) {
+    if (SH4DER_DMAQ_PAUSE_MODE == SH4DER_DMAQ_PAUSE_SPIN) {
+        sh4der_dmaq_pause_waited(&q, drain_piece());
+        return;
+    }
+    if (!may_sleep(caller)) {
+        const irq_mask_t old = irq_disable();
+
+        q.pause_no_sleep++;       /* no wait: the pause returns 0 and the caller tries again */
+        irq_restore(old);
+        return;
+    }
+    pause_sleep();
+}
+
+int sh4der_dmaq_pause_mode(void) {
+    return SH4DER_DMAQ_PAUSE_MODE;
+}
+
 int sh4der_dmaq_pause(void) {
     irq_mask_t old = irq_disable();
+    const irq_mask_t caller = old;
 
     sh4der_dmaq_pause_count(&q);
     irq_restore(old);
     if (on && piece_running())
-        (void)drain_piece();
+        pause_wait_piece(caller);
     if (!piece_running() && !chan_busy())
         return 1;
     old = irq_disable();

@@ -13,12 +13,20 @@
     \brief   One queue that owns a DMA channel and moves textures between RAM and video
              memory in the background, only while no scene is being sent.
 
-    A game swaps graphics in and out of video memory while it runs: a weapon's textures are
-    copied back to RAM to free their space, and the next weapon's are copied in. Both copies,
-    up and down, go through one DMA channel (direct memory access: the channel copies the
-    bytes while the CPU does other work). A copy that runs while the CPU sends vertices to the
-    tile accelerator through the store queues is suspected of hanging the console. This queue
-    is the one owner of its channel and keeps the two apart. The channel is chosen at init:
+    This queue keeps a texture upload from failing for lack of room in video memory while the
+    game is being played. It is not for loading and not a general copier. A game swaps
+    graphics in and out of video memory as it runs: a weapon's textures are copied back to RAM
+    to free their space, and the next weapon's are copied in. The channel copies the bytes
+    (direct memory access) while the CPU does other work. Loads upload with pvr_txr_load:
+    nothing else runs during a load, so the CPU is free to copy, and it copies faster than
+    this queue. Keep the queue empty (nothing pushed) through a load.
+
+    Two suspected hangs shape the queue. A queue copy that runs while the CPU sends vertices
+    to the tile accelerator through the store queues is suspected of hanging the console;
+    the gate keeps the two apart. This says nothing about the CPU copying textures with
+    pvr_txr_load between scenes. A queue copy that runs beside a GD-ROM read is suspected of
+    hanging the read (see pause below). The queue is the one owner of its channel. The channel
+    is chosen at init:
     - SH4DER_DMAQ_PVR (the default): the PVR's own DMA (PVR-DMA), the one pvrx's copies use,
       with its end interrupt from the ASIC. While the queue is on, pvrx refuses its blocking
       copies (sh4der_pvrx_vram_download, sh4der_pvrx_vram_upload).
@@ -29,10 +37,10 @@
       copies down so frames stay short, and leaves the copy rate as it was (BUS-072). PVR-DMA
       has no budget by default. The first gap after init has no budget: it starts at the
       first scene hand-off.
-    Which channel does what (wiki/hardware/ledger-bus-dma.md, BUS-074): PVR-DMA, the GD-ROM's
-    G1 DMA and G2 DMA run through DMAC channel 0 in DDT mode; KallistiOS's pvr_dma_transfer,
-    which KallistiOS also calls PVR DMA, is a different copier on channel 2 (the tile
-    accelerator path); KallistiOS's SCI driver uses channel 1; channel 3 is free.
+    Which channel does what (wiki/hardware/ledger-bus-dma.md, BUS-074, reported): PVR-DMA, the
+    GD-ROM's G1 DMA and G2 DMA run through DMAC channel 0 in DDT mode; KallistiOS's
+    pvr_dma_transfer, which KallistiOS also calls PVR DMA, is a different copier on channel 2
+    (the tile accelerator path); KallistiOS's SCI driver uses channel 1; channel 3 is free.
     An address error flag in DMAOR stops all four channels, channel 0's disc reads included
     (BUS-075). On channel 3 the queue reads DMAOR, clears the flag and halts at once. On
     PVR-DMA an address error shows only as an overdue piece, so the queue halts later, after
@@ -44,9 +52,10 @@
       the length, and an optional done flag and callback. The queue holds SH4DER_DMAQ_SLOTS
       jobs and runs them in the order they were pushed, so a download pushed before an upload
       into the same space has finished before the upload starts: a weapon swap is those two.
-    - Copies start only while the gate is open: from the moment a scene is handed off through
-      sh4der_pvrx_scene_finish (or the finish wrap) until the next scene begins through
-      sh4der_pvrx_scene_begin (or the begin wrap). No copy starts while vertices are sent.
+    - Copies start only while no scene is open: the gate is open before the first scene and
+      from each scene's hand-off through sh4der_pvrx_scene_finish (or the finish wrap) until
+      the next scene begins through sh4der_pvrx_scene_begin (or the begin wrap). No copy
+      starts while vertices are sent.
     - A job is moved in pieces of at most SH4DER_DMAQ_CHUNK bytes, one piece at a time in
       either direction. The channel's end interrupt takes each piece as done and starts the
       next while the gate is open. When a scene begins, the begin waits for the piece that
@@ -62,8 +71,9 @@
       SH4DER_DMAQ_OFF, and the program carries on. sh4der_dmaq_shutdown and sh4der_dmaq_init
       turn it on again once the channel reads idle.
     - When a job is done the queue writes 1 into its done flag and calls its callback; a job
-      that failed gets -1. Loading code that needs every copy finished calls sh4der_dmaq_wait,
-      which sleeps until the queue is empty: nobody polls a register.
+      that failed gets -1. Code that needs every copy finished (before it frees a block, or
+      before it shuts down) calls sh4der_dmaq_wait, which sleeps until the queue is empty:
+      nobody polls a register.
     - Free or reuse a video memory block, or a job's RAM, only after every copy into or out of
       it is done: its done flag reads 1, or sh4der_dmaq_wait returned 0. A flag of -1 does
       not free it: after a halt the copy may still run.
@@ -209,6 +219,10 @@ typedef struct SHZ_ALIGNAS(8) sh4der_dmaq {
     uint32_t gap_bytes;       /**< \brief bytes started in this gap */
     uint32_t gap_limited;     /**< \brief 1: the budget holds in this gap */
     uint32_t gaps_full;       /**< \brief gaps that used their whole budget */
+    uint32_t pause_sleeps;    /**< \brief times a pause went to sleep for the running piece */
+    uint32_t pause_wakes;     /**< \brief times a sleeping pause was woken (or its time ran out) */
+    uint32_t pause_no_sleep;  /**< \brief pauses that found a piece but could not sleep */
+    uint32_t pause_max_us;    /**< \brief the longest a pause waited for the running piece */
 } sh4der_dmaq_t;
 
 _Static_assert(sizeof(sh4der_dmaq_t) % 8u == 0u, "the queue is cleared in 8-byte steps");
@@ -227,7 +241,7 @@ static inline void sh4der_dmaq_gap_begin(sh4der_dmaq_t *q) {
 }
 
 /** \brief The budget is lifted until the next hand-off: a program that waits for every copy
-    is loading, and may draw no scene until they are done. */
+    draws no scene until they are done, so the budget has no frame to protect. */
 static inline void sh4der_dmaq_gap_lift(sh4der_dmaq_t *q) {
     q->gap_limited = 0u;
 }
@@ -399,6 +413,34 @@ static inline int sh4der_dmaq_stalled(const sh4der_dmaq_t *q, uint64_t now_us) {
     return q->piece != 0u && now_us - q->piece_us > SH4DER_DMAQ_STALL_US;
 }
 
+/** \name What a sleeping pause does next (sh4der_dmaq_pause_step_)
+    @{ */
+#define SH4DER_DMAQ_STEP_DONE   0u      /**< \brief no piece runs: stop waiting */
+#define SH4DER_DMAQ_STEP_SLEEP  1u      /**< \brief sleep until the piece's end wakes it */
+#define SH4DER_DMAQ_STEP_SETTLE 2u      /**< \brief settle the piece now, then stop waiting */
+/** @} */
+
+/** \brief Internal: one look by a sleeping pause at `now_us`. `idle` is 1 when the channel
+    has read idle for long enough to trust it: the piece ended and its interrupt was lost.
+    `time_limit` is 1 in SH4DER_DMAQ_PAUSE_SLEEP, where an overdue piece is settled (the queue
+    halts); 0 in SH4DER_DMAQ_PAUSE_SLEEP_ONLY, where only an idle channel settles it. */
+static inline uint32_t sh4der_dmaq_pause_step_(const sh4der_dmaq_t *q, uint64_t now_us,
+                                               int idle, int time_limit) {
+    if (q->piece == 0u)
+        return SH4DER_DMAQ_STEP_DONE;
+    if (idle)
+        return SH4DER_DMAQ_STEP_SETTLE;
+    if (time_limit && sh4der_dmaq_stalled(q, now_us))
+        return SH4DER_DMAQ_STEP_SETTLE;
+    return SH4DER_DMAQ_STEP_SLEEP;
+}
+
+/** \brief Count one pause that waited `us` microseconds for the running piece. */
+static inline void sh4der_dmaq_pause_waited(sh4der_dmaq_t *q, uint32_t us) {
+    if (us > q->pause_max_us)
+        q->pause_max_us = us;
+}
+
 /** \brief Count one scene begin that waited `us` microseconds for the running piece. */
 static inline void sh4der_dmaq_begin_waited(sh4der_dmaq_t *q, uint32_t us) {
     q->begin_waits++;
@@ -483,16 +525,18 @@ int sh4der_dmaq_channel_busy(void);
 /** \brief 1 when the job with this ticket has finished (its flag says how). */
 int sh4der_dmaq_done(int ticket);
 
-/** \brief Sleep until the queue is empty: for loading code, between scenes. The budget is
-    lifted until the next scene's hand-off, so a loading screen that draws no scene still
-    empties the queue. 0 empty, -1 timed out, SH4DER_DMAQ_MISUSE at once inside an open
+/** \brief Sleep until the queue is empty, between scenes: before freeing a block the jobs
+    use, or before shutdown. Not a way to load: loads use pvr_txr_load. The budget is
+    lifted until the next scene's hand-off, so a wait with no scene drawn still empties the
+    queue. 0 empty, -1 timed out, SH4DER_DMAQ_MISUSE at once inside an open
     scene or while paused (the gate is shut, nothing would move), SH4DER_DMAQ_OFF when the
     queue is not on or has halted. */
 int sh4der_dmaq_wait(uint32_t timeout_us);
 
 /** \brief Shut the gate for a GD-ROM read (or any other G1 DMA): a safety rule, so no copy of
-    the queue's runs beside a disc read. Waits for the running piece, up to
-    SH4DER_DMAQ_STALL_US as at a scene's begin; a running copy is never stopped.
+    the queue's runs beside a disc read. When a piece runs, the pause waits for it; how it
+    waits is set when the library is built (sh4der_dmaq_pause_mode). A running copy is never
+    stopped.
     1: paused, and the channel reads idle. Start the read, then call sh4der_dmaq_resume once.
     0: not paused (the count is undone), because a copy may still run on the channel (a piece
     was overdue and the queue halted, or a copy that is not the queue's). Do not start the
@@ -501,6 +545,31 @@ int sh4der_dmaq_wait(uint32_t timeout_us);
     queue off too; the count is kept across sh4der_dmaq_init. Call it outside interrupts,
     between scenes or inside one. */
 int sh4der_dmaq_pause(void);
+
+/** \name How sh4der_dmaq_pause waits for the running piece
+    Chosen when src/sh4der_dmaq.c is built, with -DSH4DER_DMAQ_PAUSE_MODE=<mode>.
+    - SH4DER_DMAQ_PAUSE_SPIN (3, the default): the pause spins until the piece ends, reading
+      the channel now and then, for at most SH4DER_DMAQ_STALL_US; an overdue piece halts the
+      queue. The same wait as at a scene's begin.
+    - SH4DER_DMAQ_PAUSE_SLEEP (1): the pause sleeps, and the piece's end interrupt wakes it.
+      If no end comes, it wakes at SH4DER_DMAQ_STALL_US, and the overdue piece halts the
+      queue as in mode 3.
+    - SH4DER_DMAQ_PAUSE_SLEEP_ONLY (2): the pause sleeps until the piece's end interrupt, with
+      no time limit. If the end never comes, the pause sleeps until sh4der_dmaq_shutdown
+      wakes it, and returns 0. The program must notice a call that has not returned (a hang
+      watch) and shut the queue down itself.
+    In modes 1 and 2 a pause that cannot sleep (inside an interrupt, or with interrupts
+    already off) does not wait at all: it returns 0 while a piece runs, and the caller tries
+    again. A scene's begin always waits as in mode 3.
+    @{ */
+#define SH4DER_DMAQ_PAUSE_SLEEP      1
+#define SH4DER_DMAQ_PAUSE_SLEEP_ONLY 2
+#define SH4DER_DMAQ_PAUSE_SPIN       3
+/** @} */
+
+/** \brief The mode sh4der_dmaq_pause was built with: SH4DER_DMAQ_PAUSE_SLEEP, _SLEEP_ONLY or
+    _SPIN. */
+int sh4der_dmaq_pause_mode(void);
 
 /** \brief Resume one pause. When it was the last and no scene is open, the gate opens and the
     next piece starts; inside a scene it opens at the scene's hand-off. 1 opened now, 0 still

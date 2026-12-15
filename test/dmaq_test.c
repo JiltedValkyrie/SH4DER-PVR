@@ -373,11 +373,53 @@ static int budget_checks(void) {
     return 0;
 }
 
+/* What a sleeping pause does at each look: no piece stops the wait, an idle channel settles
+   the piece in both sleeping modes, an overdue piece is settled only with the time limit
+   (mode 1), and with no limit (mode 2) the pause sleeps on however old the piece is. The
+   longest wait counted only grows. */
+static int pause_step_checks(void) {
+    static sh4der_dmaq_t q;
+    sh4der_dmaq_job_t j = job_of(SH4DER_DMAQ_UP, 0u, src[0], 64u);
+    sh4der_dmaq_piece_t p;
+    const uint64_t edge = 100u + SH4DER_DMAQ_STALL_US;
+    int limit;
+
+    sh4der_dmaq_reset(&q);
+    for (limit = 0; limit <= 1; limit++) {
+        if (sh4der_dmaq_pause_step_(&q, 0u, 0, limit) != SH4DER_DMAQ_STEP_DONE)
+            return fail("a pause with no piece did not stop waiting");
+    }
+    sh4der_dmaq_push_job(&q, &j);
+    if (!sh4der_dmaq_next(&q, 100u, &p))
+        return fail("the step piece did not start");
+    for (limit = 0; limit <= 1; limit++) {
+        if (sh4der_dmaq_pause_step_(&q, 100u, 0, limit) != SH4DER_DMAQ_STEP_SLEEP)
+            return fail("a pause on a new piece did not sleep");
+        if (sh4der_dmaq_pause_step_(&q, edge, 0, limit) != SH4DER_DMAQ_STEP_SLEEP)
+            return fail("a pause at the stall limit did not sleep");
+        if (sh4der_dmaq_pause_step_(&q, 100u, 1, limit) != SH4DER_DMAQ_STEP_SETTLE)
+            return fail("an idle channel did not settle the piece");
+    }
+    if (sh4der_dmaq_pause_step_(&q, edge + 1u, 0, 1) != SH4DER_DMAQ_STEP_SETTLE)
+        return fail("an overdue piece was not settled with the time limit");
+    if (sh4der_dmaq_pause_step_(&q, edge * 100u, 0, 0) != SH4DER_DMAQ_STEP_SLEEP)
+        return fail("a pause with no time limit stopped sleeping");
+    sh4der_dmaq_pause_waited(&q, 300u);
+    sh4der_dmaq_pause_waited(&q, 200u);
+    if (q.pause_max_us != 300u)
+        return fail("the longest pause wait went down");
+    if (!sh4der_dmaq_ended(&q, 200u))
+        return fail("the step job did not finish");
+    if (sh4der_dmaq_pause_step_(&q, 200u, 0, 1) != SH4DER_DMAQ_STEP_DONE)
+        return fail("a pause after the piece ended did not stop waiting");
+    return 0;
+}
+
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
     if (job_checks() || ring_checks() || piece_checks() || pause_checks()
-        || addr_error_checks() || budget_checks() || swap_run())
+        || pause_step_checks() || addr_error_checks() || budget_checks() || swap_run())
         return 1;
     printf("dmaq_test: ok\n");
     return 0;
