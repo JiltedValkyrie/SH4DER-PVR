@@ -101,7 +101,9 @@ A test that reads any of these before it writes them gets the values that the la
 static unsigned page, pages = 3;        /* your result pages */
 static int redraw = 1;
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     char rev[40];
 
     suite_init();                       /* first: reads the menu's binary into RAM */

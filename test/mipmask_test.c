@@ -210,7 +210,9 @@ static void beam(void) {
     CHECK(r[3].flags == 0xf0000000u && r[0].flags == 0xe0000000u && r[1].argb == 0xff00ff00u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     layout();
     cut();
     rule();

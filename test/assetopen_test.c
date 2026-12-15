@@ -89,7 +89,9 @@ static int resolve_cases(void) {
     return ok;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     const uint32_t full = SH4DER_ASSET_PATH_MAX;
     int ok = 1;
 

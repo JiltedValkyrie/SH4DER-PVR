@@ -311,7 +311,9 @@ static void report(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0u, pages, prev = 0u;
     int redraw = 1;
 

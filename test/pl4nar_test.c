@@ -339,7 +339,9 @@ static void split(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     defaults();
     mirror();
     rows();

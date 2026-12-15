@@ -218,7 +218,9 @@ static void near_cut(void) {
               "the puddle at the feet is drawn, cut (%u vertices)", c.verts);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     never_stepped();
     wetness();
     share();

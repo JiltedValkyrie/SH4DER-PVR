@@ -58,7 +58,9 @@ static int meets(const psm_frame_t *f, unsigned r, unsigned c) {
     return !(x1 < scene.bnd[0] || x0 > scene.bnd[2] || z1 < scene.bnd[1] || z0 > scene.bnd[3]);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const float pitches[3] = { PSM_PITCH, PSM_PITCH_DOWN, -0.25f };
     const float gx[3] = { 1.0f, 0.0f, 0.0f }, gz[3] = { 0.0f, 0.0f, 1.0f };
     psm_state_t st;

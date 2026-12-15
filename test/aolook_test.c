@@ -13,7 +13,9 @@
 static int fails;
 #define CHECK(c) do { if (!(c)) { fails++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned l, i;
 
     for (l = 0; l < SH4DER_AOLOOK_N; l++) {

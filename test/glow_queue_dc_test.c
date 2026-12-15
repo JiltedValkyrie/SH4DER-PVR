@@ -213,7 +213,9 @@ static int release_channel(void) {
     return 0;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     pvr_init_params_t params = pvr_default_params;
     int ok = 1;
     int drained;

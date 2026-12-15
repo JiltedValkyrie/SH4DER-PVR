@@ -240,7 +240,9 @@ static void t_icon(void) {
     CHECK(out[31 * 16] == 0xf0u && out[31 * 16 + 15] == 0x0au && out[30 * 16 + 4] == 0x89u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     t_table();
     t_file();
     t_damage();

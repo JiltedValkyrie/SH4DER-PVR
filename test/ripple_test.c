@@ -208,7 +208,9 @@ static void disc(void) {
     CHECK((v[n * 3u].argb >> 24) == 255u && (v[n * SH4DER_RIPPLE_BANDS].argb >> 24) == 0u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     texel_and_word();
     texels();
     crests();

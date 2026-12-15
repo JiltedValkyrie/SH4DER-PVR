@@ -169,7 +169,9 @@ static void quads(void) {
     FXH_CHECK(fxh_xm_same(), "XMTRX kept");
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     yaw();
     chase();
     quads();

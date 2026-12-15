@@ -244,7 +244,9 @@ static void ray(void) {
     CHECK(sh4der_curve_ray(&c, h, d, out) == 1 && out[1] == 0.0f && fabsf(out[2] - (eye[2] - 620.0f)) < 0.5f);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     horizon();
     ray();
     formula();

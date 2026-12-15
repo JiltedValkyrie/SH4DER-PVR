@@ -105,7 +105,9 @@ static void roll(void) {
     CHECK(bad == 0u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     blend();
     levels();
     roll();

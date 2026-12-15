@@ -16,7 +16,9 @@ static int fails;
 
 #define POW_TOL 2.0e-3f                     /* levels, at a strength of 2: the power's own error (its note in the header) */
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     sh4der_dofmip_t d, bad;
     const float eye[3] = { 1.0f, 2.0f, 3.0f }, fwd[3] = { 0.0f, 0.0f, 1.0f }, p[3] = { 5.0f, -1.0f, 13.0f };
     float z, prev, t;

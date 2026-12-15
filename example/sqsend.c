@@ -19,7 +19,9 @@ static sh4der_sqsend_gvtx_t ground[2u * COLS] __attribute__((aligned(32)));
 static sh4der_sqsend_mvtx_t model[MODEL_VERTS] __attribute__((aligned(32)));
 static sh4der_sqsend_rec_t recs[16];     /* the records the chip would receive (32 bytes each, aligned by their type) */
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     /* screen space: x, y in pixels, and 1 / w (bigger is nearer) as the third number of each vertex */
     float scr_g[2u * COLS * 3u], uv_g[2u * COLS * 2u], scr_m[MODEL_VERTS * 3u];
     uint32_t argb_g[2u * COLS], argb_m[MODEL_VERTS];

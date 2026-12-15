@@ -164,7 +164,9 @@ static void diff(void) {
     CHECK(d == 1u && e == 8u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     compares();
     refusals();
     order(1);

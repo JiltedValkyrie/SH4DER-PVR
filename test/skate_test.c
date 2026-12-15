@@ -117,7 +117,9 @@ static void run(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     defaults();
     run();
     if (fails) { fprintf(stderr, "skate_test: %d FAILED\n", fails); return 1; }

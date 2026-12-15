@@ -1436,7 +1436,9 @@ static int result_page(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned entry = 0u;
     uint32_t c;
 

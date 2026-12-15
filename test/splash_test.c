@@ -261,7 +261,9 @@ static void atlas(void) {
     FXH_CHECK((t[(h - 1u) * n + h / 2u] >> 12) > 0u && (t[0] >> 12) == 0u, "a crown stands on its cell's foot, clear at its top corner");
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     contacts_match();
     contact_rate();
     extras();

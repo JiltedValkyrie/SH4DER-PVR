@@ -104,7 +104,9 @@ static unsigned cmp_run(const sh4der_psm_raster_t *r, int axes, float a, float b
     return diff;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     const sh4der_psm_cam_t c = make_cam();
     const float up[3] = { 0.0f, 1.0f, 0.0f };
     float sun[3] = { 0.35f, 0.75f, 0.45f }, fit[8][3], corners[8][3], pts[32][3], lo, hi;

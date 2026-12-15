@@ -57,7 +57,9 @@ static void world(const shz_mat4x4_t *m, const float p[3], float out[3]) {
     out[2] = m->col[0].z * p[0] + m->col[1].z * p[1] + m->col[2].z * p[2] + m->col[3].z;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const float waypoints[3][2] = { { 2.1f, -1.6f }, { 1.4f, 0.1f }, { -1.0f, -0.6f } };
     static sh4der_boxfur_t cat, mouse;
     shz_mat4x4_t cp[SH4DER_CRITTER_CAT_PARTS], mp[SH4DER_CRITTER_MOUSE_PARTS];

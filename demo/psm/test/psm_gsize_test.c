@@ -159,7 +159,9 @@ static unsigned size_change_check_(unsigned *runs_out) {
     return bad;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const float pitches[3] = { PSM_PITCH, PSM_PITCH_DOWN, -0.25f };
     psm_state_t st;
     unsigned g, w;

@@ -43,7 +43,9 @@ static int said(const char *s) {
     return 0;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const sh4der_costsweep_set_t set[3] = { { "D10", 10.0f, 0u, 1 }, { "OFF", 0.0f, 0u, 0 }, { "D20", 20.0f, 0u, 1 } };
     /* the made-up console: the screen's time is the rest of the picture (a slope over the move's frames) plus the layer's
        cost of the setting on that move, in set[]'s order; the map's render is 1.5 ms in every setting */

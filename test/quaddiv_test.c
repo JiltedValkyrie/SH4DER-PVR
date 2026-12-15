@@ -175,7 +175,9 @@ static void tris(void) {
     CHECK(fabsf(u_at_(r, 5.5f, 7.2f) - u_at_(r, 5.5f, 7.8f)) < 1e-5f);              /* U does not change down the pixel */
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     range_pq();
     texture();
     answers();

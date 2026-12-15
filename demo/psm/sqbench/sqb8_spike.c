@@ -798,7 +798,9 @@ static void run_all(uint32_t *rev, uint32_t *sb) {
     pvr_shutdown();
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0u, pages, prev = 0u;
     uint32_t rev = 0u, sb = 0u;
     int redraw = 1;

@@ -1054,7 +1054,9 @@ static void bake_all(void) {
     ao4_hens_add(&scenes[SCENE_ROOM], &hens);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0, pages, held = ~0u;
     int redraw = 1;
 

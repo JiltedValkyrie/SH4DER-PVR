@@ -608,7 +608,9 @@ static __attribute__((noinline)) unsigned run_all(void) {
     return done;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0u, pages, prev_buttons = 0u;
     int redraw = 1;
 

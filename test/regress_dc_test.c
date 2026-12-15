@@ -3023,7 +3023,9 @@ static unsigned scenes_selected(void) {
     return n;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned s;
 
     if (!pvr_start(0)) {

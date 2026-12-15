@@ -163,7 +163,9 @@ static void cameras(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     init_checks();
     run();
     loop_and_boundaries();

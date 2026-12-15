@@ -135,7 +135,9 @@ static void hold_quit(void) {
     CHECK(suite_hold_quit_step(&h, CONT_A, 23000u, &pm) == 0 && pm == 0u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static uint32_t words[4096];
     uint8_t *img = (uint8_t *)words;
     const char mark[16] = SUITE_MARK;

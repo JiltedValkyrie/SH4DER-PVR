@@ -572,7 +572,9 @@ static void scene_free(void) {
     bake_tex = NULL;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     int ok = 1;
     unsigned s;
     unsigned i;

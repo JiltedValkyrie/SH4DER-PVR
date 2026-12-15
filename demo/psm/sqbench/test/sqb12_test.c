@@ -46,7 +46,9 @@ static double dvec(const float *a, const double *r, unsigned n) {
     return m;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned s_scf, s_scw, s_scz, s_scu, s_mt, s_mw, s_mu, s_my, s_myu, s_myx, s_myxu, s_mh, s_vt, s_vtu, s_vv, s_vvu, k, i;
     uint32_t seed = 12345u;
 

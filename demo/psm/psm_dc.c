@@ -917,7 +917,9 @@ static void vc_again(void) {
 /* the menu's start shuts the PVR down: the render-done hook goes off first */
 static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     pvr_init_params_t init = pvr_default_params;
     uint64_t previous, win_t0, win_us[4] = { 0, 0, 0, 0 }, win_rnd_ns = 0;
     unsigned win_frames = 0, hud_tick = HUD_EVERY;

@@ -75,7 +75,9 @@ static psm_frame_t frame;
 static rec_t ref[REC_MAX];
 static sh4der_psm_pvr_vtx_t out[SH4DER_PSM_PVR_MAX_TRIS][3];
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const float pitches[3] = { PSM_PITCH, PSM_PITCH_DOWN, -0.25f };
     psm_state_t st;
     psm_sink_t a, b;

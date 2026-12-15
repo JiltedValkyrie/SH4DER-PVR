@@ -104,7 +104,9 @@ static void models(void) {
     printf("colour_test: models %u vertices, %u palette entries, worst %u of 255 a channel from the float form\n", RUN_N, PAL_N, worst);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     ground();
     models();
     if (fails) { fprintf(stderr, "colour_test: %d failure(s)\n", fails); return 1; }

@@ -119,7 +119,9 @@ static void reach_and_join(void) {
     CHECK(sh4der_blobs_bit(100.0f, 2u, 128u, &unsure) == 0 && !unsure);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     texels();
     curves();
     quad();

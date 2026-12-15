@@ -1009,7 +1009,9 @@ static void input(float dt) {
     cam_x = nx; cam_y = ny;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     pvr_init_defaults();
     BOOT_TRACE("pvr up");
     pvr_set_bg_color(0.20f, 0.38f, 0.72f);   /* a deeper sky: under the bloom threshold, so only the sun and the lamps glow */

@@ -46,7 +46,9 @@ static unsigned differ(const psm_state_t *st) {
     return n;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     psm_state_t st;
     unsigned step, i, hits_n = 0, hits_g = 0, hits_t = 0, sun_moves = 0, bad = 0, hits_v = 0, bad_v = 0, hits_cg = 0, hits_cm = 0, hits_cb = 0;
     float yaw0, sun_was[3] = { 0.0f, 0.0f, 0.0f };

@@ -198,7 +198,9 @@ static void flash(void) {
     CHECK(sh4der_fogcurve_oargb(0.5f) == 0x80000000u && sh4der_fogcurve_oargb(7.0f) == 0xff000000u && sh4der_fogcurve_oargb(-1.0f) == 0u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     index_();
     far_();
     curves();

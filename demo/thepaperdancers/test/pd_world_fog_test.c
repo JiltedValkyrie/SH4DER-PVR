@@ -168,7 +168,9 @@ static void test_curve(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     test_slabs();
     test_notches();
     test_rims_and_walls();

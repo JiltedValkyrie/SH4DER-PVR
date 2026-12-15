@@ -639,7 +639,9 @@ static void stop(const char *name) {
     pvr_shutdown();
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0, pages;
     int redraw = 1;
 

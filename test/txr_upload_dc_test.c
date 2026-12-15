@@ -161,7 +161,9 @@ static void test_impact(void) {
         pvr_mem_free(sheet);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     pvr_init_defaults();
     sh4der_pvrx_wait_hook(1);
     printf("txr test: pvr up\n");

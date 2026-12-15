@@ -417,7 +417,9 @@ static void t_rules(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     t_replay();
     t_rules();
     t_idle();

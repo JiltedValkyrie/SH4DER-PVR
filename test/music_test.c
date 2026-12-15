@@ -383,7 +383,9 @@ static void test_ear(void) {
     CHECK(SH4DER_MUSIC_CHIP == 2u * SH4DER_MUSIC_GIVE);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     test_header();
     test_pick();
     test_order();

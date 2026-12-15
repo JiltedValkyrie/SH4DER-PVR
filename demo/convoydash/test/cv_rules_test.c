@@ -236,7 +236,9 @@ static void pictures(void) {
     CHECK(bad == 0u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     road();
     ground_still();
     speed_and_crash();

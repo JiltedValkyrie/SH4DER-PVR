@@ -2781,7 +2781,9 @@ NOINLINE static void frame_draw(const ml_where_t *w, int lens) {
 /* the menu's start shuts the PVR down: the render-done hook goes off first */
 static void leave_pvrx_(void) { sh4der_pvrx_wait_hook(0); }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
 #ifndef SH4DER_ASSET_DISC_ONLY
     sh4der_asset_pc_root(ML_PC_ROOT);   /* a file not on the disc: from the PC */
 #endif

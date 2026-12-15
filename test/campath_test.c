@@ -134,7 +134,9 @@ static void clear(void) {
     CHECK(sh4der_campath_clear(&back, -11.4f, 7.2f, -11.4f, 15.5f, circ, 2u) > 0u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     line();
     spin();
     circle();

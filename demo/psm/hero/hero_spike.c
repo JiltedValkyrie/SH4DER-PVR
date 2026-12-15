@@ -749,7 +749,9 @@ static void report(void) {
     pg_series(g, "PVR"); for (k = 0; k < 5u; k++) pg_point(g, (float)k, pvr[k]);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0, pages, held = ~0u;
     int redraw = 1, fault_on = 0;
 

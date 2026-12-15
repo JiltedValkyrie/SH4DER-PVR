@@ -170,7 +170,9 @@ static void lattice(void) {
     printf("distfade_test: lattice %u cells, %u sent inside a reach of %.0f m\n", RINGS * SPOKES, sent, (double)reach);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     off_forms();
     ends_and_ramp();
     bytes_and_colour();

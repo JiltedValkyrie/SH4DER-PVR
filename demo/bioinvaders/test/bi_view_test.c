@@ -244,7 +244,9 @@ static void t_text(void) {
     CHECK(n <= 64u && dropped > 0u);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     t_places();
     t_tissue();
     t_frames();

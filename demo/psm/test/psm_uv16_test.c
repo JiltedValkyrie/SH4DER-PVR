@@ -247,7 +247,9 @@ static void print_res(const char *what, const res_t *o) {
     print_st("map 512", &o->map512, 0);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     psm_state_t st;
     unsigned g;
 

@@ -125,7 +125,9 @@ static void emit_aos(sh4der_sqsend_ref_t *ref) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     sh4der_sqsend_ref_t ref_soa, ref_aos, ref_edge;
     sh4der_sqsend_rec_t small_buf[2];
     unsigned i, eol_count = 0u;

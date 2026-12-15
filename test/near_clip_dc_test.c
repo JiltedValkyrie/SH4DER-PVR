@@ -316,7 +316,9 @@ static void run_scene(const char *name, uint32_t batch) {
         failures++;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     uint32_t batch;
 
     nc_run_all();

@@ -143,7 +143,9 @@ static void refused(void) {
     sh4der_vhs_init(NULL, W, H);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     run();
     glitch_clock();
     repeat();

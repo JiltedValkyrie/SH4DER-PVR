@@ -584,7 +584,9 @@ static void report(unsigned done) {
     say("- Any figure from another console, or the owner's eye.");
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned k, done = 0, page = 0, pages;
     int redraw = 1;
 

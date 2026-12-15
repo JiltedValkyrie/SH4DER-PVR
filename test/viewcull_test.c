@@ -218,7 +218,9 @@ static void edges(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     boxes();
     grid();
     edges();

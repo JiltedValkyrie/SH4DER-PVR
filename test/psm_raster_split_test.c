@@ -63,7 +63,9 @@ static void make_tri(unsigned i, float h[3][4]) {
     if (kind == 7u) { h[1][0] = h[1][3]; h[2][1] = -h[2][3]; }                     /* on the square's edge */
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     sh4der_psm_raster_t a, b, ta, tb;
     unsigned i, inside = 0u, differ = 0u;
 

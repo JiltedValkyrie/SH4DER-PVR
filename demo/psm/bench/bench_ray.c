@@ -521,7 +521,9 @@ static void group2(void) {
     step("group 2 end");
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const char *const next[3] = { "START: OC-RAM", "(end)", "(end)" };
     unsigned page = 0, pages, held = ~0u, done = 1;
 

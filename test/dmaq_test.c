@@ -373,7 +373,9 @@ static int budget_checks(void) {
     return 0;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     if (job_checks() || ring_checks() || piece_checks() || pause_checks()
         || addr_error_checks() || budget_checks() || swap_run())
         return 1;

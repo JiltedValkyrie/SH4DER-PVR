@@ -185,7 +185,9 @@ static void readings(void) {
     CHECK(sh4der_modbox_apply(1, SH4DER_MODBOX_EXCLUDE, SH4DER_MODBOX_WORDS, 0, 1) == 1 && sh4der_modbox_apply(1, SH4DER_MODBOX_EXCLUDE, SH4DER_MODBOX_FORMULA, 0, 1) == 0);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     shapes();
     parity();
     views();

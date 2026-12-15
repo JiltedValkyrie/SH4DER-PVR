@@ -236,7 +236,9 @@ static void page_draw(unsigned page, unsigned pages) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0, pages;
     int redraw = 1;
 

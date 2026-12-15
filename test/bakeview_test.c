@@ -410,7 +410,9 @@ static float rolled(float *mean, float *mean_flat, float *radius_px) {
     return worst;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     float w16, w8, m16, m8, wr, mr, mf, rp;
 
     screen();

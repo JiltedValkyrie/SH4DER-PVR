@@ -109,7 +109,9 @@ static int check_unpack(void) {
     return 0;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     const float abc[9] = { -100.0f, -80.0f, 0.5f, 740.0f, -60.0f, 0.25f, -40.0f, 560.0f, 0.1f };
     const float cba[9] = { -40.0f, 560.0f, 0.1f, 740.0f, -60.0f, 0.25f, -100.0f, -80.0f, 0.5f };
     const float *const tris[2] = { abc, cba };

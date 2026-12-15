@@ -9,7 +9,9 @@
 #include <stdio.h>
 #include "../normbench_rows.h"
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const unsigned mesh[2] = { 1465u, 8192u };
     int fails = 0;
     unsigned m, r;

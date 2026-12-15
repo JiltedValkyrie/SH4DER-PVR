@@ -334,7 +334,9 @@ static void cull(void) {
     FXH_CHECK(off < s1.n / 4u, "the columns are culled to the view (%u of %u well off screen)", off, s1.n);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     volumes();
     camera();
     wind_inputs();

@@ -80,7 +80,9 @@ static void fill_tri(unsigned char *buf, unsigned rows, const sh4der_psm_a_tri_t
         }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static sh4der_psm_a_t a;
     static unsigned char map[N * N];
     float light[3], centre[3] = { 0.0f, 0.0f, 0.0f }, shadow[3] = { 0.4f, 0.4f, 0.5f };

@@ -357,7 +357,9 @@ static void hostile(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     defaults_and_bad();
     stamp();
     refill();

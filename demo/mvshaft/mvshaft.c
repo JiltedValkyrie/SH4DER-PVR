@@ -632,7 +632,9 @@ static void read_pad(uint32_t *prev) {
         beam_on = !beam_on;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     pvr_init_params_t params = {
         .opb_sizes = { PVR_BINSIZE_32, PVR_BINSIZE_32, PVR_BINSIZE_16, PVR_BINSIZE_0,
                        PVR_BINSIZE_0 },

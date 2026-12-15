@@ -74,7 +74,9 @@ static int load(void) {
     return 1;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     uint32_t frame = 0;
 
     pvr_init_defaults();

@@ -5,7 +5,9 @@
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); fails++; } } while (0)
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static sh4der_waitrun_t w;
     sh4der_waitrun_stats_t s;
     uint64_t t = 1000000u;

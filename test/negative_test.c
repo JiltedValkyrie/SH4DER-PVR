@@ -82,7 +82,9 @@ static void iris(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     blend();
     looks();
     iris();

@@ -806,7 +806,9 @@ static void run(void) {
     pvr_shutdown();
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0, pages, held = ~0u;
 
     run();

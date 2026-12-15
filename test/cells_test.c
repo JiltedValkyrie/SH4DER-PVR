@@ -124,7 +124,9 @@ static void fog(void) {
     CHECK(rises >= 2u);                      /* rings of fog inside the cell, each at least one entry */
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     wraps();
     cone();
     depth();

@@ -267,7 +267,9 @@ static void launch(unsigned i) {
     suite_exec(image, size);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const char *const ended[3] = { "ended", "left by the player", "FAULT PAGE" };
     const unsigned from = suite_mail.index, status = suite_mail.status;
     const uint32_t place = suite_mail.spare;

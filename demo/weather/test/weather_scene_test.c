@@ -148,7 +148,9 @@ static void run(void) {
     FXH_CHECK(sum[3][0] > sum[1][0] && sum[6][0] > sum[4][0], "more weight, more vertices");
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     street();
     moves();
     walk();

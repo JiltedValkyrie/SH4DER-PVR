@@ -69,7 +69,9 @@ static void text_pages(void) {
     say("RESULT QR.1 codes the encoder refused: %u of 16", bad);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const uint8_t level[3] = { 232, 255, 176 };
     unsigned page = 0, pages, held = ~0u, lv = 0;
     int redraw = 1;

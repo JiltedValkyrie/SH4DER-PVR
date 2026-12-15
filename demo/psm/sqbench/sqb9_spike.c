@@ -453,7 +453,9 @@ static void run_all(uint32_t *rev, uint32_t *sb) {
     run_b7_batch_b5_p1(rlit_a); run_b8_uni_b5_p1(rlit_b); match_b5_p1 = count_matches(rlit_a, rlit_b, RECV_N);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0u, pages, prev = 0u;
     uint32_t rev = 0u, sb = 0u;
     int redraw = 1;

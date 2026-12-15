@@ -65,7 +65,9 @@ What you need first: the suite's start and return code (`sh4der_suite.h`), the p
 
 static sh4der_waitrun_t wr;
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     suite_init();                          /* first, after <kos.h> */
     /* pvr_init and the program's own set-up go here */
     sh4der_pvrx_wait_hook(1);              /* after every pvr_init. The first timed frame switches it to the sleep-and-wake wait. */

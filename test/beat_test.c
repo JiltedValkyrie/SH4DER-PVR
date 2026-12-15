@@ -107,7 +107,9 @@ static void step(void) {
     CHECK(fabsf(sh4der_beat_step(&at, 0.25f) - 7.5f) < 1e-4f);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     refused();
     times();
     song(114.91f, 218.5f, 4u);                                   /* a steady song with its first beat after its start */

@@ -434,7 +434,9 @@ static void sheet(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     reset_and_spawn();
     recycle_oldest();
     stepping();

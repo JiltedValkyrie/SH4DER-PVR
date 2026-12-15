@@ -768,7 +768,9 @@ static void probe_draw(int s, unsigned frame) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     /* opaque, opaque modifier, translucent, translucent modifier bins on; punch-through off (nothing here uses it) */
     pvr_init_params_t init = {
         { PVR_BINSIZE_16, PVR_BINSIZE_16, PVR_BINSIZE_16, PVR_BINSIZE_16, PVR_BINSIZE_0 },

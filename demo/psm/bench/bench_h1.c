@@ -787,7 +787,9 @@ static void group3(void) {
     step("group 3 end");
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     static const char *const next[4] = { "START: DMA, bus", "START: OC-RAM", "(end)", "(end)" };
     unsigned page = 0, pages, held = ~0u, done = 1;
 

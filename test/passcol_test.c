@@ -241,7 +241,9 @@ static void census(void) {
 }
 #endif
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     round_trip();
     first_colours();
     limit();

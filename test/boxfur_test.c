@@ -219,7 +219,9 @@ static void critters(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     builder();
     painters();
     per_frame();

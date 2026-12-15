@@ -87,7 +87,9 @@ static uint32_t rec_hash(void) {
     return h;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     psm_state_t st;
     psm_walk_limits_t lim;
     float fit_m[16], far_m = 0.0f;

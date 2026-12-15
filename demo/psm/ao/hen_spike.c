@@ -596,7 +596,9 @@ static void report(void) {
     for (i = 0; i < auto_done; i++) pg_point(g, (float)i, (float)(auto_tally[i].cyc_pre / (auto_tally[i].steps ? auto_tally[i].steps : 1ul)));
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     unsigned page = 0, pages, held = ~0u;
     int redraw = 1;
 

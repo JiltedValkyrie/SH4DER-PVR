@@ -65,7 +65,9 @@ It was made for a glowing blade on a model: the two blade parts (two additive ma
 #include <stdio.h>
 #include "sh4der_blade.h"
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     /* blade vertices in the blade's own space: x along the blade */
     static const float blade[3][3] = {{0.20f, 0.0f, 0.06f}, {0.20f, 0.0f, -0.05f}, {0.33f, 0.0f, 0.01f}};
     static const float cyan[3] = {0.35f, 0.82f, 1.0f};   /* the blade texture's average, brightest channel 1 */

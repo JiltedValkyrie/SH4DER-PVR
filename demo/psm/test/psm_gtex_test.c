@@ -57,7 +57,9 @@ static unsigned psm_count_seen_(const psm_frame_t *f, const psm_scene_t *s) {
     return n;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     uint16_t *const pic[2] = { pic0, pic1 };
     psm_state_t st;
     unsigned step, col_kept = 0, gcol_bad = 0, on = 0, bad_whole = 0, bad_m = 0, glit_bad = 0, n_cmp = 0, n_dark = 0, n_part = 0, n_off = 0, n_far = 0, full_n = 0;
