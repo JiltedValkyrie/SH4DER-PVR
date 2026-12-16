@@ -3,7 +3,7 @@
 
 Copyright (c) 2026 Jilted Valkyrie. See ../LICENSE.
 
-Looks at the .c and .h files under src/ and include/, with comments and strings left out, for a call
+Looks at the .c and .h files under src/, include/ and demo/movebench/, with comments and strings left out, for a call
 of one of these:
 
   memcpy, memmove    use shz_memcpy / shz_memmove, the fixed-size shz_memcpy2/4/8/32, the
@@ -54,7 +54,7 @@ SLOW = frozenset((
     "log2", "log10", "ldexp", "hypot", "cbrt", "floor", "ceil", "fabs", "fmod", "round", "trunc",
 ))
 PRIVATE_MATHS = re.compile(r"^sh4der_[a-z0-9_]*?_(exp|pow|sqrt|sin|cos|log|atan)f?(_|[0-9]|$)")
-TOP_DIRS = ("src", "include")
+TOP_DIRS = ("src", "include", "demo/movebench")
 CALL = re.compile(r"\b([A-Za-z_][A-Za-z_0-9]*)\s*\(")
 BUILTIN = "__builtin_"
 SELF = "tools/check_slowcalls.py"
@@ -63,6 +63,8 @@ SELF = "tools/check_slowcalls.py"
 # named function. (file, call) -> function. Every other use of the call is counted.
 EXEMPT_IN = {
     ("src/sh4der_pvrx.c", "pvr_sq_set32"): "sh4der_pvrx_txr_clear",
+    # the move bench's texture uploads at load time, before any frame is drawn
+    ("demo/movebench/mb_scene.h", "pvr_txr_load"): "mb_texture_make",
 }
 
 # The calls in the tree when this check was written: (file, call) -> count. It only goes down.
@@ -86,7 +88,6 @@ ALLOWANCE = {
     ("src/sh4der_motes.c", "pvr_prim"): 2,
     ("src/sh4der_psm_a.c", "pvr_prim"): 2,
     ("src/sh4der_puddle.c", "pvr_prim"): 1,
-    ("src/sh4der_pvrx.c", "pvr_prim"): 3,
     ("src/sh4der_spark.c", "pvr_prim"): 2,
     ("src/sh4der_splash.c", "pvr_prim"): 1,
     ("src/sh4der_torch.c", "pvr_prim"): 1,

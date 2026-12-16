@@ -244,7 +244,7 @@ static void on_data(const packet_t *p, uint32_t len, const struct sockaddr_in *f
         return;
     if (!got[p->a]) {
         if (n == SH4DER_NETLOAD_CHUNK) {
-            shz_memcpy(image + at, p->payload, n);
+            shz_memcpy1(image + at, p->payload, n);   /* any alignment; never calls libc */
         } else {
             uint32_t i;
 
@@ -507,7 +507,7 @@ static void shot_send(const struct sockaddr_in *to, uint32_t type, uint32_t a, u
     shot_tx.b = b;
     shot_tx.pad = shot_pixel;
     if (n)
-        shz_memcpy(shot_tx.payload, payload, n);
+        shz_memcpy1(shot_tx.payload, payload, n);   /* any alignment; never calls libc */
     sendto(sock, &shot_tx, HEADER_BYTES + n, 0, (const struct sockaddr *)to, sizeof *to);
 }
 
@@ -564,8 +564,10 @@ static uint32_t shot_grab(uint32_t *w, uint32_t *h) {
         return 0u;
     }
     px = (uint8_t *)shot_buf;
+    /* Rows packed down in place. shz_memcpy1 copies forward one byte at a time, so it is safe
+       with the destination below the source, and it never calls the C library. */
     for (y = 1u; y < rows && stride != row_words; y++)
-        shz_memmove(px + y * row_bytes, px + y * stride * 4u, row_bytes);
+        shz_memcpy1(px + y * row_bytes, px + y * stride * 4u, row_bytes);
     *w = row_bytes / shot_pixel;
     *h = rows;
     return row_bytes * rows;

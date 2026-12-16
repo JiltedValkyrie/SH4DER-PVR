@@ -520,8 +520,14 @@ void sh4der_pvrx_ta_errors_hook(int on) {
     for (i = 0; i < SH4DER_PVRX_TA_EVENTS; i++) {
         const uint16_t code = (uint16_t)(ASIC_EVT_PVR_ISP_OUTOFMEM + i);
 
-        if (on) { ta_prev[i] = asic_evt_set_handler(code, ta_evt_hnd, NULL); asic_evt_enable(code, ASIC_IRQ_DEFAULT); }
-        else asic_evt_set_handler(code, ta_prev[i].hdl, ta_prev[i].data);
+        if (on) {
+            ta_prev[i] = asic_evt_set_handler(code, ta_evt_hnd, NULL);
+            asic_evt_enable(code, ASIC_IRQ_DEFAULT);
+        } else {
+            asic_evt_set_handler(code, ta_prev[i].hdl, ta_prev[i].data);
+            if (!ta_prev[i].hdl)
+                asic_evt_disable(code, ASIC_IRQ_DEFAULT);   /* nobody handles it: not left armed */
+        }
     }
     ta_hooked = on != 0;
 }
@@ -556,6 +562,8 @@ void sh4der_pvrx_revision(uint32_t *revision, uint32_t *sb_revision) {
    bite. Sega's bug list CORE 18: a change of user clip takes effect one polygon too soon, on every revision
    (wiki/research/pvr-bugs-as-features.md).
    Replaces: sending PVR_CMD_USERCLIP by hand with no polygon before it.
+   Sent through the store queues (ksma_sqsend), five 32-byte blocks: the header, the three
+   vertices and the clip command. A list built for vertex DMA is refused.
    Fallback: refused (0), nothing sent: the old clip stays. */
 
 int sh4der_pvrx_clip_set(const pvr_poly_hdr_t *dummy, unsigned tx0, unsigned ty0, unsigned tx1, unsigned ty1) {
@@ -563,8 +571,10 @@ int sh4der_pvrx_clip_set(const pvr_poly_hdr_t *dummy, unsigned tx0, unsigned ty0
     static pvr_vertex_t tri[3] __attribute__((aligned(32)));
     float v[3][3];
     unsigned i;
+    uint32_t sq;
 
     if (!dummy || !sh4der_poly_hdr_ok((const uint32_t *)(const void *)dummy)) return 0;
+    if (pvr_vertex_dma_enabled()) return 0;
     if (!sh4der_pvrx_clip_cmd(cmd, tx0, ty0, tx1, ty1, ((unsigned)vid_mode->width + 31u) >> 5, ((unsigned)vid_mode->height + 31u) >> 5)) return 0;
     if (!sh4der_pvrx_clip_dummy(v)) return 0;
     for (i = 0; i < 3u; i++) {
@@ -572,9 +582,12 @@ int sh4der_pvrx_clip_set(const pvr_poly_hdr_t *dummy, unsigned tx0, unsigned ty0
         tri[i].x = v[i][0]; tri[i].y = v[i][1]; tri[i].z = v[i][2];
         tri[i].u = 0.0f; tri[i].v = 0.0f; tri[i].argb = 0xff000000u; tri[i].oargb = 0u;
     }
-    pvr_prim((void *)(uintptr_t)dummy, sizeof *dummy);
-    pvr_prim(tri, sizeof tri);
-    pvr_prim(cmd, sizeof cmd);
+    sq = ksma_sqsend_begin();
+    sq = ksma_sqsend_hdr32(sq, dummy);
+    for (i = 0; i < 3u; i++)
+        sq = ksma_sqsend_hdr32(sq, &tri[i]);
+    sq = ksma_sqsend_hdr32(sq, cmd);
+    ksma_sqsend_end(sq);
     return 1;
 }
 

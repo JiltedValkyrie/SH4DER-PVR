@@ -732,8 +732,9 @@ void sh4der_pvrx_revision(uint32_t *revision, uint32_t *sb_revision);
 
 /** \brief Change the user clip inside an open list: the dummy triangle through `dummy`
     (a compiled header of that list: untextured, any clip mode), then the clip in tiles,
-    both ends counted. Send your own batched vertices first. 1 sent, 0 refused (the header
-    was never compiled, or the rectangle is wrong for the screen): nothing was sent. */
+    both ends counted. Send your own batched vertices first, and hand the store-queue address
+    back (ksma_sqsend_end) before the call. 1 sent, 0 refused (the header was never compiled,
+    the rectangle is wrong for the screen, or vertex DMA is on): nothing was sent. */
 int sh4der_pvrx_clip_set(const pvr_poly_hdr_t *dummy, unsigned tx0, unsigned ty0, unsigned tx1, unsigned ty1);
 
 #endif /* _arch_dreamcast */
