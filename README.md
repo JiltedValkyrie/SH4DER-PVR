@@ -70,6 +70,10 @@ The copy back to RAM lets a game move a texture out of video memory when it runs
 
 [KOSMOS Maths](https://github.com/JiltedValkyrie/kosmaths) is a separate, header-only library of SH-4 routines that SH4ZAM does not have: the vertex senders, batch transforms and the texture twiddle, among others. It comes here as a submodule, and you can also use it on its own.
 
+For fast world geometry and moving objects, read the [KOSMOS Maths settings and object guide](third_party/kosmaths/README.md#fast-vertices-settings-and-world-objects). It explains how to prepare meshes once at load, split the world into small pieces drawn together (batches), skip objects outside the camera view, and send vertices straight to the graphics chip. Start with `KSMA_MESH_STRIPS`, which stores vertices in drawing order for speed at the cost of extra RAM.
+
+On one Dreamcast test map, this path cut CPU drawing work from **35.1 ms to 13.8 ms per frame**, and whole-frame time from **47.7 ms to 28.0 ms**. The map used 521 pieces, each with at most 256 source vertices before preparing the strips. These averages cover map drawing only, with CPU work and graphics work running one after the other. The guide explains each number and links the [full test report](wiki/research/fast-vertex-path-bench.md).
+
 ## Documentation
 
 | Page | What it holds |
