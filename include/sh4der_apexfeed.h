@@ -28,7 +28,8 @@
       1. Start the PVR with `.dma_enabled = 0` in its init parameters, then call
          sh4der_apexfeed_init(). From then on the feeder owns DMA channel 2. Do not call
          KallistiOS's pvr_dma_* functions or dma_transfer on channel 2 while it is on.
-      2. Build each polygon header with sh4der_apexfeed_header() and copy it into the records
+      2. Compile each polygon header (pvr_poly_compile, then sh4der_dense_strip6 from
+         sh4der_dense.h) and copy it into the records
          with sh4der_apexfeed_put_header(). Write the vertices after it.
       3. Call sh4der_apexfeed_wback() once on the finished buffer. It writes the buffer from
          the CPU's cache to RAM so the DMA reads the right bytes. A buffer that does not change
@@ -64,9 +65,8 @@
     disc transfer is in flight, in case a read was not wrapped.
 
     Building records:
-    - KallistiOS's pvr_poly_compile() leaves the strip length at one triangle. The TA then
-      stores every triangle on its own, about 84 bytes a vertex instead of 34, and long lists
-      overflow the vertex buffer. sh4der_apexfeed_header() sets six triangles a strip.
+    - Give every header strip length 6 (sh4der_dense_strip6). With shorter pieces the TA
+      stores more bytes a triangle, and long lists overflow the vertex buffer.
     - A header written through KallistiOS's struct and bitfields and then read as 32-bit words
       can be read stale under GCC's strict aliasing. The feeder reads it through
       sh4der_apexfeed_word_t, which may alias any type.
@@ -157,9 +157,6 @@ int sh4der_apexfeed_init(void);
 /** \brief Give channel 2 back. Waits up to SH4DER_APEXFEED_TIMEOUT_US for a running send and
     stops it after that. Returns OK, or ERR_FAILED when a send had to be stopped. */
 int sh4der_apexfeed_shutdown(void);
-
-/** \brief Compile a polygon header with six triangles a strip. */
-void sh4der_apexfeed_header(pvr_poly_hdr_t *out, const pvr_poly_cxt_t *cxt);
 
 /** \brief Copy a header into one 32-byte record, reading it as aliasing words. */
 void sh4der_apexfeed_put_header(uint32_t dst[SH4DER_APEXFEED_RECORD_WORDS],

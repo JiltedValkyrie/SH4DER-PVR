@@ -2,20 +2,22 @@
 title: "Dense lit meshes [dense]"
 tags: [method, performance, meshes, lighting]
 updated: 2026-12-18
-sources: [include/sh4der_dense.h, test/dense_test.c, third_party/kosmaths/include/ksma_mesh_ram_lit.h, third_party/kosmaths/include/ksma_mesh.h, include/sh4der_pvrx.h, include/sh4der_sqsend.h, demo/apexframe/apexframe.c]
+sources: [include/sh4der_dense.h, third_party/kosmaths/include/ksma_ta_bytes.h, third_party/kosmaths/tests/host/ta_bytes_test.c, third_party/kosmaths/include/ksma_mesh_ram_lit.h, third_party/kosmaths/include/ksma_mesh.h, include/sh4der_pvrx.h, include/sh4der_sqsend.h, demo/apexframe/apexframe.c]
 ---
 # Dense lit meshes [dense]
 
 **What you will learn:** how to draw a scene of tens of thousands of textured triangles, each vertex transformed and lit every frame, at 30 frames a second.
 **For:** anyone drawing a large world or many objects who has outgrown `ksma_mesh_draw` with baked colours.
 
+To compare this path with every other vertex routine in the two libraries, see [Vertex performance](vertex-performance.md).
+
 Three pieces work together:
 
 1. **The lit kernel** (`ksma_meshr_lit_send_ta`, KOSMOS Maths `ksma_mesh_ram_lit.h`). For each vertex it does the transform, the divide by depth and one sun plus an ambient term, and writes the finished vertex straight to the tile accelerator (the TA, the part of the graphics chip that takes the triangles) through the store queues. It is one pass with no buffer in between.
-2. **Strip length 6 in every polygon header** (`sh4der_dense_lit_header`, `sh4der_dense_strip6`). The TA stores each strip in pieces, and each piece keeps its own header words and vertices. KallistiOS's headers make pieces of two triangles; these make pieces of six. A long textured strip then stores 34 bytes a triangle in video memory instead of 54.
+2. **Strip length 6 in every polygon header** (`sh4der_dense_lit_header`, `sh4der_dense_strip6`). The TA stores each strip in pieces, and each piece keeps its own header words and vertices. Depending on its version, KallistiOS's `pvr_poly_compile` makes pieces of two or of six triangles; these headers always make six. A long textured strip then stores 34 bytes a triangle in video memory instead of 54.
 3. **Overlap.** Each frame starts as soon as the graphics chip has taken the last one, not when it has finished drawing it. The CPU builds frame N+1 while the chip draws frame N.
 
-A byte budget (`sh4der_dense_budget_*`) keeps each frame inside the vertex buffer. That matters: when the vertex buffer fills, the TA stops working until the chip is reset.
+A byte budget (KOSMOS Maths `ksma_ta_bytes.h`) keeps each frame inside the vertex buffer. That matters: when the vertex buffer fills, the TA stops working until the chip is reset.
 
 ## How much a frame holds
 
@@ -47,10 +49,8 @@ With the settings below, a scene of about 70,000 lit, textured vertices holds 30
    ```
 5. For each mesh, work out what it can store in the vertex buffer on each path:
    ```c
-   fast_bytes = sh4der_dense_strips_bytes(mesh.strips, mesh.strips_len,
-                                          SH4DER_DENSE_VTX_TEXTURED);
-   clip_bytes = sh4der_dense_clip_bytes(mesh.send_count - 2u * mesh.strip_count,
-                                        SH4DER_DENSE_VTX_TEXTURED);
+   fast_bytes = ksma_mesh_ta_bytes(&mesh, KSMA_TA_VTX_TEXTURED);
+   clip_bytes = ksma_mesh_ta_clip_bytes(&mesh, KSMA_TA_VTX_TEXTURED);
    ```
 
 ## Each frame
@@ -59,14 +59,14 @@ With the settings below, a scene of about 70,000 lit, textured vertices holds 30
 /* No vertex-count limit for ksma_mesh_draw: the byte budget decides what fits. */
 #define MESH_ROOM_UNLIMITED 0x7fffffffu
 
-sh4der_dense_budget_t budget;
+ksma_ta_budget_t budget;
 uint32_t room = MESH_ROOM_UNLIMITED;
 uint32_t sq;
 
 /* Wait until the chip has taken the last frame's lists. It may still be drawing them. */
 sh4der_pvrx_wait_ready_poll(SH4DER_PVRX_WAIT_US);
 sh4der_pvrx_scene_begin();
-sh4der_dense_budget_start(&budget, VERTEX_BUF_BYTES, SH4DER_DENSE_SLACK_BYTES);
+ksma_ta_budget_start(&budget, VERTEX_BUF_BYTES, KSMA_TA_SLACK_BYTES);
 pvr_list_begin(PVR_LIST_OP_POLY);
 sq = sh4der_sqsend_begin();
 for (each mesh in view, nearest first) {
@@ -78,7 +78,7 @@ for (each mesh in view, nearest first) {
         continue;
     }
     if (path == KSMA_MESH_FAST) {
-        if (!sh4der_dense_budget_take(&budget, m->fast_bytes)) {
+        if (!ksma_ta_budget_take(&budget, m->fast_bytes)) {
             continue;
         }
         ksma_mesh_light_make(&light, sun_in_object_space, SUN_DIFFUSE, SUN_AMBIENT);
@@ -86,7 +86,7 @@ for (each mesh in view, nearest first) {
         ksma_meshr_xmtrx_apply(&view);                 /* projection folded in */
         ksma_meshr_lit_send_ta(m->stream, m->mesh.send_count, &light, &sq);
     } else {
-        if (!sh4der_dense_budget_take(&budget, m->clip_bytes)) {
+        if (!ksma_ta_budget_take(&budget, m->clip_bytes)) {
             continue;
         }
         light_colours(m);                              /* ksma_light2_pass on its records */
@@ -119,5 +119,5 @@ What each step is for:
 ## Example and tests
 
 - `demo/apexframe` draws a dense map this way (`build.py --lit kernel --strip-len 6 --sweep ...`) and sweeps the vertex count to find the most a frame holds at 30 fps.
-- `test/dense_test.c` checks the byte counts and the budget on a PC.
+- KOSMOS Maths' `tests/host/ta_bytes_test.c` checks the byte counts and the budget on a PC.
 - KOSMOS Maths' `tests/host/mesh_ram_test.c` and `tests/sh4/mesh_ram_check.c` check the kernel against its plain C reference.

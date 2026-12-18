@@ -30,6 +30,7 @@
 #include <dc/vblank.h>
 #include <dc/video.h>
 #include <sh4zam/shz_sh4zam.h>
+#include <ksma_cdefs.h>
 #include "sh4der_band.h"
 
 /* KallistiOS's own (pvr_misc.c), declared in its internal header only: writes the TA
@@ -119,16 +120,6 @@ static volatile uint32_t last_flip_vbl;
 static uint64_t render_start_ns;
 static uint64_t ta_start_ns;
 static sh4der_band_stats_t st;
-
-static uint32_t float_bits(float f) {
-    union {
-        float f;
-        uint32_t u;
-    } v;
-
-    v.f = f;
-    return v.u;
-}
 
 /* ---- the handlers ---- */
 
@@ -245,9 +236,9 @@ static uint32_t fb_offset(pvr_ptr_t p) {
 }
 
 static void write_bg_vertex(volatile uint32_t *w, float x, float y) {
-    w[0] = float_bits(x);
-    w[1] = float_bits(y);
-    w[2] = float_bits(BG_VERTEX_Z);
+    w[0] = ksma_float_bits(x);
+    w[1] = ksma_float_bits(y);
+    w[2] = ksma_float_bits(BG_VERTEX_Z);
     w[3] = prm.bg_argb;
 }
 
@@ -325,7 +316,7 @@ int sh4der_band_init(const sh4der_band_params_t *p) {
     lists_needed = bit_count(lists_on);
     render_regs_pclip_x = (prm.screen_w - 1u) << 16;
     render_modulo = prm.screen_w * prm.bytes_per_px / 8u;
-    bg_plane_z = float_bits(BG_PLANE_Z);
+    bg_plane_z = ksma_float_bits(BG_PLANE_Z);
     ready = 1;
     return 0;
 }

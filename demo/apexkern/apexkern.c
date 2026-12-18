@@ -54,6 +54,7 @@
 
 #include "sh4der_pvrx.h"
 #include "sh4der_sqsend.h"
+#include "sh4der_dense.h"
 #include "sh4der_netload.h"
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
@@ -347,8 +348,7 @@ static void header_build(pvr_ptr_t tex) {
     cxt.gen.culling = PVR_CULLING_NONE;
     pvr_poly_compile(&hdr, &cxt);
     hdr6 = hdr;
-    hdr6.m0.strip_len = PVR_STRIP_LEN_6;
-    hdr6.m0.auto_strip_len = true;      /* bit 23, group enable: the length counts only with it */
+    sh4der_dense_strip6(&hdr6);
 
     cxt.fmt.color = PVR_CLRFMT_INTENSITY;
     pvr_poly_compile(&hdr_lit, &cxt);
@@ -357,8 +357,7 @@ static void header_build(pvr_ptr_t tex) {
     hdr_lit.g = FACE_G;
     hdr_lit.b = FACE_B;
     hdr_lit6 = hdr_lit;
-    hdr_lit6.m0.strip_len = PVR_STRIP_LEN_6;
-    hdr_lit6.m0.auto_strip_len = true;
+    sh4der_dense_strip6(&hdr_lit6);
 }
 
 static void pvr_start(void) {

@@ -26,6 +26,7 @@
 #include <sh4zam/shz_sh4zam.h>
 
 #include "sh4der_apexfeed.h"
+#include "sh4der_dense.h"
 #include "sh4der_pvrx.h"
 #include "sh4der_netload.h"
 #include "sh4der_reset.h"
@@ -153,7 +154,8 @@ static int records_build(pvr_ptr_t tex) {
 
     pvr_poly_cxt_txr(&cxt, PVR_LIST_OP_POLY, fmt, TEX_SIDE, TEX_SIDE, tex, PVR_FILTER_NONE);
     cxt.gen.culling = PVR_CULLING_NONE;
-    sh4der_apexfeed_header(&hdr, &cxt);
+    pvr_poly_compile(&hdr, &cxt);
+    sh4der_dense_strip6(&hdr);
     sh4der_apexfeed_put_header(src_rec, &hdr);
     for (v = 0u; v < N_VERTS; v++)
         vertex_put(v, src_rec + (v + 1u) * REC_WORDS);

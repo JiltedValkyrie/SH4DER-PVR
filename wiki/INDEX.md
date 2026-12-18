@@ -156,6 +156,7 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 
 - [methods/bench-disc.md](methods/bench-disc.md) | The benchmark disc: four entries and what to read from each | method, suite, disc | 2026-12-06 | what is on the benchmark disc, what each of its four entries shows, and what to read from each when you run it.
 - [methods/benchmarking.md](methods/benchmarking.md) | Benchmarking on a real console [bench] | method, bench | 2026-12-06 | how this project times code on a real Dreamcast, what counts as evidence, and the traps that give wrong numbers.
+- [methods/dense-meshes.md](methods/dense-meshes.md) | Dense lit meshes [dense] | method, performance, meshes, lighting | 2026-12-18 | how to draw tens of thousands of lit, textured triangles a frame at 30 fps: the lit kernel, strip length 6, the overlap and the vertex buffer budget.
 - [methods/fault-catcher.md](methods/fault-catcher.md) | The fault catcher | method, debug | 2026-12-06 | what the fault catcher shows when a console crashes or hangs, how to read its screen, and what it cannot catch.
 - [methods/network-test-kit.md](methods/network-test-kit.md) | Network test kit | method, test, network, screenshot | 2026-12-13 | how a console test takes its next program over the network, sends result lines and screenshots to the PC, and ends cleanly.
 - [methods/forward-plus-pvr.md](methods/forward-plus-pvr.md) | Forward+ shading on the PVR2: what the chip can and cannot do | method, pvr, light, hardware, fplus | 2026-12-06 | what the Dreamcast's graphics chip (the PowerVR2, called the PVR here) does with each triangle and each pixel, and which "many lights" routes it can carry.
@@ -167,6 +168,7 @@ Generated from each page's front matter. Format: `path | title | tags | updated 
 - [methods/static-lights.md](methods/static-lights.md) | Static lights: keep your sun and lamps still | method, shadows, light, psm | 2026-12-06 | why a light that moves makes a shadowed scene do more work, how to build the scene so the light never moves, and which shadow route to pick when you need a light that does move.
 - [methods/test-disc.md](methods/test-disc.md) | The test disc | method, suite, disc, menu | 2026-12-06 | what is on the test disc, how to use its menu, and how to get back to the menu from a demo.
 - [methods/u16-angles.md](methods/u16-angles.md) | 16-bit angles: a turn in 65,536 steps | method, sh4, bench | 2026-12-06 | what a 16-bit angle (u16) is, why it skips the conversion a float angle needs, and how to time it against a float angle.
+- [methods/vertex-performance.md](methods/vertex-performance.md) | Vertex performance: which routine to send vertices with | method, performance, meshes, vertices | 2026-12-18 | which routine to send a game's lit, textured vertices with, and what every vertex routine in SH4DER-PVR and KOSMOS Maths does and costs.
 
 ## research
 

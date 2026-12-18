@@ -231,11 +231,6 @@ int sh4der_apexfeed_shutdown(void) {
     return rc;
 }
 
-void sh4der_apexfeed_header(pvr_poly_hdr_t *out, const pvr_poly_cxt_t *cxt) {
-    pvr_poly_compile(out, cxt);
-    out->m0.strip_len = PVR_STRIP_LEN_6;    /* the TA keeps up to 6 triangles a strip */
-}
-
 /* Word by word through the aliasing type: the header was just written through bitfields,
    and a plain uint32_t read may be moved before those writes. */
 void sh4der_apexfeed_put_header(uint32_t dst[SH4DER_APEXFEED_RECORD_WORDS],
