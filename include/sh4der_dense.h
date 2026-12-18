@@ -59,6 +59,12 @@ extern "C" {
 /** \brief Triangles in one piece of a strip with the group bit and strip length 6. */
 #define SH4DER_DENSE_PIECE_TRIS       6u
 
+/** \brief Fewest vertices a strip needs to draw a triangle. */
+#define SH4DER_DENSE_STRIP_MIN_VERTS  3u
+
+/** \brief Vertices each piece holds beyond its triangles: the two that start a strip. */
+#define SH4DER_DENSE_PIECE_EXTRA_VERTS 2u
+
 /** \brief Bytes the TA stores for each piece's header words (ISP/TSP, TSP, texture). */
 #define SH4DER_DENSE_PIECE_HDR_BYTES  12u
 
@@ -96,12 +102,13 @@ static inline uint32_t sh4der_dense_strip_bytes(uint32_t n, uint32_t vtx_bytes) 
     uint32_t tris;
     uint32_t pieces;
 
-    if (n < 3u) {
+    if (n < SH4DER_DENSE_STRIP_MIN_VERTS) {
         return 0u;
     }
-    tris = n - 2u;
+    tris = n - SH4DER_DENSE_PIECE_EXTRA_VERTS;
     pieces = (tris + SH4DER_DENSE_PIECE_TRIS - 1u) / SH4DER_DENSE_PIECE_TRIS;
-    return SH4DER_DENSE_PIECE_HDR_BYTES * pieces + vtx_bytes * (tris + 2u * pieces);
+    return SH4DER_DENSE_PIECE_HDR_BYTES * pieces
+           + vtx_bytes * (tris + SH4DER_DENSE_PIECE_EXTRA_VERTS * pieces);
 }
 
 /** \brief Bytes the TA stores for a whole strip list on the fast path. The list is KOSMOS
@@ -115,7 +122,8 @@ static inline uint32_t sh4der_dense_strips_bytes(const uint16_t *list, uint32_t 
     while (at < len) {
         const uint32_t n = list[at];
 
-        if (n < 3u || n > len - at - 1u) {
+        /* The count word itself takes one entry, so at most len - at - 1 indices follow. */
+        if (n < SH4DER_DENSE_STRIP_MIN_VERTS || n > len - at - 1u) {
             return SH4DER_DENSE_BAD;
         }
         bytes += sh4der_dense_strip_bytes(n, vtx_bytes);

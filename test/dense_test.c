@@ -22,9 +22,10 @@ static int fails;
         }                                                                                       \
     } while (0)
 
-#define TEX  SH4DER_DENSE_VTX_TEXTURED
-#define UV16 SH4DER_DENSE_VTX_UV16
+#define TEX   SH4DER_DENSE_VTX_TEXTURED
+#define UV16  SH4DER_DENSE_VTX_UV16
 #define PLAIN SH4DER_DENSE_VTX_PLAIN
+#define COUNT_OF(a) ((uint32_t)(sizeof(a) / sizeof((a)[0])))
 
 static void test_single_strips(void) {
     /* Too short to draw anything. */
@@ -56,14 +57,15 @@ static void test_lists(void) {
     };
     static const uint16_t too_short[] = { 2u, 0u, 1u };
     static const uint16_t runs_past[] = { 3u, 0u, 1u, 2u, 5u, 0u, 1u };
-    const uint32_t len = (uint32_t)(sizeof list / sizeof list[0]);
+    /* The first strip's count and two of its three indices. */
+    const uint32_t cut_len = 3u;
 
-    CHECK(sh4der_dense_strips_bytes(list, len, TEX) == 84u + 204u + 288u);
+    CHECK(sh4der_dense_strips_bytes(list, COUNT_OF(list), TEX) == 84u + 204u + 288u);
     CHECK(sh4der_dense_strips_bytes(list, 0u, TEX) == 0u);
-    CHECK(sh4der_dense_strips_bytes(too_short, 3u, TEX) == SH4DER_DENSE_BAD);
-    CHECK(sh4der_dense_strips_bytes(runs_past, 7u, TEX) == SH4DER_DENSE_BAD);
+    CHECK(sh4der_dense_strips_bytes(too_short, COUNT_OF(too_short), TEX) == SH4DER_DENSE_BAD);
+    CHECK(sh4der_dense_strips_bytes(runs_past, COUNT_OF(runs_past), TEX) == SH4DER_DENSE_BAD);
     /* A list cut short in the middle of its first strip. */
-    CHECK(sh4der_dense_strips_bytes(list, 3u, TEX) == SH4DER_DENSE_BAD);
+    CHECK(sh4der_dense_strips_bytes(list, cut_len, TEX) == SH4DER_DENSE_BAD);
 }
 
 static void test_clip(void) {

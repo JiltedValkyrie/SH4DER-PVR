@@ -56,31 +56,39 @@ With the settings below, a scene of about 70,000 lit, textured vertices holds 30
 ## Each frame
 
 ```c
+/* No vertex-count limit for ksma_mesh_draw: the byte budget decides what fits. */
+#define MESH_ROOM_UNLIMITED 0x7fffffffu
+
 sh4der_dense_budget_t budget;
-uint32_t room = 0x7fffffffu;   /* ksma_mesh_draw's vertex room: the byte budget decides */
+uint32_t room = MESH_ROOM_UNLIMITED;
 uint32_t sq;
 
-sh4der_pvrx_wait_ready_poll(SH4DER_PVRX_WAIT_US);   /* overlap: the last frame is taken */
+/* Wait until the chip has taken the last frame's lists. It may still be drawing them. */
+sh4der_pvrx_wait_ready_poll(SH4DER_PVRX_WAIT_US);
 sh4der_pvrx_scene_begin();
 sh4der_dense_budget_start(&budget, VERTEX_BUF_BYTES, SH4DER_DENSE_SLACK_BYTES);
 pvr_list_begin(PVR_LIST_OP_POLY);
 sq = sh4der_sqsend_begin();
 for (each mesh in view, nearest first) {
-    shz_xmtrx_load_4x4(&view_world);                  /* View x World */
-    int path = ksma_mesh_classify(&m->mesh, &view, view.scale);
+    int path;
 
-    if (path == KSMA_MESH_CULLED)
+    shz_xmtrx_load_4x4(&view_world);                  /* View x World */
+    path = ksma_mesh_classify(&m->mesh, &view, view.scale);
+    if (path == KSMA_MESH_CULLED) {
         continue;
+    }
     if (path == KSMA_MESH_FAST) {
-        if (!sh4der_dense_budget_take(&budget, m->fast_bytes))
+        if (!sh4der_dense_budget_take(&budget, m->fast_bytes)) {
             continue;
+        }
         ksma_mesh_light_make(&light, sun_in_object_space, SUN_DIFFUSE, SUN_AMBIENT);
         sq = sh4der_sqsend_hdr32(sq, &m->lit_hdr);
         ksma_meshr_xmtrx_apply(&view);                 /* projection folded in */
         ksma_meshr_lit_send_ta(m->stream, m->mesh.send_count, &light, &sq);
     } else {
-        if (!sh4der_dense_budget_take(&budget, m->clip_bytes))
+        if (!sh4der_dense_budget_take(&budget, m->clip_bytes)) {
             continue;
+        }
         light_colours(m);                              /* ksma_light2_pass on its records */
         ksma_mesh_draw(&m->mesh, &view, &scratch, &sq, &room);
     }
