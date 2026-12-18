@@ -4,6 +4,25 @@ Shadow maps, normal maps, reflections and screen effects for the Sega Dreamcast,
 
 SH4DER-PVR is SH-4 software plus PVR compositing. It is not a PVR shader pipeline. For real PVR2 shader support, use HACC (link coming soon). Follow me on X: @jiltedvalkyrie
 
+## Get it and keep it up to date
+
+SH4DER-PVR pins its libraries (KOSMOS Maths, SH4ZAM and polly2-rtl) as submodules, each at an exact tested commit. Pull them with it.
+
+Download:
+
+```
+git clone --recursive https://github.com/JiltedValkyrie/SH4DER-PVR.git
+```
+
+Update:
+
+```
+git pull
+git submodule update --init --recursive
+```
+
+If you cloned without `--recursive`, run the second update command once.
+
 ![A skateboarder whose arms and body shadow themselves, from a shadow map the SH-4 draws in RAM](wiki/images/psm-self-shadow.png)
 
 The Dreamcast's graphics chip (the PVR) has no pixel shader and no depth compare against a texture. SH4DER-PVR splits the work instead. The SH-4 (the CPU) does what a shader would: it draws a 16-bit depth map in RAM, compares each vertex against it, and lights vertices. The PVR does what it is good at: blended layers, small render targets and the fog table. The picture above is that route: a real-time shadow map in which a body shadows itself.
