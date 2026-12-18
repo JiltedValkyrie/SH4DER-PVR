@@ -8,7 +8,7 @@ sources: [wiki/research/fast-vertex-path-bench.md, wiki/research/fast_vertex_pat
 
 **What you will learn:** how the Dreamcast's four busy parts (the SH-4 CPU, the bus into the graphics chip, the tile accelerator (TA) and the pixel stages (ISP and TSP)) can all work at once on one frame, where each one has to wait for another, and how to remove each wait. It also gives the budget for 90,000 textured triangles a frame and the realistic ceiling.
 
-**Who it is for:** the person who will write the render loop and the KallistiOS change that goes with it.
+**Who it is for:** the person who will write the render loop and the KallistiOS change that goes with it. To draw dense meshes in a game, use [Dense lit meshes](../methods/dense-meshes.md) instead.
 
 **How to read the numbers.** Each number carries one label:
 
@@ -309,7 +309,7 @@ The existing routines (`shz_mat4x4_transform_vec4`, `shz_invf` and `shz_invf_fsr
 
 ## Reading the notes that were not checked
 
-What was read: the wiki pages named in the brief, the hardware ledgers (PVR, bus and DMA, SH-4, video), the Sega system architecture PDF (text extracted with `pdftotext` to `J:\dev\kosmos-scratch\apex\sega_arch.txt`, sections 2.6, 3.1, 3.7 and the register list), the KallistiOS PVR sources named above, the KOSMOS Maths mesh header, and the commercial notes.
+What was read: the wiki's PVR and store-queue pages, the hardware ledgers (PVR, bus and DMA, SH-4, video), the Sega system architecture PDF (text extracted with `pdftotext` to `J:\dev\kosmos-scratch\apex\sega_arch.txt`, sections 2.6, 3.1, 3.7 and the register list), the KallistiOS PVR sources named above, the KOSMOS Maths mesh header, and the commercial notes.
 
 What was not checked: the TA's own time per vertex (OPEN), the TSP setup cache's key (the Sega text does not say what it is keyed on), the ch2 DMA and store-queue overlap (OPEN), and the video memory bus load (ESTIMATE). No console run was made, so every MEASURED figure here is an older one from the ledgers.
 
