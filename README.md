@@ -1,6 +1,8 @@
 # SH4DER-PVR
 
-Shadow maps, normal maps, reflections and screen effects for the Sega Dreamcast, a console with no shaders.
+Shadow maps, normal maps, reflections and screen effects for the Sega Dreamcast, a console with (formerly) no shaders.
+
+SH4DER-PVR is SH-4 software plus PVR compositing. It is not a PVR shader pipeline. For real PVR2 shader support, use HACC (link coming soon). Follow me on X: @jiltedvalkyrie
 
 ![A skateboarder whose arms and body shadow themselves, from a shadow map the SH-4 draws in RAM](wiki/images/psm-self-shadow.png)
 
