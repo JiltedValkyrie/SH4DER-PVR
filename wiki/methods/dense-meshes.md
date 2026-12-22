@@ -86,11 +86,15 @@ for (each mesh in view, nearest first) {
         ksma_meshr_xmtrx_apply(&view);                 /* projection folded in */
         ksma_meshr_lit_send_ta(m->stream, m->mesh.send_count, &light, &sq);
     } else {
-        if (!ksma_ta_budget_take(&budget, m->clip_bytes)) {
+        uint32_t room_before = room;
+
+        if (!ksma_ta_budget_fits(&budget, m->clip_bytes)) {
             continue;
         }
         light_colours(m);                              /* ksma_light2_pass on its records */
         ksma_mesh_draw(&m->mesh, &view, &scratch, &sq, &room);
+        ksma_ta_budget_charge_clip(&budget, m->clip_bytes, room_before - room,
+                                   KSMA_TA_VTX_TEXTURED);
     }
 }
 sh4der_sqsend_end(sq);
@@ -103,6 +107,7 @@ What each step is for:
 - **Nearest first.** The meshes the near plane cuts are near, so they are charged before the budget runs low, and a full buffer drops far meshes, not the ones in front of the camera.
 - **The light in object space.** `ksma_mesh_light_make` takes the sun's direction in the mesh's own space. For world geometry with no rotation, that is the world direction.
 - **The cut meshes.** The kernel has no clipping. A mesh the near plane cuts goes through `ksma_mesh_draw`, lit beforehand on its records by `ksma_light2_pass`, so both paths show the same light.
+- **Two-phase clip charge.** Pre-checking `m->clip_bytes` with `ksma_ta_budget_fits` prevents the vertex buffer from filling in the worst case. Calling `ksma_ta_budget_charge_clip` afterward charges only the upper bound for vertices actually emitted (`ksma_ta_emitted_bytes`), leaving bytes reserved for dropped or back-face-culled faces available to later meshes in the same frame.
 
 ## Shutting down
 
