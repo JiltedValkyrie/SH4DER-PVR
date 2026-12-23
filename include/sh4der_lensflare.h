@@ -12,7 +12,7 @@
                edge_fade = 0.15f (normalised viewport margin), occlusion smoothly lerped
                from ksma_bsp_descend_segment().
    Cost:       8 KB VRAM, <0.4 ms fill-rate at 640x480, ~80 SH-4 cycles/frame.
-   Do:         draw in PVR_LIST_TR_POLY with PVR_BLEND_ONE / PVR_BLEND_ONE and submit quads
+   Do:         draw in PVR_LIST_TR_POLY with PVR_BLEND_SRCALPHA / PVR_BLEND_ONE and submit quads
                through ksma_sqsend (never pvr_prim).
    Do not:     leave flare active when the sun is behind the camera (w <= 0) or skip edge fade.
    Wiki page:  wiki/effects/lensflare.md
