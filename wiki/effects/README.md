@@ -63,6 +63,7 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [Optical Sun Lens Flare](lensflare.md) | Multi-element additive sun lens flare along the sun-to-centre axis with edge fade |
 | [Refraction Mesh / Optical Camouflage](refract_mesh.md) | Normal-perturbed screen-space refraction with Fresnel `oargb` edge rim |
 | [Camera-Wrapped 3D Rain & Petals [rain]](rain.md) | Stateless toroidal weather particle emitter for rain streaks, snow, and drifting petals |
+| [Screen-Space Lens Droplets & Streaks [lensdrop]](lensdrop.md) | Stateless hash-driven screen-space water droplets with UV refraction offsets and sliding streaks |
 | [Frame Readback](frame.md) | Reads the finished picture back at a grid of points, and marks each frame with a number |
 | [Frustum Culling](viewcull.md) | Leaves out a box or a block of ground that is wholly off the screen, before any work is spent on it (a helper) |
 | [Fur on a block animal [boxfur]](boxfur.md) | Fur on a mesh of boxes, with a blocky colour pattern per face cell; `sh4der_critter.h` holds the cat and mouse |
