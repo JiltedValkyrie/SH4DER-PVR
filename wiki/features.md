@@ -46,6 +46,7 @@ Each effect carries a version, and the version sets its label.
 | [shadow maps: drawn by the PVR](effects/psm.md)<br>`sh4der_psm_pvr.h` | Shadow map, drawn by the PVR (route A) | v1.00 |
 | [shadow maps: drawn by the SH-4](effects/psm.md)<br>`sh4der_psm_raster.h` | Shadow map, drawn in RAM by the SH-4, with self-shadowing (route B) | v1.00 |
 | [sh4dow](effects/sh4dow.md)<br>`sh4dow_dc.h` | Soft shadows on characters per vertex: limb columns, foot cones, a heightfield sun (experimental) | v1.00 |
+| [canopy_proj](effects/canopy_proj.md)<br>`sh4der_canopy_proj.h` | Scrolling orthographic dappled sunlight or cloud shadow projection across opaque geometry | v0.10 |
 | [shafts](effects/shafts.md)<br>`sh4der_shafts.h` | Dark shapes cast away from a light | v1.00 |
 | [sky AO (method 2)](effects/aosky.md)<br>`sh4der_aosky.h` | Sky ambient occlusion: places that see little sky drawn darker, into the sun's shadow map | v1.00 |
 
@@ -74,6 +75,9 @@ Each effect carries a version, and the version sets its label.
 | [Metaballs: blobs joined by an alpha threshold](effects/blobs.md)<br>`sh4der_blobs.h` | Soft blobs added up by the PVR in a render target and cut at a level, so they join and part like lava or slime | v0.50 |
 | [Voronoi cells from the depth test](effects/cells.md)<br>`sh4der_cells.h` | A moving cell pattern (ice floes, cracked mud) drawn by the depth test from one cone per point | v0.50 |
 | [deform](effects/deform.md)<br>`sh4der_deform.h` | Ground that keeps a dent | v0.50 |
+| [decal](effects/decal.md)<br>`sh4der_decal.h` | Fixed 64-entry ring-buffer surface decal projector with normal offset and fade tail | v0.50 |
+| [foliage](effects/foliage.md)<br>`sh4der_foliage.h` | Vertex wind sway, up to four actor bend spheres, and near/far aiming fade | v0.10 |
+| [refract_mesh](effects/refract_mesh.md)<br>`sh4der_refract_mesh.h` | Normal-perturbed screen-space refraction with Fresnel `oargb` rim | v0.10 |
 | [fakeaf bias code](effects/fakeaf.md)<br>`sh4der_fakeaf.h` | Fake anisotropic filtering: a sharper or softer texture level for each polygon, set by its slope to the eye | v0.50 |
 | [fur](effects/fur.md)<br>`sh4der_fur.h` | Shell fur: a mesh drawn as a skin and as stacked, fainter shells pulled by gravity (`sh4der_fur.h`) | v0.50 |
 | [Mip-level masks and 2-D curves: ground that changes with distance, beams shaped by a table](effects/mipmask.md)<br>`sh4der_mipmask.h` | Ground that turns from one material to another with distance, and beams of any shape from a table, no per-vertex work on the SH-4 | v0.50 |
@@ -112,6 +116,7 @@ Each effect carries a version, and the version sets its label.
 | [focus](effects/focus.md)<br>`sh4der_focus.h` | Fake depth of field through a vertex-alpha mask | v0.10 |
 | [hexheat](effects/hexheat.md)<br>`sh4der_hexheat.h` | Heat haze as a lattice of hexagons fixed on the screen, each moved about 2 pixels at most (2.56 the limit) by a smooth rising wave and sampling a band of a render target drawn the same frame (the street demo: its reflection target). The second design, 2026-11-26: the first (a few floating hexagons that popped) was judged wrong by eye | v0.50 |
 | [lens](effects/lens.md)<br>`sh4der_lens.h` | Vignette, film grain, hit wedges, flash | v0.50 |
+| [lensflare](effects/lensflare.md)<br>`sh4der_lensflare.h` | Multi-element additive optical sun lens flare along the sun-to-centre axis | v0.50 |
 | [look](effects/look.md)<br>`sh4der_look.h` | Eye adaptation, a grade as full-screen layers, fog glare | v0.50 |
 | [Film negatives: the picture inverted by one polygon's blend](effects/negative.md)<br>`sh4der_negative.h` | The picture under one see-through polygon turned negative by the PVR's blend, no read of the frame | v0.50 |
 | [shake](effects/shake.md)<br>`sh4der_shake.h` | Camera shake: an offset and a small roll from an impact's strength, age and distance, and a launch kick (one heavy low jolt, `sh4der_shake_kick_at`) (`sh4der_shake.h`) | v0.10 |

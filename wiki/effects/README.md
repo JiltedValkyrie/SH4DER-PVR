@@ -33,6 +33,7 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [Bloom and God Rays](glow.md) | Bright parts of the picture glow, from a small copy of the frame that keeps only the bright parts; also a wide halo, a darkening layer and rays from the sun |
 | [Bullet and Rocket Impacts](impact.md) | Dust, sparks and a hole for a bullet; a fireball, ring, debris and scorch for a rocket |
 | [Camera Shake](shake.md) | A camera jolt from an impact's strength, age and distance, and a launch kick |
+| [Canopy / Leaf-Shadow Projection](canopy_proj.md) | Scrolling orthographic dappled sunlight or cloud shadows across opaque geometry in one multiplicative pass |
 | [Cat and mouse chase [chase]](chase.md) | A cat-and-mouse chase and its camera as a function of time |
 | [Voronoi Cells from the Depth Test](cells.md) | A moving cell pattern (ice floes, cracked mud, scales) drawn by the PVR's depth test from one cone per point, with seams from the fog table |
 | [Cloud deck [cloudvolume]](cloudvolume.md) | A layer of clouds you can fly through, worked out on the main processor by stepping along a ray for each pixel of a small picture |
@@ -42,6 +43,7 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [Crash and hang screen [fault]](fault.md) | When the program crashes or hangs, shows a report on the screen: the processor's registers, the chain of function calls, and the last notes the program left |
 | [Curved World](curve.md) | Makes a flat world look like the top of a small planet: each ground vertex is lowered by its squared distance from the camera, so the far ground falls away and the horizon curves (a helper) |
 | [Deformable Ground](deform.md) | Ground that keeps a dent, such as footprints and tyre tracks in snow or mud, plus printed footprint marks |
+| [Surface Decal Ring Buffer](decal.md) | Fixed 64-entry ring-buffer decal projector for footprints, bullet marks, knife scars, and mud prints |
 | [Depth fade [depthfade]](depthfade.md) | A halo that fades out where it meets the scene, from a depth map of the scene seen by the camera |
 | [Depth of Field by Mip Bias](dofmip.md) | Blurs textures by distance: each polygon is told to use a smaller, blurrier copy of its texture (a mip level) the further it is from where the camera focuses |
 | [Depth of Field](focus.md) | Blurs what is out of focus by drawing a blurred copy of the picture over it, faded in and out by how see-through each vertex is |
@@ -57,6 +59,9 @@ A few words come up again and again. The **SH-4** is the Dreamcast's main proces
 | [Film Negatives: the Picture Inverted by One Polygon's Blend](negative.md) | The picture under one see-through polygon turned negative by the PVR's blend: fully, part way, one channel, or orange like colour-negative film, in any shape |
 | [Flashlight](torch.md) | A flashlight carved on screen, with fog bent to black |
 | [Fog Table Curves: Haze by Any Curve, Light Shafts That Fade, and a Vertex-Fog Flash](fogcurve.md) | The fog table filled with a curve of distance: haze, haze in layers, rings that rush in; fog mode 2 for haze sheets and sunbeams that fade as the camera flies into them; per-vertex fog for a hit flash |
+| [Foliage Sway & Actor Bend](foliage.md) | Wind-swaying grass and brush with up to four actor bend spheres and near/far aiming fade |
+| [Optical Sun Lens Flare](lensflare.md) | Multi-element additive sun lens flare along the sun-to-centre axis with edge fade |
+| [Refraction Mesh / Optical Camouflage](refract_mesh.md) | Normal-perturbed screen-space refraction with Fresnel `oargb` edge rim |
 | [Frame Readback](frame.md) | Reads the finished picture back at a grid of points, and marks each frame with a number |
 | [Frustum Culling](viewcull.md) | Leaves out a box or a block of ground that is wholly off the screen, before any work is spent on it (a helper) |
 | [Fur on a block animal [boxfur]](boxfur.md) | Fur on a mesh of boxes, with a blocky colour pattern per face cell; `sh4der_critter.h` holds the cat and mouse |
