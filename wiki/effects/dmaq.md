@@ -9,6 +9,8 @@ sources: [include/sh4der_dmaq.h, src/sh4der_dmaq.c, include/sh4der_pvrx.h, src/s
 **What you will learn:** how to move textures between RAM and video memory while a game runs, through one queue that owns a DMA channel, which channel to pick, and which calls to make in what order.
 **For:** a programmer whose game swaps graphics in and out of video memory as it plays: weapon textures on a weapon change, HUD pictures, streamed art.
 
+> **Recommended alternative: direct DMAC channel 3.** Because GD-ROM reads are fragile when the transfer queue runs (PVR-DMA shares DMAC channel 0 in DDT mode with GD-ROM G1 DMA, `BUS-060`/`BUS-074`), use the direct **DMAC channel 3 route** instead ([SH-4 DMAC channels 1 and 3](../hardware/ledger-bus-dma.md#sh-4-dmac-channels-1-and-3-ram-to-ram), [`demo/dmach/dmach_spike.c`](../../demo/dmach/dmach_spike.c), `BUS-065`/`BUS-067`). **Only use this queue when you know for a fact there will be no GD-ROM reads** (no disc loads, no streaming audio).
+
 > **A guard against an upload failing because video memory is full.** The queue exists so that when video memory is full during play, a texture can be moved out to RAM while the CPU is busy drawing, and the upload does not fail. It is not for loading and not a general copier. Loads upload with `pvr_txr_load`: nothing else runs during a load, so the CPU copies faster than the queue does. Keep the queue empty through a load.
 
 > **In plain words.** DMA (direct memory access) is a copier that moves bytes between RAM and video memory while the CPU does other work. The queue uses one of two copiers, in both directions, and runs one copy at a time: the PVR's own DMA (the default), or channel 3 of the SH-4's DMA controller (the DMAC). Two hangs are suspected, and they are different. First, a queue copy that runs while the CPU is sending vertices to the tile accelerator (through the store queues). The gate prevents it: the queue starts copies only while no scene is open (the gate is open before the first scene and after each scene's finish), and lets each scene begin only once the copy that is running has ended, unless the piece is overdue. This says nothing about the CPU copying textures with `pvr_txr_load` between scenes. Second, a queue copy that runs beside a GD-ROM read, which can hang the read; bracket every read with `sh4der_dmaq_pause` and `sh4der_dmaq_resume`.
@@ -40,7 +42,7 @@ A weapon swap is two jobs: copy the old weapon's textures down to RAM, which fre
 | The PVR's own DMA | `sh4der_dmaq_init()` | The slower of the two for uploads | No budget by default |
 | DMAC channel 3 | `sh4der_dmaq_init_on(SH4DER_DMAQ_CH3)` | Faster than the PVR's DMA for uploads, the same for downloads | Uses `SH4DER_DMAQ_CH3_BUDGET`, 32 KB per gap between scenes, by default: it holds each frame's copies down, and leaves the copy rate as it was (BUS-072) |
 
-Use the PVR's DMA unless you need the faster uploads. Figures are in the [hardware ledger](../hardware/ledger-bus-dma.md) (BUS-061, BUS-068, BUS-072).
+Use the direct [DMAC channel 3 route](../hardware/ledger-bus-dma.md#sh-4-dmac-channels-1-and-3-ram-to-ram) ([`demo/dmach/dmach_spike.c`](../../demo/dmach/dmach_spike.c)) whenever GD-ROM reads may happen. Only use this queue when you know for a fact there will be **no GD-ROM reads**; if you still pick the queue, prefer `SH4DER_DMAQ_CH3`. Figures are in the [hardware ledger](../hardware/ledger-bus-dma.md) (BUS-061, BUS-068, BUS-072).
 
 ### What else uses the DMA controller
 
@@ -140,6 +142,7 @@ Mode 2 has no way out of its own when a piece's end interrupt is lost, or when t
 
 ## Related
 
+- [SH-4 DMAC channels 1 and 3](../hardware/ledger-bus-dma.md#sh-4-dmac-channels-1-and-3-ram-to-ram): the recommended direct DMAC CH3 copy route ([`demo/dmach/dmach_spike.c`](../../demo/dmach/dmach_spike.c)) when GD-ROM reads may occur.
 - [PVR Extensions](pvrx.md): the scene calls, the waits and the low-level copies the queue drives.
 - [Tools and safety](../start-here/genre-tools-and-safety.md): the guide that puts this queue with the other tools.
 

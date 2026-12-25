@@ -36,7 +36,11 @@ Get the waits right first. The wait that ends a frame stays KallistiOS's own sle
 2. **Begin every scene with `sh4der_pvrx_scene_begin()`, and end it with `sh4der_pvrx_scene_finish()`.** That covers the screen's scene and each render target's scene. Use them in place of `pvr_scene_begin()` and `pvr_scene_finish()`. A render target's scene begins with `sh4der_pvrx_scene_begin_rtt(txr, w, h, stride)` (compile `src/sh4der_pvrx.c` with `-DSH4DER_PVRX_HAVE_RTT` on a KallistiOS that has `pvr_scene_begin_rtt`), or with your own begin followed by `sh4der_pvrx_scene_begun()`. This layer does not see a scene that begins or ends with the plain calls. (Two optional link-time wraps, under Variants, make it see those too.)
 3. **Wait with `sh4der_pvrx_wait_idle()`, between scenes,** wherever the code now calls `pvr_wait_ready(); pvr_wait_render_done();`. It returns 0 when the wait is done, and -1 when a wait failed. Call it every frame, before a texture or a tile table is rewritten, before a render target is read, and before a shutdown. It returns at once when nothing is rendering. Inside an open scene it refuses: it returns `SH4DER_PVRX_WAIT_MISUSE` (-2) at once, without waiting, and counts it. A program built without `NDEBUG` also stops there, with a message on the debug log that names the wait.
 4. **Show the waits on an overlay, if you have one.** Once per frame, between scenes, call `sh4der_pvrx_frame_check(&f)` with a `sh4der_pvrx_frame_t f`. It needs no setup. It returns 1 when the frame had a refused wait, a wait that timed out, a wait longer than one frame, or a scene that ended where the layer could not see it. `sh4der_pvrx_frame_line(&f, line)` writes one line of it into a `char line[SH4DER_PVRX_LINE]`: "waits ok 0.4 of 16.7 ms" on a good frame (the time spent waiting, then the frame time), and "waits: 1 in a scene 0 timed out 1 slow" on a bad one.
-5. **Copy between video memory and RAM.** To read a render target back, first wait for it
+5. **Copy between video memory and RAM.**
+
+   > **Prefer DMAC channel 3 for runtime copies.** PVR-DMA shares DMAC channel 0 (DDT mode) with GD-ROM G1 DMA (`BUS-060`, `BUS-074`), so concurrent reads can hang the drive. For runtime copies in games with disc loads or streaming audio, use the direct **DMAC channel 3 route** instead ([SH-4 DMAC channels 1 and 3](../hardware/ledger-bus-dma.md#sh-4-dmac-channels-1-and-3-ram-to-ram), [`demo/dmach/dmach_spike.c`](../../demo/dmach/dmach_spike.c), `BUS-065`/`BUS-067`). Only use PVR-DMA when you know for a fact there will be **no GD-ROM reads**.
+
+   To read a render target back, first wait for it
    as in step 3. Size the buffer with `sh4der_pvrx_dma_round(bytes)`, then call
 
        sh4der_pvrx_vram_download(dst, target, bytes, SH4DER_PVRX_AREA_64, SH4DER_PVRX_END_POLL, SH4DER_PVRX_DMA_US);
@@ -108,6 +112,7 @@ Only `sh4der_pvrx_wait_ready_poll` spins against its timeout. It uses processor 
 - **Wait for the render before you read or rewrite memory the PVR uses.** That memory is a texture, a render target or a tile table (the table the PVR reads to find each screen tile's list). `sh4der_pvrx_wait_idle()` does the wait. A shutdown needs it too.
 - **A download needs 32-byte aligned RAM and a whole number of 32-byte units.** Round the buffer with `sh4der_pvrx_dma_round`. The PVR must not be rendering into the video memory you read.
 - **Do not read `dst` while a copy runs.** Reading the busy bit often slows the copy down.
+- **Do not run PVR-DMA beside GD-ROM reads.** Because PVR-DMA and GD-ROM G1 DMA share DMAC channel 0 in DDT mode (`BUS-060`, `BUS-074`), disc reads are fragile when PVR-DMA is active. Use the direct [DMAC channel 3 route](../hardware/ledger-bus-dma.md#sh-4-dmac-channels-1-and-3-ram-to-ram) ([`demo/dmach/dmach_spike.c`](../../demo/dmach/dmach_spike.c)) instead for runtime copies; only use PVR-DMA when you know for a fact there will be no GD-ROM reads.
 - **Uploads and downloads share one channel.** A start is refused while a copy runs either way, so one part of the program should own the queue of copies. In a game that copies while it draws, that owner is the [PVR DMA Transfer Queue](dmaq.md): it starts copies only between a scene's finish and the next begin, and while it is on, `sh4der_pvrx_vram_download` and `sh4der_pvrx_vram_upload` refuse with -1.
 - **Check an upload's bytes and speed before you rely on it.** Measure its speed in bytes a millisecond and confirm that every byte arrives. The address range register (SB_PDAPRO) holds the value tested for the download.
 - **KallistiOS only logs the error events, and only in its debug build.** When a buffer overflows, KallistiOS does not discard anything, and it sets no flag. The counts in this layer are the only record. An overflow loses the last thing sent in that frame.
@@ -122,6 +127,7 @@ Only `sh4der_pvrx_wait_ready_poll` spins against its timeout. It uses processor 
 
 ## Related
 
+- [SH-4 DMAC channels 1 and 3](../hardware/ledger-bus-dma.md#sh-4-dmac-channels-1-and-3-ram-to-ram): the recommended direct DMAC CH3 copy route ([`demo/dmach/dmach_spike.c`](../../demo/dmach/dmach_spike.c)) when GD-ROM reads may occur.
 - [Tile-Cut Render Pass](tilecut.md): cuts a render target's pass to its own size, so a small target is not drawn through the whole screen's tile list.
 - [Shadow Maps: Drawn by the PVR](psm-route-a.md): a render target pass that waits for the PVR every frame.
 - [Timed run for a live program [waitrun]](waitrun.md): a run that records frame times and shuts the PVR down at its end.
