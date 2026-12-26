@@ -21,6 +21,9 @@
     nothing else runs during a load, so the CPU is free to copy, and it copies faster than
     this queue. Keep the queue empty (nothing pushed) through a load.
 
+    NEVER USE DURING A DISC READ. Use PVR-DMA only for lazy hot-swaps when VRAM is low and
+    you need to emergency-swap an asset out/in without using the SH-4, through this queue.
+
     Two suspected hangs shape the queue. A queue copy that runs while the CPU sends vertices
     to the tile accelerator through the store queues is suspected of hanging the console;
     the gate keeps the two apart. This says nothing about the CPU copying textures with

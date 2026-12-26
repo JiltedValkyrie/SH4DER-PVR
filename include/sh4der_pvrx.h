@@ -47,6 +47,12 @@
     | sh4der_pvrx_revision | no call | reads REVISION and SB_REVISION |
     | sh4der_pvrx_clip_set | PVR_CMD_USERCLIP is the client's to send | a dummy polygon, then the clip (Sega's bug list, CORE 18) |
 
+    PVR-DMA rule: NEVER USE DURING A DISC READ. Holly PVR-DMA and GD-ROM G1 DMA share SH-4
+    DMAC channel 0 in DDT mode (BUS-060, BUS-074), so concurrent disc reads can hang the drive.
+    Use PVR-DMA only for lazy hot-swaps when VRAM is low and you need to emergency-swap an
+    asset out/in without using the SH-4, through the DMA queue (sh4der_dmaq). Use CPU
+    pvr_txr_load for normal loads and uploads between scenes.
+
     Measurements and recommended settings: wiki/effects/pvrx.md
 
     The waits: sh4der_pvrx_wait_hook(1) after every pvr_init, every scene ended through

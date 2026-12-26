@@ -273,6 +273,9 @@ int sh4der_pvrx_over(float z, const char *who) {
    Figures: the hardware ledger (wiki/hardware/). The end is ISTNRM bit 11, event 0x000b; KallistiOS's ASIC_EVT_PVR_DMA is another
    DMA's.
    Replaces: nothing. KallistiOS has no download.
+   NEVER USE DURING A DISC READ: PVR-DMA shares DMAC channel 0 (DDT mode) with GD-ROM G1 DMA (BUS-060, BUS-074).
+   Use only for lazy hot-swaps when VRAM is low and you need to emergency-swap an asset without using the SH-4,
+   through the DMA queue (sh4der_dmaq). Use CPU pvr_txr_load for normal loads and uploads between scenes.
    Fallback: none; a refused or timed-out copy returns -1 and the caller reads video memory itself (slow) or skips. */
 
 #define SB_ISTNRM   REG32(0xa05f6900)
